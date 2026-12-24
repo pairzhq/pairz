@@ -339,6 +339,9 @@ async function removed(
   });
 }
 
+/** How long a run waits for another that's making the same part: longer than making one takes. */
+const A_MOMENT = 2_000;
+
 /** Makes one part and keeps its id; one another run made meanwhile stays, and this one goes. */
 async function make(
   ctx: Context,
@@ -355,7 +358,7 @@ async function make(
     as: kind.as?.(part) ?? part.title.trim(),
     there: await kind.there?.(ctx, part, place) ?? [],
   };
-  const begun = await save(
+  let begun = await save(
     ctx,
     place.install,
     (now) =>
@@ -365,9 +368,16 @@ async function make(
     state,
   );
   if (begun.parts[name]?.[key] !== undefined) return begun;
-  // Another run was at it, stopped or still going: it may have made it.
   const theirs = begun.tried[name]![key];
   const tried = theirs.at === mine.at && theirs.by === by ? undefined : theirs;
+  // Another run is at it this moment: what it makes is what's kept, under the name it asked for.
+  while (tried && !begun.problem && Date.now() - Date.parse(tried.at) < A_MOMENT) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    begun = await save(ctx, place.install, () => undefined, state);
+    if (begun.parts[name]?.[key] !== undefined) return begun;
+    if (begun.tried[name]?.[key]?.at !== tried.at) break;
+  }
+  // It stopped, or is still going: it may have made it.
   place = { ...place, there: theirs.there };
   let made;
   try {
