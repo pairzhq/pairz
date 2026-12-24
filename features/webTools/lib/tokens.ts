@@ -77,7 +77,7 @@ export function* tokens(html: string): Generator<string | Tag> {
       empty: html[at - 2] === "/",
       get(key) {
         const value = attributes.get(key);
-        return value === undefined ? undefined : words(value).trim();
+        return value === undefined ? undefined : decode(value).trim();
       },
     };
     // An icon's own `<title/>` is empty; a page's never is.
@@ -91,25 +91,3 @@ export function* tokens(html: string): Generator<string | Tag> {
     yield tag;
   }
 }
-
-/** The names of U+00A0 to U+00FF, in order, and a few more a page may use: they're case-sensitive. */
-const NAMES =
-  ("nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr " +
-    "deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest " +
-    "Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute " +
-    "Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml " +
-    "Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml " +
-    "igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave " +
-    "uacute ucirc uuml yacute thorn yuml").split(" ");
-const NAMED = new Map<string, string>([
-  ...NAMES.map((name, i): [string, string] => [name, String.fromCharCode(0xa0 + i)]),
-  ["bull", "•"],
-  ["euro", "€"],
-  ["trade", "™"],
-  ["larr", "←"],
-  ["rarr", "→"],
-]);
-
-/** Text with its entities read, accented letters too. */
-export const words = (text: string): string =>
-  decode(text.replace(/&([a-z]+\d*);/gi, (whole, name: string) => NAMED.get(name) ?? whole));

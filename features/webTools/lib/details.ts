@@ -4,8 +4,8 @@
  * answers "is this page right". Scripts don't run and styles aren't read, so what a script would
  * draw isn't here, and what a style hides is.
  */
-import { line, tidy } from "./text.ts";
-import { type Tag, tokens, words } from "./tokens.ts";
+import { decode, line, tidy } from "./text.ts";
+import { type Tag, tokens } from "./tokens.ts";
 
 type Part = "header" | "main" | "footer";
 type Link = { words: string; aria: string; href: string };
@@ -120,7 +120,7 @@ export function details(html: string, page: URL, robots = ""): string {
 
   for (const token of tokens(html)) {
     if (typeof token === "string") {
-      if (!unseen) say(words(token).replace(/\s+/g, " "));
+      if (!unseen) say(decode(token).replace(/\s+/g, " "));
       continue;
     }
     const { name, close } = token;
@@ -128,7 +128,7 @@ export function details(html: string, page: URL, robots = ""): string {
     if (unseen) {
       if (name === unseen && !token.empty) depth += close ? -1 : 1;
       // A drawing's title says what it shows, as an image's description does.
-      if (link && !link.aria && name === "title" && token.raw) link.aria = words(token.raw);
+      if (link && !link.aria && name === "title" && token.raw) link.aria = decode(token.raw);
       if (!depth) unseen = "";
       continue;
     }
@@ -147,7 +147,7 @@ export function details(html: string, page: URL, robots = ""): string {
     if (UNSEEN.test(name) && !token.empty) unseen = name, depth = 1;
     switch (name) {
       case "title":
-        title ??= token.raw && line(words(token.raw));
+        title ??= token.raw && line(decode(token.raw));
         break;
       case "html":
         language ??= token.get("lang");

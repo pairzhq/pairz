@@ -4,7 +4,7 @@ import { refused } from "../../lib/refused.ts";
 import { tool } from "../../../chat/contract.ts";
 import { fetchPage } from "../../lib/read.ts";
 import { settingsOf } from "../../lib/settings.ts";
-import { readable } from "../../lib/text.ts";
+import { readable } from "../../lib/readable.ts";
 
 /** Pages read by each turn so far, so one turn can't read without end. */
 const reads = new Map<string, number>();

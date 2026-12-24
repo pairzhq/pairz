@@ -4,7 +4,7 @@
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { details } from "../lib/details.ts";
-import { readable } from "../lib/text.ts";
+import { readable } from "../lib/readable.ts";
 import { test } from "../../../testing/mod.ts";
 
 const PAGE = new URL("https://site.test/a/b");
