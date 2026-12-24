@@ -35,6 +35,7 @@ export type Entry = {
   mode?: McpInstallMode;
   usage?: McpUsage[];
   header?: McpHeader | null;
+  later?: true;
   clientId?: string;
   clientSecret?: string;
 };
@@ -133,7 +134,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   };
   await servers(ctx).replaceOne({ _id }, doc, { upsert: true });
   let done = doc;
-  if (mode === "none" && doc.status === "approved") {
+  if (mode === "none" && doc.status === "approved" && !input.later) {
     // Nobody signs in to it: checked now, and not installed as such if it asks for a sign-in
     // (left as it was, everyone's sign-ins included).
     try {

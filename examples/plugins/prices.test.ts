@@ -468,7 +468,7 @@ test("nobody writes a plugin's prices, or reads what they cost: not REST, not an
       ana,
     ).then((answer) => answer.json());
     assertEquals(kept.plugin, "reviews");
-    for (const field of ["agreed", "hashes", "said", "tried"]) assertEquals(kept[field], undefined);
+    for (const field of ["agreed", "hashes", "said"]) assertEquals(kept[field], undefined);
     // How the prices went is staff's to see.
     assertEquals((await failed(rt.call("usage.prices", {}, { actor: ana }))).code, "forbidden");
   });

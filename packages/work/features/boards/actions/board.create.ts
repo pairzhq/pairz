@@ -23,6 +23,7 @@ export default defineAction({
   description: "Makes a board in a space, with the usual columns unless given its own, and " +
     "maybe fields of its own",
   allow: people,
+  atomic: true,
   run: async (ctx, input: {
     /** @minLength 1 */
     in: string;

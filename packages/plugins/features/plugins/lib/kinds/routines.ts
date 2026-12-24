@@ -2,13 +2,12 @@
  * Routines (`routine.create`), run as whoever installs the plugin. They
  * arrive paused, unless that person turns them on as they install.
  */
-import type { Context } from "pairz";
 import { type GivenSchedule, normalize } from "pairz/features/routines/contract";
 import type { RoutineSaid } from "../manifest.ts";
 import { keyFrom } from "../ids.ts";
 import { filled } from "../names.ts";
 import { heldTo, lookAt } from "../filters.ts";
-import { type Attempt, madeSince, only, type Part, type PartKind, type Place } from "./kind.ts";
+import { only, type Part, type PartKind, type Place } from "./kind.ts";
 import { agrees } from "../differ.ts";
 
 type Its = Part & { said: RoutineSaid };
@@ -27,10 +26,6 @@ const made = (part: Its, place: Place) => ({
   in: place.space,
   paused: !place.running,
 });
-
-/** One a stopped attempt made: a routine's maker is kept as a bare id. */
-const stray = (ctx: Context, space: string, tried: Attempt) =>
-  madeSince(ctx, "routine", space, { ...tried, by: tried.by.replace(/^person:/, "") });
 
 /** A schedule as it is, when what the plugin says of it is the same said shorter. */
 function scheduled(said: Record<string, unknown>, now?: Record<string, unknown>) {
@@ -107,13 +102,9 @@ export const routines: PartKind<Its> = {
       tell(".schedule.where", 'say which board: "doc.board": "{{board.<key>}}"');
     }
   },
-  stray: (ctx, { space }, tried) => stray(ctx, space, tried),
-  async create(ctx, part, place, tried) {
-    const id = tried && await stray(ctx, place.space, tried);
-    return {
-      id: id ?? (await ctx.call<{ routine: string }>("routine.create", made(part, place))).routine,
-    };
-  },
+  create: async (ctx, part, place) => ({
+    id: (await ctx.call<{ routine: string }>("routine.create", made(part, place))).routine,
+  }),
   read: async (ctx, id) =>
     only(await ctx.db.collection<Record<string, unknown>>("routine").findOne({ _id: id }), [
       "name",

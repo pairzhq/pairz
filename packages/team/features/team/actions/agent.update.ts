@@ -28,6 +28,7 @@ export default defineAction({
   description:
     "Changes an agent people made, or the org's version of one of the app's: what it's shown as, does, is told, uses",
   allow: inPerson,
+  atomic: true,
   run: async (ctx, input: UpdateInput) => {
     const { agent, ...given } = input;
     const app = agentsOf(ctx)[agent];

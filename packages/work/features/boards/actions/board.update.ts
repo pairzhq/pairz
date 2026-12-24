@@ -42,6 +42,7 @@ export default defineAction({
   description: "Changes a board: its name, description, columns, its cards' own fields, or " +
     "whether it's archived",
   allow: people,
+  atomic: true,
   run: async (ctx, input: {
     /** @minLength 1 */
     board: string;

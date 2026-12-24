@@ -1,7 +1,7 @@
 /**
  * Installing a plugin on its page, as `pluginsWeb` draws it: opened from its
  * row, its dialog with its prices and its routines' switch, the Action it
- * calls, what it says once it's there, and going on after it stopped. And
+ * calls, and what it says once it's there. And
  * where one's offered unasked: a space just made, and the org's welcome.
  */
 import { assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
@@ -43,34 +43,11 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
     agents: [],
   },
   charges: [{ name: "done", title: "A finished review", price: 5, per: "once" }],
-  parts: 5,
-  made: 0,
   problems: [],
   offers: [],
   edited: [],
   ...more,
 });
-
-const stopped: Install = {
-  _id: "reviews@s1",
-  plugin: "reviews",
-  title: "Reviews",
-  version: "1.0.0",
-  digest: "d",
-  scope: "space",
-  space: "s1",
-  by: "person:ana",
-  state: "installing",
-  problem: "No power.",
-  parts: { boards: { jobs: "b1" }, agents: { reader: "reader" } },
-  hashes: {},
-  said: {},
-  agreed: { tools: [], agents: [], integrations: [], events: [], starts: [], charges: [] },
-  found: {},
-  tried: {},
-  rev: 3,
-  at: "2026-01-01T00:00:00.000Z",
-};
 
 /** Where the page went. */
 let went: string[] = [];
@@ -113,20 +90,16 @@ const press = async (words: string) => {
 };
 
 /** The space's plugins as its page shows them, on answers of the test's own. */
-function served(now: { shown: Shown; fails?: boolean; stays?: boolean }, org = false) {
+function served(now: { shown: Shown; stays?: boolean }, org = false) {
   const calls: [string, unknown][] = [];
   const at: { item?: string } = {};
   const call = <R,>(action: string, input?: unknown): Promise<R> => {
     calls.push([action, input]);
     if (action === "plugin.list") return Promise.resolve({ manage: true, plugins: [listed] } as R);
     if (action === "plugin.get") return Promise.resolve(now.shown as R);
-    if (now.fails) {
-      return Promise.reject(Object.assign(new Error("It stopped."), { code: "invalid" }));
-    }
     if (now.stays || action !== "plugin.install") return Promise.resolve({} as R);
     now.shown = shown({
       state: "installed",
-      made: 5,
       start: "Paste a review.",
       answers: { id: "reader", name: "Reader" },
     });
@@ -175,28 +148,11 @@ test("installing one: its row, its screen, its dialog, and what it says once it'
     assertFalse(reads().includes("Install Reviews here?"));
   }));
 
-test("an install that stopped: its parts counted from the live record, why, and going on", () =>
-  page(async (render) => {
-    const now = { shown: shown({ state: "installing", problem: "No power." }), fails: true };
-    const { calls, at, drawn } = served(now);
-    at.item = "reviews";
-    await render(drawn([stopped]));
-    assertStringIncludes(reads(), "2 of 5 parts are here.");
-    assertStringIncludes(reads(), "No power.");
-    await press("Go on");
-    assertStringIncludes(reads(), "It stopped.");
-    now.fails = false;
-    await press("Go on");
-    assertEquals(calls.filter(([action]) => action === "plugin.install").length, 2);
-    assertStringIncludes(reads(), "Ask Reader");
-  }));
-
 test("another version: what it asks past the last one, a yes by its number, and one of theirs taken", () =>
   page(async (render) => {
     const now = {
       shown: shown({
         state: "installed",
-        made: 5,
         update: {
           version: "2.0.0",
           adds: [{ part: "agents/writer", kind: "agents", name: "Writer" }],
@@ -236,7 +192,7 @@ test("another version: what it asks past the last one, a yes by its number, and 
       name: "Reader",
       differences: [{ what: "instructions", yours: "Mine.", theirs: "New." }],
     }];
-    now.shown = shown({ state: "installed", made: 5, offers });
+    now.shown = shown({ state: "installed", offers });
     await press("Update");
     assertEquals(calls.find(([action]) => action === "plugin.update")?.[1], {
       plugin: "reviews",
@@ -251,7 +207,6 @@ test("a part someone changed is taken with one press, and removing asks what of 
     const now = {
       shown: shown({
         state: "installed",
-        made: 5,
         offers: [{
           ...theirs,
           differences: [{ what: "instructions", yours: "Mine.", theirs: "New." }],
@@ -331,7 +286,7 @@ test("the whole org's: installed from its page, and turned on and off by a space
     assertStringIncludes(reads(), "Turn Reviews on in this space?");
     assertStringIncludes(reads(), "It adds 1 board and 1 routine to this space.");
     assertStringIncludes(reads(), "A finished review$5.00 for each one");
-    now.shown = shown({ everywhere: true, state: "installed", made: 5 });
+    now.shown = shown({ everywhere: true, state: "installed" });
     await press("Turn on here");
     assertEquals(calls.find(([action]) => action === "plugin.install")?.[1], {
       plugin: "reviews",
@@ -421,14 +376,14 @@ test("the welcome says what the org started with, who came with it, and what els
       from: "Lee's studio",
       agents: [{ id: "zoe", name: "Zoe", description: "Ask Zoe." }],
     };
-    await render(drawn({ plugins: [{ ...plugin, state: "installing" }], others: [] }));
+    await render(drawn({ plugins: [plugin], others: [] }));
     for (
-      const words of ["Crew", "Leads and builds.", "By Lee's studio", "Ask Zoe.", "On its way"]
+      const words of ["Crew", "Leads and builds.", "By Lee's studio", "Ask Zoe."]
     ) {
       assertStringIncludes(reads(), words);
     }
     await render(drawn({
-      plugins: [{ ...plugin, state: "installed", start: "Tell zoe." }],
+      plugins: [{ ...plugin, start: "Tell zoe." }],
       others: [{ plugin: "reviews", title: "Reviews" }],
     }));
     assertStringIncludes(reads(), "What to do firstTell zoe.");

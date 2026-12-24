@@ -46,6 +46,7 @@ export default defineAction({
   description:
     "Changes a routine: its name, what it does, its schedule or what starts it, where it posts",
   allow: people,
+  atomic: true,
   run: async (
     ctx,
     input: Partial<RoutineInput> & {

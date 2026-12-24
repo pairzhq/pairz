@@ -47,8 +47,8 @@ an app that offers it.
   there says so, and isn't installed.
 - **`plugin.install`** `{ plugin, space, running? }`, for those who manage the space. It makes each
   part with the Action that person would call by hand, so a plugin never does more than they could.
-  Everything wrong with it is said together, before anything is made. One that stops halfway goes on
-  when it's run again, and makes no part twice. Routines arrive paused, unless `running`.
+  Everything wrong with it is said together, before anything is made. All of it is installed, or
+  nothing. Routines arrive paused, unless `running`.
 - **`plugin.update`** `{ plugin, space, confirm?, take? }` brings one to the version the app offers
   now. What nobody changed is replaced; what someone did stays, and `take` swaps it for the plugin's
   own. A version that reaches or charges more is refused (`needs_confirm`) until `confirm` names it.

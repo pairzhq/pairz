@@ -8,7 +8,7 @@ import type { Context } from "pairz";
 import { type Skill, skillPathProblem } from "pairz/features/skills/contract";
 import { ORG } from "pairz/features/spaces/contract";
 import { filled } from "../names.ts";
-import { type Attempt, madeBy, type Part, type PartKind, type Place } from "./kind.ts";
+import type { Part, PartKind, Place } from "./kind.ts";
 
 type Its = Part & { said: Skill };
 type Kept = { _id: string; name: string; description: string };
@@ -23,11 +23,6 @@ const input = ({ key, said }: Its, { names }: Place) => ({
     text: filled(text, names),
   })),
 });
-
-/** One a stopped attempt made, called what it asked for or that with a number. */
-const stray = async (ctx: Context, space: string, { by, at, as }: Attempt) =>
-  (await ctx.db.collection<Kept>("skill").find({ in: space, ...madeBy(by), at: { $gte: at } }))
-    .find(({ name }) => name.replace(/-\d+$/, "") === as.replace(/-\d+$/, ""))?._id;
 
 const nameOf = async (ctx: Context, id: string) =>
   (await ctx.db.collection<Kept>("skill").findOne({ _id: id }))?.name;
@@ -51,10 +46,7 @@ export const skills: PartKind<Its> = {
     }
   },
   authored: true,
-  stray: (ctx, { space }, tried) => stray(ctx, space, tried),
-  async create(ctx, part, place, tried) {
-    const made = tried && await stray(ctx, place.space, tried);
-    if (made) return { id: made };
+  async create(ctx, part, place) {
     const here = await ctx.db.collection("skill").query<Kept[]>("list", { in: place.space });
     // The org's is read everywhere, so its name is no space's either.
     if (place.space === ORG) here.push(...await ctx.db.collection<Kept>("skill").find({}));

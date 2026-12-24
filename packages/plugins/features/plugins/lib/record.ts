@@ -1,9 +1,8 @@
 /**
  * An install's record: its id, what tells one version of a part from
- * another, and the one way it's changed: from what it says now, so of two
- * runs at once neither writes over the other.
+ * another, and what it keeps of each part.
  */
-import { type Context, failure, type Filter, type FindOptions } from "pairz";
+import type { Context, Filter, FindOptions } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import type { KindName } from "./kinds/kind.ts";
@@ -15,7 +14,7 @@ export const installId = (plugin: string, space: string): string =>
 
 export const installsOf = (ctx: Pick<Context, "db">) => ctx.db.collection<Install>("pluginInstall");
 
-/** The installs there are, whole or on their way: not what one that was removed left. */
+/** The installs there are: not what one that was removed left. */
 export const installsIn = async (
   ctx: Pick<Context, "db">,
   where: Filter,
@@ -49,65 +48,21 @@ export function digestOf(plugin: Plugin): Promise<string> {
   return known;
 }
 
-/** `kept` with one more part's: by its kind, then its key. */
-export const withPart = <T>(
-  kept: ByPart<T> = {},
-  kind: KindName,
-  key: string,
-  value: T,
-): ByPart<T> => ({ ...kept, [kind]: { ...kept[kind], [key]: value } });
+/** Keeps something of a part's, by its kind, then its key. */
+export function put<T>(kept: ByPart<T>, kind: KindName, key: string, value: T): void {
+  (kept[kind] ??= {})[key] = value;
+}
 
-/** `kept` without one part's. */
-export const without = <T>(kept: ByPart<T> = {}, kind: KindName, key: string): ByPart<T> =>
-  Object.fromEntries(
-    Object.entries({ ...kept, [kind]: { ...kept[kind], [key]: undefined } })
-      .map(([k, parts]) => [k, Object.entries(parts).filter(([, value]) => value !== undefined)])
-      .filter(([, parts]) => parts.length)
-      .map(([k, parts]) => [k, Object.fromEntries(parts as [string, T][])]),
-  );
-
-/** A record with nothing left of one part. */
-export const forgotten = (now: Install, kind: KindName, key: string): Partial<Install> => ({
-  parts: without(now.parts, kind, key),
-  hashes: without(now.hashes, kind, key),
-  said: without(now.said, kind, key),
-  found: without(now.found, kind, key),
-  tried: without(now.tried, kind, key),
-});
-
-/** Where each kind of work on a record ends: a run that finds it there was beaten to it. */
-const ENDS = { installing: "installed", updating: "installed", removing: "removed" } as const;
-
-/** The states of a record under work. */
-export type Working = keyof typeof ENDS;
-
-/** Whether a record is still under this work, or another run of it finished. */
-export const under = (now: Install, state: Working): boolean =>
-  now.state === state || now.state === ENDS[state];
-
-/**
- * Changes a record from what it says now: `change` is asked again when
- * another run changed it meanwhile (`rev`). Given the `state` it's in for
- * the work at hand, it stops that work once it's in another: an install
- * someone removes meanwhile makes nothing more.
- */
-export async function save(
-  ctx: Context,
-  _id: string,
-  change: (now: Install) => Partial<Install> | undefined,
-  state?: Working,
-): Promise<Install> {
-  const installs = installsOf(ctx);
-  for (;;) {
-    const now = await installs.findOne({ _id }) as Install | null;
-    if (!now) throw failure("not_found", "This install is gone.", { public: true });
-    if (state && !under(now, state)) {
-      throw failure("invalid", "Someone is changing it meanwhile.", { public: true });
-    }
-    const changed = change(now);
-    if (!changed) return now;
-    const next = { ...changed, rev: now.rev + 1 };
-    const { matchedCount } = await installs.updateOne({ _id, rev: now.rev }, { $set: next });
-    if (matchedCount) return { ...now, ...next };
+/** Keeps nothing of a part's any more. */
+export function forget(record: Install, kind: KindName, key: string): void {
+  for (const kept of [record.parts, record.hashes, record.said, record.found]) {
+    delete kept[kind]?.[key];
+    if (kept[kind] && !Object.keys(kept[kind]).length) delete kept[kind];
   }
 }
+
+/** Writes a record as it is by now. */
+export const save = async (ctx: Context, { _id, ...record }: Install): Promise<Install> => {
+  await installsOf(ctx).replaceOne({ _id }, record as Install, { upsert: true });
+  return { _id, ...record };
+};

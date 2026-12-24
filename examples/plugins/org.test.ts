@@ -3,7 +3,7 @@
  * in every space, its agents working in each and in new ones, and a board,
  * routines and prices of its own in each space that turns it on; another
  * version, and taking it away, for all of them at once; one put away in the
- * meantime; and either one, stopped anywhere, goes on from there.
+ * meantime; and either one, stopped anywhere, changes nothing.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, defineFeature, type Feature, type Runtime } from "../../runtime/mod.ts";
@@ -107,7 +107,7 @@ for (const [store, make] of Object.entries(stores)) {
           .map((l) => [l.state, l.everywhere]);
       assertEquals(await listed(shop), [["offered", true]]);
       const offered = await get(rt, shop, bob);
-      assertEquals([offered.manage, offered.parts, offered.problems], [true, 4, []]);
+      assertEquals([offered.manage, offered.problems], [true, []]);
       assertEquals(offered.adds.agents.map(({ id }) => id), ["reader", "checker"]);
       const on = await install(rt, shop, {}, bob);
       assertEquals(Object.keys(on.parts).sort(), ["boards", "prices", "routines"]);
@@ -226,7 +226,7 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(
         await installs(rt),
         [
-          `reviews@${attic} removing`,
+          `reviews@${attic} installed`,
           `reviews@${launch} removed`,
           `reviews@${shop} removed`,
           "reviews@org removed",
@@ -248,7 +248,7 @@ for (const [store, make] of Object.entries(stores)) {
   });
 }
 
-test("the whole org's, stopped anywhere, goes on from there: installed, updated, removed", async () => {
+test("the whole org's, stopped anywhere, changes nothing: installed, updated, removed", async () => {
   const work: Record<string, (rt: Runtime) => Promise<unknown>> = {
     install: (rt) => install(rt, ORG),
     update: (rt) => update(rt, ORG),
@@ -257,45 +257,36 @@ test("the whole org's, stopped anywhere, goes on from there: installed, updated,
   const whole = { agents: 2, skills: 1, boards: 2, routines: 2, installs: 3 };
   for (const [name, run] of Object.entries(work)) {
     let steps = 0;
-    for (const done of [true, false]) {
-      for (let n = 1; !steps || n <= steps; n++) {
-        const open = stores.memory();
-        const old = await at(open, one1, undefined, all);
-        const { launch, shop } = await org(old);
-        if (name !== "install") {
-          await install(old, ORG);
-          await install(old, launch);
-          await install(old, shop, {}, bob);
-        }
-        await old.close();
-        const stop = { at: n, done, seen: 0 };
-        const stopped = [...stopping(stop), helper];
-        const rt = await at(open, name === "update" ? two2 : one1, "last", stopped);
-        try {
-          const error = await run(rt).then(() => undefined, (e: Error) => e);
-          if (!error) {
-            steps = n - 1;
-            break;
-          }
-          assertEquals(error.message.split("stopped at").length, 2, error.message);
-          if (name === "remove") assertEquals(await everything(rt, "priceRule"), []);
+    for (let n = 1; !steps; n++) {
+      const open = stores.memory();
+      const old = await at(open, one1, undefined, all);
+      const { launch, shop } = await org(old);
+      if (name !== "install") {
+        await install(old, ORG);
+        await install(old, launch);
+        await install(old, shop, {}, bob);
+      }
+      const [before, team] = [await counts(old), await here(old, shop)];
+      await old.close();
+      const stopped = [...stopping({ at: n, done: true, seen: 0 }), helper];
+      const rt = await at(open, name === "update" ? two2 : one1, "last", stopped);
+      try {
+        const error = await run(rt).then(() => undefined, (e: Error) => e);
+        if (error) {
+          assertEquals(await counts(rt), before, `${name}, stopped at ${n}`);
+          assertEquals(await here(rt, shop), team, `${name}, stopped at ${n}`);
           await run(rt);
-          const when = `${name}, stopped at ${n}, done: ${done}`;
-          if (name === "install") {
-            assertEquals(await counts(rt), { ...whole, boards: 0, routines: 0, installs: 1 }, when);
-          } else if (name === "update") assertEquals(await counts(rt), whole, when);
-          else {
-            assertEquals(await counts(rt), { ...whole, agents: 0, skills: 0, routines: 0 }, when);
-          }
-          const team = {
-            install: TEAM,
-            update: ["assistant", "helper", "reader", "writer"],
-            remove: ["assistant"],
-          }[name];
-          for (const space of [launch, shop]) assertEquals(await here(rt, space), team, when);
-        } finally {
-          await rt.close();
-        }
+        } else steps = n - 1;
+        const when = `${name}, stopped at ${n}`;
+        const { left, agents } = {
+          install: { left: { ...whole, boards: 0, routines: 0, installs: 1 }, agents: TEAM },
+          update: { left: whole, agents: ["assistant", "helper", "reader", "writer"] },
+          remove: { left: { ...whole, agents: 0, skills: 0, routines: 0 }, agents: ["assistant"] },
+        }[name]!;
+        assertEquals(await counts(rt), left, when);
+        for (const space of [launch, shop]) assertEquals(await here(rt, space), agents, when);
+      } finally {
+        await rt.close();
       }
     }
     assert(steps >= 5, `${name}: stopped at each of ${steps} steps`);

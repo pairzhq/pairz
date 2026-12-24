@@ -21,7 +21,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.approved` | Approved |
 | `plugins.approvedNote` | Approved by {name}. Those who manage the space can install it. |
 | `plugins.approveTools` | Save the tools |
-| `plugins.arriving` | On its way: it's here in a moment. |
 | `plugins.ask` | Ask {name} |
 | `plugins.asksMore` | It asks for more than before |
 | `plugins.asksNewPrice` | {name}: {price}. It's new |
@@ -81,13 +80,11 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.foundServers` | Servers with these words |
 | `plugins.free` | No charge |
 | `plugins.goneNote` | Someone deleted it here. |
-| `plugins.goOn` | Go on |
 | `plugins.guardNote` | It had hooks that could stop its app from doing something. They don't run here, so that protection is gone. |
 | `plugins.hasPrices` | Has prices |
 | `plugins.hiddenNote` | Some of its text has characters nobody sees. They're marked ⟦U+…⟧ below: read around them with care. |
 | `plugins.install` | Install |
 | `plugins.installed` | Installed |
-| `plugins.installing` | Installing |
 | `plugins.integrations` | one: {count} integration / other: {count} integrations |
 | `plugins.integrationTools` | Its agents may use: {tools} |
 | `plugins.intro` | Agents, skills and boards that go together, added to this space in one step. |
@@ -160,7 +157,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.perEvent` | {price} each time |
 | `plugins.perOnce` | {price} for each one |
 | `plugins.perUse` | {price} for each use by its agents |
-| `plugins.progress` | {made} of {parts} parts are here. |
 | `plugins.reaches` | What it reaches |
 | `plugins.readIt` | What its agents will read |
 | `plugins.refuse` | Refuse |
@@ -174,7 +170,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.removeTitle` | Remove {name} from this space? |
 | `plugins.removeTitleOn` | Turn {name} off in this space? |
 | `plugins.removeTitleOrg` | Remove {name} from the whole org? |
-| `plugins.removing` | Being removed |
 | `plugins.replaces` | Changes |
 | `plugins.routinePaused` | Arrives paused, unless you turn it on as you install. |
 | `plugins.routines` | one: {count} routine / other: {count} routines |
@@ -186,7 +181,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.startTitle` | Start with a plugin |
 | `plugins.startWith` | Start with {name} |
 | `plugins.startWithout` | Start without one |
-| `plugins.stopped` | Stopped |
 | `plugins.tab` | Plugins |
 | `plugins.take` | Use the plugin's |
 | `plugins.takeNamed` | Use the plugin's {name} |
@@ -209,7 +203,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.update` | Update |
 | `plugins.updateNote` | What nobody changed is replaced. What someone changed stays as it is, and you can take the new one after. |
 | `plugins.updateTitle` | Update {name} to {version}? |
-| `plugins.updating` | Updating |
 | `plugins.uses` | one: {count} agent of the app's / other: {count} agents of the app's |
 | `plugins.usual` | the usual price |
 | `plugins.version` | Version {version} |

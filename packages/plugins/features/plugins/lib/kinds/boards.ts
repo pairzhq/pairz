@@ -7,7 +7,7 @@
 import type { Context } from "pairz";
 import type { BoardSaid } from "../manifest.ts";
 import { idsOf } from "../ids.ts";
-import { madeSince, only, type Part, type PartKind, type Place } from "./kind.ts";
+import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Board = {
   in: string;
@@ -145,18 +145,12 @@ export const boards: PartKind<Its> = {
       return true;
     },
   },
-  stray: (ctx, { space }, tried) => madeSince(ctx, "board", space, tried),
-  async create(ctx, part, place, tried) {
-    const made = tried && await madeSince(ctx, "board", place.space, tried);
-    return {
-      id: made ?? (await ctx.call<{ board: string }>("board.create", input(part, place))).board,
-    };
-  },
+  create: async (ctx, part, place) => ({
+    id: (await ctx.call<{ board: string }>("board.create", input(part, place))).board,
+  }),
   read: async (ctx, id) =>
     only(await boardOf(ctx, id), ["name", "description", "columns", "fields"]),
   would: ({ said }) => ({ name: said.name, description: said.description ?? "" }),
   update: (ctx, id, { said: { name, description = null } }) =>
     ctx.call("board.update", { board: id, name, description }),
-  // One made twice, by two runs at once: nobody has seen it yet.
-  remove: (ctx, id) => ctx.call("board.delete", { board: id }),
 };

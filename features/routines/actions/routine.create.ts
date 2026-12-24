@@ -30,6 +30,7 @@ export default defineAction({
   description: "Makes a routine: a message to an agent, a tool or another routine, run in a " +
     "space on a schedule or when something happens there",
   allow: people,
+  atomic: true,
   run: async (
     ctx,
     input: RoutineInput & {

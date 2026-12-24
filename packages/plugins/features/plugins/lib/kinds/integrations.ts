@@ -8,7 +8,6 @@
 import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { IntegrationSaid } from "../manifest.ts";
-import { plain } from "../record.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Server = {
@@ -62,24 +61,10 @@ export const integrations: PartKind<Its> = {
     // Whoever approves one from outside names its tools, some of them maybe later.
     if (!said.tools.length && !plugin.outside) tell(".tools", "name the tools it needs");
   },
-  // Its name may get a number, and one the space had may be called the same: its address tells it.
-  as: ({ said }) => addressOf(said.url),
-  stray: async (ctx, { space }, { as, there }) =>
-    (await serversIn(ctx, space)).find((one) =>
-      one.space === space && addressOf(one.url) === as && !there.includes(one.server)
-    )?.server,
-  there: async (ctx, part, place) =>
-    (await serversIn(ctx, place.space)).filter((one) => sameAs(one, part)).map((one) => one.server),
   async create(ctx, part, place) {
     const here = await serversIn(ctx, place.space);
-    // One from outside has only what it made itself, before it stopped: with the tools approved for it.
-    const its = ({ server, tools }: Server) =>
-      !place.there.includes(server) && plain(tools) === plain(part.said.tools);
-    const same = here.find((one) => sameAs(one, part) && (!place.plugin.outside || its(one)));
-    if (same) {
-      const { server: id } = same;
-      return { id, ...(place.there.includes(id) ? { found: true as const } : {}) };
-    }
+    const same = place.plugin.outside ? undefined : here.find((one) => sameAs(one, part));
+    if (same) return { id: same.server, found: true };
     let name = part.key;
     for (let n = 2; here.some((one) => one.space === place.space && one.name === name); n++) {
       name = `${part.key.slice(0, LONGEST - `-${n}`.length)}-${n}`;
@@ -87,6 +72,7 @@ export const integrations: PartKind<Its> = {
     const { server } = await ctx.call<{ server: string }>("mcp.add", {
       ...input(part, place),
       name,
+      later: true,
     });
     return { id: server };
   },
@@ -101,7 +87,7 @@ export const integrations: PartKind<Its> = {
   async update(ctx, id, part, place) {
     const { name = part.key } = await serverOf(ctx, id) ?? {};
     const { mode = "each", header = null } = part.said;
-    await ctx.call("mcp.add", { ...input(part, place), mode, header, name });
+    await ctx.call("mcp.add", { ...input(part, place), mode, header, name, later: true });
   },
   remove: (ctx, id) => ctx.call("mcp.remove", { server: id }),
 };

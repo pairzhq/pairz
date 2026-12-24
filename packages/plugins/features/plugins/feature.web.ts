@@ -4,7 +4,7 @@
  * brings and where it stands; one opens on its own screen in place (`?item=`,
  * the web shell's items), with what it adds, reaches and charges. Those who
  * manage the space install it there, after a dialog that shows its prices;
- * its parts are counted as they arrive, and once it's installed the screen
+ * once it's installed the screen
  * says what to do first and whom to ask. Every plugin has the same screens.
  * The org's page has the same list (the web shell's `orgSettings`), for its
  * owners and admins: installed there, one is the whole org's, and a space

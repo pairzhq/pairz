@@ -11,28 +11,17 @@ import {
 } from "pairz/features/spaces/contract";
 import { agentsOf } from "pairz/features/chat/contract";
 import type { Context } from "pairz";
-import { installsIn, installsOf } from "../record.ts";
+import { installsIn } from "../record.ts";
 import type { Part, PartKind } from "./kind.ts";
 
 const seated = async (ctx: Context, space: string, agent: string) =>
   !!await ctx.db.collection("member").findOne({ space, member: `agent:${agent}` });
-
-/** An agent's place in a space, and it given one where it has none. */
-export const seat = async (ctx: Context, space: string, agent: string): Promise<void> => {
-  if (!await seated(ctx, space, agent)) await joinSpace(ctx, space, agent);
-};
 
 /** The spaces where a plugin of their own uses the agent. */
 const usedIn = async (ctx: Context, agent: string): Promise<string[]> =>
   (await installsIn(ctx, { scope: "space" }))
     .filter(({ parts }) => Object.values(parts.uses ?? {}).includes(agent))
     .map(({ space }) => space);
-
-/** Whether the org took the agent off its team since the plugin brought it. */
-const takenOff = async (ctx: Context, install: string, agent: string) => {
-  const record = await installsOf(ctx).findOne({ _id: install });
-  return !!record?.team?.some((one) => one.agent === agent && one.off);
-};
 
 export const uses: PartKind<Part> = {
   kind: "uses",
@@ -51,19 +40,15 @@ export const uses: PartKind<Part> = {
       tell("", `"${key}" is one of the plugin's own agents too: call that one otherwise`);
     }
   },
-  there: async (ctx, { key }, { space }) => {
+  async create(ctx, { key }, { space }) {
     const seats = await seatsOf(ctx, key);
-    return space === ORG ? seats : seats.filter((one) => one === space);
-  },
-  stray: async (ctx, { space, key }) =>
-    space === ORG || await seated(ctx, space, key) ? key : undefined,
-  async create(ctx, { key }, { space, install, there }) {
-    if (space !== ORG) await seat(ctx, space, key);
-    else if (!await takenOff(ctx, install, key)) await joinEverywhere(ctx, key);
-    return {
-      id: key,
-      ...(there.length ? { found: space === ORG ? there : true as const } : {}),
-    };
+    if (space === ORG) {
+      await joinEverywhere(ctx, key);
+      return { id: key, ...(seats.length ? { found: seats } : {}) };
+    }
+    if (seats.includes(space)) return { id: key, found: true };
+    await joinSpace(ctx, space, key);
+    return { id: key };
   },
   // What it is is the app's to change, not the space's: here, or not. Whether the org has it on its
   // team is said by itself.

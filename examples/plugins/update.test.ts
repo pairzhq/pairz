@@ -2,16 +2,16 @@
  * Another version of a plugin, and taking one away, on every store: what
  * nobody changed is replaced and what someone did stays, theirs to swap for
  * the plugin's own; more access or a new price asks first; boards and cards
- * outlast it all; and either one, stopped anywhere, goes on from there.
+ * outlast it all; and either one, stopped anywhere, changes nothing.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { defineFeature, type Feature, type Runtime } from "../../runtime/mod.ts";
+import { createRuntime, defineFeature, type Feature, type Runtime } from "../../runtime/mod.ts";
 import { accounts } from "../../features/accounts/mod.ts";
 import { mcpClient } from "../../features/mcpClient/mod.ts";
-import { usage } from "../../features/usage/mod.ts";
+import { plainMcp } from "../../features/mcpClient/tests/fixtures/plainMcp.ts";
 import { webTools } from "../../features/webTools/mod.ts";
 import { test } from "../../testing/mod.ts";
-import { features, reviews } from "./app.ts";
+import { app, features, reviews } from "./app.ts";
 import {
   ana,
   at,
@@ -42,7 +42,6 @@ import {
   stores,
   textOf,
   update,
-  withdrawn,
 } from "./harness.ts";
 
 for (const [store, make] of Object.entries(stores)) {
@@ -144,7 +143,7 @@ for (const [store, make] of Object.entries(stores)) {
     });
     const rt = await at(open, more, "last");
     try {
-      const rev = (await recordOf(rt)).rev;
+      const rev = (await recordOf(rt)).updated;
       const { asks } = (await get(rt, space)).update!;
       assertEquals(asks!.tools, ["list_boards"]);
       assertEquals(asks!.charges.map(({ now, before }) => [now.name, before?.price, now.price]), [
@@ -161,7 +160,7 @@ for (const [store, make] of Object.entries(stores)) {
         assertStringIncludes(refused.message, "- it has a new price: Another: 1");
         assertStringIncludes(refused.message, "Confirm version 2.0.0");
       }
-      assertEquals((await recordOf(rt)).rev, rev, "nothing changed");
+      assertEquals((await recordOf(rt)).updated, rev, "nothing changed");
       assertEquals((await everything(rt, "priceRule")).length, 2);
       const after = await update(rt, space, { confirm: "2.0.0" });
       assertEquals(after.version, "2.0.0");
@@ -259,7 +258,8 @@ for (const [store, make] of Object.entries(stores)) {
       const both = await Promise.all([update(rt, space), update(rt, space)]);
       assertEquals(both.map(({ version }) => version), ["1.1.0", "1.1.0"]);
       assertEquals(await counts(rt), { agents: 2, skills: 1, boards: 1, routines: 1, installs: 1 });
-      await Promise.all([remove(rt, space), remove(rt, space)]);
+      const gone = await Promise.allSettled([remove(rt, space), remove(rt, space)]);
+      assertEquals(gone.filter(({ status }) => status === "fulfilled").length, 1);
       assertEquals(await counts(rt), { agents: 0, skills: 0, boards: 1, routines: 0, installs: 1 });
       assertEquals(await everything(rt, "priceRule"), []);
     } finally {
@@ -268,105 +268,44 @@ for (const [store, make] of Object.entries(stores)) {
   });
 }
 
-/** Runs `work` in an app that fails at each of its changes in turn, and again to the end. */
-async function eachStop(
-  make: () => Open,
-  work: (rt: Runtime, space: string) => Promise<unknown>,
-  said: string,
-  whole: (rt: Runtime, space: string, stopped: string) => Promise<void>,
-) {
-  let steps = 0;
-  for (const done of [true, false]) {
-    for (let n = 1; !steps || n <= steps; n++) {
-      const open = make();
-      const old = await at(open, first);
-      const space = await spaceOf(old, ana);
-      await install(old, space);
-      await old.close();
-      const stop = { at: n, done, seen: 0 };
-      const rt = await at(open, second, "last", stopping(stop));
-      try {
-        const error = await work(rt, space).then(() => undefined, (e: Error) => e);
-        if (!error) {
-          steps = n - 1;
-          break;
-        }
-        assertStringIncludes(error.message, "“Reviews” stopped at “");
-        assertStringIncludes(error.message, said);
-        assertEquals((await get(rt, space)).problem, error.message);
-        await work(rt, space);
-        await whole(rt, space, `stopped at ${n}, done: ${done}`);
-      } finally {
-        await rt.close();
-      }
-    }
-  }
-  return steps;
-}
-
 for (const store of ["memory", "sqlite"]) {
-  test(`${store}: an update that stops goes on from there, and nothing it did reads as someone's`, async () => {
-    const steps = await eachStop(
-      stores[store],
-      (rt, space) => update(rt, space),
-      "Update it again to go on from there.",
-      async (rt, space, when) => {
-        const { state, version, offers, update: more } = await get(rt, space);
-        assertEquals([state, version, offers, more], ["installed", "1.1.0", [], undefined], when);
-        assertEquals(await here(rt, space), ["assistant", "reader", "writer"], when);
-        const all = { agents: 2, skills: 1, boards: 1, routines: 1, installs: 1 };
-        assertEquals(await counts(rt), all, when);
-        const board = (await recordOf(rt)).parts.boards!.jobs;
-        assertEquals(columnsOf(await one(rt, "board", board)).length, 6, when);
-      },
-    );
-    assert(steps >= 6, `stopped at each of ${steps} steps`);
-  });
-
-  test(`${store}: a removal that stops goes on from there, and charges nothing meanwhile`, async () => {
-    const steps = await eachStop(
-      stores[store],
-      async (rt, space) => {
+  test(`${store}: an update or a removal that stops changes nothing, wherever it does`, async () => {
+    for (const work of [update, remove]) {
+      let steps = 0;
+      for (let n = 1; !steps; n++) {
+        const open = stores[store]();
+        const old = await at(open, first);
+        const space = await spaceOf(old, ana);
+        await install(old, space);
+        const all = async (rt: Runtime) =>
+          await Promise.all(
+            [
+              "pluginInstall",
+              "agent",
+              "skill",
+              "skillFile",
+              "board",
+              "routine",
+              "priceRule",
+              "member",
+            ]
+              .map((collection) => everything(rt, collection)),
+          );
+        const before = await all(old);
+        await old.close();
+        const rt = await at(open, second, "last", stopping({ at: n, done: true, seen: 0 }));
         try {
-          return await remove(rt, space);
+          const error = await work(rt, space).then(() => undefined, (e: Error) => e);
+          if (error) assertEquals(await all(rt), before, `stopped at ${n}`);
+          else steps = n;
         } finally {
-          assertEquals(await everything(rt, "priceRule"), [], "the prices went first");
+          await rt.close();
         }
-      },
-      "Remove it again to go on from there.",
-      async (rt, space, when) => {
-        assertEquals((await recordOf(rt)).state, "removed", when);
-        const left = { agents: 0, skills: 0, boards: 1, routines: 0, installs: 1 };
-        assertEquals(await counts(rt), left, when);
-        assertEquals(await here(rt, space), ["assistant"], when);
-      },
-    );
-    assert(steps >= 4, `stopped at each of ${steps} steps`);
+      }
+      assert(steps >= 4, `stopped at each of ${steps} steps`);
+    }
   });
 }
-
-test("an install that stopped is removed with what it had made and not said", async () => {
-  for (const at of [1, 2, 3, 4, 5]) {
-    const stop = { at, done: true, seen: 0 };
-    const rt = await start(
-      stores.memory()(),
-      [reading, usage, withdrawn, offering(first)],
-      stopping(stop),
-    );
-    try {
-      const space = await spaceOf(rt, ana);
-      stop.seen = 0;
-      await failed(install(rt, space));
-      stop.at = 0;
-      await remove(rt, space);
-      const { boards: _, ...left } = await counts(rt);
-      assertEquals(left, { agents: 0, skills: 0, routines: 0, installs: 1 }, `stopped at ${at}`);
-      assertEquals((await install(rt, space)).state, "installed");
-    } finally {
-      await rt.close();
-    }
-  }
-});
 
 test("what two plugins of a space use goes with the last of them", async () => {
   const search = { name: "search", url: "https://search.example.com/mcp", tools: ["find"] };
@@ -459,6 +398,67 @@ test("one they deleted is offered, and made again when they ask; an integration'
     );
     assertEquals(await here(rt, space), ["assistant", "checker", "reader"]);
     assertEquals((await get(rt, space)).offers, []);
+  } finally {
+    await rt.close();
+  }
+});
+
+test("a server nobody signs in to is asked for its tools once it's there; one that isn't so says it", async () => {
+  const plain = plainMcp();
+  const open = stores.sqlite();
+  const serving = async (port: number, version: string) =>
+    await createRuntime({
+      store: await open(),
+      // 1 and 2 answer anyone; 3 asks for a sign-in.
+      fetch: (async (input: string, init?: RequestInit) =>
+        input.startsWith("https://localhost:3/")
+          ? new Response(null, { status: 401 })
+          : await plain.handle(new Request(input, init))) as typeof fetch,
+      features: [
+        ...features,
+        app,
+        reading,
+        accounts,
+        webTools,
+        mcpClient,
+        defineFeature({
+          name: "outside",
+          resources: {
+            plugins: { reviews: null },
+            mcpClient: { url: "https://app.example.com", key: "k".repeat(32), loopback: true },
+          },
+        }),
+        offering(changed({}, {
+          version,
+          integrations: [{
+            name: "echo",
+            url: `https://localhost:${port}/mcp`,
+            tools: ["echo"],
+            mode: "none",
+          }],
+        })),
+      ],
+    });
+  const stands = async (rt: Runtime) => {
+    const [{ url, listed, problem }] = await everything(rt, "mcpServer");
+    return [url, (listed as { name: string }[] | undefined)?.length, problem];
+  };
+  let rt = await serving(1, "1.0.0");
+  try {
+    await rt.call("org.join", { person: "ana", role: "owner" });
+    const space = await spaceOf(rt, ana);
+    await install(rt, space);
+    assertEquals(await stands(rt), ["https://localhost:1/mcp", 4, undefined]);
+    await rt.close();
+    rt = await serving(2, "1.1.0");
+    await update(rt, space, { confirm: "1.1.0" });
+    assertEquals(await stands(rt), ["https://localhost:2/mcp", 4, undefined]);
+    await rt.close();
+    rt = await serving(3, "1.2.0");
+    assertEquals((await update(rt, space, { confirm: "1.2.0" })).version, "1.2.0");
+    const [url, listed, problem] = await stands(rt);
+    assertEquals([url, listed], ["https://localhost:3/mcp", undefined]);
+    assertStringIncludes(String(problem), "echo asks for a sign-in");
   } finally {
     await rt.close();
   }

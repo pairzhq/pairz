@@ -6,12 +6,11 @@
  * agreed to changes nothing until someone says yes to that version by name.
  */
 import { type Context, failure } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
 import type { Install, Named, Offer, Update } from "../contract.ts";
 import { differences } from "./differ.ts";
-import { mustWork } from "./install.ts";
+import { change, mustWork } from "./install.ts";
 import type { Part, PartKind } from "./kinds/kind.ts";
-import { byOf, putAway, spacesOf, teamFrom } from "./org.ts";
+import { putAway, spacesOf, teamFrom } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
 import { digestOf, installId, installsOf, save } from "./record.ts";
 import {
@@ -86,7 +85,7 @@ async function inUse(ctx: Context, record: Install): Promise<Install[]> {
   if (record.scope !== "org") return [];
   const all = await spacesOf(ctx, record._id);
   const away = await putAway(ctx, all.map((one) => one.space));
-  return all.filter((one) => one.state !== "removing" && !away.has(one.space));
+  return all.filter((one) => !away.has(one.space));
 }
 
 /** What the version offered would do to an install, and what's offered of the one that's there. */
@@ -130,58 +129,62 @@ export async function update(
   ctx: Context,
   plugin: Plugin,
   space: string,
-  { confirm, take = [] }: { confirm?: string; take?: string[] } = {},
+  how: { confirm?: string; take?: string[] } = {},
+): Promise<Install> {
+  const { name } = plugin.manifest;
+  const before = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
+  if (
+    before?.state === "installed" && before.digest === await digestOf(plugin) && !how.take?.length
+  ) return before;
+  await mustWork(ctx, plugin);
+  return await change(ctx, plugin, { work: "update", space, ...how });
+}
+
+/** Updating it, in `plugin.change`'s transaction. */
+export async function updating(
+  ctx: Context,
+  plugin: Plugin,
+  space: string,
+  { confirm, take = [] }: { confirm?: string; take?: string[] },
 ): Promise<Install> {
   const { name, title = name, version } = plugin.manifest;
-  const _id = installId(name, space);
   const digest = await digestOf(plugin);
-  const before = await installsOf(ctx).findOne({ _id }) as Install | null;
-  if (before?.state !== "installed" && before?.state !== "updating") {
+  const record = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
+  if (record?.state !== "installed") {
     throw failure("invalid", `“${title}” isn't installed here to update.`, { public: true });
   }
-  if (before.state === "installed" && before.digest === digest && !take.length) return before;
-  const over = await above(ctx, before);
-  if (over && before.digest !== digest && over.digest !== digest) {
+  if (record.digest === digest && !take.length) return record;
+  const over = await above(ctx, record);
+  if (over && record.digest !== digest && over.digest !== digest) {
     throw failure("invalid", `Those who run the org update “${title}”, for every space.`, {
       public: true,
     });
   }
-  const parts = partsOf(plugin, before).map(({ kind, part }) => nameOf(kind.kind, part.key));
+  const parts = partsOf(plugin, record).map(({ kind, part }) => nameOf(kind.kind, part.key));
   const unknown = take.filter((one) => !parts.includes(one));
   if (unknown.length) {
     throw failure("invalid", `“${title}” has no part called ${unknown.join(", ")}.`, {
       public: true,
     });
   }
-  await mustWork(ctx, plugin);
   const agreed = await termsOf(plugin);
-  const asks = asksOf((over ?? before).agreed, agreed);
+  const asks = asksOf((over ?? record).agreed, agreed);
   if (asks && confirm !== version) {
     throw failure(
       "needs_confirm",
-      `“${title}” ${version} reaches or charges more than ${before.version}, so it asks first:\n` +
+      `“${title}” ${version} reaches or charges more than ${record.version}, so it asks first:\n` +
         `${asksSaid(asks)}\nConfirm version ${version} to update to it.`,
       { public: true, detail: { version } },
     );
   }
-  const now = { version, title, digest, agreed, problem: "" };
-  const by = byOf(ctx);
-  const record = await save(ctx, _id, ({ team }) => ({
-    ...now,
-    state: "updating",
-    ...(space === ORG ? { team: teamFrom(plugin, team) } : {}),
-  }), "updating");
-  return await settle(ctx, plugin, record, {
-    state: "updating",
-    by,
-    take,
-    async last() {
-      for (const one of await inUse(ctx, record)) {
-        if (one.state === "installed" && one.digest === digest) continue;
-        const state = one.state === "installing" ? "installing" as const : "updating" as const;
-        const its = await save(ctx, one._id, () => ({ ...now, state }), state);
-        await settle(ctx, plugin, its, { state, by });
-      }
-    },
-  });
+  const now = { version, title, digest, agreed, updated: new Date().toISOString() };
+  if (record.team) record.team = teamFrom(plugin, record.team);
+  await settle(ctx, plugin, Object.assign(record, now), { take });
+  await save(ctx, record);
+  for (const one of await inUse(ctx, record)) {
+    if (one.digest === digest) continue;
+    await settle(ctx, plugin, Object.assign(one, now));
+    await save(ctx, one);
+  }
+  return record;
 }

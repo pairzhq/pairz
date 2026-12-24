@@ -13,6 +13,7 @@ export default defineAction({
   description: "Changes a skill: its name, when it's for, its instructions, its files",
   allow: people,
   // Its limits are `LIMITS`, written out.
+  atomic: true,
   run: async (ctx, input: {
     /** @minLength 1 */
     skill: string;

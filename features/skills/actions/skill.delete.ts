@@ -10,6 +10,7 @@ import { invalid, said } from "../lib/write.ts";
 export default defineAction({
   description: "Deletes a skill, with its files",
   allow: people,
+  atomic: true,
   run: async (ctx, input: {
     /** @minLength 1 */
     skill: string;

@@ -6,13 +6,7 @@
  * is made, and what another space, or another org, sees of it: nothing.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import {
-  type Actor,
-  defineFeature,
-  type Feature,
-  type Runtime,
-  type Store,
-} from "../../runtime/mod.ts";
+import { type Actor, defineFeature } from "../../runtime/mod.ts";
 import { accounts } from "../../features/accounts/mod.ts";
 import { mcpClient } from "../../features/mcpClient/mod.ts";
 import { usage } from "../../features/usage/mod.ts";
@@ -22,7 +16,6 @@ import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { tempFile, test } from "../../testing/mod.ts";
 import type { Install, Listed, Shown } from "../../packages/plugins/mod.ts";
 import { idsOf } from "../../packages/plugins/features/plugins/lib/ids.ts";
-import { features } from "./app.ts";
 import {
   ana,
   bob,
@@ -35,7 +28,6 @@ import {
   mine,
   offering,
   reading,
-  remove,
   spaceOf,
   start,
   stopping,
@@ -95,7 +87,7 @@ for (const [store, make] of Object.entries(stores)) {
       const keys = (kept: Install["parts"]) =>
         Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, Object.keys(v).sort()]));
       assertEquals(keys(record.hashes), keys(record.parts));
-      assertEquals([record.problem, record.found, record.tried], ["", {}, {}]);
+      assertEquals(record.found, {});
     } finally {
       await rt.close();
     }
@@ -127,38 +119,21 @@ for (const [store, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${store}: an install that stops goes on from there, and makes nothing twice`, async () => {
+  test(`${store}: an install that stops leaves nothing, wherever it does; again, it's whole`, async () => {
     let whole = 0;
-    for (const made of [true, false]) {
-      for (let at = 1; !whole || at <= whole; at++) {
-        const stop = { at, done: made, seen: 0 };
-        const rt = await start(make()(), [reading], stopping(stop));
-        try {
-          const space = await spaceOf(rt, ana);
-          stop.seen = 0;
-          const error = await install(rt, space).then(() => undefined, (e: Error) => e);
-          if (!error) {
-            whole = at - 1;
-            break;
-          }
-          assertStringIncludes(error.message, "“Reviews” stopped at “");
-          assertStringIncludes(error.message, "Install it again to go on from there.");
-          assert(!error.message.includes("power"), "a fault's words aren't for people");
-          const [record] = await everything(rt, "pluginInstall") as unknown as Install[];
-          assertEquals([record.state, record.problem], ["installing", error.message]);
-          const done = await install(rt, space);
-          assertEquals(done.state, "installed");
-          assertEquals(await counts(rt), WHOLE, `stopped at ${at}, made: ${made}`);
-          assertEquals(done.parts.agents, { reader: "reader", checker: "checker" });
-          const reader = (await everything(rt, "agent")).find((a) => a._id === "reader")!;
-          assertStringIncludes(String(reader.instructions), "ask @checker ");
-          const team = await rt.query<{ here: string[] }>("thread.agents", { in: space }, {
-            actor: ana,
-          });
-          assertEquals([...team.here].sort(), ["assistant", "checker", "reader"]);
-        } finally {
-          await rt.close();
-        }
+    for (let at = 1; !whole; at++) {
+      const stop = { at, done: true, seen: 0 };
+      const rt = await start(make()(), [reading], stopping(stop));
+      try {
+        const space = await spaceOf(rt, ana);
+        stop.seen = 0;
+        const error = await install(rt, space).then(() => undefined, (e: Error) => e);
+        if (error) assertEquals(await counts(rt), NOTHING, `stopped at ${at}`);
+        else whole = at;
+        assertEquals((await install(rt, space)).state, "installed");
+        assertEquals(await counts(rt), WHOLE, `stopped at ${at}`);
+      } finally {
+        await rt.close();
       }
     }
     assert(whole >= 7, `stopped at each of ${whole} steps`);
@@ -239,182 +214,6 @@ for (const [store, make] of Object.entries(stores)) {
     }
   });
 }
-
-test("sqlite: killed between two parts, it goes on in a new process's runtime", async () => {
-  const path = tempFile(".sqlite");
-  let hang: () => void = () => {};
-  const reached = new Promise<void>((resolve) => hang = resolve);
-  const hanging = features.map((feature): Feature =>
-    feature.name === "team"
-      ? {
-        ...feature,
-        actions: {
-          ...feature.actions,
-          "agent.create": {
-            ...feature.actions!["agent.create"]!,
-            run: async (ctx, input) => {
-              const answer = await feature.actions!["agent.create"]!.run(ctx, input);
-              hang();
-              // It never comes back: what was made is there, and nobody kept its id.
-              return await new Promise((_, no) =>
-                ctx.signal.addEventListener("abort", () => no(ctx.signal.reason ?? answer))
-              );
-            },
-          },
-        },
-      }
-      : feature
-  );
-  const first = await start(sqliteStore({ path }), [reading], hanging);
-  const space = await spaceOf(first, ana);
-  const left = install(first, space).catch(() => {});
-  await reached;
-  assertEquals((await counts(first)).agents, 1);
-  await first.close();
-  await left;
-
-  const rt = await start(sqliteStore({ path }), [reading]);
-  try {
-    assertEquals((await counts(rt)).agents, 1, "made, before it was killed");
-    const shown = await rt.call<Shown>("plugin.get", { plugin: "reviews", space }, { actor: ana });
-    assertEquals([shown.state, shown.made, shown.parts], ["installing", 2, 5]);
-    const done = await install(rt, space);
-    assertEquals(done.state, "installed");
-    assertEquals(await counts(rt), WHOLE);
-    assertEquals(done.parts.agents, { reader: "reader", checker: "checker" });
-  } finally {
-    await rt.close();
-  }
-});
-
-test("what one run made and couldn't say so stays for another that came upon it", async () => {
-  const store = memoryStore();
-  let space: string;
-  let other: Promise<unknown> | undefined;
-  // Keeping the board's id fails once, and another run finds the board meanwhile.
-  const failing: Store = {
-    ...store,
-    transaction: async (epoch, work, options) => {
-      let hit = false;
-      return await store.transaction(epoch, (tx) =>
-        work({
-          ...tx,
-          update: (collection, filter, update, more) => {
-            if (
-              !other && collection === "pluginInstall" &&
-              JSON.stringify(update).includes('"parts":{"boards":{"jobs"')
-            ) {
-              hit = true;
-              throw Object.assign(new Error("deadlock detected"), { code: "40P01" });
-            }
-            return tx.update(collection, filter, update, more);
-          },
-        }), options).catch(async (error) => {
-          if (hit) await (other = install(rt, space));
-          throw error;
-        });
-    },
-  };
-  const rt: Runtime = await start(failing, [reading]);
-  try {
-    space = await spaceOf(rt, ana);
-    const error = await failed(install(rt, space));
-    assertStringIncludes(error.message, "stopped at “Reviews”");
-    await other;
-    assertEquals(await counts(rt), WHOLE);
-    const [record] = await everything(rt, "pluginInstall") as unknown as Install[];
-    assertEquals(record.state, "installed");
-    assertEquals((await everything(rt, "board"))[0]._id, record.parts.boards!.jobs);
-  } finally {
-    await rt.close();
-  }
-});
-
-test("what an install made and couldn't say so goes too, once it's removed: nothing charges on", async () => {
-  const more = changed({}, {
-    name: "more",
-    uses: ["assistant", "helper"],
-    integrations: [{ name: "files", url: "https://files.example.com/mcp", tools: ["read"] }],
-    prices: [{ name: "ai", use: { "tags.agent": { $in: "{{agents}}" } }, price: 1 }],
-  });
-  const helper = defineFeature({
-    name: "helper",
-    resources: {
-      agents: {
-        helper: { name: "Helper", instructions: "Help.", model: "fake/echo", default: false },
-      },
-      mcpClient: { url: "https://app.example.com", key: "k".repeat(32) },
-    },
-  });
-  for (
-    const [kind, key] of [
-      ["integrations", "files"],
-      ["uses", "helper"],
-      ["agents", "reader"],
-      [
-        "skills",
-        "triage",
-      ],
-      ["routines", "weekly-summary"],
-      ["prices", "ai"],
-    ] as const
-  ) {
-    for (const scope of ["space", "org"]) {
-      if (scope === "org" && ["routines", "prices"].includes(kind)) continue;
-      const store = memoryStore();
-      // The record can't be written once the part is there.
-      const failing: Store = {
-        ...store,
-        transaction: (epoch, work, options) =>
-          store.transaction(epoch, (tx) =>
-            work({
-              ...tx,
-              update: (collection, filter, update, more) => {
-                const { parts } = (update as { $set?: Partial<Install> }).$set ?? {};
-                if (collection === "pluginInstall" && parts?.[kind]?.[key]) {
-                  throw new Error("the power went");
-                }
-                return tx.update(collection, filter, update, more);
-              },
-            }), options),
-      };
-      const plugin = changed({}, { ...more.manifest, where: ["org", "space"] });
-      const rt = await start(failing, [
-        reading,
-        accounts,
-        webTools,
-        mcpClient,
-        usage,
-        helper,
-        offering(plugin),
-      ]);
-      try {
-        await rt.call("org.join", { person: "ana", role: "owner" });
-        const mine = await spaceOf(rt, ana);
-        const space = scope === "org" ? "*" : mine;
-        const error = await failed(install(rt, space, { plugin: "more" }));
-        assertStringIncludes(error.message, "stopped at", `${kind} ${scope}`);
-        const it: Record<string, string> = {
-          integrations: "mcpServer",
-          uses: "member",
-          agents: "agent",
-          skills: "skill",
-          routines: "routine",
-          prices: "priceRule",
-        };
-        const left = async () =>
-          (await everything(rt, it[kind])).filter((one) =>
-            kind !== "uses" || one.member === "agent:helper"
-          ).length;
-        assertEquals(await left() > 0, true, `${kind} ${scope}: made`);
-        await remove(rt, space, { plugin: "more" });
-        assertEquals(await left(), 0, `${kind} ${scope}: left`);
-      } finally {
-        await rt.close();
-      }
-    }
-  }
-});
 
 test("a bad plugin lists everything wrong with it, and makes nothing", async () => {
   const bad = changed({

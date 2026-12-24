@@ -1,11 +1,8 @@
 /**
  * Bringing an install to what its plugin says: what an install and an
- * update both do. Parts are made one after another, each one's id kept on
- * the record as soon as it's there. So work that stops (a refusal, a crash,
- * a closed page) goes on where it was when it's run again, and no part is
- * made twice: before making one, the record says it's about to be, and a
- * later run looks for what that attempt made; and of two runs at once, the
- * second to finish a part takes its own away.
+ * update both do. Parts are made one after another, in the one transaction
+ * of `plugin.change`, so all of it is there or nothing, and two at once are
+ * one after the other.
  *
  * Parts name one another, in circles too (an agent's instructions name the
  * one after it). So once all are there, each is held against what the
@@ -23,18 +20,7 @@ import { ORG } from "pairz/features/spaces/contract";
 import { keyFrom } from "./ids.ts";
 import { filled, type Names, NONE } from "./names.ts";
 import type { Plugin } from "./plugin.ts";
-import {
-  forgotten,
-  hashOf,
-  installsIn,
-  installsOf,
-  plain,
-  save,
-  under,
-  without,
-  withPart,
-  type Working,
-} from "./record.ts";
+import { forget, hashOf, installsIn, installsOf, plain, put, save } from "./record.ts";
 
 /** What people and Actions call a part: `agents/checker`. */
 export const nameOf = (kind: KindName, key: string): string => `${kind}/${key}`;
@@ -117,7 +103,6 @@ export const placeOf = async (
   shared: !!record.under,
   apps: (plugin.manifest.integrations ?? [])
     .flatMap(({ name }) => record.parts.integrations?.[name] ?? []),
-  there: [],
 });
 
 /**
@@ -163,120 +148,69 @@ export async function standingOf(
   const now = await kind.read(ctx, id, record.space);
   if (now === undefined) return as("gone");
   if (await hashOf(now) === record.hashes[kind.kind]?.[part.key]) return as("behind", now);
-  // Written already by a run that stopped before it said so, or it wouldn't read just so.
+  // One they made just as the plugin says it now isn't theirs to keep apart.
   const standing = as("changed", now);
   return differences(now, standing.would).length ? standing : { ...standing, is: "behind" };
 }
 
-/** What work on a record does, and is called. */
-export type Work = {
-  state: Working;
-  by: string;
-  /** Whether routines it makes start running at once. */
-  running?: boolean;
-  /** Parts to write as the plugin says them though someone changed them (`agents/checker`). */
-  take?: readonly string[];
-  /** What's left to do once its parts are there, before it's done. */
-  last?(record: Install): Promise<void>;
-};
-
-const AGAIN = { installing: "Install", updating: "Update", removing: "Remove" } as const;
-
-/** What's said already, with where it stopped: by the work on a space, inside the whole org's. */
-const told = new WeakSet<object>();
-
-/** A failure on the way, said with the part it was at, and that it can go on from there. */
-function stopped(title: string, at: string, state: Working, error: unknown) {
-  const { code, message } = error as { code?: string; message: string };
-  // A refusal's words are for people; a fault's, its insides, aren't.
-  const why = isPublic(error) || ["invalid", "forbidden", "not_found"].includes(code!)
-    ? message.replace(/\.?\s*$/, ".")
-    : "Something went wrong.";
-  return failure(
-    code ?? "stopped",
-    `“${title}” stopped at “${at}”: ${why} ${AGAIN[state]} it again to go on from there.`,
-    { public: true },
-  );
-}
-
-/** Runs work on a record part by part: where it stops is said, and kept on the record. */
-export async function working<T>(
-  ctx: Context,
-  { _id, title }: Pick<Install, "_id" | "title">,
-  state: Working,
-  run: (at: (title: string) => void) => Promise<T>,
-): Promise<T> {
-  let part = title;
-  try {
-    return await run((title) => part = title);
-  } catch (error) {
-    const said = told.has(error as object) ? error as Error : stopped(title, part, state, error);
-    told.add(said);
-    await save(ctx, _id, (now) => now.state === state ? { problem: said.message } : undefined)
-      .catch(() => {});
-    throw said;
-  }
-}
-
-/** Brings a record's parts to what the plugin says, and answers it as it is then. */
+/**
+ * Brings a record's parts to what the plugin says, each kept on it as it's made. `take`: parts to
+ * write as the plugin says them though someone changed them (`agents/checker`).
+ */
 export async function settle(
   ctx: Context,
   plugin: Plugin,
-  from: Install,
-  { state, by, running, take = [], last: finish }: Work,
-): Promise<Install> {
-  let record = from;
-  const { _id } = record;
+  record: Install,
+  { running, take = [] }: { running?: boolean; take?: readonly string[] } = {},
+): Promise<void> {
   const place = () => placeOf(ctx, plugin, record, running);
   const all = partsOf(plugin, record);
-  return await working(ctx, record, state, async (at) => {
-    for (const { kind, part } of all) {
-      const id = record.parts[kind.kind]?.[part.key];
-      if (id !== undefined) {
-        if (!take.includes(nameOf(kind.kind, part.key))) continue;
-        if (await kind.read(ctx, id, record.space) !== undefined) continue;
-        // One they took away, and want again.
-        record = await save(ctx, _id, (now) => forgotten(now, kind.kind, part.key), state);
-      }
-      at(part.title);
-      record = await make(ctx, kind, part, await place(), { state, by });
+  for (const { kind, part } of all) {
+    const { kind: name } = kind;
+    const id = record.parts[name]?.[part.key];
+    if (id !== undefined) {
+      if (!take.includes(nameOf(name, part.key))) continue;
+      if (await kind.read(ctx, id, record.space) !== undefined) continue;
+      // One they took away, and want again.
+      forget(record, name, part.key);
     }
-    const last = await place();
-    for (const { kind, part } of all) {
-      const { is, saying } = await standingOf(ctx, { kind, part }, record, last);
-      if (is === "same" || is === "missing") continue;
-      const theirs = is !== "behind" && !take.includes(nameOf(kind.kind, part.key));
-      if (theirs && !kind.lasting) continue;
-      at(part.title);
-      const id = record.parts[kind.kind]![part.key];
-      if (is !== "gone") {
-        if (!theirs) await kind.update?.(ctx, id, part, last);
-        await kind.lasting?.add(ctx, id, part, record.said[kind.kind]?.[part.key]);
-      }
-      const hash = theirs ? undefined : await hashOf(await kind.read(ctx, id, record.space));
-      record = await save(ctx, _id, (now) => ({
-        said: withPart(now.said, kind.kind, part.key, saying),
-        ...(hash ? { hashes: withPart(now.hashes, kind.kind, part.key, hash) } : {}),
-      }), state);
+    const here = await place();
+    const made = await kind.create(ctx, part, here)
+      .catch((error) => Promise.reject(at(part.title, error)));
+    put(record.parts, name, part.key, made.id);
+    if (made.found) put(record.found, name, part.key, made.found);
+    put(record.hashes, name, part.key, await hashOf(await kind.read(ctx, made.id, record.space)));
+    put(record.said, name, part.key, await sayingOf(kind, part, here));
+  }
+  const last = await place();
+  for (const { kind, part } of all) {
+    const { is, saying } = await standingOf(ctx, { kind, part }, record, last);
+    if (is === "same" || is === "missing") continue;
+    const theirs = is !== "behind" && !take.includes(nameOf(kind.kind, part.key));
+    if (theirs && !kind.lasting) continue;
+    const id = record.parts[kind.kind]![part.key];
+    if (is !== "gone") {
+      if (!theirs) await kind.update?.(ctx, id, part, last);
+      await kind.lasting?.add(ctx, id, part, record.said[kind.kind]?.[part.key]);
     }
-    // What this version hasn't goes, but what someone changed, which is theirs now.
-    for (const [kind, key] of recorded(record)) {
-      if (kind.lasting || all.some((one) => one.kind === kind && one.part.key === key)) continue;
-      // Another run took it meanwhile.
-      if (record.parts[kind.kind]?.[key] === undefined) continue;
-      at(nameOf(kind.kind, key));
-      if (!await changedSince(ctx, kind, key, record)) await takeAway(ctx, kind, key, record);
-      record = await save(ctx, _id, (now) => forgotten(now, kind.kind, key), state);
-    }
-    await finish?.(record);
-    return await save(ctx, _id, (now) =>
-      now.state === "installed" ? undefined : {
-        state: "installed",
-        [state === "updating" ? "updated" : "installed"]: new Date().toISOString(),
-        problem: "",
-      }, state);
-  });
+    put(record.said, kind.kind, part.key, saying);
+    if (theirs) continue;
+    put(record.hashes, kind.kind, part.key, await hashOf(await kind.read(ctx, id, record.space)));
+  }
+  // What this version hasn't goes, but what someone changed, which is theirs now.
+  for (const [kind, key] of recorded(record)) {
+    if (kind.lasting || all.some((one) => one.kind === kind && one.part.key === key)) continue;
+    if (!await changedSince(ctx, kind, key, record)) await takeAway(ctx, kind, key, record);
+    forget(record, kind.kind, key);
+  }
 }
+
+/** Why a part can't be made, said with which. */
+const at = (title: string, error: unknown) => {
+  const { code, message } = error as { code?: string; message: string };
+  const said = isPublic(error) || ["invalid", "forbidden", "not_found"].includes(code!);
+  return said ? failure(code!, `“${title}”: ${message}`, { public: true }) : error;
+};
 
 /** Every part a record keeps, last made first. */
 export const recorded = (record: Install): [PartKind, string][] =>
@@ -315,108 +249,13 @@ export async function takeAway(ctx: Context, kind: PartKind, key: string, record
     const [theirs] = Object.entries(other.parts[name] ?? {}).find(([, one]) => one === id) ?? [];
     if (theirs === undefined) continue;
     if (other.space === space) {
-      await save(ctx, other._id, (now) => ({
-        found: found ? withPart(now.found, name, theirs, found) : without(now.found, name, theirs),
-      }));
+      if (found) put(other.found, name, theirs, found);
+      else delete other.found[name]?.[theirs];
+      await save(ctx, other);
       return;
     }
     // The org's, which a space's plugin uses: an agent leaves the others (kinds/uses.ts).
     if (name !== "uses") return;
   }
-  await removed(ctx, kind, id, space, found);
-}
-
-/** Takes a part away, unless it's gone, or someone else takes it at the same moment. */
-async function removed(
-  ctx: Context,
-  kind: PartKind,
-  id: string,
-  space: string,
-  found?: true | string[],
-): Promise<void> {
-  if (await kind.read(ctx, id, space) === undefined) return;
-  await kind.remove?.(ctx, id, space, found).catch(async (error) => {
-    if (await kind.read(ctx, id, space) !== undefined) throw error;
-  });
-}
-
-/** How long a run waits for another that's making the same part: longer than making one takes. */
-const A_MOMENT = 2_000;
-
-/** Makes one part and keeps its id; one another run made meanwhile stays, and this one goes. */
-async function make(
-  ctx: Context,
-  kind: PartKind,
-  part: Part,
-  place: Place,
-  { state, by }: Pick<Work, "state" | "by">,
-): Promise<Install> {
-  const { kind: name } = kind;
-  const { key } = part;
-  const mine = {
-    by,
-    at: new Date().toISOString(),
-    as: kind.as?.(part) ?? part.title.trim(),
-    there: await kind.there?.(ctx, part, place) ?? [],
-  };
-  let begun = await save(
-    ctx,
-    place.install,
-    (now) =>
-      now.parts[name]?.[key] !== undefined || now.tried[name]?.[key]
-        ? undefined
-        : { tried: withPart(now.tried, name, key, mine), problem: "" },
-    state,
-  );
-  if (begun.parts[name]?.[key] !== undefined) return begun;
-  const theirs = begun.tried[name]![key];
-  const tried = theirs.at === mine.at && theirs.by === by ? undefined : theirs;
-  // Another run is at it this moment: what it makes is what's kept, under the name it asked for.
-  while (tried && !begun.problem && Date.now() - Date.parse(tried.at) < A_MOMENT) {
-    await new Promise((resolve) => setTimeout(resolve, 25));
-    begun = await save(ctx, place.install, () => undefined, state);
-    if (begun.parts[name]?.[key] !== undefined) return begun;
-    if (begun.tried[name]?.[key]?.at !== tried.at) break;
-  }
-  // It stopped, or is still going: it may have made it.
-  place = { ...place, there: theirs.there };
-  let made;
-  try {
-    made = await kind.create(ctx, part, place, tried);
-  } catch (error) {
-    // Its name was taken as it was being made: by the same part, in another run, or by something
-    // else, and the next name is free.
-    if (!["duplicate_key", "invalid"].includes((error as { code?: string }).code!)) throw error;
-    const now = await save(ctx, place.install, () => undefined, state);
-    if (now.parts[name]?.[key] !== undefined) return now;
-    made = await kind.create(ctx, part, place, theirs).catch(() => Promise.reject(error));
-  }
-  const { id, found } = made;
-  // Two other runs may have come upon the same one, and both see it isn't the one that stays.
-  const gone = async () => {
-    if (!found) await removed(ctx, kind, id, place.space);
-  };
-  const hash = await hashOf(await kind.read(ctx, id, place.space));
-  const saying = await sayingOf(kind, part, place);
-  const after = await save(
-    ctx,
-    place.install,
-    (now) =>
-      now.parts[name]?.[key] !== undefined ? undefined : {
-        parts: withPart(now.parts, name, key, id),
-        hashes: withPart(now.hashes, name, key, hash),
-        said: withPart(now.said, name, key, saying),
-        ...(found ? { found: withPart(now.found, name, key, found) } : {}),
-        tried: without(now.tried, name, key),
-      },
-    state,
-  ).catch(async (error) => {
-    // Being taken away meanwhile: this one with the rest. Else it stays, said to be on its way:
-    // another run may have come upon it and kept it, and the next one does.
-    const now = await installsOf(ctx).findOne({ _id: place.install }) as Install | null;
-    if (!now || !under(now, state)) await gone().catch(() => {});
-    throw error;
-  });
-  if (after.parts[name]![key] !== id) await gone();
-  return after;
+  if (await kind.read(ctx, id, space) !== undefined) await kind.remove(ctx, id, space, found);
 }

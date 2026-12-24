@@ -58,9 +58,7 @@ export function StartedWith(
               </Card>
             )
             : null}
-          {one.state === "installing"
-            ? <Notice tone="info" role="status">{say("arriving")}</Notice>
-            : one.start
+          {one.start
             ? <Notice tone="success" title={say("first")}>{sayText(one.start)}</Notice>
             : null}
         </section>

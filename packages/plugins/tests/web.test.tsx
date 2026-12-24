@@ -66,8 +66,6 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
     { name: "d", title: "Dd", price: 1, per: "event" },
     { name: "e", title: "Ee", price: { $multiply: ["$price", 0.8] }, per: "use" },
   ],
-  parts: 7,
-  made: 0,
   problems: [],
   offers: [],
   edited: [],
@@ -87,14 +85,12 @@ const screen = (more: Partial<Shown> = {}, refused?: string, space = "s1") =>
       shown={shown(more)}
       space={space}
       onAsk={nothing}
-      onGoOn={nothing}
       onTake={nothing}
       {...(refused ? { refused } : {})}
     />,
   );
 const THERE = {
   state: "installed" as const,
-  made: 7,
   start: "Go.",
   answers: { id: "rex", name: "Rex" },
 };
@@ -292,7 +288,7 @@ test("one from outside is read whole before a yes, as text, with what nobody see
 
 test("one from outside says so to everyone, whatever it calls itself", () => {
   assertStringIncludes(screen({ outside: "zz@s1", manage: false }), "From outside");
-  const list = (one: Listed) => html(<PluginList plugins={[one]} space="s1" records={[]} />);
+  const list = (one: Listed) => html(<PluginList plugins={[one]} space="s1" />);
   assertStringIncludes(list({ ...listed, outside: "zz@s1" }), "From outside");
   assertFalse(list(listed).includes("From outside"));
 });
@@ -319,7 +315,7 @@ test("what a plugin says of itself shows in the app's words, where it gives them
     };
     for (
       const [drawn, words, times] of [
-        [html(<PluginList plugins={[listed]} space="s1" records={[]} />), "Descreve", 1],
+        [html(<PluginList plugins={[listed]} space="s1" />), "Descreve", 1],
         [html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />), "Descreve", 1],
         // Its own, its agent's and its skill's.
         [screen(THERE), "Descreve", 3],
@@ -343,28 +339,14 @@ test("with every word replaced, plugins show no English of their own", () => {
   const restore = setWords(pseudoWords("plugins"));
   try {
     const all = [
-      html(<PluginList plugins={[listed]} space="*" records={[]} />),
-      html(<PluginList plugins={[]} space="s1" records={[]} />),
-      html(
-        <PluginList
-          plugins={[{ ...listed, state: "installing" }, {
-            ...listed,
-            plugin: "b",
-            state: "removing",
-          }]}
-          space="s1"
-          records={[{ plugin: "reviews", space: "*", problem: "X" }]}
-        />,
-      ),
+      html(<PluginList plugins={[listed]} space="*" />),
+      html(<PluginList plugins={[]} space="s1" />),
       screen(),
       screen({ manage: false }),
       screen({ problems: ["X"] }),
-      screen({ state: "installing", made: 2 }),
-      screen({ state: "installing", made: 2 }, "X"),
+      screen({}, "X"),
       screen(THERE),
       screen({ offered: false, state: "installed" }),
-      screen({ state: "updating", problem: "X" }),
-      screen({ state: "removing" }),
       screen({ ...THERE, update: UPDATE }),
       screen({ ...THERE, update: UPDATE, problems: ["X"] }),
       screen({ ...THERE, offers: OFFERS }, "X"),
@@ -376,7 +358,6 @@ test("with every word replaced, plugins show no English of their own", () => {
             everywhere: true,
           }]}
           space="s1"
-          records={[]}
         />,
       ),
       screen({ outside: "zz@s1" }),
@@ -426,8 +407,8 @@ test("with every word replaced, plugins show no English of their own", () => {
         <StartedWith
           started={{
             plugins: [
-              { plugin: "a", title: "A", from: "B", state: "installed", start: "C", agents: [] },
-              { plugin: "d", title: "D", state: "installing", agents: [{ id: "e", name: "E" }] },
+              { plugin: "a", title: "A", from: "B", start: "C", agents: [] },
+              { plugin: "d", title: "D", agents: [{ id: "e", name: "E" }] },
             ],
             others: [{ plugin: "f", title: "F" }],
           }}
@@ -445,8 +426,6 @@ test("with every word replaced, plugins show no English of their own", () => {
         "adds",
         "reaches",
         "charges",
-        "progress",
-        "goOn",
         "ask",
         "everywhere",
         "introOrg",
@@ -454,7 +433,6 @@ test("with every word replaced, plugins show no English of their own", () => {
         "orgChanges",
         "onNowhere",
         "startWith",
-        "arriving",
         "others",
       ]
     ) {
@@ -489,13 +467,6 @@ test("its screen, in each state: who may install, what's wrong, how far it is, w
   assertStringIncludes(editor, "Those who manage this space install plugins in it.");
   assertStringIncludes(screen({ problems: ["plugin.json: name"] }), "plugin.json: name");
   assertStringIncludes(screen({ problems: ["x"] }), "disabled");
-  assertStringIncludes(screen({ state: "installing", made: 2 }), "2 of 7 parts are here.");
-  const stopped = screen({ state: "installing", made: 2, problem: "It stopped." });
-  assertStringIncludes(stopped, "It stopped.");
-  assertStringIncludes(stopped, "Go on");
-  assertFalse(
-    screen({ state: "installing", problem: "It stopped.", manage: false }).includes("Go on"),
-  );
   const installed = screen({
     ...THERE,
     adds: { ...shown().adds, agents: [{ name: "Rex", tools: [], id: "rex-2" }] },
@@ -523,7 +494,6 @@ test("an installed one changes from its screen, by those who manage the space", 
   assertStringIncludes(beside, "What it&#x27;s for: yours");
   assertStringIncludes(beside, "reply.md: the plugin&#x27;s");
   assertStringIncludes(beside, "Bring it back");
-  assertStringIncludes(screen({ state: "removing" }), "Go on");
 });
 
 test("the whole org's: what a space turns on, who changes the rest, and where it's on", () => {

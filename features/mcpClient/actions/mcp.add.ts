@@ -21,6 +21,7 @@ export default defineAction({
   allow: inPerson,
   // The client secret is sealed by the server: never written to the record as given.
   private: ["clientSecret"],
+  atomic: true,
   run: async (ctx, input: {
     /** @maxLength 2000 */
     url: string;
@@ -40,6 +41,9 @@ export default defineAction({
     // Where the key each person pastes goes, when that isn't `Authorization: Bearer`; null, there
     // from now on. Unsaid, it stays where it went.
     header?: McpHeader | null;
+    // In a transaction, which can't wait for its address: it's asked once that commits
+    // (`mcp.refresh`), for one nobody signs in to.
+    later?: true;
     /** @maxLength 500 */
     clientId?: string;
     /** @maxLength 2000 */

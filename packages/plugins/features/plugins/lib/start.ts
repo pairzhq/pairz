@@ -6,8 +6,8 @@
  * (`plugin.start`) as the org's runtime first opens, before anyone's page.
  *
  * It's chosen once and kept (collections/pluginStart.ts), then installed as
- * any plugin is, so one cut short goes on with the same one: the timer tries
- * again, and again each time the org opens until it's done.
+ * any plugin is, whole or not at all: one that fails is tried again by the
+ * timer, and again each time the org opens until it's done.
  *
  * **For the whole org, or in a space.** One that can be the whole org's is,
  * and it's turned on in the first space too, when it has a board or routines.
@@ -111,7 +111,7 @@ async function placeOf(system: Context, start: Start) {
   return owner && { space: space!, person: owner.member.slice("person:".length) };
 }
 
-/** Installs what the org starts with, or goes on with it; nothing once it's done. */
+/** Installs what the org starts with, or what's still to come of it; nothing once it's done. */
 export async function start(ctx: Context): Promise<void> {
   const system = ctx.as();
   const chose = await chosen(system);

@@ -224,7 +224,6 @@ for (const [name, make] of Object.entries(stores)) {
         plugin: "crew",
         title: "Crew",
         description: "Leads, builds and checks.",
-        state: "installed",
         agents: [["zoe", "Zoe"], ["abe", "Abe"], ["kit", "Kit"]].map(([id, name]) => ({
           id,
           name,
@@ -425,7 +424,7 @@ for (const [name, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${name}: a start cut short goes on as the org opens again, with what it chose`, async () => {
+  test(`${name}: a start cut short is made as the org opens again, with what it chose`, async () => {
     // Stops at each member seated, of the spaces there are by then.
     for (const at of [1, 2, 3]) {
       const store = make();
@@ -447,10 +446,9 @@ for (const [name, make] of Object.entries(stores)) {
       );
       let rt = await open(store(), early(stopping));
       await until(async () => seen >= at);
-      await until(async () => !!(await all(rt, "pluginInstall"))[0]?.problem);
-      assertEquals((await record(rt))[0].state, "installing");
+      assertEquals(await record(rt), []);
       await rt.close();
-      // Another default meanwhile: it goes on with the one it chose.
+      // Another default meanwhile: it's still the one it chose.
       rt = await open(store(true), [
         ...AFTER,
         defineFeature({ name: "later", resources: { pluginDefaults: { org: "solo" } } }),
@@ -652,7 +650,7 @@ test("a default the app doesn't offer stops it from starting", async () => {
   assertStringIncludes(error!.message, 'pluginDefaults.org is "nothing"');
 });
 
-test("the page never waits for it, and shows it arrive", async () => {
+test("the page never waits for it, and shows it once it's there", async () => {
   // Its agents join the space there is only once they're let.
   let goOn = () => {};
   const held = new Promise<void>((resolve) => goOn = resolve);
@@ -686,9 +684,9 @@ test("the page never waits for it, and shows it arrive", async () => {
     await page.signIn({ name: "Ana" });
     const { space } = await page.call<{ space: string }>("space.personal", {});
     const shown = page.observe<Started | undefined>("began");
-    await shown.until((now) => now?.plugins[0]?.state === "installing");
+    await shown.until((now) => now?.plugins.length === 0);
     goOn();
-    const now = await shown.until((now) => now?.plugins[0]?.state === "installed");
+    const now = await shown.until((now) => now?.plugins.length === 1);
     assertEquals(now!.plugins[0].agents.map((one) => one.id), ["zoe", "abe", "kit"]);
     assertEquals(await roster(rt, space), EVERYONE);
     // What it started with is asked, never read as it's kept.

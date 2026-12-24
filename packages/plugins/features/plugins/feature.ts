@@ -11,7 +11,7 @@
  * - **`plugin.install`** (those who manage the space) makes each part as that
  *   person would by hand, with the same Actions, so a plugin never does more
  *   than they could. Everything wrong with one is said before anything is
- *   made; an install that stops goes on when it's run again.
+ *   made, and an install that fails leaves nothing.
  * - **`plugin.update`** brings one to the version the app offers now: what
  *   nobody changed is replaced, what someone did stays, with the plugin's own
  *   beside it to take; and one that reaches or charges more than what was

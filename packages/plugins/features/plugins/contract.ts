@@ -15,7 +15,7 @@
  */
 import type { Formula } from "./lib/manifest.ts";
 import type { Teammate } from "pairz/features/spaces/contract";
-import type { Attempt, KindName } from "./lib/kinds/kind.ts";
+import type { KindName } from "./lib/kinds/kind.ts";
 import type { Plugin } from "./lib/plugin.ts";
 import type { Difference } from "./lib/differ.ts";
 import type { IntegrationSaid } from "./lib/manifest.ts";
@@ -31,7 +31,7 @@ export type { PluginImports } from "./lib/outside/get.ts";
 export type { Left as ImportLeft, LeftWhy as ImportLeftWhy } from "./lib/outside/left.ts";
 export type { License as ImportLicense } from "./lib/outside/license.ts";
 export type { Source as ImportSource } from "./lib/outside/source.ts";
-export type { Attempt as InstallAttempt, KindName as PluginPart } from "./lib/kinds/kind.ts";
+export type { KindName as PluginPart } from "./lib/kinds/kind.ts";
 
 /** The `plugins` resource: what an app offers, by name; `null` takes one back. */
 export type Plugins = Record<string, Plugin | null>;
@@ -59,9 +59,7 @@ export type Install = {
   space: string;
   by: string;
   /** `removed`, it's what a plugin left: its boards, for the next install to find. */
-  state: "installing" | "installed" | "updating" | "removing" | "removed";
-  /** Why the work on it stopped; empty once it went on. */
-  problem?: string;
+  state: "installed" | "removed";
   /** Each part's id: `parts.agents.checker` is `checker-2`. */
   parts: ByPart<string>;
   /** Each part's hash as the plugin wrote it: one that has another now, someone changed. */
@@ -82,10 +80,6 @@ export type Install = {
    * talk to first first, and those the org took off its team.
    */
   team?: Teammate[];
-  /** Those being made, or an attempt was making when it stopped. */
-  tried: ByPart<Attempt>;
-  /** How many times it changed: each change is made from the one before it. */
-  rev: number;
   at: string;
   installed?: string;
   updated?: string;
@@ -312,11 +306,6 @@ export type Shown = Omit<Listed, "adds" | "charges" | "newer"> & {
   charges: Charge[];
   /** Why it can't be installed, for those who could. */
   problems: string[];
-  /** How many parts it has, and how many are there: how far its install is. */
-  parts: number;
-  made: number;
-  /** Why its install stopped. */
-  problem?: string;
   /** What to do first, and whom to ask. */
   start?: string;
   answers?: { id: string; name: string };
@@ -342,7 +331,6 @@ export type Started = {
     maker?: string;
     /** The partner whose link brought the org, when it came from them. */
     from?: string;
-    state: Install["state"];
     /** Who came with it. */
     agents: { id: string; name: string; icon?: string; description?: string }[];
     /** What to do first. */

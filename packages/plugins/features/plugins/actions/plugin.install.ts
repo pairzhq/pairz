@@ -2,8 +2,8 @@
  * `plugin.install`: a plugin the app offers, into a space, by someone who
  * manages it: its skills, agents, integrations, boards and routines, made as
  * they'd make each by hand. What's wrong with it is said all together,
- * before anything is made. Run again, one that stopped goes on from there,
- * and one that's installed stays as it is. Its routines arrive paused,
+ * before anything is made, and all of it is there or nothing. Run again, one
+ * that's installed stays as it is. Its routines arrive paused,
  * unless it says `running`. With `answers`, the agent it says to talk to
  * first answers the space's new chats from now on.
  *

@@ -6,6 +6,7 @@ import feature from "./feature.ts";
 import actionPluginAdopt from "./actions/plugin.adopt.ts";
 import actionPluginApprove from "./actions/plugin.approve.ts";
 import actionPluginBefore from "./actions/plugin.before.ts";
+import actionPluginChange from "./actions/plugin.change.ts";
 import actionPluginCheck from "./actions/plugin.check.ts";
 import actionPluginGet from "./actions/plugin.get.ts";
 import actionPluginImport from "./actions/plugin.import.ts";
@@ -54,7 +55,7 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  * - **`plugin.install`** (those who manage the space) makes each part as that
  *   person would by hand, with the same Actions, so a plugin never does more
  *   than they could. Everything wrong with one is said before anything is
- *   made; an install that stops goes on when it's run again.
+ *   made, and an install that fails leaves nothing.
  * - **`plugin.update`** brings one to the version the app offers now: what
  *   nobody changed is replaced, what someone did stays, with the plugin's own
  *   beside it to take; and one that reaches or charges more than what was
@@ -186,6 +187,55 @@ export const plugins: Feature = defineFeature({
       ...actionPluginBefore,
       input: {
         "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "plugin.change": {
+      ...actionPluginChange,
+      input: {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "boolean"
+          },
+          "confirm": {
+            "type": "string"
+          },
+          "discard": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "plugin": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "space": {
+            "type": "string"
+          },
+          "take": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "work": {
+            "type": "string",
+            "enum": [
+              "install",
+              "remove",
+              "update"
+            ]
+          }
+        },
+        "required": [
+          "plugin",
+          "space",
+          "work"
+        ],
         "additionalProperties": false
       },
     },
@@ -618,12 +668,6 @@ export const plugins: Feature = defineFeature({
           "plugin": {
             "type": "string"
           },
-          "problem": {
-            "type": "string"
-          },
-          "rev": {
-            "type": "integer"
-          },
           "said": {
             "type": "object"
           },
@@ -638,10 +682,7 @@ export const plugins: Feature = defineFeature({
           },
           "state": {
             "enum": [
-              "installing",
               "installed",
-              "updating",
-              "removing",
               "removed"
             ]
           },
@@ -665,9 +706,6 @@ export const plugins: Feature = defineFeature({
           "title": {
             "type": "string"
           },
-          "tried": {
-            "type": "object"
-          },
           "under": {
             "type": "string"
           },
@@ -687,13 +725,11 @@ export const plugins: Feature = defineFeature({
           "hashes",
           "parts",
           "plugin",
-          "rev",
           "said",
           "scope",
           "space",
           "state",
           "title",
-          "tried",
           "version"
         ]
       },

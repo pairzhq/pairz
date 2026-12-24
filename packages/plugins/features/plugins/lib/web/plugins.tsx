@@ -3,9 +3,7 @@
  * it stands), and one's own screen, opened in its place (`?item=`, the web
  * shell's items). The screen says what the plugin adds, reaches and charges,
  * whoever reads it; those who manage the space install it, after a dialog
- * that says the same in short, prices included. While it's installed the
- * screen counts its parts as they arrive, for everyone there; an install that
- * stopped says why and goes on from there; installed, it says what to do
+ * that says the same in short, prices included; installed, it says what to do
  * first, and whom to ask, and changes from there: to another version, or
  * away (./changing.tsx). What the whole org has, a space turns on and off for
  * itself, in its own words (./said.ts, `Where`). Nothing here knows any one plugin.
@@ -40,16 +38,12 @@ const SEARCHED = 8;
 
 const TONES: Record<State, Tone> = {
   offered: "neutral",
-  installing: "info",
   installed: "success",
-  updating: "info",
-  removing: "neutral",
 };
 
 function StateBadge(
-  { state, everywhere, problem }: Pick<Listed, "state" | "everywhere"> & { problem?: string },
+  { state, everywhere }: Pick<Listed, "state" | "everywhere">,
 ): ReactNode {
-  if (problem) return <Badge tone="warning">{say("stopped")}</Badge>;
   // The whole org's, which this space hasn't turned on.
   if (everywhere && state === "offered") return <Badge tone="info">{say("notOnHere")}</Badge>;
   return (
@@ -91,10 +85,9 @@ export function Plugins(
             space={space}
             plugin={item}
             stamp={stamp}
-            record={records?.find((one) => one.plugin === item && one.space === space)}
           />
         )
-        : <All call={call} space={space} stamp={stamp} records={records ?? []} />}
+        : <All call={call} space={space} stamp={stamp} />}
     </div>
   );
 }
@@ -116,19 +109,14 @@ const Failed = ({ words, again }: { words: string; again(): void }): ReactNode =
 );
 
 function All(
-  { call, space, stamp, records }: {
-    call: Call;
-    space: string;
-    stamp: string;
-    records: Install[];
-  },
+  { call, space, stamp }: { call: Call; space: string; stamp: string },
 ): ReactNode {
   const { answer, failed, load } = useList(call, space, stamp);
   if (failed && !answer) return <Failed words={failed} again={() => void load()} />;
   return answer
     ? (
       <>
-        <PluginList plugins={answer.plugins} space={space} records={records} />
+        <PluginList plugins={answer.plugins} space={space} />
         <Brought call={call} space={space} />
       </>
     )
@@ -137,21 +125,12 @@ function All(
 
 /** The list, as it's drawn. */
 export function PluginList(
-  { plugins, space, records }: {
-    plugins: Listed[];
-    space: string;
-    records: Pick<Install, "plugin" | "space" | "problem">[];
-  },
+  { plugins, space }: { plugins: Listed[]; space: string },
 ): ReactNode {
   const [words, setWords] = useState("");
   if (!plugins.length) {
     return <EmptyState icon="gift" title={say("emptyTitle")}>{say("empty")}</EmptyState>;
   }
-  // The whole org's says so where the space has none of its own.
-  const recordOf = (plugin: string) => {
-    const its = records.filter((one) => one.plugin === plugin);
-    return its.find((one) => one.space === space) ?? its[0];
-  };
   const typed = words.trim().toLowerCase();
   const found = plugins.filter((one) =>
     `${one.title} ${sayText(one.description ?? "")}`.toLowerCase().includes(typed)
@@ -190,11 +169,7 @@ export function PluginList(
                       ? <p className="plugins-about">{sayText(one.description)}</p>
                       : null}
                     <span className="plugins-meta">
-                      <StateBadge
-                        state={one.state}
-                        everywhere={one.everywhere}
-                        problem={recordOf(one.plugin)?.problem}
-                      />
+                      <StateBadge state={one.state} everywhere={one.everywhere} />
                       {one.outside ? <Badge tone="neutral">{say("outside")}</Badge> : null}
                       <span>{counted(one.adds)}</span>
                       {one.charges ? <span>{say("hasPrices")}</span> : null}
@@ -213,12 +188,11 @@ export function PluginList(
 }
 
 function Opened(
-  { call, space, plugin, stamp, record }: {
+  { call, space, plugin, stamp }: {
     call: Call;
     space: string;
     plugin: string;
     stamp: string;
-    record?: Install;
   },
 ): ReactNode {
   const { answer, failed, load } = useOne(call, plugin, space, stamp);
@@ -227,6 +201,7 @@ function Opened(
   const [refused, setRefused] = useState<string>();
   if (failed && !answer) return <Failed words={failed} again={() => void load()} />;
   if (!answer) return <Waiting />;
+  const shown = answer;
   const act = (action: "install" | "update" | "remove", input: Record<string, unknown> = {}) =>
     call(`plugin.${action}`, { plugin, space, ...input }).finally(load);
   /** Runs one with no question, `named` while it does, and says why it didn't work. */
@@ -237,11 +212,6 @@ function Opened(
       setBusy(undefined)
     );
   };
-  // Its parts as they arrive, before the rest is asked again.
-  const made = record && record.state !== "removed"
-    ? Object.values(record.parts).reduce((sum, parts) => sum + Object.keys(parts).length, 0)
-    : answer.made;
-  const shown = { ...answer, made };
   const { update } = shown;
   const where = whereOf(space, shown);
   const close = () => setAsking(undefined);
@@ -253,15 +223,6 @@ function Opened(
         {...(busy ? { busy } : {})}
         {...(refused ? { refused } : {})}
         onAsk={setAsking}
-        onGoOn={() =>
-          run(
-            "going",
-            shown.state === "removing"
-              ? "remove"
-              : shown.state === "updating"
-              ? "update"
-              : "install",
-          )}
         onTake={(part) => run(part, "update", { take: [part] })}
       />
       {asking === "install"
@@ -351,9 +312,6 @@ export function InstallDialog(
             </div>
           )
           : null}
-        {shown.made && shown.made < shown.parts
-          ? <p role="status">{say("progress", { made: shown.made, parts: shown.parts })}</p>
-          : null}
       </div>
     </ConfirmDialog>
   );
@@ -374,20 +332,18 @@ const Charges = ({ shown }: { shown: Shown }): ReactNode => (
 
 /** One plugin's screen, as it's drawn. */
 export function PluginScreen(
-  { shown, space, busy, refused, onAsk, onGoOn, onTake }: {
+  { shown, space, busy, refused, onAsk, onTake }: {
     shown: Shown;
     space: string;
-    /** What it's at: `going` on, or the part being taken. */
+    /** The part being taken. */
     busy?: string;
     /** Why that didn't work. */
     refused?: string;
     onAsk(what: "install" | "update" | "remove"): void;
-    onGoOn(): void;
     onTake(part: string): void;
   },
 ): ReactNode {
-  const { state, manage, offered, problems, answers, problem, update, offers } = shown;
-  const underway = state === "installing" || state === "updating" || state === "removing";
+  const { state, manage, offered, problems, answers, update, offers } = shown;
   const where = whereOf(space, shown);
   const acts = actsSaid(where, shown.title);
   const at = where === "org" ? [] : [`in=${encodeURIComponent(space)}`];
@@ -400,7 +356,6 @@ export function PluginScreen(
     shown.maker ? say("by", { maker: shown.maker }) : "",
     say("version", { version: shown.version }),
   ].filter(Boolean).join(" · ");
-  const stopped = refused ?? problem;
   const { adds, reaches } = shown;
   return (
     <section className="plugins-one" aria-label={shown.title}>
@@ -410,14 +365,10 @@ export function PluginScreen(
           <h2>{shown.title}</h2>
           {shown.description ? <p className="plugins-about">{sayText(shown.description)}</p> : null}
           <span className="plugins-meta">
-            <StateBadge
-              state={state}
-              everywhere={shown.everywhere}
-              {...(underway && stopped && !busy ? { problem: stopped } : {})}
-            />
+            <StateBadge state={state} everywhere={shown.everywhere} />
             <span>{about}</span>
           </span>
-          {shown.spaces && !underway && adds.boards.length + adds.routines.length
+          {shown.spaces && adds.boards.length + adds.routines.length
             ? (
               <p className="plugins-about">
                 {shown.spaces.length
@@ -438,7 +389,7 @@ export function PluginScreen(
             </Button>
           )
           : null}
-        {manage && state !== "offered" && state !== "removing"
+        {manage && state !== "offered"
           ? <Button variant="ghost" onClick={() => onAsk("remove")}>{acts.remove}</Button>
           : null}
       </header>
@@ -492,23 +443,7 @@ export function PluginScreen(
           </Notice>
         )
         : null}
-      {!underway && refused ? <Notice tone="destructive" role="alert">{refused}</Notice> : null}
-      {underway
-        ? (
-          <Notice
-            tone={stopped && !busy ? "warning" : "info"}
-            role="status"
-            title={state === "installing"
-              ? say("progress", { made: shown.made, parts: shown.parts })
-              : say(state)}
-            action={manage && (offered || state === "removing")
-              ? <Button size="sm" loading={!!busy} onClick={onGoOn}>{say("goOn")}</Button>
-              : null}
-          >
-            {busy ? null : stopped}
-          </Notice>
-        )
-        : null}
+      {refused ? <Notice tone="destructive" role="alert">{refused}</Notice> : null}
       {state === "installed" && (shown.start || answers)
         ? (
           <Notice

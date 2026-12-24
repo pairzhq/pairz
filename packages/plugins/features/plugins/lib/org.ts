@@ -24,7 +24,7 @@ type Space = { _id: string; agent?: string; archived?: string };
 export const byOf = ({ actor }: Pick<Context, "actor">): string =>
   actor && actor.kind !== "system" ? `${actor.kind}:${actor.id}` : "system";
 
-/** A plugin's install for the whole org, whole or on its way: known to whoever asks. */
+/** A plugin's install for the whole org: known to whoever asks. */
 export async function orgWide(ctx: Context, plugin: string): Promise<Install | null> {
   return (await installsIn(ctx.as(), { plugin, space: ORG }))[0] ?? null;
 }

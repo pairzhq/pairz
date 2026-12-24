@@ -14,6 +14,7 @@ export default defineAction({
   description:
     "Removes an agent people made from everywhere it works, or takes one of the app's off the org's team",
   allow: inPerson,
+  atomic: true,
   run: async (ctx, input: { agent: string }) => {
     if (agentsOf(ctx)[input.agent]) {
       // One of the app's: off the org's team, as the org had it.

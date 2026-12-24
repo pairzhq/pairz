@@ -131,7 +131,6 @@ export function check(plugin: Plugin, app: App): Problem[] {
     running: false,
     shared: false,
     apps: [],
-    there: [],
   };
   for (const kind of KINDS) {
     const parts = kind.parts(place.plugin);

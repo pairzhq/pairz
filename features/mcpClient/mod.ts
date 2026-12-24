@@ -100,6 +100,9 @@ export const mcpClient: Feature = defineFeature({
               }
             ]
           },
+          "later": {
+            "const": true
+          },
           "mode": {
             "type": "string",
             "enum": [

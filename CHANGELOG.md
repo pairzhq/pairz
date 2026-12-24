@@ -23,8 +23,8 @@
   the app offers: what nobody changed is replaced, what someone changed stays with the plugin's own
   offered beside it (`take`), and one that reaches or charges more waits for a yes to that version
   (`confirm`). `plugin.remove` takes away what it added, prices first; boards, cards, documents and
-  chats stay, and the next install finds its boards. Both have screens in a space's Toolbox, and go
-  on where they stopped. See [plugins](docs/guides/plugins.md#another-version).
+  chats stay, and the next install finds its boards. Both have screens in a space's Toolbox. See
+  [plugins](docs/guides/plugins.md#another-version).
 - **A search belongs to its agent and turn:** it's tagged as the turn's model calls are, and shows
   in the turn's activity.
 - **Boards have fields of their own** (`@pairz/work`). A board says what each card holds (text, a
@@ -41,7 +41,7 @@
   its skills and its agents. An app offers it in its `plugins` resource, and those who manage a
   space install it from Toolbox → Plugins, after seeing what it adds, reaches and charges. Each part
   is made as that person would by hand. Everything wrong with a plugin is said before anything is
-  made, and an install that stops goes on when it's run again.
+  made, and an install, an update or a removal is all done or not at all (one transaction).
   `check(plugin, appOf(runtime.describe()))` says the same in a test. See
   [plugins](docs/guides/plugins.md).
 - **`runtime.describe()` lists every event type** (`events`): collections' changes, calls' lifecycle
@@ -56,6 +56,10 @@
   feature declares the collection, `priceRule`. A collection of your own holds rules with `prices`,
   a grant's name: only that grant and the system write it, and only the system reads it. See
   [charging for what happens](docs/guides/usage-and-billing.md#charge-for-what-happens).
+- **Actions that make things for people may join a transaction** (`atomic: true`): those that make,
+  change and delete an agent, a skill, a board and a routine; `mcp.add`, with `later: true` for a
+  server nobody signs in to (`mcp.refresh` asks it for its tools after), `mcp.remove`,
+  `mcp.servers`, `member.remove`, `space.agent`, `space.roster` and `models.check`.
 - **A plugin's prices install** (`@pairz/plugins`), in an app with the usage feature. A plugin the
   app offers itself may have them. One from anywhere else needs the platform's approval of that
   exact version (`resources.directory.pluginApproved`), or isn't installed. A board's column or

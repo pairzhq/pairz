@@ -71,9 +71,7 @@ export default defineAction({
         parts: { uses: Object.fromEntries(uses.map((agent) => [agent, agent])) },
         ...written,
         found: {},
-        tried: {},
         team: teamFrom(plugin).map((one) => off.includes(one.agent) ? { ...one, off: true } : one),
-        rev: 0,
         at,
         installed: at,
       });

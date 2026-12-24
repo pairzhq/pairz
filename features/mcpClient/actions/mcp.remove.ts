@@ -11,6 +11,7 @@ import { changeable, servers, signOutAll } from "../lib/catalog.ts";
 export default defineAction({
   description: "Removes an MCP server from the catalog, and everyone's connections to it",
   allow: inPerson,
+  atomic: true,
   run: async (ctx, input: {
     /** @maxLength 64 */
     server: string;

@@ -38,6 +38,7 @@ interface CreateInput extends AgentFields {
 export default defineAction({
   description: "Makes an agent, where you say; it's called by a name made from what it's shown as",
   allow: inPerson,
+  atomic: true,
   run: async (ctx, input: CreateInput) => {
     const base = input.from ? agentsOf(ctx)[input.from] : undefined;
     if (input.from && !base) throw invalid(`No agent "${input.from}" to start from.`);

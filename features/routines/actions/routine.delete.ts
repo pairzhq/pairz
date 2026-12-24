@@ -10,6 +10,7 @@ import { asked, type ById, editable, timerOf } from "../lib/routines.ts";
 export default defineAction({
   description: "Deletes a routine; the chats it posted in stay",
   allow: people,
+  atomic: true,
   run: async (ctx, { routine }: ById) => {
     asked(ctx);
     const found = await editable(ctx, routine);

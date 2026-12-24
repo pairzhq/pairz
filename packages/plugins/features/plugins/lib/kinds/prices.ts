@@ -91,10 +91,6 @@ export const prices: PartKind<Its> = {
       tell(".max", "a price that follows what a tool reports needs the most it may be");
     }
   },
-  async stray(ctx, { install, key }) {
-    const _id = `${install}/${key}`;
-    return await rules(ctx).findOne({ _id }) ? _id : undefined;
-  },
   // Its id is the same whoever makes it, and again: one is replaced, never made twice.
   async create(ctx, part, place) {
     const id = `${place.install}/${part.key}`;

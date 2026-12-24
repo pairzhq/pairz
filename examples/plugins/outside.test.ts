@@ -105,7 +105,7 @@ for (const [store, make] of Object.entries(stores)) {
   });
 }
 
-test("an install that stopped takes no agent someone made by hand for its own", async () => {
+test("an install that failed takes no agent someone made by hand for its own", async () => {
   // Its skill is there, and its agent was about to be.
   const stop = { at: 2, done: false, seen: 0 };
   const rt = await start(stores.memory()(), [...all, offering(kit())], stopping(stop));

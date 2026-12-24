@@ -1,6 +1,6 @@
 ---
 title: "Plugins"
-description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does."
+description: "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, and who may; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does."
 section: Guides
 order: 13
 ---
@@ -226,8 +226,11 @@ const { state, parts, start, answers } = await runtime.call("plugin.install", {
 - **Routines arrive paused,** unless they turn them on as they install it (`running: true`). Those
   of [what a new org starts with](#what-a-new-org-starts-with) are on, as nobody is there to say.
   They run as that person.
-- **One that stops goes on.** An install can stop anywhere: a server restarts, an Action refuses.
-  The record keeps what was made, so running it again goes on from there and makes nothing twice.
+- **All of it, or nothing.** An install is one transaction: when a server restarts or an Action
+  refuses halfway, nothing of it is there. So are an update and a removal, and two at once are one
+  after the other.
+- **An integration nobody signs in to** (`"mode": "none"`) is asked for its tools right after. One
+  that doesn't answer, or asks for a sign-in after all, is installed and says so in Integrations.
 - **What was there is used as it is.** An integration the space has already, or an agent that works
   there already, isn't added again.
 - **Installed twice, it stays as it is.**
@@ -266,7 +269,7 @@ await runtime.call("plugin.update", { plugin: "reviews", space }, { actor: ana }
   its id as long as its `name` is the same, so what `once` charged for isn't charged again.
 - **Routines it brings arrive paused.** Those already there stay on, or paused, as they were.
 
-Like an install, an update that stops goes on when it's run again, with no second yes.
+Like an install, all of an update is done, or nothing.
 
 ## Taking it away
 
@@ -513,8 +516,8 @@ page shows, and its agents arrive.
   a partner's like that comes with the app's own plugin beside it, for the whole org: every other
   space has someone to answer. (The app's own, when it's only for a space, leaves the others with no
   agents: give it `"org"` in `where`.)
-- **Chosen once.** One cut short goes on with the same plugin, after a moment or as the org opens
-  again.
+- **Chosen once.** One that fails is tried again with the same plugin, after a moment or as the org
+  opens again.
 - **An org from before gets none by itself,** nor does someone joining an org.
 - **It can't be installed?** The runtime says why on the console, and the next choice is tried.
 

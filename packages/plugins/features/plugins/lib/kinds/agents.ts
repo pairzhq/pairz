@@ -3,11 +3,10 @@
  * plugin of the whole org's, the org's own, working in every space. Each is
  * called by a name of its own: `checker-2` where the org had a Checker.
  */
-import { joinEverywhere, ORG } from "pairz/features/spaces/contract";
+import { joinSpace, ORG } from "pairz/features/spaces/contract";
 import type { PluginAgent } from "../plugin.ts";
 import { filled } from "../names.ts";
-import { madeSince, only, type Part, type PartKind, type Place } from "./kind.ts";
-import { seat } from "./uses.ts";
+import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Its = Part & { said: PluginAgent };
 
@@ -62,16 +61,11 @@ export const agents: PartKind<Its> = {
     }
   },
   authored: true,
-  stray: (ctx, { space }, tried) => madeSince(ctx, "agent", space, tried),
-  async create(ctx, part, place, tried) {
-    // One from outside is only ever made so: one someone made by hand meanwhile isn't it.
-    const from = place.plugin.outside ? { outside: true } : {};
-    const id = tried && await madeSince(ctx, "agent", place.space, tried, from) ||
-      (await ctx.call<{ agent: string }>("agent.create", made(part, place))).agent;
-    // The org's joins every space as it's made; one an attempt left may not have, in all.
-    if (place.space === ORG) await joinEverywhere(ctx, id);
-    else await seat(ctx, place.space, id);
-    return { id };
+  async create(ctx, part, place) {
+    const { agent } = await ctx.call<{ agent: string }>("agent.create", made(part, place));
+    // The org's own joins every space as it's made.
+    if (place.space !== ORG) await joinSpace(ctx, place.space, agent);
+    return { id: agent };
   },
   read: async (ctx, id) =>
     only(await ctx.db.collection<PluginAgent>("agent").findOne({ _id: id }), [

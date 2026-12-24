@@ -27,8 +27,6 @@ interface InstallFields {
   // Who installed it: `person:ana`.
   by: string;
   state: Infer<typeof STATE>;
-  // Why the work on it stopped; empty once it went on.
-  problem?: string;
   // By kind (`agents`), then by the plugin's name for each: its id, its hash as the plugin wrote
   // it, and what it was written from.
   parts: Record<string, unknown>;
@@ -43,11 +41,6 @@ interface InstallFields {
   under?: string;
   // The whole org's: the agents it brings to every space, `{ agent, off? }`, in order.
   team?: { agent: string; off?: boolean; [field: string]: unknown }[];
-  // Those about to be made, by whom and since when, until their ids are kept.
-  tried: Record<string, unknown>;
-  // How many times it changed: a change is made only from what the record says now.
-  /** @integer */
-  rev: number;
   at: string;
   installed?: string;
   updated?: string;
@@ -57,5 +50,5 @@ interface InstallFields {
 
 export default defineCollection<InstallFields>({
   indexes: [["space"]],
-  private: ["agreed", "hashes", "said", "tried"],
+  private: ["agreed", "hashes", "said"],
 });

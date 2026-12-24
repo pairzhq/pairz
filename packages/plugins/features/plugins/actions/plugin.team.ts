@@ -7,6 +7,7 @@
  */
 import { defineAction } from "pairz";
 import { must, ORG } from "pairz/features/spaces/contract";
+import type { Install } from "../contract.ts";
 import { installsOf, save } from "../lib/record.ts";
 
 export default defineAction({
@@ -18,20 +19,13 @@ export default defineAction({
   }) => {
     await must(ctx, "manage", ORG, "Only the org's owners and admins change its team.");
     const system = ctx.as();
-    const all = await installsOf(system).find({ space: ORG });
-    for (const { _id } of all) {
-      await save(
-        system,
-        _id,
-        ({ team = [] }) =>
-          team.some((one) => one.agent === agent && !one.off === off)
-            ? {
-              team: team.map((one) =>
-                one.agent === agent ? { agent, ...(off ? { off } : {}) } : one
-              ),
-            }
-            : undefined,
-      );
+    const all = await installsOf(system).find({ space: ORG }) as Install[];
+    for (const one of all) {
+      const mine = one.team?.find((each) => each.agent === agent);
+      if (!mine || !mine.off !== off) continue;
+      if (off) mine.off = true;
+      else delete mine.off;
+      await save(system, one);
     }
     return { agent, off };
   },

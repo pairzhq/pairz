@@ -31,15 +31,14 @@ export async function started(ctx: Context, space?: string): Promise<Started> {
   ].filter((one) => !one.under);
   const names = [...new Set(records.flatMap(broughtBy))];
   const { agents } = await ctx.db.collection("thread").query<Team>("agents", { names });
-  const plugins = await Promise.all(records.map(async (record) => {
+  const plugins: Started["plugins"] = await Promise.all(records.map(async (record) => {
     const plugin = pluginsOf(ctx).find((one) => one.manifest.name === record.plugin);
-    const start = plugin && record.state === "installed" && await startOf(ctx, plugin, record);
+    const start = plugin && await startOf(ctx, plugin, record);
     return {
       plugin: record.plugin,
       title: record.title,
       ...(plugin ? headOf(plugin) : {}),
       ...(began?.plugin === record.plugin && began.partner ? { from: began.partner } : {}),
-      state: record.state,
       agents: broughtBy(record).filter((id) => agents[id]).map((id) => {
         const { name = id[0].toUpperCase() + id.slice(1), icon, description } = agents[id];
         return { id, name, ...(icon ? { icon } : {}), ...(description ? { description } : {}) };

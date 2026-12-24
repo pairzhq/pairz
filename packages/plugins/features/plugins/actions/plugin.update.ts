@@ -4,8 +4,8 @@
  * replaced; what someone changed stays, and `take` names those to have as
  * the plugin says them all the same (`agents/checker`). One that reaches or
  * charges more than what was agreed to is refused (`needs_confirm`), saying
- * what, until `confirm` names its version. Run again, one that stopped goes
- * on from there. Routines it brings arrive paused.
+ * what, until `confirm` names its version. All of it is done, or nothing.
+ * Routines it brings arrive paused.
  */
 import { defineAction, inPerson } from "pairz";
 import { mayChange, offered } from "../lib/offered.ts";
