@@ -59,11 +59,11 @@ const decoded = (url: string) => {
   }
 };
 
-/** A name as an integration's may be: a letter first, and at most 24. */
+/** A name as an integration's may be: a letter first, at most 24, and none that every object has. */
 export const integrationName = (name: string): string => {
   const plain = name.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-")
     .replace(/^[^a-z]+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
-  return plain || "server";
+  return plain in {} ? `${plain}-2` : plain || "server";
 };
 
 /** One server made an integration, its tools for whoever approves it to name; or why it's left out. */

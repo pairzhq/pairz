@@ -271,6 +271,12 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
   ]);
 });
 
+test("a server called what every object has is called something else", async () => {
+  const servers = { constructor: { url: "https://a.example.com/mcp" } };
+  const { plugin } = await brought(folderOf("x", { ".mcp.json": JSON.stringify(servers) }));
+  assertEquals(plugin.manifest.integrations!.map(({ name }) => name), ["constructor-2"]);
+});
+
 test("what no store could keep doesn't come along", async () => {
   const { made, plugin } = await brought(folderOf("x", {
     ".mcp.json": '{"a\\u0000":{"url":"https://a.example.com/\\ud800"},"b":{"url":"nope\\u0000"}}',
