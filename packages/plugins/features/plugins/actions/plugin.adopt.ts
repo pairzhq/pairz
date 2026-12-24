@@ -7,10 +7,12 @@
  * never in a new one, which starts with the plugin by itself.
  *
  * What says an agent is off moves with it, from the org's document of it to
- * the record: one place says so, whatever the agent.
+ * the record: one place says so, whatever the agent. One the app still brings
+ * by itself too (a default of its) is off where both say it is: its document
+ * goes on saying so.
  */
 import { type Context, defineAction, invalid } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
+import { broughtTo, ORG } from "pairz/features/spaces/contract";
 import type { Install, PluginDefaults } from "../contract.ts";
 import { pluginsOf } from "../lib/offered.ts";
 import { byOf, teamFrom } from "../lib/org.ts";
@@ -75,7 +77,12 @@ export default defineAction({
         at,
         installed: at,
       });
-      await documents?.updateMany(mine, { $unset: { off: "" } });
+      const still = (await broughtTo(tx.db, ctx)).filter((one) => one.document)
+        .map((one) => one.agent);
+      await documents?.updateMany(
+        { ...mine, _id: { $in: uses.filter((agent) => !still.includes(agent)) } },
+        { $unset: { off: "" } },
+      );
       return off;
     });
     await before(ctx);

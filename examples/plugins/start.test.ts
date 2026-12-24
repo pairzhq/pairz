@@ -381,6 +381,31 @@ for (const [name, make] of Object.entries(stores)) {
     }
   });
 
+  test(`${name}: one it took off stays off while the app still brings its agents by itself`, async () => {
+    const store = make();
+    let rt = await open(store(), BEFORE);
+    await rt.call("org.join", { person: "ana", role: "owner" });
+    await rt.call("agent.delete", { agent: "kit" }, { actor: ana });
+    await rt.close();
+    const both = appOf(false, {
+      upgrades: ["plugin.adopt"],
+      resources: { plugins: { crew }, pluginDefaults: { org: "crew" } },
+    });
+    rt = await open(store(true), [...base, plugins, both]);
+    try {
+      await rt.idle();
+      assertEquals((await record(rt))[0].team!.filter((one) => one.off), [{
+        agent: "kit",
+        off: true,
+      }]);
+      assertEquals((await roster(rt, await spaceOf(rt, ana))).agents, ["abe", "zoe"]);
+      await rt.call("agent.restore", { agent: "kit" }, { actor: ana });
+      assertEquals(await roster(rt, await spaceOf(rt, ana, "Next")), EVERYONE);
+    } finally {
+      await rt.close();
+    }
+  });
+
   test(`${name}: an org from before gets no default by accident`, async () => {
     const store = make();
     let rt = await open(store(), BEFORE);
