@@ -12,7 +12,7 @@ import { refused, settingsOf } from "./get.ts";
 import { fromGithub, newerOnGithub } from "./github.ts";
 import { filesIn, importsOf, keep, sameFiles, tidy } from "./imports.ts";
 import { warnsFirst } from "./left.ts";
-import { fromRegistry, listingOf, metaOf } from "./registry.ts";
+import { fromListing, fromRegistry, listingOf, metaOf } from "./registry.ts";
 import { filesOf, nameFor, sameSource, type Source } from "./source.ts";
 import { type Turned, turned } from "./turned.ts";
 
@@ -139,11 +139,7 @@ export async function renew(ctx: Context, record: Import, by: string): Promise<I
         return await say({ gone: record.gone ?? new Date().toISOString() });
       }
       if (listing.server.version === source.version) return await say({});
-      return await wait(ctx, await fromRegistry(ctx, { from: "registry", name: source.name }), {
-        space,
-        plugin,
-        by,
-      });
+      return await wait(ctx, await fromListing(listing), { space, plugin, by });
     }
     const address = await newerOnGithub(ctx, source);
     if (!address) return await say({});

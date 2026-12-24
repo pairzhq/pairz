@@ -62,7 +62,7 @@ export async function usableServer(
   const actor = ctx.actor;
   if (!entry || !actor || (actor.kind !== "person" && actor.kind !== "agent")) return false;
   if (modeOf(entry) !== "none" || !entry.listed || entry.problem) return false;
-  if (actor.kind === "agent" && (!ctx.in || entry.off?.includes(actor.id))) return false;
+  if (actor.kind === "agent" && !ctx.in) return false;
   if (ctx.in && !await may(ctx, "write", ctx.in)) return false;
   if (!await open(ctx, entry)) return false;
   if (entry.in === SELF) return entry.by === personOf(actor) && !byEvent(actor);

@@ -5,6 +5,7 @@
  * from different places are never taken for each other, nor for one the app
  * offers, whatever either says its name is.
  */
+import { digest } from "pairz/features/accounts/contract";
 import type { Plugin } from "../plugin.ts";
 import { pluginOf } from "../plugin.ts";
 import type { Turned } from "./turned.ts";
@@ -43,14 +44,9 @@ export const sameSource = (one: Source, other: Source): boolean =>
     ? one.id === other.id && one.path === other.path
     : one.from === "registry" && other.from === "registry" && one.name === other.name;
 
-const hex = async (text: string) => {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-};
-
 /** The plugin's name here: `code-review-3f9a1c2b`. */
 export const nameFor = async (called: string, source: Source): Promise<string> =>
-  `${called.slice(0, 48).replace(/-+$/, "")}-${(await hex(keyOf(source))).slice(0, 8)}`;
+  `${called.slice(0, 48).replace(/-+$/, "")}-${(await digest(keyOf(source))).slice(0, 8)}`;
 
 /** Its version here: what it says, and the commit, since two commits may say the same. */
 export function versionFor(said: string | undefined, source: Source): string {

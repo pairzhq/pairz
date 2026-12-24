@@ -139,7 +139,7 @@ async function usableHere(ctx: Context, agent: string) {
   // Nobody signs in to these: their entries are used as they are (lib/usable.ts).
   const direct: Server[] = [];
   for (const entry of entries.values()) {
-    if (!entry.off?.includes(agent) && await usableServer(ctx, entry)) direct.push(entry);
+    if (await usableServer(ctx, entry)) direct.push(entry);
   }
   const kept: { doc: Connection; entry: Server | null | undefined }[] = [];
   for (const doc of found) {
