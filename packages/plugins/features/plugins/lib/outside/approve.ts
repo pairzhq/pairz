@@ -146,16 +146,8 @@ export async function approve(
   if (problems.length) {
     throw refused("invalid", `It can't be installed here:\n${problemsSaid(problems)}`);
   }
-  const { digest: _, version, source, license, left, scripts, by, at } = copy;
   const yes: ImportApproved = {
-    digest,
-    version,
-    source,
-    ...(license ? { license } : {}),
-    left,
-    scripts,
-    by,
-    at,
+    ...copy,
     picks,
     yes: { by: byOf(ctx), at: new Date().toISOString() },
   };
