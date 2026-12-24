@@ -17,6 +17,8 @@ interface StartFields {
   // the org starts with none.
   plugin?: string;
   scope?: Infer<typeof SCOPE>;
+  // The app's, for the whole org, beside a partner's that's only for a space.
+  team?: string;
   partner?: string;
   // Where it goes, for one that's installed in a space: the first one there was.
   space?: string;

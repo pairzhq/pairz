@@ -546,36 +546,34 @@ test("a partner's plugin for a space goes in the first one, whose person has its
     await browsing.page("/join/kay");
     const org = (await browsing.signIn("ana@example.com"))!;
     const { rt, actor, mine, team, plugins } = await opened(app, org, "ana@example.com");
-    assertEquals(plugins, [`garden@${mine}`]);
-    assertEquals(team, { agents: ["fern"], default: "fern" });
-    const [{ by }] = await record(rt);
-    assertEquals(by, "person:ana@example.com");
+    // It's only for a space, so the app's own team comes beside it, for every other.
+    assertEquals(plugins, ["crew@org", `garden@${mine}`]);
+    assertEquals(team, { agents: ["abe", "kit", "zoe", "fern"], default: "fern" });
+    assertEquals((await record(rt)).map(({ by }) => by), ["system", "person:ana@example.com"]);
     // Its routine is hers, and waits for her to turn it on.
     const [routine] = await all(rt, "routine");
     assertEquals([routine.by, !!routine.paused], ["ana@example.com", true]);
     const told = await started(rt, actor, mine);
     assertEquals(told.plugins.map((one) => [one.plugin, one.from, one.start]), [
       ["garden", "kay's studio", "Tell fern what you grow."],
+      ["crew", undefined, "Tell zoe what you want done."],
     ]);
     // Someone else in the org doesn't read her Personal space, so isn't told of it.
     await rt.call("org.join", { person: "bob" });
-    assertEquals((await started(rt, bob)).plugins, []);
-    // Another space starts with nobody, until it's given a plugin: then its agent answers in the
-    // channel opened meanwhile, too.
+    assertEquals((await started(rt, bob)).plugins.map((one) => one.plugin), ["crew"]);
+    // Another space, his or hers, has someone to answer too.
+    assertEquals(await roster(rt, await personal(rt, bob)), EVERYONE);
     const next = await spaceOf(rt, actor);
-    assertEquals((await roster(rt, next)).agents, []);
-    const { thread } = await rt.call<{ thread: string }>("chat.open", {
-      in: next,
-      title: "general",
-      channel: true,
-      starter: true,
-    }, { actor });
-    await rt.call("plugin.install", { plugin: "crew", space: next, answers: true }, { actor });
     assertEquals(await roster(rt, next), EVERYONE);
-    await rt.call("chat.send", { thread, text: "Hi" }, { actor });
+    // One given a plugin has its agent answer.
+    await rt.call("plugin.install", { plugin: "garden", space: next, answers: true }, { actor });
+    assertEquals((await roster(rt, next)).default, "fern-2");
+    const { thread } = await rt.call<{ thread: string }>("chat.send", { in: next, text: "Hi" }, {
+      actor,
+    });
     await rt.idle();
     const said = await rt.query<{ from: string }[]>("message.history", { thread }, { actor });
-    assertEquals(said.map((m) => m.from), ["ana@example.com", "zoe"]);
+    assertEquals(said.map((m) => m.from), ["ana@example.com", "fern-2"]);
   } finally {
     await app.close();
   }

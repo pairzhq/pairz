@@ -13,7 +13,9 @@
  * and it's turned on in the first space too, when it has a board or routines.
  * One that's only a space's goes in the first space someone makes (their
  * Personal one, as their page opens), when it's made (the Processor
- * `plugin.start`), as that person: its routines run as somebody.
+ * `plugin.start`), as that person: its routines run as somebody. Its agents
+ * work nowhere else, so a partner's like that comes beside the app's own
+ * (`team`), which the whole org has: no space starts with nobody to answer.
  *
  * **Orgs from before** start with nothing by themselves: an upgrade
  * (`plugin.before`) says so of every store with something on its record,
@@ -28,8 +30,10 @@ import { install, problemsOf } from "./install.ts";
 import { pluginsOf } from "./offered.ts";
 import { inSpaces } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
+import { installId, installsOf } from "./record.ts";
 
 const ID = "org";
+type Scope = "org" | "space";
 
 /** The `directory` resource's part this asks (`@pairz/directory`), where there's one. */
 type Directory = {
@@ -57,9 +61,9 @@ async function chosen(system: Context): Promise<Start> {
     ...(org ? [{ name: org, version: undefined, partner: undefined }] : []),
   ];
   const at = new Date().toISOString();
-  const pick = async () => {
-    for (const { name, version, partner } of wanted) {
-      for (const scope of ["org", "space"] as const) {
+  const pick = async (scopes: readonly Scope[], among = wanted) => {
+    for (const { name, version, partner } of among) {
+      for (const scope of scopes) {
         const plugin = pluginsOf(system, scope).find(({ manifest }) => manifest.name === name);
         // Another version than the one approved for the partner isn't theirs to bring.
         if (!plugin || (version !== undefined && version !== plugin.manifest.version)) continue;
@@ -77,9 +81,16 @@ async function chosen(system: Context): Promise<Start> {
         );
       }
     }
-    return { done: at };
+    return undefined;
   };
-  await starts.updateOne({ _id: ID }, { $setOnInsert: { ...await pick(), at } }, { upsert: true });
+  const chose = await pick(["org", "space"]);
+  // The app's, for the spaces a partner's isn't for.
+  const team = chose?.partner && chose.scope === "space"
+    ? (await pick(["org"], wanted.filter((one) => !one.partner)))?.plugin
+    : undefined;
+  await starts.updateOne({ _id: ID }, {
+    $setOnInsert: { ...(chose ?? { done: at }), ...(team ? { team } : {}), at },
+  }, { upsert: true });
   return await starts.findOne({ _id: ID }) as Start;
 }
 
@@ -105,17 +116,26 @@ export async function start(ctx: Context): Promise<void> {
   const system = ctx.as();
   const chose = await chosen(system);
   if (chose.done || !chose.plugin || !chose.scope) return;
-  const plugin = pluginsOf(system, chose.scope)
-    .find(({ manifest }) => manifest.name === chose.plugin);
+  const of = (scope: Scope, name?: string) =>
+    pluginsOf(system, scope).find(({ manifest }) => manifest.name === name);
+  const team = of("org", chose.team);
+  if (team) await everywhere(system, team);
+  const plugin = of(chose.scope, chose.plugin);
   // The app stopped offering it before it was done: what's there stays.
   if (plugin && !await installed(system, chose, plugin)) return;
   await startsOf(system).updateOne({ _id: ID }, { $set: { done: new Date().toISOString() } });
 }
 
+/** Installs one for the whole org, unless they took it away while the rest was still to come. */
+async function everywhere(system: Context, plugin: Plugin): Promise<void> {
+  const had = await installsOf(system).findOne({ _id: installId(plugin.manifest.name, ORG) });
+  if (had?.state !== "removed") await install(system, plugin, ORG);
+}
+
 /** Whether it's installed now; not yet, while there's no space for one that needs it. */
 async function installed(system: Context, chose: Start, plugin: Plugin): Promise<boolean> {
   if (chose.scope === "org") {
-    await install(system, plugin, ORG);
+    await everywhere(system, plugin);
     // What each space has of its own goes in the first one there is.
     if (!inSpaces(plugin)) return true;
   }

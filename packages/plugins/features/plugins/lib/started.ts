@@ -24,9 +24,10 @@ export async function started(ctx: Context, space?: string): Promise<Started> {
   const installs = system.db.collection<Install>("pluginInstall");
   const began = await startsOf(system).findOne({ _id: "org" });
   const there = began?.space && await may(ctx, "read", began.space) ? began.space : undefined;
+  // The one it started with where they are, first: it's what they came for.
   const records = [
-    ...await installs.find({ space: ORG }, { sort: { at: 1 } }),
     ...(there ? await installs.find({ space: there, plugin: began!.plugin }) : []),
+    ...await installs.find({ space: ORG }, { sort: { at: 1 } }),
   ].filter((one) => one.state !== "removed" && !one.under) as Install[];
   const names = [...new Set(records.flatMap(broughtBy))];
   const { agents } = await ctx.db.collection("thread").query<Team>("agents", { names });

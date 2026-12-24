@@ -256,11 +256,11 @@ await runtime.call("plugin.update", { plugin: "reviews", space }, { actor: ana }
 - **A board only gains.** New columns, fields and options are added where the plugin says, whoever
   changed the board. Nothing is taken off it, and one its people took off stays off.
 - **More access, or a price, asks first.** A version that uses another tool, brings another of the
-  app's agents, reaches another service, more of its tools or with one account for everyone, starts a
-  routine on another event or at other times, or has a price that's new or higher, is refused with
-  the code `needs_confirm` and a list of what it asks. Nothing changes until someone says yes to that version by its number:
-  `{ plugin, space, confirm: "2.0.0" }`. A lower price asks nothing. One that drops the price of its
-  agents' work does ask: the usual price is what's left.
+  app's agents, reaches another service, more of its tools or with one account for everyone, starts
+  a routine on another event or at other times, or has a price that's new or higher, is refused with
+  the code `needs_confirm` and a list of what it asks. Nothing changes until someone says yes to
+  that version by its number: `{ plugin, space, confirm: "2.0.0" }`. A lower price asks nothing. One
+  that drops the price of its agents' work does ask: the usual price is what's left.
 - **Prices change for what happens from then on.** What was charged isn't changed, and a rule keeps
   its id as long as its `name` is the same, so what `once` charged for isn't charged again.
 - **Routines it brings arrive paused.** Those already there stay on, or paused, as they were.
@@ -366,8 +366,10 @@ page shows, and its agents arrive.
   the app offers it and that version is approved for the partner. Otherwise it's the app's.
 - **For the whole org when it can be.** In the first space someone makes, usually their Personal
   one, it's turned on as that person, when each space has its own of something. One that only a
-  space takes is installed there. Other spaces then start with no agents until someone adds some, so
-  prefer a plugin with `"org"` in `where`.
+  space takes is installed there, and its agent answers there. Its agents work in no other space, so
+  a partner's like that comes with the app's own plugin beside it, for the whole org: every other
+  space has someone to answer. (The app's own, when it's only for a space, leaves the others with no
+  agents: give it `"org"` in `where`.)
 - **Chosen once.** One cut short goes on with the same plugin, after a moment or as the org opens
   again.
 - **An org from before gets none by itself,** nor does someone joining an org.

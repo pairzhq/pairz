@@ -24,7 +24,8 @@
  *   it on for what it has its own of: its boards, routines and prices.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
- *   offers it and it's approved for them, else the app's
+ *   offers it and it's approved for them (and the app's beside it, when the
+ *   partner's is only for a space, so every other has someone to answer), else the app's
  *   (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get
  *   none by themselves. An app whose own agents become a plugin names
  *   `plugin.adopt` in its `upgrades`, and they have it as they are.
