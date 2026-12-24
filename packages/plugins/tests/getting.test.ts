@@ -113,7 +113,7 @@ test("a folder at one exact commit, only what's in it, its license wherever it i
   assertEquals(made.license, { name: "MIT", shares: true, file: "LICENSE" });
   assertEquals(made.left.map(({ what, why }) => `${what}: ${why}`).sort(), [
     "logo.png: nottext",
-    "skills/triage/link.md: link",
+    "skills/triage/link.md: path",
     "skills/triage/odd.md: nottext",
   ]);
   assert(!web.asked.some((url) => /secret|logo|link\.md/.test(url)), "nothing else is downloaded");

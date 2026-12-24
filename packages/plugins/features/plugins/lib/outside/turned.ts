@@ -82,8 +82,10 @@ const GUARDS = new Set([
   "TaskCompleted",
 ]);
 
-/** Parts of a manifest that only their own app has, and what their files are kept in. */
+/** What only their own app has: a manifest's parts, and what their files are kept in. */
 const NOMATCH: Record<string, string[]> = {
+  apps: [".app.json"],
+  bin: ["bin/"],
   lspServers: [".lsp.json"],
   outputStyles: ["output-styles/"],
   workflows: ["workflows/"],
@@ -138,19 +140,20 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   const files = new Map<string, number>();
   const told = new Set<string>();
   for (const { path, is, size = 0 } of folder.entries) {
-    if (is !== "file") leave(path, "link");
+    if (is !== "file") leave(path, "path");
     else if (inside(path) !== path) leave(plainWords(path, 200), "path");
     else files.set(path, size);
   }
   let total = 0;
+  const long = `At most ${LIMITS.file / 1000} kB.`;
   /** A file's text, told of when it hasn't one. */
   const read = async (path: string): Promise<string | undefined> => {
     told.add(path);
     if (NOT_TEXT.test(path)) return void leave(path, "nottext");
-    if (files.get(path)! > LIMITS.file) return void leave(path, "size");
+    if (files.get(path)! > LIMITS.file) return void leave(path, "unfit", long);
     const text = await folder.text(path);
     if (text === undefined || text.includes("\0")) return void leave(path, "nottext");
-    if (text.length > LIMITS.file) return void leave(path, "size");
+    if (text.length > LIMITS.file) return void leave(path, "unfit", long);
     total += text.length;
     if (total > LIMITS.total) {
       throw failure("too_large", `“${folder.name}” is too large to bring here.`, { public: true });
@@ -333,7 +336,9 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
     theirTools(path, fields);
     // Its description says whom to ask for what, in a line; its instructions stay whole.
     const description = plainWords(fields.description, 500);
-    if (fields.description && description.endsWith("…")) leave(path, "shortened");
+    if (description.endsWith("…")) {
+      leave(path, "unfit", "Its description is cut at 500 characters.");
+    }
     const key = free(skillNameFrom(called) || skillNameFrom(name) || "agent", agents);
     agents.push(key);
     out[`agents/${key}.md`] = written(name, description, body);
@@ -394,12 +399,6 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
     // One nobody could read may have been there to stop something.
     leave("hooks", guards.length || !events.size ? "guard" : "hook", [...events].join(", "));
     for (const path of under("hooks")) told.add(path);
-  }
-  if (under("bin").length) leave("bin/", "program");
-  for (const path of under("bin")) told.add(path);
-  if (files.has(".app.json") || said.apps !== undefined) {
-    told.add(".app.json");
-    leave(".app.json", "apps");
   }
 
   // A folder with nothing but a SKILL.md at its top is that skill, with all that's beside it.

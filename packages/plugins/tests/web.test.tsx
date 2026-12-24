@@ -134,17 +134,12 @@ const WHYS: ImportLeftWhy[] = [
   "setting",
   "hook",
   "guard",
-  "program",
   "nomatch",
-  "apps",
   "price",
   "tools",
   "nottext",
-  "link",
   "path",
-  "size",
   "unfit",
-  "shortened",
   "unused",
 ];
 const COPY = {

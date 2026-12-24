@@ -298,17 +298,12 @@ const LEFT: Record<ImportLeft["why"], Parameters<typeof say>[0]> = {
   setting: "leftSetting",
   hook: "leftHook",
   guard: "leftGuard",
-  program: "leftProgram",
   nomatch: "leftNomatch",
-  apps: "leftApps",
   price: "leftPrice",
   tools: "leftTools",
   nottext: "leftNottext",
-  link: "leftLink",
   path: "leftPath",
-  size: "leftSize",
   unfit: "leftUnfit",
-  shortened: "leftShortened",
   unused: "leftUnused",
 };
 

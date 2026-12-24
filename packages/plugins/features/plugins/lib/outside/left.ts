@@ -23,29 +23,19 @@ export type LeftWhy =
   | "hook"
   /** The same, where it could stop something: that protection is gone. */
   | "guard"
-  /** Programs of its own. */
-  | "program"
-  /** Something its own app has and this one hasn't: themes, monitors, language servers. */
+  /** Something its own app has and this one hasn't: programs, themes, monitors, language servers. */
   | "nomatch"
-  /** Ids of apps inside another app (`.app.json`). */
-  | "apps"
   /** What it would charge. */
   | "price"
   /** An agent's or a command's tools and model, by another app's names. */
   | "tools"
   /** Pictures and other files that aren't text. */
   | "nottext"
-  /** A link to another file. */
-  | "link"
-  /** A path that leaves the folder, or isn't a plain one. */
+  /** A link to something else, or a path that isn't a plain one inside the folder. */
   | "path"
-  /** Too long. */
-  | "size"
-  /** Its name, description or text isn't what one may be. */
+  /** Its name, description, text or size isn't what one may be here: `detail` says which. */
   | "unfit"
-  /** The rest was kept: only its description was made shorter. */
-  | "shortened"
-  /** Nothing uses it. */
+  /** In no skill or agent of it, so nothing here reads it. */
   | "unused";
 
 /** Those that say something was lost which someone might count on. */

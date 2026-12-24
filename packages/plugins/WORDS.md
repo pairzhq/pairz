@@ -103,24 +103,19 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.kindUses` | Agents of this app |
 | `plugins.leaves` | Stays as you have it |
 | `plugins.leftAddress` | its address isn't one on the open web, over https |
-| `plugins.leftApps` | apps inside another app |
 | `plugins.leftGuard` | code that could stop its own app |
 | `plugins.leftHook` | code its own app runs by itself |
-| `plugins.leftLink` | a link to something else |
 | `plugins.leftLocal` | a server that runs on someone's own computer |
 | `plugins.leftNomatch` | something this app has no match for |
 | `plugins.leftNottext` | it isn't text |
 | `plugins.leftOut` | What was left out |
-| `plugins.leftPath` | its path isn't a plain one inside the folder |
+| `plugins.leftPath` | a link, or a path that isn't a plain one inside the folder |
 | `plugins.leftPrice` | prices: one from outside has none |
-| `plugins.leftProgram` | programs of its own |
 | `plugins.leftSetting` | it needs a setting only its own app asks for |
-| `plugins.leftShortened` | its description was made shorter |
-| `plugins.leftSize` | it's too long |
 | `plugins.leftTools` | tools and a model of another app |
 | `plugins.leftTransport` | a server that speaks an older kind of connection |
-| `plugins.leftUnfit` | it isn't one this app can take |
-| `plugins.leftUnused` | nothing uses it |
+| `plugins.leftUnfit` | it doesn't fit here as it is |
+| `plugins.leftUnused` | it's in none of its skills and agents, so nothing here reads it |
 | `plugins.license` | License: {name} |
 | `plugins.licenseNone` | No license was found: ask who made it before you share a copy. |
 | `plugins.licenseOther` | Its license may not let copies be shared. |

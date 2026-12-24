@@ -111,7 +111,7 @@ test("a plugin written for Claude Code: what's ours comes, and all the rest is s
     "LICENSE: unused",
     "README.md: unused",
     "agents/checker.md: tools",
-    "bin/: program",
+    "bin: nomatch",
     "commands/git/ship.md: tools",
     "docs/: unused",
     "hooks: guard",
@@ -150,7 +150,7 @@ test("a plugin written for Codex, and skills where its app keeps them", async ()
   assertEquals(plugin.manifest.integrations, [
     { name: "box", url: "https://box.example.com/mcp", tools: [] },
   ]);
-  assertEquals(why(made), [".app.json: apps", "assets/: unused"]);
+  assertEquals(why(made), ["apps: nomatch", "assets/: unused"]);
   assertEquals(made.license, undefined);
 });
 
@@ -258,8 +258,8 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
     "plain: address",
     "routines: nomatch",
     "skills/big/../../../x.md: path",
-    "skills/big/big.md: size",
-    "skills/big/link.md: link",
+    "skills/big/big.md: unfit",
+    "skills/big/link.md: path",
     "skills/big/odd name;rm.md: path",
     "skills/long/SKILL.md: unfit",
     "skills: ../up: path",
@@ -267,7 +267,7 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
     "skills\\up.md: path",
     "user: address",
     "uses: nomatch",
-    "vendor: link",
+    "vendor: path",
   ]);
 });
 
