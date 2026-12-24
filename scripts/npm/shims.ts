@@ -49,6 +49,9 @@ const ALIASES: Record<string, Record<string, string>> = {
   "./web": { COPILOTZ_ABOUT: "PAIRZ_ABOUT" },
 };
 
+/** Packages made after the rename: they never had an old name, so nothing re-exports them. */
+const NEW = ["plugins"];
+
 type Deno = { name: string; version: string; exports: Record<string, string> };
 const json = <T>(path: string) => JSON.parse(readFileSync(path, "utf8")) as T;
 const root = json<Deno>(join(ROOT, "deno.json"));
@@ -77,7 +80,7 @@ const shims: Shim[] = [
     exports: root.exports,
   },
   ...readdirSync(join(ROOT, "packages")).sort()
-    .filter((dir) => existsSync(join(ROOT, "packages", dir, "deno.json")))
+    .filter((dir) => !NEW.includes(dir) && existsSync(join(ROOT, "packages", dir, "deno.json")))
     .map((dir) => {
       const own = json<Deno>(join(ROOT, "packages", dir, "deno.json"));
       if (own.version !== version) throw new Error(`packages/${dir} is ${own.version}: ${version}`);
