@@ -8,6 +8,7 @@
  */
 import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
+import type { CopyDoc } from "../../collections/pluginCopy.ts";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
 import type { Plugin } from "../plugin.ts";
 import { hashOf, installsOf, plain } from "../record.ts";
@@ -15,12 +16,6 @@ import { settingsOf } from "./get.ts";
 import { outsidePlugin } from "./source.ts";
 
 type Files = Record<string, string>;
-type CopyDoc = {
-  _id: string;
-  import: string;
-  files: { path: string; text: string }[];
-  at: string;
-};
 
 export const importsOf = (ctx: Context) => ctx.as().db.collection<Import>("pluginImport");
 const copiesOf = (ctx: Context) => ctx.as().db.collection<CopyDoc>("pluginCopy");

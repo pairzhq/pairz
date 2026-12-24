@@ -13,4 +13,6 @@ interface CopyFields {
   at: string;
 }
 
+export type CopyDoc = CopyFields & { _id: string };
+
 export default defineCollection<CopyFields>({ events: false, indexes: [["import"]] });
