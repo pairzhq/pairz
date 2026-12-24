@@ -76,6 +76,4 @@ export type Server = {
   checked?: string;
   staleAt?: string;
   problem?: string;
-  // The agents it's off for.
-  off?: string[];
 };
