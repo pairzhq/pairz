@@ -110,7 +110,12 @@ const pathsIn = (value: unknown): string[] =>
 
 /** A Markdown file of ours: its name and what it's for, then what it says. */
 const written = (name: string, description = "", instructions: string) =>
-  storable(formatSkillMd({ name, description, instructions }));
+  storable(formatSkillMd({
+    // Before it's quoted: what can't be stored would come through as an escape.
+    name: storable(name),
+    description: storable(description),
+    instructions,
+  }));
 
 /** The first words of a text that say something: past its headings. */
 const firstWords = (body: string) =>

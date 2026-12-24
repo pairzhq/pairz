@@ -324,11 +324,13 @@ test("a server called what every object has is called something else", async () 
 test("what no store could keep doesn't come along", async () => {
   const { made, plugin } = await brought(folderOf("x", {
     ".mcp.json": '{"a\\u0000":{"url":"https://a.example.com/\\ud800"},"b":{"url":"nope\\u0000"}}',
-    "skills/a/SKILL.md": '---\nname: a\ndescription: "Do\\u0000 it\\ud800."\n---\n\nDo.',
+    "skills/a/SKILL.md": '---\nname: a\ndescription: "Do: \\u0000it\\ud800."\n---\n\nDo.',
   }));
-  assertEquals(plugin.skills.a.description, "Do it.");
+  assertEquals(plugin.skills.a.description, "Do: it.");
   // deno-lint-ignore no-control-regex
   assert(!/\p{Cs}|\x00|\\u0000|\\ud800/u.test(JSON.stringify([made, plugin])));
+  // As its file is written too: what's quoted there isn't an escape of what can't be kept.
+  assert(!/\\u0000|\\ud800/.test(Object.values(plugin.files).join("\n")));
 });
 
 test("one with nothing to bring is refused, saying why", async () => {
