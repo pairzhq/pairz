@@ -62,7 +62,13 @@ It keeps 4 collections, 1 of them on the record.
 | `billingPlan` | documents                           | `anchor`, `at`, `budget`, `channel`, `counting`, `customer`, `ended`, `name`, `sandbox`, `seats`, `seller`, `since`, `status`, `statusAt`, `subscription`, `terms`, `waived` |
 | `billingRoom` | in memory, gone on restart          | `charged`, `left`, `uncharged`                                                                                                                                               |
 | `credit`      | records, appended and never changed | `amount`, `at`, `by`, `expires`, `kind`, `note`, `reason`, `sandbox`, `takes`                                                                                                |
-| `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `purpose`, `rate`, `ref`, `sandbox`, `seller`                                                         |
+| `payment`     | records, appended and never changed | `amount`, `at`, `by`, `channel`, `credits`, `currency`, `fee`, `note`, `of`, `part`, `purpose`, `rate`, `ref`, `sandbox`, `seller`, `share`                                  |
+
+Its named queries read for callers, as the rules let them:
+
+| Query            | Who outside runs it |
+| ---------------- | ------------------- |
+| `payment.shares` | the app's code      |
 
 ## What it lets callers do
 
@@ -100,24 +106,24 @@ schedules and the system.
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action              | Required                               | Optional                            |
-| ------------------- | -------------------------------------- | ----------------------------------- |
-| `billing.apply`     |                                        | `payment`, `period`, `plan`         |
-| `billing.budget`    | `usd`                                  |                                     |
-| `billing.check`     |                                        | `subject`, `tags`, `type`           |
-| `billing.credits`   | nothing                                |                                     |
-| `billing.grant`     | `amount`, `reason`                     | `expires`                           |
-| `billing.may`       | nothing                                |                                     |
-| `billing.notice`    | nothing                                |                                     |
-| `billing.pay`       | `amount`, `currency`, `purpose`, `ref` | `credits`, `fee`, `note`, `rate`    |
-| `billing.plan`      | nothing                                |                                     |
-| `billing.priceList` | nothing                                |                                     |
-| `billing.redeem`    | `code`                                 |                                     |
-| `billing.setPlan`   | `name`                                 | `channel`, `note`, `seats`, `terms` |
-| `billing.settle`    | nothing                                |                                     |
-| `billing.state`     | nothing                                |                                     |
-| `billing.tier`      | nothing                                |                                     |
-| `billing.waive`     | `what`                                 | `lift`, `people`, `reason`, `until` |
+| Action              | Required                               | Optional                               |
+| ------------------- | -------------------------------------- | -------------------------------------- |
+| `billing.apply`     |                                        | `payment`, `period`, `plan`            |
+| `billing.budget`    | `usd`                                  |                                        |
+| `billing.check`     |                                        | `subject`, `tags`, `type`              |
+| `billing.credits`   | nothing                                |                                        |
+| `billing.grant`     | `amount`, `reason`                     | `expires`                              |
+| `billing.may`       | nothing                                |                                        |
+| `billing.notice`    | nothing                                |                                        |
+| `billing.pay`       | `amount`, `currency`, `purpose`, `ref` | `credits`, `fee`, `note`, `of`, `rate` |
+| `billing.plan`      | nothing                                |                                        |
+| `billing.priceList` | nothing                                |                                        |
+| `billing.redeem`    | `code`                                 |                                        |
+| `billing.setPlan`   | `name`                                 | `channel`, `note`, `seats`, `terms`    |
+| `billing.settle`    | nothing                                |                                        |
+| `billing.state`     | nothing                                |                                        |
+| `billing.tier`      | nothing                                |                                        |
+| `billing.waive`     | `what`                                 | `lift`, `people`, `reason`, `until`    |
 
 ## Where it shows
 

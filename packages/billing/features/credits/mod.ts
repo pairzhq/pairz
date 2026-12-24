@@ -30,8 +30,13 @@ import resourcePlanTier from "./resources/planTier.ts";
 import resourceSpending from "./resources/spending.ts";
 import resourceUsage from "./resources/usage.ts";
 import scheduleBillingSettle from "./schedules/billing.settle.ts";
+import type { JSONSchema, QueryDef } from "pairz";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * Credits: what an org has to spend, and the check that stops it at its limit.
@@ -202,6 +207,9 @@ export const credits: Feature = defineFeature({
             "minimum": 0
           },
           "note": {
+            "type": "string"
+          },
+          "of": {
             "type": "string"
           },
           "purpose": {
@@ -677,6 +685,12 @@ export const credits: Feature = defineFeature({
           "note": {
             "type": "string"
           },
+          "of": {
+            "type": "string"
+          },
+          "part": {
+            "type": "number"
+          },
           "purpose": {
             "type": "string",
             "enum": [
@@ -697,6 +711,33 @@ export const credits: Feature = defineFeature({
           },
           "seller": {
             "type": "string"
+          },
+          "share": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              },
+              "keep": {
+                "type": "number"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "percent": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "amount",
+              "at",
+              "partner",
+              "percent"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -707,6 +748,21 @@ export const credits: Feature = defineFeature({
           "purpose",
           "ref"
         ]
+      },
+      queries: {
+        ...collectionPayment.queries,
+        "shares": withInput(collectionPayment.queries?.["shares"], {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "before"
+          ],
+          "additionalProperties": false
+        }),
       },
     },
   },

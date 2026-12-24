@@ -69,19 +69,20 @@ It keeps 4 collections, 1 of them on the record.
 | ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `priceRule`   | documents                                | `plugin`, `install`, `space`, `order`, `installedAt`, `on`, `where`, `use`, `once`, `type`, `cost`, `price`, `max`                                                           |
 | `usage`       | what events used, read and never written | `at`, `catalog`, `clashes`, `corrects`, `cost`, `costs`, `event`, `failed`, `price`, `prices`, `quantities`, `rated`, `rule`, `saved`, `subject`, `tags`, `type`, `unpriced` |
-| `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`                                                                                                                                           |
+| `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`, `uncharged`                                                                                                                              |
 | `usageRollup` | documents                                | `catalog`, `corrects`, `cost`, `costs`, `day`, `failed`, `n`, `price`, `prices`, `quantities`, `saved`, `subject`, `tags`, `type`, `unpriced`                                |
 
 Its named queries read for callers, as the rules let them:
 
-| Query          | Who outside runs it                            |
-| -------------- | ---------------------------------------------- |
-| `usage.list`   | the app's code                                 |
-| `usage.totals` | people, agents for a person, keys and routines |
+| Query             | Who outside runs it                            |
+| ----------------- | ---------------------------------------------- |
+| `usage.list`      | the app's code                                 |
+| `usage.totals`    | people, agents for a person, keys and routines |
+| `usage.uncharged` | the app's code                                 |
 
 ## What it lets callers do
 
-Of its 7 Actions, people may call 5; agents may call 4; contacts and someone signed out may call
+Of its 8 Actions, people may call 5; agents may call 4; contacts and someone signed out may call
 none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                                                                                        |
@@ -95,11 +96,12 @@ none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `usage.close` and `usage.quotes`: its features, its schedules and the
-system.
+Only the app's own code calls `usage.charged`, `usage.close` and `usage.quotes`: its features, its
+schedules and the system.
 
 | Action the app calls | What it does                                                            |
 | -------------------- | ----------------------------------------------------------------------- |
+| `usage.charged`      | Whether a use like this one would be charged for.                       |
 | `usage.close`        | Rolls up whole days of use, so totals over them read each day's groups. |
 | `usage.quotes`       | What many uses would be charged now, without recording them.            |
 
@@ -108,6 +110,7 @@ What each Action takes (`features.json` has each whole schema):
 | Action           | Required                        | Optional                  |
 | ---------------- | ------------------------------- | ------------------------- |
 | `usage.activity` |                                 | `filter`, `limit`         |
+| `usage.charged`  | `subject`, `type`               | `tags`                    |
 | `usage.close`    |                                 | `from`, `through`         |
 | `usage.correct`  | `entry`                         | `cost`, `price`, `reason` |
 | `usage.org`      |                                 | `by`, `filter`, `units`   |

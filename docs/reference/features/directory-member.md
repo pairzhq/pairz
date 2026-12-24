@@ -24,6 +24,28 @@ It keeps nothing of its own.
 
 ## What it lets callers do
 
+Of its 4 Actions, people may call all 4; agents may call 2; contacts and someone signed out may call
+none.
+
+| Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                     |
+| ---------------- | ------ | ----- | ------- | ------ | --- | ------- | -------------------------------------------------------------------------------- |
+| `partner.choose` | yes    | no    | no      | no     | no  | no      | Chooses the plugin the orgs its link brings start with; null: the app's default. |
+| `partner.is`     | yes    | yes   | no      | no     | yes | yes     | Whether this org is a partner, for those who run it and platform staff.          |
+| `partner.mine`   | yes    | yes   | no      | no     | yes | yes     | The org as a partner: its link, plugins, counts and earnings, for who runs it.   |
+| `partner.payee`  | yes    | no    | no      | no     | no  | no      | The payout provider's page where the partner says how it's paid.                 |
+
+An agent works for a person, and calls what both may. A key calls only what its scope names. A
+routine is work done for a person, which they set going.
+
+What each Action takes (`features.json` has each whole schema):
+
+| Action           | Required | Optional          |
+| ---------------- | -------- | ----------------- |
+| `partner.choose` | `plugin` |                   |
+| `partner.is`     | nothing  |                   |
+| `partner.mine`   | nothing  |                   |
+| `partner.payee`  |          | `country`, `kind` |
+
 It answers 1 route over HTTP:
 
 | Method | Path     |

@@ -31,10 +31,10 @@ Add it beside the web shell's, in the browser; without it, the shell has no org 
   page and (for staff) every org, and orgs to switch to, invitations and a new org in the palette.
 - **The org's page** (`org`, at `/org`): its name, your standing, and the sections front ends add
   (the shell's `orgSettings` resource: spaces' About and Members, usage's Usage), each for the roles
-  it names.
+  it names. An org that's a partner has a section of the directory's own (`partner.org`).
 - **Staff's console** (`console`, at `/console`): every org, to enter, rename, suspend, move, export
-  or delete, gift codes of credits, partners with their links, and the plugin versions approved to
-  set prices.
+  or delete, gift codes of credits, partners with their links, paying them, and the plugin versions
+  approved to set prices.
 
 Its browser half (`useOrgs`, `enterOrg`, `refreshOrgs`…) is in its contract.ts, for it and for other
 features' front ends. Its words keep the keys they had in the shell (`shell.<key>`; see
@@ -56,8 +56,9 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `console`, `org`, `orgs.overlay`, `orgs.rail`, `orgs.switcher`.
-- **What it adds to resources:** `orgs` (`overlay`, `rail`, `switcher`, `use`).
+- **On the web:** `console`, `org`, `orgs.overlay`, `orgs.rail`, `orgs.switcher`, `partner.org`.
+- **What it adds to resources:** `orgSettings` (`partner`), `orgs` (`overlay`, `rail`, `switcher`,
+  `use`).
 
 ## What it needs
 

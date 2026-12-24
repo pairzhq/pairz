@@ -26,13 +26,15 @@ type Read = (row: Record<string, unknown>) => unknown;
 
 /**
  * The SELECT list and GROUP BY of a grouped plan, and how to read its rows
- * into documents. The caller adds FROM and WHERE (the match).
+ * into documents. The caller adds FROM and WHERE (the match), and may group by a column of its own
+ * besides (`also`).
  */
 export function grouped(
   plan: Plan & { group: NonNullable<Plan["group"]> },
   dialect: Dialect,
   aggregates: Aggregates,
   bind: Bind,
+  also?: string,
 ): { select: string; groupBy: string; read(rows: Record<string, unknown>[]): Doc[] } {
   const columns: string[] = [];
   const column = (sql: string) => {
@@ -92,7 +94,9 @@ export function grouped(
   return {
     select: columns.join(", "),
     // A group exists only when documents fall in it (one row for no key over nothing).
-    groupBy: (keys.length ? ` GROUP BY ${keys.join(", ")}` : "") + " HAVING COUNT(*) > 0",
+    groupBy:
+      (keys.length || also ? ` GROUP BY ${[...keys, ...also ? [also] : []].join(", ")}` : "") +
+      " HAVING COUNT(*) > 0",
     read: (rows) =>
       finish(
         rows.map((row) => {

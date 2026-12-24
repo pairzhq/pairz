@@ -18,6 +18,7 @@ import {
   sectionsOf,
   standingName,
 } from "../lib/web/lists.ts";
+import { approvable, monthSaid } from "../lib/web/payouts.ts";
 import { test } from "pairz/testing";
 
 const SECTIONS = {
@@ -45,6 +46,41 @@ test("the org page's sections, in order, for whom they are; staff see them all",
   const shown = sectionsOf(SECTIONS, { role: "member", staff: false });
   assertEquals(chosenSection(shown, "members")?.key, "members");
   assertEquals(chosenSection(shown, "billing")?.key, "about");
+});
+
+test("a section only some orgs have shows once this one says it does, to staff too", () => {
+  const sections = {
+    about: { title: "About", view: "org.about" },
+    partner: { title: "Partner", view: "partner.org", roles: ["owner"], when: "partner.is" },
+  };
+  const keys = (has?: Record<string, boolean>, role = "owner", staff = false) =>
+    sectionsOf(sections, { role, staff }, has).map((s) => s.key);
+  assertEquals(keys(), ["about"], "not asked yet");
+  assertEquals(keys({ "partner.is": false }), ["about"]);
+  assertEquals(keys({ "partner.is": false }, "member", true), ["about"]);
+  assertEquals(keys({ "partner.is": true }), ["about", "partner"]);
+  assertEquals(keys({ "partner.is": true }, "member"), ["about"]);
+  assertEquals(keys({ "partner.is": true }, "member", true), ["about", "partner"]);
+});
+
+test("payouts in the console: what's approved is what's due to those who can be paid", () => {
+  const partner = (name: string, pays: number, can = true) => ({
+    partner: name,
+    title: name,
+    pending: pays,
+    held: 0,
+    paid: 0,
+    paying: 1,
+    pays,
+    can,
+  });
+  assertEquals(
+    approvable({
+      partners: [partner("a", 10.1), partner("b", 0), partner("c", 5, false), partner("d", 20.2)],
+    }),
+    { payouts: [{ partner: "a", amount: 10.1 }, { partner: "d", amount: 20.2 }], total: 30.3 },
+  );
+  assertEquals(monthSaid("2026-02"), "February 2026");
 });
 
 test("someone's standing in a word: their role, or staff", () => {

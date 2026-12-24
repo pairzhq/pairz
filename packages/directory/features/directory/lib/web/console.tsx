@@ -9,7 +9,8 @@
  * SQL, and deleting it for good, which its exact name confirms. The console
  * reads no org's content: only what the directory keeps. Its other tabs: gift codes of
  * credits, made, listed and taken back (`?tab=codes`, console-codes.tsx); partners, whose links
- * bring people to the app (`?tab=partners`, console-partners.tsx); and the plugin versions
+ * bring people to the app (`?tab=partners`, console-partners.tsx); what the month pays them, to
+ * approve (`?tab=payouts`, console-payouts.tsx); and the plugin versions
  * approved to set prices (`?tab=plugins`, console-plugins.tsx).
  */
 import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
@@ -48,6 +49,7 @@ import {
 import { type ConsoleFilter, consoleList, consoleTotals, SCHEMA } from "./lists.ts";
 import { GiftCodes } from "./console-codes.tsx";
 import { Partners } from "./console-partners.tsx";
+import { Payouts } from "./console-payouts.tsx";
 import { Plugins } from "./console-plugins.tsx";
 import { style } from "./switcher.tsx";
 import { say } from "./words.ts";
@@ -75,6 +77,7 @@ const consoleTabs = () =>
     { value: "orgs", label: say("organizations"), icon: "building", href: "/console" },
     { value: "codes", label: say("giftCodes"), icon: "star", href: "/console?tab=codes" },
     { value: "partners", label: say("partners"), icon: "users", href: "/console?tab=partners" },
+    { value: "payouts", label: say("payouts"), icon: "check", href: "/console?tab=payouts" },
     { value: "plugins", label: say("plugins"), icon: "shield", href: "/console?tab=plugins" },
   ] as const;
 
@@ -157,6 +160,11 @@ function Console({ tab }: { tab?: string }): ReactNode {
         title: say("partners"),
         about: say("partnersAbout"),
         shown: <Partners orgs={list ?? []} ready={staff} />,
+      },
+      payouts: {
+        title: say("payouts"),
+        about: say("payoutsPage"),
+        shown: <Payouts ready={staff} />,
       },
       plugins: {
         title: say("plugins"),

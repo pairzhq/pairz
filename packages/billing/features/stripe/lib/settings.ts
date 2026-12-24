@@ -18,6 +18,19 @@ export type Seller = {
   portal?: string;
 };
 
+/** What partners are paid from, with Stripe's Global Payouts (`stripePayouts`). */
+export type StripePayouts = {
+  /** A key of its own (a secret), with the permissions to send payouts to recipients. */
+  key: string;
+  /** The financial account the money leaves, in dollars (`fa_…`). */
+  account: string;
+  /**
+   * How recipients of a country are paid, by its code (`{ GB: { bank_accounts: { local: {
+   * requested: true } } } }`, as Stripe names them), where that isn't what's asked for already.
+   */
+  capabilities?: Record<string, Record<string, unknown>>;
+};
+
 export type StripeSettings = {
   /**
    * The accounts that sell, by name: each with its key and webhook secret (secrets), currency,
@@ -30,6 +43,8 @@ export type StripeSettings = {
   url: string;
   /** Real money: a test mode's customers and subscriptions don't carry over. */
   live?: boolean;
+  /** What partners are paid from; none: Stripe pays nobody. */
+  payouts?: StripePayouts;
   /**
    * Where the webhook finds an org's runtime, in an app of many (the
    * directory's: its `runtimes`); without it, the webhook's own runtime.

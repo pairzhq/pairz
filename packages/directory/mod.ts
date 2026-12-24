@@ -5,7 +5,7 @@
  * platform staff. Each org's runtime gets `directoryMember(dir, org)` among
  * its features. See features/directory/feature.ts.
  */
-export { directory, directoryMember } from "./features/directory/mod.ts";
+export { directory, directoryMember, payoutRefused } from "./features/directory/mod.ts";
 export type {
   CreditCode,
   DirectorySettings,
@@ -17,9 +17,14 @@ export type {
   OrgHost,
   OrgInfo,
   OrgPartner,
+  OrgShares,
   Partner,
+  PartnerPayout,
   PartnerPlugin,
   PartnerTerms,
+  PayoutAdapter,
+  PayoutSettings,
   PluginVersion,
+  ReadShares,
 } from "./features/directory/mod.ts";
 export { directory as default } from "./features/directory/mod.ts";

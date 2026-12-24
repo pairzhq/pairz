@@ -3,12 +3,14 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
+import resourceOrgSettings from "./resources/web/orgSettings.ts";
 import resourceOrgs from "./resources/web/orgs.ts";
 import viewConsole from "./views/web/console.tsx";
 import viewOrg from "./views/web/org.tsx";
 import viewOrgsOverlay from "./views/web/orgs.overlay.tsx";
 import viewOrgsRail from "./views/web/orgs.rail.tsx";
 import viewOrgsSwitcher from "./views/web/orgs.switcher.tsx";
+import viewPartnerOrg from "./views/web/partner.org.tsx";
 
 export * from "./contract.ts";
 export * from "./contract.web.ts";
@@ -32,10 +34,12 @@ export * from "./contract.web.ts";
  *   switch to, invitations and a new org in the palette.
  * - **The org's page** (`org`, at `/org`): its name, your standing, and the
  *   sections front ends add (the shell's `orgSettings` resource: spaces'
- *   About and Members, usage's Usage), each for the roles it names.
+ *   About and Members, usage's Usage), each for the roles it names. An
+ *   org that's a partner has a section of the directory's own (`partner.org`).
  * - **Staff's console** (`console`, at `/console`): every org, to enter,
  *   rename, suspend, move, export or delete, gift codes of credits,
- *   partners with their links, and the plugin versions approved to set prices.
+ *   partners with their links, paying them, and the plugin versions approved
+ *   to set prices.
  *
  * Its browser half (`useOrgs`, `enterOrg`, `refreshOrgs`…) is in its
  * contract.ts, for it and for other features' front ends. Its words keep the
@@ -49,6 +53,7 @@ export const directoryWeb: Feature = defineFeature({
   name: "directory-web",
   ...feature,
   resources: {
+    "orgSettings": resourceOrgSettings,
     "orgs": resourceOrgs,
   },
   views: {
@@ -57,6 +62,7 @@ export const directoryWeb: Feature = defineFeature({
     "orgs.overlay": viewOrgsOverlay,
     "orgs.rail": viewOrgsRail,
     "orgs.switcher": viewOrgsSwitcher,
+    "partner.org": viewPartnerOrg,
   },
 });
 

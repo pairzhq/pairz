@@ -22,11 +22,11 @@ import { directory } from "@pairz/directory";
 It knows who signs in (the identity feature's people, by their sign-in method), which orgs each
 belongs to, invitations to orgs by email, where each org lives, the hosts orgs claimed (a custom
 domain, an app's; or a name, a first label on every domain: a published app's, a preview's;
-`orgHost.resolve` says whose), and platform staff; the partners whose links bring people to the app;
-and the plugin versions staff approved to set prices. An org's own data (its people's roles, spaces,
-conversations) lives in the org: each is a runtime of its own, opened on its first use and closed
-when idle (the app's `runtimes(open)`, in `directory.orgs`), with `directoryMember(dir, org)` among
-its features.
+`orgHost.resolve` says whose), and platform staff; the partners whose links bring people to the app,
+and what they were paid; and the plugin versions staff approved to set prices. An org's own data
+(its people's roles, spaces, conversations) lives in the org: each is a runtime of its own, opened
+on its first use and closed when idle (the app's `runtimes(open)`, in `directory.orgs`), with
+`directoryMember(dir, org)` among its features.
 
 Its runtime is the app's `fetch`: its routes answer what's the directory's, and hand everything
 else, untouched, to the org's runtime:
@@ -45,11 +45,12 @@ they make an org, and staff's download of an org's rows, `GET
 /console/orgs/<id>/export`. Staff's
 console calls the rest as the staff member, over the directory's REST API (`org.list`,
 `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`, `code.create`, `code.revoke`,
-`partner.list`, `partner.create`, `partner.change`, `partner.end`, `pluginVersion.list`,
-`pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
-directory, with its features' routes (`/signin/google`, `/signin/dev`); its session is identity's,
-in the `dir` cookie (`__Host-dir` wherever it's Secure); which org a browser is in, `org`; each
-org's session, `s_<org>`. Today's names, so nobody signs in again.
+`partner.list`, `partner.create`, `partner.change`, `partner.end`, `payout.list`, `payout.approve`,
+`payout.check`, `payout.settle`, `pluginVersion.list`, `pluginVersion.approve`,
+`pluginVersion.withdraw`: see lib/staff.ts). People sign in at the directory, with its features'
+routes (`/signin/google`, `/signin/dev`); its session is identity's, in the `dir` cookie
+(`__Host-dir` wherever it's Secure); which org a browser is in, `org`; each org's session,
+`s_<org>`. Today's names, so nobody signs in again.
 
 ```ts
 import { identity } from "pairz/features/identity";
@@ -81,18 +82,20 @@ Deno.serve(dir.fetch);
 
 ## What it keeps
 
-It keeps 8 collections, each on the record: every change to one is an event.
+It keeps 10 collections, each on the record: every change to one is an event.
 
-| Collection      | Kept as   | Fields                                                                                  |
-| --------------- | --------- | --------------------------------------------------------------------------------------- |
-| `creditCode`    | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until` |
-| `invite`        | documents | `at`, `by`, `email`, `from`, `org`, `role`                                              |
-| `membership`    | documents | `at`, `entered`, `org`, `person`, `role`                                                |
-| `org`           | documents | `at`, `by`, `kind`, `name`, `partner`, `placement`, `summary`, `suspended`              |
-| `orgHost`       | documents | `at`, `org`, `preview`, `target`                                                        |
-| `partner`       | documents | `at`, `by`, `ended`, `org`, `plugin`, `plugins`, `terms`, `title`                       |
-| `pluginVersion` | documents | `at`, `by`, `plugin`, `version`, `withdrawn`, `withdrawnBy`                             |
-| `staff`         | documents | `at`                                                                                    |
+| Collection      | Kept as   | Fields                                                                                                                  |
+| --------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `closedOrg`     | documents | `at`, `partner`, `shares`                                                                                               |
+| `creditCode`    | documents | `amount`, `at`, `by`, `claimed`, `expires`, `note`, `org`, `person`, `revoked`, `until`                                 |
+| `invite`        | documents | `at`, `by`, `email`, `from`, `org`, `role`                                                                              |
+| `membership`    | documents | `at`, `entered`, `org`, `person`, `role`                                                                                |
+| `org`           | documents | `at`, `by`, `kind`, `name`, `partner`, `placement`, `summary`, `suspended`                                              |
+| `orgHost`       | documents | `at`, `org`, `preview`, `target`                                                                                        |
+| `partner`       | documents | `at`, `by`, `ended`, `org`, `payee`, `plugin`, `plugins`, `terms`, `title`                                              |
+| `partnerPayout` | documents | `account`, `adapter`, `amount`, `at`, `by`, `heard`, `month`, `partner`, `ref`, `sandbox`, `sent`, `state`, `to`, `why` |
+| `pluginVersion` | documents | `at`, `by`, `plugin`, `version`, `withdrawn`, `withdrawnBy`                                                             |
+| `staff`         | documents | `at`                                                                                                                    |
 
 Its named queries read for callers, as the rules let them:
 
@@ -100,12 +103,13 @@ Its named queries read for callers, as the rules let them:
 | ------------------------ | ------------------- |
 | `org.info`               | the app's code      |
 | `orgHost.resolve`        | the app's code      |
+| `partner.has`            | the app's code      |
 | `partner.joinable`       | the app's code      |
 | `pluginVersion.approved` | the app's code      |
 
 ## What it lets callers do
 
-Of its 29 Actions, people may call 15; agents, contacts and someone signed out may call none.
+Of its 38 Actions, people may call 19; agents, contacts and someone signed out may call none.
 
 | Action                   | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                              |
 | ------------------------ | ------ | ----- | ------- | ------ | --- | ------- | ----------------------------------------------------------------------------------------- |
@@ -121,6 +125,10 @@ Of its 29 Actions, people may call 15; agents, contacts and someone signed out m
 | `partner.create`         | yes    | no    | no      | no     | no  | no      | Makes an org a partner, with a link that brings people to the app.                        |
 | `partner.end`            | yes    | no    | no      | no     | no  | no      | Ends a partner's link or opens it again; the orgs it brought stay its orgs.               |
 | `partner.list`           | yes    | no    | no      | no     | no  | no      | Every partner, newest first, with how many orgs its link brought.                         |
+| `payout.approve`         | yes    | no    | no      | no     | no  | no      | Approves what this month pays partners, exactly as it was shown.                          |
+| `payout.check`           | yes    | no    | no      | no     | no  | no      | Sends what's approved and not sent yet, and asks after what was sent.                     |
+| `payout.list`            | yes    | no    | no      | no     | no  | no      | What this month pays each partner, and the payouts there were.                            |
+| `payout.settle`          | yes    | no    | no      | no     | no  | no      | Says what became of a payout made by hand: it was paid, or never went.                    |
 | `pluginVersion.approve`  | yes    | no    | no      | no     | no  | no      | Approves an exact version of a plugin, by its content's hash, to set prices.              |
 | `pluginVersion.list`     | yes    | no    | no      | no     | no  | no      | The plugin versions approved to set prices, newest first.                                 |
 | `pluginVersion.withdraw` | yes    | no    | no      | no     | no  | no      | Takes back the approval of an exact version of a plugin.                                  |
@@ -130,7 +138,8 @@ routine is work done for a person, which they set going.
 
 Only the app's own code calls `code.claim`, `host.claim`, `host.free`, `host.release`,
 `invite.answer`, `invite.cancel`, `invite.mine`, `invite.org`, `invite.send`, `org.create`,
-`org.enter`, `org.leave`, `org.mine` and `org.report`: its features, its schedules and the system.
+`org.enter`, `org.leave`, `org.mine`, `org.report`, `partner.choose`, `partner.payee`,
+`partner.standing`, `payout.prepare` and `payout.send`: its features, its schedules and the system.
 
 | Action the app calls | What it does                                                                                                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -148,6 +157,11 @@ Only the app's own code calls `code.claim`, `host.claim`, `host.free`, `host.rel
 | `org.leave`          | Someone no longer belongs to an org.                                                                                                                     |
 | `org.mine`           | The orgs someone belongs to, the one they were in last first, and if they're staff.                                                                      |
 | `org.report`         | Keeps what an org last reported of itself, for the console.                                                                                              |
+| `partner.choose`     | Chooses the plugin a partner's new orgs start with, among those approved for it.                                                                         |
+| `partner.payee`      | The payout provider's page where a partner says how it's paid.                                                                                           |
+| `partner.standing`   | What the partner an org is sees of itself: its link, plugins, counts and earnings.                                                                       |
+| `payout.prepare`     | Adds up what the month pays partners, and says there's something to approve.                                                                             |
+| `payout.send`        | Sends a payout staff approved, or asks after one that was sent.                                                                                          |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -176,9 +190,18 @@ What each Action takes (`features.json` has each whole schema):
 | `org.report`             | `org`                                 | `active`, `people`, `spaces` |
 | `org.suspend`            | `org`, `suspended`                    |                              |
 | `partner.change`         | `partner`, `terms`, `title`           | `plugin`, `plugins`          |
+| `partner.choose`         | `org`, `plugin`                       |                              |
 | `partner.create`         | `org`, `partner`, `title`             | `plugin`, `plugins`, `terms` |
 | `partner.end`            | `ended`, `partner`                    |                              |
 | `partner.list`           | nothing                               |                              |
+| `partner.payee`          | `back`, `org`                         | `country`, `email`, `kind`   |
+| `partner.standing`       | `org`                                 |                              |
+| `payout.approve`         | `month`, `payouts`                    |                              |
+| `payout.check`           | nothing                               |                              |
+| `payout.list`            | nothing                               |                              |
+| `payout.prepare`         | nothing                               |                              |
+| `payout.send`            | `payout`                              |                              |
+| `payout.settle`          | `month`, `paid`, `partner`            | `ref`                        |
 | `pluginVersion.approve`  | `hash`, `plugin`, `version`           |                              |
 | `pluginVersion.list`     | nothing                               |                              |
 | `pluginVersion.withdraw` | `hash`                                |                              |
@@ -210,14 +233,15 @@ It has no Views of its own: its front ends show it, [`directory-web`](directory-
 
 You set it in `resources.directory`.
 
-| Setting                | Type         | Required | What it is                                                                                                                                                         |
-| ---------------------- | ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `directory.pool`       | `string`     | no       | The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its placement.                                                             |
-| `directory.staff`      | `string[]`   | no       | The emails of platform staff to start with.                                                                                                                        |
-| `directory.partners`   | `object`     | no       | The share a new partner gets unless staff say another; none: staff say each one's.                                                                                 |
-| `directory.orgs`       | `Runtimes`   | no       | The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them. |
-| `directory.lobby`      | `object`     | no       | What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).   |
-| `directory.operations` | `Operations` | no       | What staff may do to an org's rows: move them to another placement, export them, drop them.                                                                        |
+| Setting                | Type             | Required | What it is                                                                                                                                                         |
+| ---------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `directory.pool`       | `string`         | no       | The schema new orgs share (`"orgs"` unless said): a big org is placed apart by changing its placement.                                                             |
+| `directory.staff`      | `string[]`       | no       | The emails of platform staff to start with.                                                                                                                        |
+| `directory.partners`   | `object`         | no       | The share a new partner gets unless staff say another; none: staff say each one's.                                                                                 |
+| `directory.payouts`    | `PayoutSettings` | no       | How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).                                                                          |
+| `directory.orgs`       | `Runtimes`       | no       | The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them. |
+| `directory.lobby`      | `object`         | no       | What answers someone signed in nowhere, the sign-in page: a runtime with the page (`webPage`), or any fetch handler; without one, they're told to sign in (401).   |
+| `directory.operations` | `Operations`     | no       | What staff may do to an org's rows: move them to another placement, export them, drop them.                                                                        |
 
 It also reads `caller`, resource kinds the app and other features fill.
 
@@ -227,6 +251,17 @@ The runtime doesn't start without [`identity`](identity.md): add it too.
 
 It ships in a package of its own, `@pairz/directory@1.0.0-rc.119`, for `pairz` `1.0.0-rc.119`:
 install it beside `pairz`.
+
+## What it does on its own
+
+Some of its work starts without a caller: an event, or the time.
+
+- `payout.approved` runs on `partnerPayout.created`.
+- `payout.check` calls `payout.check`, cron 50 6 * * * (UTC). Sends what's approved and not sent
+  yet, and asks after what was sent.
+- `payout.prepare` calls `payout.prepare`, cron 30 6 1 * * (UTC). Adds up what the month pays
+  partners, and says there's something to approve.
+- It emits `payout.ready`. What a month pays partners is ready for staff to approve.
 
 ## Listing
 

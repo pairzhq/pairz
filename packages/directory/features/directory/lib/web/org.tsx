@@ -4,12 +4,13 @@
  * ends add (the `orgSettings` resource: spaces' About and Members, usage's
  * Usage), each a tab the address says (`?tab=members`). A section's View
  * gets item `{ _id }` (the org's id) and hints `{ org, role, staff, mode }`;
- * each shows only to the roles it names (staff see them all). A section opens
+ * each shows only to the roles it names (staff see them all), and one that only
+ * some orgs have (`when`), once this one says it does. A section opens
  * its items in its place (`&item=`, hint `item`), with Back to its list above
  * it (the web shell's `ItemLink`). Owners and
  * admins run it from here; the others see what it is, and who's in it.
  */
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
 import {
   Badge,
@@ -50,12 +51,32 @@ export const orgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
 /** The section's address. */
 const tabPath = (key: string) => `/org?tab=${encodeURIComponent(key)}`;
 
+/** What this org says of the sections only some orgs have, by the Action each names. */
+function useHas(given: unknown, call: Call, ready: boolean): Record<string, boolean> {
+  const [has, setHas] = useState<Record<string, boolean>>({});
+  const asks = [
+    ...new Set(
+      Object.values((given ?? {}) as Record<string, OrgSection | null>)
+        .flatMap((section) => section?.when ? [section.when] : []),
+    ),
+  ].join(" ");
+  useEffect(() => {
+    if (!ready || !asks) return;
+    for (const when of asks.split(" ")) {
+      call<boolean>(when, {}).catch(() => false)
+        .then((yes) => setHas((now) => ({ ...now, [when]: yes === true })));
+    }
+  }, [ready, asks]);
+  return has;
+}
+
 function OrgPage(
   { given, tab, item, call }: { given: unknown; tab?: string; item?: string; call: Call },
 ): ReactNode {
   const orgs = useOrgs();
   const ready = orgs.status === "ready";
   const standing = useStanding(call, ready);
+  const has = useHas(given, call, ready);
   if (orgs.status === "none") {
     return (
       <div className="pairz-org-missing">
@@ -66,7 +87,12 @@ function OrgPage(
       </div>
     );
   }
-  if (!ready || !standing) {
+  const wanted = tab
+    ? ((given ?? {}) as Record<string, OrgSection | null>)[tab] ?? undefined
+    : undefined;
+  // Sent to a section this org may have: it says, before another is shown in its place.
+  const asking = wanted?.when !== undefined && has[wanted.when] === undefined;
+  if (!ready || !standing || asking) {
     return (
       <Page title={<Skeleton width={200} height={30} />} width="lg">
         <div className="pairz-org-loading" aria-busy="true">
@@ -94,12 +120,12 @@ function OrgPage(
     );
   }
   const name = orgName(here);
-  const sections = sectionsOf(given, standing);
+  const sections = sectionsOf(given, standing, has);
   const section = chosenSection(sections, tab);
   const items = pageItems(tabPath(section?.key ?? ""), item);
   // Sent to a section that isn't theirs (a link in a message, for everyone): said, not silent.
-  const heldBack = tab && !sections.some((s) => s.key === tab)
-    ? ((given ?? {}) as Record<string, OrgSection | null>)[tab]?.title
+  const heldBack = tab && !wanted?.when && !sections.some((s) => s.key === tab)
+    ? wanted?.title
     : undefined;
   const personal = here.kind === "personal";
   return (

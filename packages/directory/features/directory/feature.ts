@@ -6,8 +6,9 @@
  * invitations to orgs by email, where each org lives, the hosts orgs claimed
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
- * platform staff; the partners whose links bring people to the app; and the
- * plugin versions staff approved to set prices.
+ * platform staff; the partners whose links bring people to the app, and what
+ * they were paid (lib/payouts.ts); and the plugin versions staff approved to
+ * set prices.
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
@@ -35,7 +36,8 @@
  * the rest as the staff member, over the directory's REST API (`org.list`,
  * `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
  * `code.create`, `code.revoke`, `partner.list`, `partner.create`,
- * `partner.change`, `partner.end`, `pluginVersion.list`,
+ * `partner.change`, `partner.end`, `payout.list`, `payout.approve`,
+ * `payout.check`, `payout.settle`, `pluginVersion.list`,
  * `pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
  * directory, with its features' routes (`/signin/google`, `/signin/dev`); its
  * session is identity's, in the `dir` cookie (`__Host-dir` wherever it's

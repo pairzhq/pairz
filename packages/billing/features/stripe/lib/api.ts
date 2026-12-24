@@ -1,6 +1,7 @@
 /**
  * Calling Stripe: its REST API over `fetch`, with no package to carry, on one
- * API version. Parameters go form-encoded, nested as `a[b][0]=c`.
+ * API version. Parameters go form-encoded, nested as `a[b][0]=c` (`stripeCall`); its newer
+ * addresses, under `/v2`, take JSON (`stripeJson`).
  */
 export const API_VERSION = "2026-10-28.endive";
 const BASE = "https://api.stripe.com";
@@ -31,16 +32,39 @@ export async function stripeCall<R = Record<string, unknown>>(
   path: string,
   params: Params = {},
 ): Promise<R> {
-  const pairs = encode(params);
-  const body = new URLSearchParams(pairs).toString();
-  const url = method === "GET" && body ? `${BASE}${path}?${body}` : `${BASE}${path}`;
+  const form = new URLSearchParams(encode(params)).toString();
+  return await asked(options, method, path, form, "application/x-www-form-urlencoded", form);
+}
+
+/** The same, of an address under `/v2`; `context` acts on one of the account's own accounts. */
+export async function stripeJson<R = Record<string, unknown>>(
+  options: { key: string; fetch: typeof fetch; idempotency?: string; context?: string },
+  method: "GET" | "POST",
+  path: string,
+  params: Params = {},
+): Promise<R> {
+  const query = new URLSearchParams(encode(params)).toString();
+  return await asked(options, method, path, query, "application/json", JSON.stringify(params));
+}
+
+/** One request: a GET's parameters in its address (`query`), a POST's in its body. */
+async function asked<R>(
+  options: { key: string; fetch: typeof fetch; idempotency?: string; context?: string },
+  method: "GET" | "POST",
+  path: string,
+  query: string,
+  type: string,
+  body: string,
+): Promise<R> {
+  const url = method === "GET" && query ? `${BASE}${path}?${query}` : `${BASE}${path}`;
   const response = await options.fetch(url, {
     method,
     headers: {
       authorization: `Bearer ${options.key}`,
       "stripe-version": API_VERSION,
-      ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}),
+      ...(method === "POST" ? { "content-type": type } : {}),
       ...(options.idempotency ? { "idempotency-key": options.idempotency } : {}),
+      ...(options.context ? { "stripe-context": options.context } : {}),
     },
     ...(method === "POST" ? { body } : {}),
   });

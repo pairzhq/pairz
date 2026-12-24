@@ -20,6 +20,8 @@ interface PartnerFields {
   plugins: PartnerPlugin[];
   // Its share, as agreed with it.
   terms: PartnerTerms;
+  // Its account at the provider that pays it (a `payouts` adapter's). Its bank details are there.
+  payee?: { adapter: string; account: string };
   // When its link ended; none: it works.
   ended?: string;
   // The staff member who made it.
@@ -39,6 +41,12 @@ export default defineCollection<PartnerFields>({
       description: "Whether a partner's link works",
       run: async (partners, params: { partner: string }) =>
         !!await partners.findOne({ _id: params.partner, ended: { $exists: false } }),
+    },
+    /** Whether an org is a partner. The system's: orgs ask, each of itself (`partner.is`). */
+    has: {
+      description: "Whether an org is a partner",
+      run: async (partners, params: { org: string }) =>
+        !!await partners.findOne({ org: params.org }),
     },
   },
 });

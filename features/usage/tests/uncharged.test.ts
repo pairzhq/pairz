@@ -124,7 +124,6 @@ test("whether a use would be charged for: price rules first, then the app's pric
   }
   const rules = defineFeature({
     name: "rules",
-    collections: { priceRule: defineCollection({ schema: { type: "object" } }) },
     actions: {
       "test.rule": defineAction({
         input: { type: "object" },

@@ -53,7 +53,8 @@ A small runtime of its own, holding only what routing needs:
 - **where each org lives** (its placement) and a small summary it reports (members, size, last
   active, daily usage) for the platform console;
 - **partners:** orgs that bring people by a link of their own (`/join/<name>`), each with the plugin
-  its orgs start with and its share. An org keeps whose it is from the moment it's made;
+  its orgs start with and its share. An org keeps whose it is from the moment it's made. What a
+  partner was paid is here; what it's owed is worked out, over the payments in its orgs;
 - **plugin versions that may set prices**, each approved by staff for exactly its content;
 - **verified domains:** an org that verified `acme.com` may turn on "anyone at @acme.com can join";
 - **platform staff.**
@@ -112,7 +113,8 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
   staff's download of an org's rows (`GET /console/orgs/<id>/export`). Staff's console calls the
   rest as the staff member, over the directory's REST API: `org.list`, `org.suspend`, `org.rename`,
   `org.place`, `org.delete`, `code.list`, `code.create`, `code.revoke`, `partner.list`,
-  `partner.create`, `partner.change`, `partner.end`, `pluginVersion.list`, `pluginVersion.approve`,
+  `partner.create`, `partner.change`, `partner.end`, `payout.list`, `payout.approve`,
+  `payout.check`, `payout.settle`, `pluginVersion.list`, `pluginVersion.approve`,
   `pluginVersion.withdraw`.
 
 **Each org's runtime** is the app's features plus `directoryMember(dir, org)`, which gives it:

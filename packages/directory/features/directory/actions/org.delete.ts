@@ -1,13 +1,15 @@
 /**
  * `org.delete` `{ org, confirm? }`: forgets an org: it, who belonged, its
  * invitations and hosts; a partner's link ends with its org, the orgs it
- * brought keeping whose they are. Platform staff, from the console (see
+ * brought keeping whose they are. What a partner had from its payments is
+ * kept (`closedOrg`), since they go with it. Platform staff, from the console (see
  * lib/staff.ts), drop its rows first (the app's `operations.drop`, the org
  * closed): nothing of it is kept, so they type its exact name (`confirm`),
- * and any other is refused. Trusted code drops them apart.
+ * and any other is refused. Trusted code drops them apart, after this.
  */
 import { defineAction } from "pairz";
 import { dropRows } from "../lib/console.ts";
+import { closeShares } from "../lib/payouts.ts";
 import { forget } from "../lib/state.ts";
 import { atDirectory, staffCaller } from "../lib/staff.ts";
 
@@ -21,6 +23,7 @@ export default defineAction({
     confirm?: string;
   }) => {
     if (await staffCaller(ctx)) await dropRows(ctx, input.org, input.confirm);
+    else await closeShares(ctx, input.org);
     await ctx.transaction(async (tx) => {
       await tx.db.collection("membership").deleteMany({ org: input.org });
       await tx.db.collection("invite").deleteMany({ org: input.org });

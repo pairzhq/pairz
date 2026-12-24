@@ -8,6 +8,7 @@
 import { type Context, failure, invalid } from "pairz";
 import type { Org } from "../collections/org.ts";
 import { orgsIn } from "./http.ts";
+import { closeShares } from "./payouts.ts";
 import { type OrgInfo, settingsOf } from "./settings.ts";
 
 /** The org as the app's operations take it (as `org.info` says it), or a 404. */
@@ -44,8 +45,8 @@ export async function moveRows(ctx: Context, org: string, to: OrgInfo["placement
 }
 
 /**
- * Drops an org's rows (`operations.drop`), the org closed first: nothing of it is kept, so its
- * name, typed (`confirm`), must say which.
+ * Drops an org's rows (`operations.drop`), the org closed first: nothing of it is kept but
+ * what its payments gave a partner, so its name, typed (`confirm`), must say which.
  */
 export async function dropRows(ctx: Context, org: string, confirm?: string): Promise<void> {
   const info = await infoOf(ctx, org);
@@ -53,5 +54,7 @@ export async function dropRows(ctx: Context, org: string, confirm?: string): Pro
   if (!drop) throw unavailable("This app doesn't delete orgs");
   if (confirm !== info.name) throw invalid("Type the org's name to delete it");
   await orgsIn(ctx.resources).close(info.id);
+  // Its payments go with its rows, and what they gave a partner is still the partner's.
+  await closeShares(ctx, info.id);
   await drop(info);
 }

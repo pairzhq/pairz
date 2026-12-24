@@ -3284,6 +3284,28 @@ type PostgresPool = {
 }
 ```
 
+### aggregateTenants
+
+```ts
+import { aggregateTenants } from "pairz/stores/postgres";
+function aggregateTenants(options: Location & {
+  tenants: string[];
+  collection: string;
+  pipeline: Pipeline;
+}): Promise<{ tenant: string; row: Record<string, unknown> }[]>
+```
+
+One aggregation over a collection, for each of `tenants` apart, in one statement: what the store
+of each would answer, with the tenant it's of. For the app's own totals (what every org paid),
+never for one org's people: nothing here asks who may see a row. A tenant with none of it, or
+that isn't in this schema, answers nothing. Nobody's owner is stopped or fenced.
+
+```ts
+await aggregateTenants({ pool, schema: "orgs", tenants, collection: "payment", pipeline: [
+  { $group: { _id: "$currency", amount: { $sum: "$amount" } } },
+] }); // [{ tenant: "o-1", row: { _id: "usd", amount: 40 } }, …]
+```
+
 ### copyTenant
 
 ```ts
@@ -11927,13 +11949,16 @@ type OrgSection = {
   icon?: IconName;
   order?: number;
   roles?: string[];
+  when?: string;
 }
 ```
 
 An `orgSettings` resource: a section of the org's page, from the feature it
 belongs to. Its View gets item `{ _id }` (the org's id) and hints `{ org,
 role, staff, mode: "page" }`. `roles`: the org roles it shows to (every
-one, unless given); platform staff see every section.
+one, unless given); platform staff see every section. `when`: an Action
+that says whether this org has it at all (`{}` → true), asked once as the
+page opens; a section it says no to shows to nobody, staff included.
 
 ### OrgsShown
 

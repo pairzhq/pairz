@@ -574,6 +574,11 @@
           "description": "Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal."
         },
         {
+          "title": "stripe-payouts",
+          "slug": "reference/features/stripe-payouts",
+          "description": "Paying partners with Stripe's Global Payouts: a `payouts` adapter, `stripe`, for the directory (`@pairz/directory`), which works out what each partner is owed and sends it once staff approve it."
+        },
+        {
           "title": "stripe-webhook",
           "slug": "reference/features/stripe-webhook",
           "description": "Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource."

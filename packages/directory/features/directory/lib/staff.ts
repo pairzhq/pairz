@@ -1,7 +1,8 @@
 /**
  * Staff's Actions (`org.list`, `org.suspend`, `org.rename`, `org.place`,
  * `org.delete`, `code.list`, `code.create`, `code.revoke`, `partner.list`,
- * `partner.create`, `partner.change`, `partner.end`, `pluginVersion.list`,
+ * `partner.create`, `partner.change`, `partner.end`, `payout.list`,
+ * `payout.approve`, `payout.check`, `payout.settle`, `pluginVersion.list`,
  * `pluginVersion.approve`, `pluginVersion.withdraw`): who may ask.
  * Staff's console calls them from the page, over the directory's REST API, as
  * the staff member signed in; trusted code (the directory's own, an org's

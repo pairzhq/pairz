@@ -26,21 +26,36 @@ import actionOrgRename from "./actions/org.rename.ts";
 import actionOrgReport from "./actions/org.report.ts";
 import actionOrgSuspend from "./actions/org.suspend.ts";
 import actionPartnerChange from "./actions/partner.change.ts";
+import actionPartnerChoose from "./actions/partner.choose.ts";
 import actionPartnerCreate from "./actions/partner.create.ts";
 import actionPartnerEnd from "./actions/partner.end.ts";
 import actionPartnerList from "./actions/partner.list.ts";
+import actionPartnerPayee from "./actions/partner.payee.ts";
+import actionPartnerStanding from "./actions/partner.standing.ts";
+import actionPayoutApprove from "./actions/payout.approve.ts";
+import actionPayoutCheck from "./actions/payout.check.ts";
+import actionPayoutList from "./actions/payout.list.ts";
+import actionPayoutPrepare from "./actions/payout.prepare.ts";
+import actionPayoutSend from "./actions/payout.send.ts";
+import actionPayoutSettle from "./actions/payout.settle.ts";
 import actionPluginVersionApprove from "./actions/pluginVersion.approve.ts";
 import actionPluginVersionList from "./actions/pluginVersion.list.ts";
 import actionPluginVersionWithdraw from "./actions/pluginVersion.withdraw.ts";
+import collectionClosedOrg from "./collections/closedOrg.ts";
 import collectionCreditCode from "./collections/creditCode.ts";
 import collectionInvite from "./collections/invite.ts";
 import collectionMembership from "./collections/membership.ts";
 import collectionOrg from "./collections/org.ts";
 import collectionOrgHost from "./collections/orgHost.ts";
 import collectionPartner from "./collections/partner.ts";
+import collectionPartnerPayout from "./collections/partnerPayout.ts";
 import collectionPluginVersion from "./collections/pluginVersion.ts";
 import collectionStaff from "./collections/staff.ts";
+import eventPayoutReady from "./events/payout.ready.ts";
+import processorPayoutApproved from "./processors/payout.approved.ts";
 import resourceCookies from "./resources/cookies.ts";
+import schedulePayoutCheck from "./schedules/payout.check.ts";
+import schedulePayoutPrepare from "./schedules/payout.prepare.ts";
 import type { JSONSchema, QueryDef } from "pairz";
 
 export * from "./contract.ts";
@@ -57,8 +72,9 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  * invitations to orgs by email, where each org lives, the hosts orgs claimed
  * (a custom domain, an app's; or a name, a first label on every domain: a
  * published app's, a preview's; `orgHost.resolve` says whose), and
- * platform staff; the partners whose links bring people to the app; and the
- * plugin versions staff approved to set prices.
+ * platform staff; the partners whose links bring people to the app, and what
+ * they were paid (lib/payouts.ts); and the plugin versions staff approved to
+ * set prices.
  * An org's own data (its people's roles, spaces, conversations) lives in the
  * org: each is a runtime of its own, opened on its first use and closed when
  * idle (the app's `runtimes(open)`, in `directory.orgs`), with
@@ -86,7 +102,8 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  * the rest as the staff member, over the directory's REST API (`org.list`,
  * `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
  * `code.create`, `code.revoke`, `partner.list`, `partner.create`,
- * `partner.change`, `partner.end`, `pluginVersion.list`,
+ * `partner.change`, `partner.end`, `payout.list`, `payout.approve`,
+ * `payout.check`, `payout.settle`, `pluginVersion.list`,
  * `pluginVersion.approve`, `pluginVersion.withdraw`: see lib/staff.ts). People sign in at the
  * directory, with its features' routes (`/signin/google`, `/signin/dev`); its
  * session is identity's, in the `dir` cookie (`__Host-dir` wherever it's
@@ -654,6 +671,28 @@ export const directory: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "partner.choose": {
+      ...actionPartnerChoose,
+      input: {
+        "type": "object",
+        "properties": {
+          "org": {
+            "type": "string"
+          },
+          "plugin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "org",
+          "plugin"
+        ],
+        "additionalProperties": false
+      },
+    },
     "partner.create": {
       ...actionPartnerCreate,
       input: {
@@ -747,6 +786,155 @@ export const directory: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "partner.payee": {
+      ...actionPartnerPayee,
+      input: {
+        "type": "object",
+        "properties": {
+          "back": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "company",
+              "individual"
+            ]
+          },
+          "org": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "back",
+          "org"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "partner.standing": {
+      ...actionPartnerStanding,
+      input: {
+        "type": "object",
+        "properties": {
+          "org": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "org"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "payout.approve": {
+      ...actionPayoutApprove,
+      input: {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "partner": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "amount",
+                "partner"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "month",
+          "payouts"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "payout.check": {
+      ...actionPayoutCheck,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "payout.list": {
+      ...actionPayoutList,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "payout.prepare": {
+      ...actionPayoutPrepare,
+      input: {
+        "type": "object",
+        "additionalProperties": false
+      },
+    },
+    "payout.send": {
+      ...actionPayoutSend,
+      input: {
+        "type": "object",
+        "properties": {
+          "payout": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payout"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "payout.settle": {
+      ...actionPayoutSettle,
+      input: {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "month",
+          "paid",
+          "partner"
+        ],
+        "additionalProperties": false
+      },
+    },
     "pluginVersion.approve": {
       ...actionPluginVersionApprove,
       input: {
@@ -798,6 +986,47 @@ export const directory: Feature = defineFeature({
     },
   },
   collections: {
+    "closedOrg": {
+      ...collectionClosedOrg,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "amount": {
+                  "type": "number"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "sandbox": {
+                  "const": true
+                }
+              },
+              "required": [
+                "amount",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "at",
+          "partner",
+          "shares"
+        ]
+      },
+    },
     "creditCode": {
       ...collectionCreditCode,
       schema: {
@@ -1014,6 +1243,22 @@ export const directory: Feature = defineFeature({
           "org": {
             "type": "string"
           },
+          "payee": {
+            "type": "object",
+            "properties": {
+              "account": {
+                "type": "string"
+              },
+              "adapter": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "account",
+              "adapter"
+            ],
+            "additionalProperties": false
+          },
           "plugin": {
             "type": "string"
           },
@@ -1070,6 +1315,18 @@ export const directory: Feature = defineFeature({
       },
       queries: {
         ...collectionPartner.queries,
+        "has": withInput(collectionPartner.queries?.["has"], {
+          "type": "object",
+          "properties": {
+            "org": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "org"
+          ],
+          "additionalProperties": false
+        }),
         "joinable": withInput(collectionPartner.queries?.["joinable"], {
           "type": "object",
           "properties": {
@@ -1082,6 +1339,71 @@ export const directory: Feature = defineFeature({
           ],
           "additionalProperties": false
         }),
+      },
+    },
+    "partnerPayout": {
+      ...collectionPartnerPayout,
+      schema: {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string"
+          },
+          "adapter": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "sandbox": {
+            "const": true
+          },
+          "sent": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "failed",
+              "paid",
+              "returned",
+              "sending"
+            ]
+          },
+          "to": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "at",
+          "by",
+          "month",
+          "partner",
+          "state"
+        ]
       },
     },
     "pluginVersion": {
@@ -1158,8 +1480,40 @@ export const directory: Feature = defineFeature({
       },
     },
   },
+  events: {
+    "payout.ready": {
+      ...eventPayoutReady,
+      schema: {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "month": {
+            "type": "string"
+          },
+          "partners": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "amount",
+          "month",
+          "partners"
+        ],
+        "additionalProperties": false
+      },
+    },
+  },
+  processors: {
+    "payout.approved": processorPayoutApproved,
+  },
   resources: {
     "cookies": resourceCookies,
+  },
+  schedules: {
+    "payout.check": schedulePayoutCheck,
+    "payout.prepare": schedulePayoutPrepare,
   },
 });
 

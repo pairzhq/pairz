@@ -21,7 +21,9 @@
  *   confirms it). An app that doesn't do one says so (`unsupported`). Gift
  *   codes: `giftCodes()`, `createGiftCode(...)` (the code itself, this once)
  *   and `revokeGiftCode(id)`. Partners: `partners()`, `createPartner(...)`,
- *   `changePartner(...)` and `endPartner(partner, ended)`. Plugin versions
+ *   `changePartner(...)` and `endPartner(partner, ended)`. Paying them:
+ *   `payouts()`, `approvePayouts(...)`, `checkPayouts()` and
+ *   `settlePayout(...)`. Plugin versions
  *   approved to set prices: `approvedPlugins()`, `approvePlugin(...)` and
  *   `withdrawPlugin(hash)`. Someone who isn't platform staff is refused
  *   (`forbidden`).
@@ -435,6 +437,70 @@ export type ConsolePartner = {
   by: string;
   at: string;
 };
+
+/** How a payout to a partner stands. */
+export type PayoutState = "approved" | "sending" | "paid" | "failed" | "returned";
+
+/** A payout to a partner, as staff's console lists it. */
+export type ConsolePayout = {
+  partner: string;
+  /** `YYYY-MM`. */
+  month: string;
+  amount: number;
+  state: PayoutState;
+  /** The provider's id for it, and why it isn't paid. */
+  ref?: string;
+  why?: string;
+  sandbox?: boolean;
+  /** Staff say what became of it (`settlePayout`). */
+  byHand?: boolean;
+  by: string;
+  at: string;
+  sent?: string;
+};
+
+/** What this month pays partners, and the payouts there were. */
+export type ConsolePayouts = {
+  on: true;
+  month: string;
+  hold: number;
+  minimum?: number;
+  sandbox?: boolean;
+  partners: {
+    partner: string;
+    title: string;
+    pending: number;
+    held: number;
+    paid: number;
+    paying: number;
+    /** What staff approve this month; 0: nothing. `can`: there's an account to pay it to. */
+    pays: number;
+    can: boolean;
+  }[];
+  payouts: ConsolePayout[];
+};
+
+/** What this month pays partners, worked out now; `{ on: false }` where the app pays none. */
+export const payouts = (): Promise<ConsolePayouts | { on: false }> => ask("payout.list");
+
+/** Approves what the month pays, exactly as it was shown; refused when it changed since. */
+export async function approvePayouts(
+  shown: { month: string; payouts: { partner: string; amount: number }[] },
+): Promise<void> {
+  await ask("payout.approve", shown);
+}
+
+/** Sends what's approved and not sent yet, and asks after what was sent. */
+export async function checkPayouts(): Promise<void> {
+  await ask("payout.check");
+}
+
+/** Says what became of a payout made by hand. */
+export async function settlePayout(
+  said: { partner: string; month: string; paid: boolean; ref?: string },
+): Promise<void> {
+  await ask("payout.settle", said);
+}
 
 /** Every partner, newest first, and the app's own terms a new one starts from, if it has any. */
 export function partners(): Promise<{ partners: ConsolePartner[]; terms?: PartnerTerms }> {

@@ -51,6 +51,10 @@ export default defineAction({
     const chosen = sellerFor(set, plan.seller, input.country);
     if (!chosen) throw failure("no_seller", "Paying isn't set up here yet.");
     const [name, seller] = chosen;
+    // Whatever's paid is also counted in dollars (credits, a partner's share).
+    if (seller.currency !== "usd" && !seller.rate) {
+      throw failure("no_seller", "Paying isn't set up here yet.");
+    }
     const where = input.back ?? "/org?tab=billing";
     const back = (paid: string) =>
       `${set.url}${where}${where.includes("?") ? "&" : "?"}paid=${paid}`;
@@ -98,9 +102,6 @@ export default defineAction({
     const credits = Math.round(input.credits * 100) / 100;
     if (credits < billing.topUpMin || credits > billing.topUpMax) {
       throw invalid(`Choose between $${billing.topUpMin} and $${billing.topUpMax}.`);
-    }
-    if (seller.currency !== "usd" && !seller.rate) {
-      throw failure("no_seller", "Paying isn't set up here yet.");
     }
     const unit = Math.ceil(credits / (seller.rate ?? 1) * 100);
     const metadata = { org, purpose: "credits", credits: String(credits), seller: name };

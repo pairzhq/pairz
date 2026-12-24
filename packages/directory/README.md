@@ -65,10 +65,10 @@ the rest from `@pairz/directory/contract`, which loads none of the browser's. Th
 [`themes-to-features.ts`](https://raw.githubusercontent.com/pairzhq/pairz/v1.0.0-rc.98/scripts/themes-to-features.ts)
 moves an app's imports of it.
 
-Its collections are `org`, `membership`, `invite`, `staff`, `orgHost`, `creditCode`, `partner` and
-`pluginVersion`; its cookies, `dir` (`__Host-dir`), `org`, `s_<org>` and `partner`. The roles in an
-org (owner, admin, member, guest) are the spaces feature's, in each org. Its front end's words keep
-the keys they had in the web shell (`shell.<key>`): see
+Its collections are `org`, `membership`, `invite`, `staff`, `orgHost`, `creditCode`, `partner`,
+`partnerPayout`, `closedOrg` and `pluginVersion`; its cookies, `dir` (`__Host-dir`), `org`,
+`s_<org>` and `partner`. The roles in an org (owner, admin, member, guest) are the spaces feature's,
+in each org. Its front end's words keep the keys they had in the web shell (`shell.<key>`): see
 [WORDS.md](https://github.com/pairzhq/pairz/blob/main/packages/directory/WORDS.md).
 
 Through 1.0.0-rc.32 this was `directory` in `pairz/plugins/access`, its browser half in
@@ -81,14 +81,21 @@ imports change, and the page adds `directoryWeb`. See
 Staff's console (`/console`) calls the directory's Actions over its REST API, as the staff member
 signed in (`org.list`, `org.suspend`, `org.rename`, `org.place`, `org.delete`, `code.list`,
 `code.create`, `code.revoke`, `partner.list`, `partner.create`, `partner.change`, `partner.end`,
-`pluginVersion.list`, `pluginVersion.approve`, `pluginVersion.withdraw`); only an org's rows, as
-SQL, download from a route (`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…`
-and `/console/codes…` were routes that called those Actions as the system.
+`payout.list`, `payout.approve`, `payout.check`, `payout.settle`, `pluginVersion.list`,
+`pluginVersion.approve`, `pluginVersion.withdraw`); only an org's rows, as SQL, download from a
+route (`GET /console/orgs/<id>/export`). Through 1.0.0-rc.97, `/console/orgs…` and `/console/codes…`
+were routes that called those Actions as the system.
 
 **Partners.** Staff make an org a partner, with a link, `/join/<name>`. The orgs made by whoever
 follows it are that partner's for good, and each org's runtime can ask which partner brought it and
 what it starts with. See
 [Partners and their links](https://github.com/pairzhq/pairz/blob/main/docs/guides/many-orgs.md#partners-and-their-links).
+
+**Paying partners.** With the app's settings (`directory.payouts`) and a way to add up what orgs
+paid (`operations.shares`), the console's Payouts tab shows what each month pays each partner. Staff
+approve the exact amounts, and each is paid once. A partner's own org gets a Partner tab: its link,
+its customers counted, and what it earned. See
+[Paying partners](https://github.com/pairzhq/pairz/blob/main/docs/guides/many-orgs.md#paying-partners).
 
 **Plugin versions that may set prices.** Staff approve one exact version of a plugin at a time, by
 the hash of its content. An org's runtime asks

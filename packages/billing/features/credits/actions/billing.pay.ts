@@ -1,10 +1,15 @@
 /**
  * `billing.pay`: keeps money that came in by hand, and the credits it bought,
- * by platform staff, in person. Recorded, so the log keeps who did what.
+ * by platform staff, in person. Recorded, so the log keeps who did what. Money
+ * given back on a payment names it (`of`, its `_id`), with a negative amount,
+ * and takes back that part of its partner's share. For an org a partner
+ * brought, money that isn't dollars needs its `rate`.
  */
-import { defineAction, inPerson } from "pairz";
+import { defineAction, inPerson, invalid } from "pairz";
+import type { Payment } from "../collections/payment.ts";
 import { pay, type PaymentFact } from "../lib/apply.ts";
 import { by, staffOnly } from "../lib/manage.ts";
+import { partnerOf } from "../lib/shares.ts";
 import { ensurePlan } from "../lib/standing.ts";
 
 export default defineAction({
@@ -25,14 +30,31 @@ export default defineAction({
     fee?: number;
     purpose: "seats" | "credits" | "contract" | "refund";
     credits?: number;
+    of?: string;
     note?: string;
   }) => {
     staffOnly(ctx);
+    const currency = input.currency.toLowerCase();
+    let part: number | undefined;
+    if (input.of) {
+      const paid = await ctx.as().db.collection<Payment>("payment").findOne({ _id: input.of });
+      if (!paid) throw invalid(`There's no payment "${input.of}".`);
+      if (input.purpose !== "refund" || paid.currency !== currency || !(paid.amount > 0)) {
+        throw invalid("Only a refund is of another payment, in the money it was paid in.");
+      }
+      if (!(input.amount < 0 && input.amount >= -paid.amount)) {
+        throw invalid("A refund is a negative amount, no more than was paid.");
+      }
+      part = input.amount / paid.amount;
+    } else if (currency !== "usd" && !input.rate && await partnerOf(ctx)) {
+      throw invalid("Say the rate: a partner brought this org, and its share is in dollars.");
+    }
     await ensurePlan(ctx, new Date().toISOString());
     await pay(ctx, {
       channel: "manual",
       ...input,
-      currency: input.currency.toLowerCase(),
+      currency,
+      ...(part !== undefined ? { part } : {}),
       ...(by(ctx) ? { by: by(ctx)! } : {}),
     } as PaymentFact);
     return {};

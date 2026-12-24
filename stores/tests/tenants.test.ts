@@ -8,6 +8,7 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import { spawnSync } from "node:child_process";
 import { plan } from "../../runtime/aggregate.ts";
 import {
+  aggregateTenants,
   copyTenant,
   dropTenant,
   exportTenant,
@@ -94,6 +95,39 @@ const dropSchemas = async (pool: PostgresPool, ...schemas: string[]) => {
 };
 
 for (const [name, url] of Object.entries(databases)) {
+  test(`${name}: many tenants' groups in one statement, each its own`, async () => {
+    const pool = await postgresPool({ url });
+    const schema = schemaName();
+    try {
+      for (const tenant of ["a", "b", "c"]) {
+        await fill(await postgresStore({ pool, schema, tenant }), tenant);
+      }
+      const ask = (tenants: string[], pipeline: Parameters<typeof plan>[0]) =>
+        aggregateTenants({ pool, schema, tenants, collection: "things", pipeline })
+          .then((found) => found.sort((x, y) => x.tenant < y.tenant ? -1 : 1));
+      // The same documents in each: neither added together, nor another's (c isn't asked for).
+      assertEquals(
+        await ask(["a", "b", "nobody"], [
+          { $match: { n: { $gte: 2 } } },
+          { $group: { _id: "$who", n: { $sum: "$n" }, docs: { $count: {} } } },
+        ]),
+        ["a", "b"].map((who) => ({ tenant: who, row: { _id: who, n: 5, docs: 2 } })),
+      );
+      // One group each, and none for a tenant with nothing that matches.
+      const all = { $group: { _id: null, n: { $sum: "$n" } } } as const;
+      assertEquals(await ask(["a", "c"], [all]), [
+        { tenant: "a", row: { _id: null, n: 6 } },
+        { tenant: "c", row: { _id: null, n: 6 } },
+      ]);
+      assertEquals(await ask(["a"], [{ $match: { n: 9 } }, all]), []);
+      assertEquals(await ask([], [all]), []);
+      await assertRejects(() => ask(["a"], [{ $match: {} }]), Error, "$group");
+    } finally {
+      await dropSchemas(pool, schema);
+      await pool.close();
+    }
+  });
+
   test(`${name}: two tenants of one schema never reach each other's rows`, async () => {
     const pool = await postgresPool({ url });
     const schema = schemaName();

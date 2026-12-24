@@ -76,7 +76,13 @@ import { upTo, weight } from "../shared/rows.ts";
 
 export { type Lease, lease, type LeaseOptions } from "./lease.ts";
 export { type PostgresPool, postgresPool } from "./pool.ts";
-export { copyTenant, dropTenant, exportTenant, type Location } from "./tenants.ts";
+export {
+  aggregateTenants,
+  copyTenant,
+  dropTenant,
+  exportTenant,
+  type Location,
+} from "./tenants.ts";
 
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

@@ -10701,11 +10701,14 @@
             "currency",
             "fee",
             "note",
+            "of",
+            "part",
             "purpose",
             "rate",
             "ref",
             "sandbox",
-            "seller"
+            "seller",
+            "share"
           ],
           "schema": {
             "type": "object",
@@ -10734,6 +10737,12 @@
               "note": {
                 "type": "string"
               },
+              "of": {
+                "type": "string"
+              },
+              "part": {
+                "type": "number"
+              },
               "purpose": {
                 "type": "string",
                 "enum": [
@@ -10754,6 +10763,33 @@
               },
               "seller": {
                 "type": "string"
+              },
+              "share": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "at": {
+                    "type": "string"
+                  },
+                  "keep": {
+                    "type": "number"
+                  },
+                  "partner": {
+                    "type": "string"
+                  },
+                  "percent": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "amount",
+                  "at",
+                  "partner",
+                  "percent"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -10771,7 +10807,25 @@
           "shared": false,
           "vectors": [],
           "indexes": [],
-          "queries": []
+          "queries": [
+            {
+              "name": "shares",
+              "summary": "What this org's payments gave the partner that brought it",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "before"
+                ],
+                "additionalProperties": false
+              },
+              "internal": true
+            }
+          ]
         }
       ],
       "indexes": [],
@@ -10957,6 +11011,9 @@
                 "minimum": 0
               },
               "note": {
+                "type": "string"
+              },
+              "of": {
                 "type": "string"
               },
               "purpose": {
@@ -11620,6 +11677,65 @@
       "layer": "package",
       "keeps": [
         {
+          "name": "closedOrg",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "at",
+            "partner",
+            "shares"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "shares": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "number"
+                    },
+                    "at": {
+                      "type": "string"
+                    },
+                    "sandbox": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "at",
+              "partner",
+              "shares"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "partner"
+            ]
+          ],
+          "queries": []
+        },
+        {
           "name": "creditCode",
           "summary": "",
           "kind": "documents",
@@ -11952,6 +12068,7 @@
             "by",
             "ended",
             "org",
+            "payee",
             "plugin",
             "plugins",
             "terms",
@@ -11971,6 +12088,22 @@
               },
               "org": {
                 "type": "string"
+              },
+              "payee": {
+                "type": "object",
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  },
+                  "adapter": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "account",
+                  "adapter"
+                ],
+                "additionalProperties": false
               },
               "plugin": {
                 "type": "string"
@@ -12038,6 +12171,23 @@
           ],
           "queries": [
             {
+              "name": "has",
+              "summary": "Whether an org is a partner",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "org": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "org"
+                ],
+                "additionalProperties": false
+              },
+              "internal": true
+            },
+            {
               "name": "joinable",
               "summary": "Whether a partner's link works",
               "input": {
@@ -12055,6 +12205,104 @@
               "internal": true
             }
           ]
+        },
+        {
+          "name": "partnerPayout",
+          "summary": "",
+          "kind": "documents",
+          "fields": [
+            "account",
+            "adapter",
+            "amount",
+            "at",
+            "by",
+            "heard",
+            "month",
+            "partner",
+            "ref",
+            "sandbox",
+            "sent",
+            "state",
+            "to",
+            "why"
+          ],
+          "schema": {
+            "type": "object",
+            "properties": {
+              "account": {
+                "type": "string"
+              },
+              "adapter": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "heard": {
+                "type": "string"
+              },
+              "month": {
+                "type": "string"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              },
+              "sandbox": {
+                "const": true
+              },
+              "sent": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "approved",
+                  "failed",
+                  "paid",
+                  "returned",
+                  "sending"
+                ]
+              },
+              "to": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "at",
+              "by",
+              "month",
+              "partner",
+              "state"
+            ]
+          },
+          "durable": true,
+          "recorded": true,
+          "private": [],
+          "shared": false,
+          "vectors": [],
+          "indexes": [
+            [
+              "partner",
+              "month"
+            ],
+            [
+              "state"
+            ]
+          ],
+          "queries": []
         },
         {
           "name": "pluginVersion",
@@ -12874,6 +13122,32 @@
           }
         },
         {
+          "name": "partner.choose",
+          "summary": "Chooses the plugin a partner's new orgs start with, among those approved for it",
+          "input": {
+            "type": "object",
+            "properties": {
+              "org": {
+                "type": "string"
+              },
+              "plugin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "org",
+              "plugin"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "partner.create",
           "summary": "Makes an org a partner, with a link that brings people to the app",
           "input": {
@@ -12991,6 +13265,219 @@
             "additionalProperties": false
           },
           "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "partner.payee",
+          "summary": "The payout provider's page where a partner says how it's paid",
+          "input": {
+            "type": "object",
+            "properties": {
+              "back": {
+                "type": "string"
+              },
+              "country": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "company",
+                  "individual"
+                ]
+              },
+              "org": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "back",
+              "org"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "partner.standing",
+          "summary": "What the partner an org is sees of itself: its link, plugins, counts and earnings",
+          "input": {
+            "type": "object",
+            "properties": {
+              "org": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "org"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "payout.approve",
+          "summary": "Approves what this month pays partners, exactly as it was shown",
+          "input": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              "payouts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "partner": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "partner"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 1000
+              }
+            },
+            "required": [
+              "month",
+              "payouts"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "payout.check",
+          "summary": "Sends what's approved and not sent yet, and asks after what was sent",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "payout.list",
+          "summary": "What this month pays each partner, and the payouts there were",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          }
+        },
+        {
+          "name": "payout.prepare",
+          "summary": "Adds up what the month pays partners, and says there's something to approve",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "payout.send",
+          "summary": "Sends a payout staff approved, or asks after one that was sent",
+          "input": {
+            "type": "object",
+            "properties": {
+              "payout": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "payout"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
+          "name": "payout.settle",
+          "summary": "Says what became of a payout made by hand: it was paid, or never went",
+          "input": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "string"
+              },
+              "paid": {
+                "type": "boolean"
+              },
+              "partner": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "month",
+              "paid",
+              "partner"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
           "private": [],
           "callers": {
             "person": "yes",
@@ -13218,6 +13705,13 @@
         },
         {
           "kind": "setting",
+          "path": "directory.payouts",
+          "summary": "How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).",
+          "required": false,
+          "type": "PayoutSettings"
+        },
+        {
+          "kind": "setting",
           "path": "directory.orgs",
           "summary": "The orgs' runtimes (`runtimes(open)`), each opened with the org's own store and features, and `directoryMember(dir, org)`: the directory's routes forward to them.",
           "required": false,
@@ -13238,8 +13732,37 @@
           "type": "Operations"
         }
       ],
-      "emits": [],
+      "emits": [
+        {
+          "type": "payout.ready",
+          "summary": "What a month pays partners is ready for staff to approve",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "month": {
+                "type": "string"
+              },
+              "partners": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "amount",
+              "month",
+              "partners"
+            ],
+            "additionalProperties": false
+          },
+          "internal": true
+        }
+      ],
       "changes": [
+        "closedOrg.created",
+        "closedOrg.updated",
+        "closedOrg.deleted",
         "creditCode.created",
         "creditCode.updated",
         "creditCode.deleted",
@@ -13258,6 +13781,9 @@
         "partner.created",
         "partner.updated",
         "partner.deleted",
+        "partnerPayout.created",
+        "partnerPayout.updated",
+        "partnerPayout.deleted",
         "pluginVersion.created",
         "pluginVersion.updated",
         "pluginVersion.deleted",
@@ -13265,9 +13791,34 @@
         "staff.updated",
         "staff.deleted"
       ],
-      "listens": [],
-      "processors": [],
-      "schedules": [],
+      "listens": [
+        "partnerPayout.created"
+      ],
+      "processors": [
+        {
+          "name": "payout.approved",
+          "on": [
+            "partnerPayout.created"
+          ],
+          "keyed": true
+        }
+      ],
+      "schedules": [
+        {
+          "name": "payout.check",
+          "when": "cron 50 6 * * * (UTC)",
+          "summary": "Sends what's approved and not sent yet, and asks after what was sent",
+          "call": "payout.check",
+          "cron": "50 6 * * *"
+        },
+        {
+          "name": "payout.prepare",
+          "when": "cron 30 6 1 * * (UTC)",
+          "summary": "Adds up what the month pays partners, and says there's something to approve",
+          "call": "payout.prepare",
+          "cron": "30 6 1 * *"
+        }
+      ],
       "powers": [],
       "resources": {
         "provides": {
@@ -13318,6 +13869,13 @@
               "type": "object",
               "optional": true,
               "doc": "The share a new partner gets unless staff say another; none: staff say each one's.",
+              "secret": false
+            },
+            {
+              "name": "payouts",
+              "type": "PayoutSettings",
+              "optional": true,
+              "doc": "How partners are paid; none: the app doesn't pay any (it also needs `operations.shares`).",
               "secret": false
             },
             {
@@ -13379,7 +13937,114 @@
       "keeps": [],
       "indexes": [],
       "shared": [],
-      "actions": [],
+      "actions": [
+        {
+          "name": "partner.choose",
+          "summary": "Chooses the plugin the orgs its link brings start with; null: the app's default",
+          "input": {
+            "type": "object",
+            "properties": {
+              "plugin": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "plugin"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        },
+        {
+          "name": "partner.is",
+          "summary": "Whether this org is a partner, for those who run it and platform staff",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "partner.mine",
+          "summary": "The org as a partner: its link, plugins, counts and earnings, for who runs it",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "yes",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "yes",
+            "routine": "yes",
+            "maintenance": "no"
+          },
+          "helper": "people"
+        },
+        {
+          "name": "partner.payee",
+          "summary": "The payout provider's page where the partner says how it's paid",
+          "input": {
+            "type": "object",
+            "properties": {
+              "country": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2}$"
+              },
+              "kind": {
+                "enum": [
+                  "individual",
+                  "company"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "callers": {
+            "person": "yes",
+            "agent": "no",
+            "contact": "no",
+            "anonymous": "no",
+            "key": "no",
+            "routine": "no",
+            "maintenance": "no"
+          },
+          "helper": "inPerson"
+        }
+      ],
       "tools": [],
       "views": [],
       "routes": [
@@ -13487,6 +14152,10 @@
         {
           "name": "orgs.switcher",
           "place": "web"
+        },
+        {
+          "name": "partner.org",
+          "place": "web"
         }
       ],
       "routes": [],
@@ -13499,6 +14168,12 @@
       "powers": [],
       "resources": {
         "provides": {
+          "orgSettings": {
+            "partner": {
+              "title": "Partner",
+              "view": "partner.org"
+            }
+          },
           "orgs": {
             "overlay": {},
             "rail": {},
@@ -25501,6 +26176,13 @@
         },
         {
           "kind": "setting",
+          "path": "stripe.payouts",
+          "summary": "What partners are paid from; none: Stripe pays nobody.",
+          "required": false,
+          "type": "StripePayouts"
+        },
+        {
+          "kind": "setting",
           "path": "stripe.orgs",
           "summary": "Where the webhook finds an org's runtime, in an app of many (the directory's: its `runtimes`); without it, the webhook's own runtime.",
           "required": false,
@@ -25586,6 +26268,13 @@
               "secret": false
             },
             {
+              "name": "payouts",
+              "type": "StripePayouts",
+              "optional": true,
+              "doc": "What partners are paid from; none: Stripe pays nobody.",
+              "secret": false
+            },
+            {
               "name": "orgs",
               "type": "object",
               "optional": true,
@@ -25595,6 +26284,70 @@
           ]
         }
       ],
+      "listing": {
+        "listable": true,
+        "problems": [],
+        "warnings": []
+      }
+    },
+    {
+      "format": 1,
+      "name": "stripe-payouts",
+      "summary": "Paying partners with Stripe's Global Payouts: a `payouts` adapter, `stripe`, for the directory (`@pairz/directory`), which works out what each partner is owed and sends it once staff approve it.",
+      "requires": [],
+      "package": {
+        "name": "@pairz/billing",
+        "version": "1.0.0-rc.119"
+      },
+      "runtime": "1.0.0-rc.119",
+      "layer": "package",
+      "keeps": [],
+      "indexes": [],
+      "shared": [],
+      "actions": [],
+      "tools": [],
+      "views": [],
+      "routes": [],
+      "needs": [],
+      "emits": [],
+      "changes": [],
+      "listens": [],
+      "processors": [],
+      "schedules": [],
+      "powers": [],
+      "resources": {
+        "provides": {},
+        "reads": [
+          {
+            "kind": "directory",
+            "found": [
+              "check",
+              "source"
+            ]
+          },
+          {
+            "kind": "stripe",
+            "found": [
+              "check",
+              "source"
+            ]
+          }
+        ]
+      },
+      "adapters": {
+        "payouts": [
+          "stripe"
+        ]
+      },
+      "workers": [],
+      "check": {
+        "reads": [
+          "directory",
+          "stripe"
+        ],
+        "asks": []
+      },
+      "settings": [],
       "listing": {
         "listable": true,
         "problems": [],

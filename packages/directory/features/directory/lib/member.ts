@@ -14,23 +14,109 @@
  * - **How it reaches the directory** (`resources.directory`): invitations,
  *   who leaves, its name, the hosts and names it claims, gift codes, the
  *   partner whose link brought it, and which plugin versions may set prices.
+ * - **The org as a partner** (`partner.is`, `partner.mine`, `partner.choose`,
+ *   `partner.payee`), for its Partner tab: what its owners and admins see of
+ *   its link, its plugins and what it earned, the plugin its new orgs start
+ *   with, and the provider's page where it says how it's paid. Each asks
+ *   about this org and no other: whose id it is is the directory's, not the
+ *   caller's.
  * - **Its `/enter`**, which only the directory's handoff opens (see
  *   handlers/enter.ts).
  */
 import {
+  type Context,
+  defineAction,
   defineFeature,
   type Feature,
   forbidden,
   type HostsSettings,
+  inPerson,
   ownHost,
+  people,
+  personOf,
   type Runtime,
 } from "pairz";
+import { runsOrg } from "pairz/features/spaces/contract";
 import { enterRoute } from "./handlers/enter.ts";
 import { baseOf, sessionOf } from "./http.ts";
 import type { OrgPartner } from "./partners.ts";
 import type { ExactPlugin } from "./plugins.ts";
 import type { OrgInfo } from "./settings.ts";
 import { forget, HANDOFF, plainHost } from "./state.ts";
+
+/** Someone's standing in the org (spaces' `org.me`). */
+const standing = (ctx: Context) =>
+  ctx.call<{ role?: string | null; staff?: boolean }>("org.me", {}).catch(() => undefined);
+
+/** The org's own owners and admins, in person: staff visiting it choose nothing for a partner. */
+async function runsIt(ctx: Context) {
+  if (!runsOrg((await standing(ctx))?.role)) {
+    throw forbidden("Only the org's owners and admins do this.");
+  }
+}
+
+/** The org as a partner, from its page. `ask` asks the directory about this org. */
+const asPartner = (
+  ask: <R = unknown>(action: string, input?: Record<string, unknown>) => Promise<R>,
+  isPartner: () => Promise<boolean>,
+): NonNullable<Feature["actions"]> => ({
+  "partner.is": defineAction({
+    description: "Whether this org is a partner, for those who run it and platform staff",
+    record: false,
+    allow: people,
+    run: async (ctx) => {
+      const me = await standing(ctx);
+      return (me?.staff === true || runsOrg(me?.role)) &&
+        await isPartner();
+    },
+  }),
+  "partner.mine": defineAction({
+    description: "The org as a partner: its link, plugins, counts and earnings, for who runs it",
+    record: false,
+    allow: people,
+    run: async (ctx) => {
+      if ((await standing(ctx))?.staff !== true) await runsIt(ctx);
+      return await ask("partner.standing");
+    },
+  }),
+  "partner.choose": defineAction({
+    description: "Chooses the plugin the orgs its link brings start with; null: the app's default",
+    allow: inPerson,
+    input: {
+      type: "object",
+      properties: { plugin: { type: ["string", "null"], maxLength: 64 } },
+      required: ["plugin"],
+      additionalProperties: false,
+    },
+    run: async (ctx, { plugin }: { plugin: string | null }) => {
+      await runsIt(ctx);
+      return await ask("partner.choose", { plugin });
+    },
+  }),
+  "partner.payee": defineAction({
+    description: "The payout provider's page where the partner says how it's paid",
+    // Its answer is a link that works once, for whoever has it.
+    record: false,
+    allow: inPerson,
+    input: {
+      type: "object",
+      properties: {
+        country: { type: "string", pattern: "^[A-Za-z]{2}$" },
+        kind: { enum: ["individual", "company"] },
+      },
+      additionalProperties: false,
+    },
+    run: async (ctx, input: { country?: string; kind?: string }) => {
+      await runsIt(ctx);
+      const me = await ctx.as().db.collection("person").findOne({ _id: personOf(ctx.actor)! });
+      return await ask("partner.payee", {
+        ...input,
+        ...(typeof me?.email === "string" ? { email: me.email } : {}),
+        back: "/org?tab=partner",
+      });
+    },
+  }),
+});
 
 /** What an org's runtime is given of the directory: `dir`, the directory's runtime, and the org. */
 export function directoryMember(
@@ -47,6 +133,7 @@ export function directoryMember(
     // Its `/enter` starts identity's session, and sets identity's cookie.
     requires: ["identity"],
     routes: { [HANDOFF]: enterRoute(resources, org) },
+    actions: asPartner(ask, () => dir.query<boolean>("partner.has", { org: org.id })),
     resources: {
       org: { id: org.id, name: org.name, kind: org.kind, base },
       cookies: { names: { session: sessionOf(org.id) }, suffix: `_${org.id}` },

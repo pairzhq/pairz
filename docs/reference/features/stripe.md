@@ -85,6 +85,7 @@ You set it in `resources.stripe`: 3 settings are required.
 | `stripe.seller`  | `string`                 | yes      | The account that sells unless a country says otherwise.                                                                               |
 | `stripe.url`     | `string`                 | yes      | The app's address, for coming back from checkout.                                                                                     |
 | `stripe.live`    | `boolean`                | no       | Real money: a test mode's customers and subscriptions don't carry over.                                                               |
+| `stripe.payouts` | `StripePayouts`          | no       | What partners are paid from; none: Stripe pays nobody.                                                                                |
 | `stripe.orgs`    | `object`                 | no       | Where the webhook finds an org's runtime, in an app of many (the directory's: its `runtimes`); without it, the webhook's own runtime. |
 
 It also reads `billing` and `org`, resource kinds the app and other features fill.

@@ -164,6 +164,45 @@ it away with `welcome: { plugins: null }`.
 
 ### Added
 
+- **A plan's refund or dispute is recorded** (`@pairz/billing`). It used to be left to staff: only
+  credits' were. The org is found by the invoice the charge paid. Each refund is a payment of its
+  own, with a negative amount, the payment it's `of` and the `part` that went back. The plan's
+  credits stay until they lapse, as when staff recorded it.
+- **A partner's share of each payment** (`payment.share`), for orgs a partner's link brought: in
+  dollars, on the terms of that moment. A refund takes back its part. The org's people never see it.
+  `billing.pay` takes `of`, for a refund made by hand.
+- **Paying partners** (`@pairz/directory`). The console's new Payouts tab shows what each month pays
+  each partner, worked out over every org it brought, less what was paid. Staff approve the exact
+  amounts, and each partner is paid once a month. Off until an app sets `directory.payouts` and
+  `operations.shares`. See [paying partners](docs/guides/many-orgs.md#paying-partners).
+- **`stripePayouts`** (`@pairz/billing`) sends them with Stripe's Global Payouts. It hasn't been run
+  against Stripe: it's written from the public documentation and tested with a stand-in.
+- **A Partner tab** in the settings of an org that's a partner: its link, its default plugin, its
+  customers counted, and what it earned.
+- **A section of the org's page may be for some orgs only:** `when`, on an `orgSettings` resource,
+  names the Action that says.
+- **`aggregateTenants`** (`pairz/stores/postgres`): one grouped question to many tenants of a schema
+  at once, each answered apart, for an app's own totals.
+
+### Changed
+
+- **A payment's `amount` is what was paid**, after its coupon and before tax. A plan's was its price
+  before the coupon. Payments kept before stay as they were.
+- **A bank's inquiry about a charge takes no credits back.** It used to, for good. They go when the
+  money does.
+- A plan isn't sold by a Stripe seller in another currency with no `rate`, as credits weren't.
+
+### What breaks for apps
+
+- Subscribe the Stripe webhook to one more event, `charge.dispute.funds_withdrawn`, and let each
+  seller's restricted key read checkout sessions and invoices. Without that, a refund answers 500
+  and Stripe sends it again for days.
+- Stop recording plans' refunds by hand: they would count twice.
+
+## Unreleased
+
+### Added
+
 - **Events hold what they used.** `Event.usage` is a list of entries (what kind, what of, how much,
   its cost and price), in a column of its own, and stores read it as the documents of `sys.usage`. A
   store made before gains the column and its index as it opens. A store of your own implements both,

@@ -179,6 +179,7 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   creditsWeb: billing,
   stripe: billing,
   stripeWebhook: billing,
+  stripePayouts: billing,
   plugins: plugins,
   pluginsWeb: plugins,
   pluginsPtBr: plugins,

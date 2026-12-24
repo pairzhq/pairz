@@ -100,7 +100,8 @@ examples/       terminal-agent (an app: its features and resources, run in the t
                 another brand, gallery.tsx the logo, type and toolkit, orgs.ts many orgs on
                 Postgres);
                 web-node (a web app on Node, routes.ts an app of routes alone, and orgs.ts, many
-                orgs behind one address)
+                orgs behind one address); partners (paying partners, tested whole: billing in each
+                org, the directory, a stand-in for Stripe)
 ```
 
 ## The layers' import rules

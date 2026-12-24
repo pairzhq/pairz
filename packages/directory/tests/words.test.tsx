@@ -12,7 +12,14 @@ import { test } from "pairz/testing";
 import type { ViewContext } from "pairz";
 import { setWords } from "pairz/web/words";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
-import type { ApprovedPlugin, ConsoleOrg, ConsolePartner, GiftCode, Orgs } from "../web.tsx";
+import type {
+  ApprovedPlugin,
+  ConsoleOrg,
+  ConsolePartner,
+  ConsolePayouts,
+  GiftCode,
+  Orgs,
+} from "../web.tsx";
 import {
   codeStatus,
   dayOf,
@@ -44,6 +51,17 @@ import {
   PartnerDialog,
   PartnerRow,
 } from "../features/directory/lib/web/console-partners.tsx";
+import {
+  ApprovePayouts,
+  PayoutsShown,
+  SettlePayout,
+} from "../features/directory/lib/web/console-payouts.tsx";
+import {
+  PartnerShown,
+  type PartnerStanding,
+  partnerView,
+  PayeeDialog,
+} from "../features/directory/lib/web/partner.tsx";
 import {
   ApproveVersion,
   VersionRow,
@@ -112,6 +130,56 @@ const code = (more: Partial<GiftCode> = {}): GiftCode => ({
   ...more,
 } as GiftCode);
 
+/** A month's payouts, every state there is among them. */
+const payouts = (more: Partial<ConsolePayouts> = {}): ConsolePayouts => {
+  const row = { title: "Lee", held: 5, paid: 0, paying: 1 };
+  const made = { month: "2026-11", amount: 20, by: "sam", at };
+  return {
+    on: true,
+    month: "2026-12",
+    hold: 14,
+    minimum: 10,
+    sandbox: true,
+    partners: [
+      { ...row, partner: "lee", pending: 25, pays: 25, can: true },
+      { ...row, partner: "ana", pending: 25, pays: 25, can: false },
+      { ...row, partner: "bo", pending: 2, pays: 0, can: true, paying: 3 },
+      { ...row, partner: "cy", pending: -4, pays: 0, can: true },
+    ],
+    payouts: [
+      { ...made, partner: "lee", state: "approved", byHand: true },
+      { ...made, partner: "ana", state: "sending" },
+      { ...made, partner: "bo", state: "paid", ref: "1234" },
+      { ...made, partner: "cy", state: "failed" },
+      { ...made, partner: "di", state: "returned" },
+    ],
+    ...more,
+  };
+};
+
+/** What a partner sees of itself. */
+const standing = (more: Partial<PartnerStanding> = {}): PartnerStanding => ({
+  title: "Lee",
+  link: "/join/lee",
+  plugins: [{ name: "reviews", version: "1.2.0", priced: ["1.2.0"] }, {
+    name: "notes",
+    priced: [],
+  }],
+  brought: 4,
+  earnings: {
+    paying: 2,
+    pending: 25,
+    held: 5,
+    paid: 20,
+    hold: 14,
+    minimum: 10,
+    sandbox: true,
+    payouts: [{ month: "2026-11", amount: 20, state: "paid" }],
+  },
+  payee: { made: true, ready: false },
+  ...more,
+});
+
 const partner = (more: Partial<ConsolePartner> = {}): ConsolePartner => ({
   partner: "lee",
   org: "acme",
@@ -179,7 +247,33 @@ function draw(): string {
     consoleView(null, ctx({ query: {} })),
     consoleView(null, ctx({ query: { tab: "codes" } })),
     consoleView(null, ctx({ query: { tab: "partners" } })),
+    consoleView(null, ctx({ query: { tab: "payouts" } })),
     consoleView(null, ctx({ query: { tab: "plugins" } })),
+    ...[payouts(), payouts({ partners: [], payouts: [], minimum: undefined })].map((list) => (
+      <PayoutsShown list={list} busy={false} onApprove={noop} onCheck={noop} onSettle={noop} />
+    )),
+    <ApprovePayouts
+      open
+      list={payouts()}
+      close={noop}
+      onDone={noop}
+      onChanged={() => Promise.resolve()}
+    />,
+    <SettlePayout payout={payouts().payouts[0]} close={noop} onDone={noop} />,
+    partnerView(null, ctx({})),
+    ...[
+      standing(),
+      standing({ ended: at, plugins: [], earnings: undefined, payee: { made: false } }),
+      standing({ payee: { made: true, ready: true } }),
+    ].map((mine) => (
+      <PartnerShown
+        standing={mine}
+        origin="https://x"
+        call={() => Promise.reject(new Error("no call"))}
+        onChange={() => Promise.resolve()}
+      />
+    )),
+    <PayeeDialog open close={noop} toForm={() => Promise.resolve()} />,
     <Row org={consoleOrg({ partner: "lee" })} here inAsStaff onDo={noop} />,
     <Row
       org={consoleOrg({ kind: "personal", suspended: true, summary: undefined })}
@@ -273,6 +367,10 @@ test("with every word replaced, no English of the directory's front end is left"
         "partners",
         "makePartner",
         "endAbout",
+        "approvePayoutsAbout",
+        "settleAbout",
+        "yourLinkAbout",
+        "payeeNone",
         "pluginsAbout",
         "withdrawAbout",
       ]

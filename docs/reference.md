@@ -115,7 +115,7 @@ shapes, for features built on them (`@pairz/work/contract`), with the same names
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@pairz/work`      | `boards` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `columnActionsWeb`, `documentsWeb` |
 | `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                          |
-| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`; `creditsWeb`                                                                                          |
+| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                         |
 | `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                              |
 | `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                   |
 
@@ -1517,7 +1517,8 @@ From the [product packages](#product-packages):
   [`directoryMember`](reference/features/directory-member.md).
 - **`@pairz/billing`:** [`credits`](reference/features/credits.md)
   ([web](reference/features/credits-web.md)), [`stripe`](reference/features/stripe.md),
-  [`stripeWebhook`](reference/features/stripe-webhook.md).
+  [`stripeWebhook`](reference/features/stripe-webhook.md),
+  [`stripePayouts`](reference/features/stripe-payouts.md).
 
 [Installing a computer](guides/installing-a-computer.md) covers what an app serves for computers.
 

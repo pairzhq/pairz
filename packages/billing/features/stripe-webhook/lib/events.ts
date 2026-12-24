@@ -53,6 +53,7 @@ export const EVENTS = [
   "customer.subscription.deleted",
   "charge.refunded",
   "charge.dispute.created",
+  "charge.dispute.funds_withdrawn",
   "charge.dispute.closed",
 ];
 
@@ -103,35 +104,111 @@ function periodOfInvoice(invoice: Any, plan: string | undefined): PeriodFact | u
   };
 }
 
+/** An invoice's or a checkout's total and the tax in it (minor units), wherever its version says. */
+const taxOf = (invoice: Any): number =>
+  typeof invoice.total_excluding_tax === "number"
+    ? invoice.total - invoice.total_excluding_tax
+    : (invoice.total_taxes ?? []).reduce((sum: number, t: Any) => sum + t.amount, 0);
+
 /**
- * Money going back or coming back on a charge that bought credits, by its own
- * metadata: its credits in proportion. Charges for seats carry no such metadata,
- * and are for staff to put right.
+ * How much of some money (minor units) isn't tax, when `tax` of `total` is: what's kept of a
+ * payment, and of a refund of a part of it.
  */
-function creditsMoved(
-  charge: Any,
-  amount: number,
+const beforeTax = (money: number, total: number | undefined, tax: number): number =>
+  total ? Math.round(money * (total - tax) / total) : money;
+
+/**
+ * What an invoice took, before tax and after its discounts: not its `subtotal`, which a coupon
+ * comes off later, nor what the customer's balance with the seller paid.
+ */
+const invoiceTook = (invoice: Any, money: number): number =>
+  beforeTax(money, invoice.total, taxOf(invoice));
+
+/** What a checkout took, or part of it, before tax and after its discounts. */
+const checkoutTook = (session: Any, money: number): number =>
+  beforeTax(money, session.amount_total, session.total_details?.amount_tax ?? 0);
+
+/** Money that went back on a charge (negative), or came back on it, as an event says. */
+export type Moved = { charge: Any; amount: number; ref: string; note: string };
+
+/**
+ * The money an event moved on a charge already paid, when it moved any: a refund (each its own,
+ * by what's refunded so far), a dispute, which holds the money until it's decided, and one won,
+ * which gives it back; one lost moves nothing more. A bank only asking (an inquiry, a status that
+ * starts `warning`) holds nothing yet: `funds_withdrawn` comes if it does.
+ */
+export function movedBy(
+  event: { type: string; data: { object: Any; previous_attributes?: Any } },
+): (Omit<Moved, "charge"> & { charge: string | Any }) | null {
+  const object = event.data.object;
+  switch (event.type) {
+    case "charge.refunded": {
+      // Disputed, the dispute took it back already.
+      if (object.disputed) return null;
+      const amount = (event.data.previous_attributes?.amount_refunded ?? 0) -
+        object.amount_refunded;
+      const ref = `refund:${object.id}:${object.amount_refunded}`;
+      return amount ? { charge: object, amount, ref, note: "Refunded" } : null;
+    }
+    case "charge.dispute.created":
+    case "charge.dispute.funds_withdrawn":
+      return String(object.status ?? "").startsWith("warning") ? null : {
+        charge: object.charge,
+        amount: -object.amount,
+        ref: `dispute:${object.id}`,
+        note: "Disputed",
+      };
+    case "charge.dispute.closed":
+      return object.status === "won"
+        ? {
+          charge: object.charge,
+          amount: object.amount,
+          ref: `dispute-won:${object.id}`,
+          note: "Dispute won",
+        }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** What a charge had paid for, as Stripe has it: a plan's invoice, or a checkout of credits. */
+export type Paid = { invoice?: Any; session?: Any };
+
+/**
+ * Money moved on a charge, as a payment of its own: what it is of the payment it moves (`of`, and
+ * which `part` of it), before tax as that was. Credits bought go or come back in proportion, by
+ * the charge's own metadata. A plan's stay as they are: they lapse with its period, and staff may
+ * take them away (`billing.grant`).
+ */
+export function factOfMoved(
+  { charge, amount, ref, note }: Moved,
+  { invoice, session }: Paid,
   seller: { name: string; rate?: number },
-  ref: string,
-  note: string,
 ): Fact | null {
-  const org = charge.metadata?.org;
-  if (!org || !amount) return null;
-  if (charge.metadata?.seller && charge.metadata.seller !== seller.name) return null;
-  const credits = Number(charge.metadata?.credits ?? 0);
+  const metadata = invoice ? ofInvoice(invoice).metadata : charge.metadata ?? {};
+  if (!metadata.org || (metadata.seller && metadata.seller !== seller.name)) return null;
+  const all = invoice ? invoice.amount_paid : charge.amount;
+  const part = all ? amount / all : undefined;
+  const credits = invoice ? 0 : Number(metadata.credits ?? 0);
+  const paid = invoice ?? session;
+  const took = invoice
+    ? invoiceTook(invoice, amount)
+    : session
+    ? checkoutTook(session, amount)
+    : amount;
   return {
-    org,
+    org: metadata.org,
     payment: {
       channel: "stripe",
       seller: seller.name,
       ref,
-      amount: main(amount, charge.currency),
+      amount: main(took, charge.currency),
       currency: charge.currency,
       ...(seller.rate ? { rate: seller.rate } : {}),
       purpose: "refund",
-      ...(credits && charge.amount
-        ? { credits: Math.round(credits * amount / charge.amount * 1e8) / 1e8 }
-        : {}),
+      ...(paid && part ? { of: `stripe:${paid.id}`, part } : {}),
+      ...(credits && part ? { credits: Math.round(credits * part * 1e8) / 1e8 } : {}),
       note,
       ...(charge.livemode === false ? { sandbox: true } : {}),
     },
@@ -190,7 +267,7 @@ export function factOf(
           channel: "stripe",
           seller: seller.name,
           ref: object.id,
-          amount: main(object.amount_subtotal ?? object.amount_total ?? 0, object.currency),
+          amount: main(checkoutTook(object, object.amount_total ?? 0), object.currency),
           currency: object.currency,
           ...(seller.rate ? { rate: seller.rate } : {}),
           purpose: "credits",
@@ -213,7 +290,7 @@ export function factOf(
               channel: "stripe",
               seller: seller.name,
               ref: object.id,
-              amount: main(object.subtotal ?? object.amount_paid, object.currency),
+              amount: main(invoiceTook(object, object.amount_paid), object.currency),
               currency: object.currency,
               ...(seller.rate ? { rate: seller.rate } : {}),
               purpose: "seats" as const,
@@ -247,37 +324,7 @@ export function factOf(
           },
         }
         : null;
-    case "charge.refunded": {
-      // Disputed, the dispute took it back already.
-      if (object.disputed) return null;
-      const before = event.data.previous_attributes?.amount_refunded ?? 0;
-      return creditsMoved(
-        object,
-        -(object.amount_refunded - before),
-        seller,
-        `refund:${object.id}:${object.amount_refunded}`,
-        "Refunded",
-      );
-    }
     default:
       return null;
   }
-}
-
-/**
- * A dispute's credits, once its charge is known: opened, they go, as it holds the
- * money until it's decided; won, they come back.
- */
-export function factOfDispute(
-  type: string,
-  dispute: Any,
-  charge: Any,
-  seller: { name: string; rate?: number },
-): Fact | null {
-  if (type === "charge.dispute.created") {
-    return creditsMoved(charge, -dispute.amount, seller, `dispute:${dispute.id}`, "Disputed");
-  }
-  return dispute.status === "won"
-    ? creditsMoved(charge, dispute.amount, seller, `dispute-won:${dispute.id}`, "Dispute won")
-    : null;
 }

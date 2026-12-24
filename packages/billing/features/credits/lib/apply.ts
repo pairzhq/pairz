@@ -13,6 +13,7 @@ import type { Credit } from "../collections/credit.ts";
 import type { Payment } from "../collections/payment.ts";
 import type { Plan } from "../collections/billingPlan.ts";
 import { orgKind, settingsOf, unfit } from "./settings.ts";
+import { shareOf } from "./shares.ts";
 import { ensurePlan, forget, termsFor } from "./standing.ts";
 
 const round = (usd: number) => Math.round(usd * 1e8) / 1e8;
@@ -27,18 +28,30 @@ export type PaymentFact = {
   fee?: number;
   purpose: "seats" | "credits" | "contract" | "refund";
   credits?: number;
+  /** Money that moved on another payment, a refund: that one's `_id`, and which part of it (−1: all). */
+  of?: string;
+  part?: number;
   note?: string;
   by?: string;
   sandbox?: boolean;
   at?: string;
 };
 
-/** Keeps a payment, and the credits it bought (taken back, for a refund). Once per `channel:ref`. */
+/**
+ * Keeps a payment, with the share of it that's a partner's, and the credits it bought (taken back,
+ * for a refund). Once per `channel:ref`.
+ */
 export async function pay(ctx: Context, fact: PaymentFact): Promise<void> {
   const at = fact.at ?? new Date().toISOString();
   const id = `${fact.channel}:${fact.ref}`;
   const system = ctx.as();
-  await system.db.collection<Payment>("payment").insertOne({ ...fact, _id: id, at } as Payment);
+  const share = await shareOf(ctx, fact, at);
+  await system.db.collection<Payment>("payment").insertOne({
+    ...fact,
+    ...(share ? { share } : {}),
+    _id: id,
+    at,
+  });
   if (fact.credits) {
     const back = fact.credits < 0;
     await system.db.collection<Credit>("credit").insertOne({

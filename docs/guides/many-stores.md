@@ -113,6 +113,9 @@ const units = runtimes(
   store keeps each tenant apart.
 - **Moving and removing:** `copyTenant` moves a tenant's rows elsewhere, and `dropTenant` removes
   them. A unit that outgrows the shared schema gets a schema of its own.
+- **Your own totals:** `aggregateTenants` asks many tenants one grouped question (`$match`,
+  `$group`) in one read, each answered apart, with none of them opened. It asks nobody's rules, so
+  keep it to the app's code.
 
 ### A Durable Object each, on Cloudflare Workers
 

@@ -2,7 +2,8 @@
  * The credits feature's contract: what a way of paying may import, the shapes of
  * what it keeps (`Credit`, `Payment`, `Plan`) and of its settings (`CreditsSettings`, the
  * `billing` resource), what it tells `billing.apply`, and whether an org's kind fits a plan
- * (`unfit`, `orgKind`). The rest it reaches by name: `billing.plan` (the org's
+ * (`unfit`, `orgKind`), and what orgs' payments gave the partners that brought them (`sharesBy`),
+ * for the app to answer the directory. The rest it reaches by name: `billing.plan` (the org's
  * plan, started if need be) and `billing.apply` (a payment, or a plan
  * changed), and its own Actions through `resources.billing.pay`. What model
  * tier the org's plan gives its agents, others ask through the `planTier`
@@ -12,7 +13,8 @@ import type { Plan } from "./collections/billingPlan.ts";
 
 export type { PaymentFact, PeriodFact, PlanFact } from "./lib/apply.ts";
 export type { Credit } from "./collections/credit.ts";
-export type { Payment } from "./collections/payment.ts";
+export type { Payment, Share } from "./collections/payment.ts";
+export { type OrgShares, sharesBy } from "./lib/shares.ts";
 export type { Plan } from "./collections/billingPlan.ts";
 export type { CreditsSettings, PlanTerms } from "./lib/settings.ts";
 export { orgKind, unfit } from "./lib/settings.ts";

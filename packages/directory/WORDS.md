@@ -23,12 +23,17 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.actions` | Actions |
 | `shell.active` | Active |
 | `shell.allOrgsConsole` | All orgs (console) |
+| `shell.anyVersion` | Any version |
 | `shell.approve` | Approve |
 | `shell.approveAbout` | Its prices decide what customers pay: read them first. |
 | `shell.approvedBy` | Approved by {who} {time} |
+| `shell.approvedByAt` | {month} · approved by {who} {time} |
 | `shell.approvedFor` | Approved: {plugins} |
 | `shell.approvedPlugins` | Approved plugins |
 | `shell.approvedPluginsHint` | One on each line. Add @ and a version to approve only that one. |
+| `shell.approvePayoutsAbout` | The money goes out once you approve, and can't be called back from here. Each partner is paid once this month. |
+| `shell.approvePayoutsTitle` | Pay partners for {month}? |
+| `shell.approveTotal` | Approve {amount} |
 | `shell.approveVersion` | Approve a version |
 | `shell.appsDefault` | The app's own |
 | `shell.atMost` | At most {count} characters |
@@ -36,9 +41,12 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.broughtByAbout` | The partner whose link brought this org |
 | `shell.cancel` | Cancel |
 | `shell.cantUndo` | This can't be undone |
+| `shell.carriesOver` | Carried over |
 | `shell.changePartner` | Change |
 | `shell.changePartnerAbout` | Its link and its org stay as they are. A new share counts for payments from now on. |
 | `shell.changePartnerTitle` | Change {title} |
+| `shell.changePayee` | Change |
+| `shell.checkPayouts` | Check now |
 | `shell.chooseAnOrg` | Choose an organization |
 | `shell.chooseOrg` | Choose one from the switcher at the top of the sidebar. |
 | `shell.claimBy` | Claim by |
@@ -57,6 +65,7 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.contentHash` | Content hash |
 | `shell.contentHashHint` | Of everything in this version, so nothing changed since passes for it. |
 | `shell.continueAs` | Continue as {role} |
+| `shell.continueToBank` | Continue |
 | `shell.copyCode` | Copy the code |
 | `shell.copyHash` | Copy the hash |
 | `shell.copyLink` | Copy the link |
@@ -72,6 +81,9 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.deleteForGood` | Delete for good |
 | `shell.deleteMore` | Delete for good… |
 | `shell.deleteTitle` | Delete {name} for good? |
+| `shell.earnedDue` | To be paid |
+| `shell.earnedHeld` | Held |
+| `shell.earnedPaid` | Paid |
 | `shell.endAbout` | It brings nobody new from now: whoever follows it signs up as if there were no link. The orgs it brought stay this partner's, with the same share. |
 | `shell.endLink` | End the link |
 | `shell.endTitle` | End {title}'s link? |
@@ -90,8 +102,11 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.goHome` | Go home |
 | `shell.goingInto` | Going into {name} |
 | `shell.goIntoAsStaff` | Go into {name} as staff: what you do there is on its record |
+| `shell.havePaid` | Have paid |
+| `shell.heldAndPaid` | {held} held · {paid} paid so far |
 | `shell.heldBack` | {section} is for this org's owners and admins. Ask one of them if you need something changed there. |
 | `shell.hereAsStaff` | You're here as staff |
+| `shell.howPaid` | How you're paid |
 | `shell.inAsStaff` | You're in {name} as staff. What you do here is on its record. |
 | `shell.inAsStaffTitle` | You're in {name} as platform staff: what you do is on its record |
 | `shell.inItAsStaff` | You're in it as staff |
@@ -136,6 +151,7 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.moveTitle` | Move {name} |
 | `shell.name` | Name |
 | `shell.nameIt` | Name it |
+| `shell.neverPaid` | It never went |
 | `shell.newGiftCode` | New gift code |
 | `shell.newOrg` | New organization |
 | `shell.newOrgAbout` | For a team: you'll own it, and invite people by email. |
@@ -148,9 +164,13 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.noCodesAbout` | A gift code gives whoever claims it credits for their org. |
 | `shell.noMatch` | No organization matches |
 | `shell.noneApproved` | No plugins approved |
+| `shell.noneApprovedYet` | No plugins approved for you yet. |
 | `shell.noPartners` | No partners yet |
 | `shell.noPartnersAbout` | A partner is an org with a link. Whoever signs up from it is counted as theirs. |
+| `shell.noPayee` | No bank account yet |
+| `shell.noPricesApproved` | No prices approved |
 | `shell.notePlaceholder` | Conference, November |
+| `shell.nothingDue` | Nothing to approve |
 | `shell.nothingMatches` | Nothing matches “{search}” |
 | `shell.nothingToSet` | Nothing to set here |
 | `shell.nothingToSetAbout` | This app adds no sections to an organization's page. |
@@ -177,6 +197,7 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.orgSection` | {name}: {section} |
 | `shell.orgSettings` | Organization settings |
 | `shell.orgSettingsOf` | {name}'s settings |
+| `shell.partner` | Partner |
 | `shell.partnerEnded` | Link ended |
 | `shell.partnerOrg` | The partner's org |
 | `shell.partnerOrgHint` | Its owners and admins are the partner. |
@@ -187,6 +208,34 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.partnerTitle` | Shown as |
 | `shell.partnerTitleHint` | What people who come from the link see it called. |
 | `shell.partnerWorks` | Link works |
+| `shell.payeeBankHint` | Your bank details come next, on the payment provider's page. |
+| `shell.payeeCompany` | A company |
+| `shell.payeeCountry` | Country of your bank account |
+| `shell.payeeCountryHint` | Its two letters, like US or BR. |
+| `shell.payeeKind` | Who's paid |
+| `shell.payeeNone` | Say where to send your earnings. You type your bank details on the payment provider's page, and they're never kept here. |
+| `shell.payeePerson` | A person |
+| `shell.payeeReady` | Your bank account is set up. |
+| `shell.payeeWaits` | Your bank details aren't finished yet, or are still being checked. |
+| `shell.payingOrgs` | one: {count} customer has paid / other: {count} customers have paid |
+| `shell.payoutApproved` | Approved |
+| `shell.payoutFailed` | Failed |
+| `shell.payoutPaid` | Paid |
+| `shell.payoutRef` | Reference |
+| `shell.payoutRefHint` | What the bank calls it, if you have it. |
+| `shell.payoutReturned` | Sent back |
+| `shell.payouts` | Payouts |
+| `shell.payoutsAbout` | What partners' customers paid up to {days} days before the month began, less refunds and what was already paid. |
+| `shell.payoutSending` | On its way |
+| `shell.payoutsLeast` | Less than {amount} waits for the next month. |
+| `shell.payoutsMade` | Payouts so far |
+| `shell.payoutsOf` | To pay in {month} |
+| `shell.payoutsOff` | This app doesn't pay partners |
+| `shell.payoutsOffAbout` | Partners' shares aren't added up or paid until the app sets it up. |
+| `shell.payoutsPage` | What partners earned, and paying it. Nothing goes out until you approve the amounts. |
+| `shell.payoutsSandbox` | This is test money: nobody is really paid. |
+| `shell.payoutsTotal` | Total |
+| `shell.payTotal` | Pay {amount} |
 | `shell.people` | People |
 | `shell.percentHint` | Of each payment its orgs make. |
 | `shell.percentOf` | Share |
@@ -196,6 +245,7 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.pluginName` | Plugin |
 | `shell.plugins` | Plugins |
 | `shell.pluginsAbout` | The plugin versions that may set prices. Each approval is for one version exactly as it was read: anything changed in it needs another. |
+| `shell.pricesApproved` | Prices approved: {versions} |
 | `shell.refresh` | Refresh |
 | `shell.rename` | Rename |
 | `shell.renamedTo` | Renamed to “{name}”. |
@@ -216,9 +266,14 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.schemaRule` | Lowercase letters, digits and _, starting with a letter. |
 | `shell.searchOrgs` | Search organizations |
 | `shell.searchPlaceholder` | Search by name, id, schema or maker |
+| `shell.settleAbout` | Look at the bank or the payment provider first. If it never went, it's owed again and goes with next month's. |
+| `shell.settlePayout` | Say what happened |
+| `shell.settleTitle` | What happened to this payout? |
+| `shell.setUpPayee` | Set it up |
 | `shell.share` | {percent} of what its orgs pay |
 | `shell.shareKeeping` | {percent} of what its orgs pay, after the first {keep} of each payment |
 | `shell.signedInAs` | Signed in as {who} |
+| `shell.signedUp` | Signed up |
 | `shell.spaces` | Spaces |
 | `shell.staff` | Staff |
 | `shell.staffAccess` | Staff access |
@@ -247,6 +302,7 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.termsLapseClaim` | Credits lapse {lapse} · claim by {until} |
 | `shell.termsNoLapse` | Credits don't lapse |
 | `shell.termsNoLapseClaim` | Credits don't lapse · claim by {until} |
+| `shell.toApprove` | To approve |
 | `shell.tryAgain` | Try again |
 | `shell.typeToConfirm` | Type {name} to confirm |
 | `shell.unsupported` | This app doesn't do that yet. ({reason}) |
@@ -254,6 +310,8 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.versionApproved` | Approved |
 | `shell.versionsCount` | one: {count} version, the newest first / other: {count} versions, the newest first |
 | `shell.versionWithdrawn` | Taken back |
+| `shell.waitsNext` | Nothing this month |
+| `shell.wasPaid` | It was paid |
 | `shell.whatFor` | What it's for |
 | `shell.whatForHint` | Whoever claims it sees this in their history. |
 | `shell.whichOrgs` | Which organizations |
@@ -262,8 +320,15 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.withdrawnBy` | Taken back by {who} {time} |
 | `shell.withdrawTitle` | Take back the approval of {plugin} {version}? |
 | `shell.yourCode` | Your {amount} gift code |
+| `shell.yourCustomers` | Your customers |
+| `shell.yourDefaultHint` | What a new customer's organization opens with. |
+| `shell.yourEarnings` | Your earnings |
+| `shell.yourEarningsAbout` | What a customer pays is held for {days} days, in case it's refunded. What's due is paid once a month. |
 | `shell.youreHere` | You're here |
 | `shell.youreIn` | You're in {name} |
+| `shell.yourLink` | Your link |
+| `shell.yourLinkAbout` | Whoever signs up from it is counted as your customer. |
 | `shell.yourOrgs` | Your organizations |
 | `shell.yourOwn` | Your own |
 | `shell.yourOwnOrg` | Your own org |
+| `shell.yourPlugins` | Your plugins |

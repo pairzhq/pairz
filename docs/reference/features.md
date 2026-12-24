@@ -147,6 +147,9 @@ the same, as data.
   Toolbox → Plugins (spaces' `spaceTabs`, `under: "toolbox"`). In `@pairz/plugins`.
 - [`stripe`](features/stripe.md): Stripe: one way an org pays for `credits`, through Stripe's
   Checkout and customer portal. In `@pairz/billing`.
+- [`stripe-payouts`](features/stripe-payouts.md): Paying partners with Stripe's Global Payouts: a
+  `payouts` adapter, `stripe`, for the directory (`@pairz/directory`), which works out what each
+  partner is owed and sends it once staff approve it. In `@pairz/billing`.
 - [`stripe-webhook`](features/stripe-webhook.md): Stripe's webhook, `POST /__stripe/<seller>`, where
   the app's accounts send their events: in the runtime of the app's one address (the directory's,
   with many orgs), beside the `stripe` resource. In `@pairz/billing`.

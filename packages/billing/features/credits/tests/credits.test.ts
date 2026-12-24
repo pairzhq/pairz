@@ -659,7 +659,6 @@ test("the limit goes by price rules: which agents' work isn't charged for", asyn
   // A stand-in for a plugin's prices: "chain" works at no charge, on any model.
   const rules = defineFeature({
     name: "rules",
-    collections: { priceRule: defineCollection({ schema: { type: "object" } }) },
     actions: {
       "test.rule": defineAction({
         input: { type: "object" },

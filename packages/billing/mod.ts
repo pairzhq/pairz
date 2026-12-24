@@ -9,6 +9,8 @@
  * - `stripe`: one way an org pays, by Stripe's Checkout and portal; what was
  *   paid lands by a signed webhook (`stripeWebhook`, in the runtime of the
  *   app's one address: the directory's, with many orgs).
+ * - `stripePayouts`: what the directory pays partners with, by Stripe's
+ *   Global Payouts, once staff approve it (in the directory's runtime).
  *
  * ```ts
  * import { usage } from "pairz/features/usage";
@@ -26,3 +28,5 @@ export type { Credit, CreditsSettings, Payment, Plan, PlanTerms } from "./featur
 export { API_VERSION, stripe } from "./features/stripe/mod.ts";
 export type { Seller, StripeSettings } from "./features/stripe/mod.ts";
 export { EVENTS, stripeWebhook } from "./features/stripe-webhook/mod.ts";
+export { stripePayouts } from "./features/stripe-payouts/mod.ts";
+export type { StripePayouts } from "./features/stripe-payouts/mod.ts";
