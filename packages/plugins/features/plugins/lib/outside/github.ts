@@ -50,6 +50,15 @@ function repository(ctx: Context, repo: string) {
     }
     return got;
   };
+  const commitAt = async (name: string) => {
+    const got = await ask(
+      `/commits/${encodeURIComponent(name)}`,
+      "application/vnd.github.sha",
+      200,
+    );
+    const sha = textOf(got.body)?.trim() ?? "";
+    return got.status === 200 && isCommit(sha) ? sha : undefined;
+  };
   const list = async (sha: string, whole: boolean) => {
     const got = await ask(
       `/git/trees/${sha}${whole ? "?recursive=1" : ""}`,
@@ -83,15 +92,30 @@ function repository(ctx: Context, repo: string) {
       }
       return { id: its.id, name: its.full_name, branch: its.default_branch };
     },
-    /** The commit a branch, a tag or a commit's own name is at. */
-    async commit(ref: string): Promise<string | undefined> {
+    /**
+     * The commit a branch or a tag is at, or the one called so. GitHub answers with commits of
+     * anyone's fork as if they were the repository's own, and with whatever someone asks it to
+     * take in (`refs/pull/1/head`). So a name is a branch's or a tag's, which only its owners
+     * make, and a commit is one its main branch has.
+     */
+    async commit(ref: string, main: string): Promise<string | undefined> {
+      const at = await commitAt(`heads/${ref}`) ?? await commitAt(`tags/${ref}`);
+      if (at || !/^[0-9a-f]{7,40}$/.test(ref)) return at;
+      const own = await commitAt(ref);
+      if (!own) return undefined;
+      // The second page of what's between them: how they stand, without the files.
       const got = await ask(
-        `/commits/${encodeURIComponent(ref)}`,
-        "application/vnd.github.sha",
-        200,
+        `/compare/${encodeURIComponent(main)}...${own}?per_page=1&page=2`,
+        "application/vnd.github+json",
+        LISTING,
       );
-      const sha = textOf(got.body)?.trim() ?? "";
-      return got.status === 200 && isCommit(sha) ? sha : undefined;
+      const { status } = got.status === 200 ? jsonOf(got, API) as { status?: string } : {};
+      if (status === "identical" || status === "behind") return own;
+      throw refused(
+        "invalid",
+        `The branch "${main}" of ${repo} doesn't have the commit ${ref}: it may be from ` +
+          "somebody's copy of it. Give a branch or a tag instead.",
+      );
     },
     /** A file's text at a commit; undefined when it isn't text. */
     async text(commit: string, { path, sha }: Pick<Node, "path" | "sha">, max: number) {
@@ -121,13 +145,13 @@ type Repository = ReturnType<typeof repository>;
 /** The branch and the folder an address says, the branch being whichever of its first words is one. */
 async function placeIn(repo: Repository, { rest, ref, path }: Where, branch: string) {
   if (!rest) {
-    const commit = await repo.commit(ref ?? branch);
+    const commit = await repo.commit(ref ?? branch, branch);
     if (!commit) throw refused("not_found", `It has no branch, tag or commit "${ref ?? branch}".`);
     return { commit, path, ref };
   }
   for (let n = 1; n <= Math.min(rest.length, 4); n++) {
     const ref = rest.slice(0, n).join("/");
-    const commit = await repo.commit(ref);
+    const commit = await repo.commit(ref, branch);
     if (commit) return { commit, path: [...rest.slice(n), path].filter(Boolean).join("/"), ref };
   }
   throw refused("not_found", `It has no branch, tag or commit "${rest[0]}".`);
@@ -233,7 +257,7 @@ export async function newerOnGithub(ctx: Context, source: Github): Promise<Where
   if (now !== id) {
     throw refused("moved", `${name} is another repository now than the one this came from.`);
   }
-  const at = await repo.commit(ref ?? branch);
+  const at = await repo.commit(ref ?? branch, branch);
   if (!at) throw refused("not_found", `It has no branch, tag or commit "${ref ?? branch}" now.`);
   if (at === commit) return undefined;
   if (path && (await folderAt(repo, at, path)).sha === tree) return undefined;

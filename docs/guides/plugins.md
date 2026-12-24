@@ -448,9 +448,10 @@ and waits like the first one, with what's different beside it. The approved copy
 there's a yes, and then until someone updates the plugin. A version that was refused isn't brought
 again by itself.
 
-One brought at a commit's own address follows nothing. A repository that isn't the same one any
-more, though it has the name, is refused. A server the registry took down says so on both pages;
-what was installed stays until someone removes it.
+One brought at a commit's own address follows nothing, and the commit has to be in the repository's
+main branch: GitHub answers for anyone's fork of it too, under the same name. A repository that
+isn't the same one any more, though it has the name, is refused. A server the registry took down
+says so on both pages; what was installed stays until someone removes it.
 
 ### The registry's list, for many orgs
 

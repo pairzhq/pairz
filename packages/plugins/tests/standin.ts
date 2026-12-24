@@ -11,6 +11,8 @@ export type Repo = {
   private?: boolean;
   /** Its branches and tags, each what's in it. */
   refs: Record<string, Files>;
+  /** What GitHub also answers of it, by commit or by these names: others' forks, and what they ask to be taken in. */
+  forks?: Record<string, Files>;
 };
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -50,19 +52,29 @@ export function standin() {
         private: repo.private ?? false,
       });
     }
-    const all = await Promise.all(
-      Object.entries(repo.refs).map(async ([ref, files]) => ({
-        ref,
-        files,
-        commit: await commitOf(files),
-      })),
-    );
+    const named = (refs: Record<string, Files>) =>
+      Promise.all(
+        Object.entries(refs).map(async ([ref, files]) => ({
+          ref,
+          files,
+          commit: await commitOf(files),
+        })),
+      );
+    const own = await named(repo.refs);
+    const all = [...own, ...await named(repo.forks ?? {})];
     if (kind === "commits" && accept.endsWith(".sha")) {
       const said = decodeURIComponent(more[0]);
-      const found = all.find(({ ref, commit }) => ref === said || commit === said);
+      const found = own.find(({ ref }) => said === `heads/${ref}` || said === `tags/${ref}`) ??
+        all.find(({ ref, commit }) => ref === said || commit === said);
       return found
         ? new Response(found.commit)
         : Response.json({ message: "No commit found" }, { status: 422 });
+    }
+    if (kind === "compare") {
+      // Its main branch has what any of its own has.
+      const [, commit] = decodeURIComponent(more[0]).split("...");
+      const status = own.some((one) => one.commit === commit) ? "behind" : "diverged";
+      return Response.json({ status });
     }
     if (kind === "git" && more[0] === "trees") {
       // A tree is named here by its commit, and the folder in it.
@@ -140,7 +152,8 @@ export function standin() {
     }
     if (url.host === "raw.githubusercontent.com") {
       const [owner, name, commit, ...path] = parts.map(decodeURIComponent);
-      for (const files of Object.values(repos[`${owner}/${name}`]?.refs ?? {})) {
+      const { refs = {}, forks = {} } = repos[`${owner}/${name}`] ?? {};
+      for (const files of [...Object.values(refs), ...Object.values(forks)]) {
         const file = files[path.join("/")];
         if (file !== undefined && await commitOf(files) === commit) {
           return new Response(contentOf(file) as BodyInit);
