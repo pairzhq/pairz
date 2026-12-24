@@ -73,6 +73,10 @@ const ENDS = { installing: "installed", updating: "installed", removing: "remove
 /** The states of a record under work. */
 export type Working = keyof typeof ENDS;
 
+/** Whether a record is still under this work, or another run of it finished. */
+export const under = (now: Install, state: Working): boolean =>
+  now.state === state || now.state === ENDS[state];
+
 /**
  * Changes a record from what it says now: `change` is asked again when
  * another run changed it meanwhile (`rev`). Given the `state` it's in for
@@ -89,7 +93,7 @@ export async function save(
   for (;;) {
     const now = await installs.findOne({ _id }) as Install | null;
     if (!now) throw failure("not_found", "This install is gone.", { public: true });
-    if (state && now.state !== state && now.state !== ENDS[state]) {
+    if (state && !under(now, state)) {
       throw failure("invalid", "Someone is changing it meanwhile.", { public: true });
     }
     const changed = change(now);

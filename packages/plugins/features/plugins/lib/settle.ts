@@ -29,6 +29,7 @@ import {
   installsOf,
   plain,
   save,
+  under,
   without,
   withPart,
   type Working,
@@ -315,9 +316,19 @@ export async function takeAway(ctx: Context, kind: PartKind, key: string, record
     // The org's, which a space's plugin uses: an agent leaves the others (kinds/uses.ts).
     if (name !== "uses") return;
   }
+  await removed(ctx, kind, id, space, found);
+}
+
+/** Takes a part away, unless it's gone, or someone else takes it at the same moment. */
+async function removed(
+  ctx: Context,
+  kind: PartKind,
+  id: string,
+  space: string,
+  found?: true | string[],
+): Promise<void> {
   if (await kind.read(ctx, id, space) === undefined) return;
-  await kind.remove(ctx, id, space, found).catch(async (error) => {
-    // Someone else took it away at the same moment.
+  await kind.remove?.(ctx, id, space, found).catch(async (error) => {
     if (await kind.read(ctx, id, space) !== undefined) throw error;
   });
 }
@@ -364,8 +375,9 @@ async function make(
     made = await kind.create(ctx, part, place, theirs).catch(() => Promise.reject(error));
   }
   const { id, found } = made;
+  // Two other runs may have come upon the same one, and both see it isn't the one that stays.
   const gone = async () => {
-    if (!found) await kind.remove?.(ctx, id, place.space);
+    if (!found) await removed(ctx, kind, id, place.space);
   };
   const hash = await hashOf(await kind.read(ctx, id, place.space));
   const saying = await sayingOf(kind, part, place);
@@ -382,8 +394,10 @@ async function make(
       },
     state,
   ).catch(async (error) => {
-    // Being taken away meanwhile: this one with the rest.
-    await gone().catch(() => {});
+    // Being taken away meanwhile: this one with the rest. Else it stays, said to be on its way:
+    // another run may have come upon it and kept it, and the next one does.
+    const now = await installsOf(ctx).findOne({ _id: place.install }) as Install | null;
+    if (!now || !under(now, state)) await gone().catch(() => {});
     throw error;
   });
   if (after.parts[name]![key] !== id) await gone();

@@ -6,7 +6,13 @@
  * is made, and what another space, or another org, sees of it: nothing.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { type Actor, defineFeature, type Feature } from "../../runtime/mod.ts";
+import {
+  type Actor,
+  defineFeature,
+  type Feature,
+  type Runtime,
+  type Store,
+} from "../../runtime/mod.ts";
 import { accounts } from "../../features/accounts/mod.ts";
 import { mcpClient } from "../../features/mcpClient/mod.ts";
 import { usage } from "../../features/usage/mod.ts";
@@ -275,6 +281,49 @@ test("sqlite: killed between two parts, it goes on in a new process's runtime", 
     assertEquals(done.state, "installed");
     assertEquals(await counts(rt), WHOLE);
     assertEquals(done.parts.agents, { reader: "reader", checker: "checker" });
+  } finally {
+    await rt.close();
+  }
+});
+
+test("what one run made and couldn't say so stays for another that came upon it", async () => {
+  const store = memoryStore();
+  let space: string;
+  let other: Promise<unknown> | undefined;
+  // Keeping the board's id fails once, and another run finds the board meanwhile.
+  const failing: Store = {
+    ...store,
+    transaction: async (epoch, work, options) => {
+      let hit = false;
+      return await store.transaction(epoch, (tx) =>
+        work({
+          ...tx,
+          update: (collection, filter, update, more) => {
+            if (
+              !other && collection === "pluginInstall" &&
+              JSON.stringify(update).includes('"parts":{"boards":{"jobs"')
+            ) {
+              hit = true;
+              throw Object.assign(new Error("deadlock detected"), { code: "40P01" });
+            }
+            return tx.update(collection, filter, update, more);
+          },
+        }), options).catch(async (error) => {
+          if (hit) await (other = install(rt, space));
+          throw error;
+        });
+    },
+  };
+  const rt: Runtime = await start(failing, [reading]);
+  try {
+    space = await spaceOf(rt, ana);
+    const error = await failed(install(rt, space));
+    assertStringIncludes(error.message, "stopped at “Reviews”");
+    await other;
+    assertEquals(await counts(rt), WHOLE);
+    const [record] = await everything(rt, "pluginInstall") as unknown as Install[];
+    assertEquals(record.state, "installed");
+    assertEquals((await everything(rt, "board"))[0]._id, record.parts.boards!.jobs);
   } finally {
     await rt.close();
   }
