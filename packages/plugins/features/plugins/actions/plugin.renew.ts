@@ -3,9 +3,11 @@
  * that's approved, a day after the last look, one after another. What's
  * found waits for a yes, as if someone had brought it. Each hour, by its
  * schedule, since an org isn't open all day; and then the servers the
- * registry took down are known at once, where the directory keeps its list.
+ * registry took down are known at once, where the directory keeps its list,
+ * those that still wait for a yes too.
  */
 import { defineAction } from "pairz";
+import type { Import } from "../contract.ts";
 import { renew } from "../lib/outside/bring.ts";
 import { settingsOf } from "../lib/outside/get.ts";
 import { directoryOf } from "../lib/outside/registry.ts";
@@ -18,19 +20,20 @@ export default defineAction({
   // No `allow`: only the system calls it.
   run: async (ctx, _: Record<string, never>) => {
     if (!settingsOf(ctx)) return { looked: 0 };
-    const all = (await importsOf(ctx).find({})).filter((one) => one.approved && !one.gone);
-    const names = all.flatMap(({ approved }) =>
-      approved!.source.from === "registry" ? [approved!.source.name] : []
-    );
+    const all = (await importsOf(ctx).find({})).filter((one) => !one.gone);
+    const nameOf = ({ waiting, approved }: Import) => {
+      const { source } = (waiting ?? approved)!;
+      return source.from === "registry" ? source.name : "";
+    };
+    const names = [...new Set(all.map(nameOf).filter(Boolean))];
     const gone = names.length
       ? await directoryOf(ctx).mcpGone?.(names).catch(() => [] as string[]) ?? []
       : [];
     const now = Date.now();
-    const due = all.filter(({ approved, checked }) => {
-      const { source } = approved!;
-      return (source.from === "registry" && gone.includes(source.name)) ||
-        now - Date.parse(checked ?? "1970-01-01") >= DAY;
-    });
+    const due = all.filter((one) =>
+      gone.includes(nameOf(one)) ||
+      (one.approved && now - Date.parse(one.checked ?? "1970-01-01") >= DAY)
+    );
     for (const record of due) await renew(ctx, record, "system");
     return { looked: due.length };
   },

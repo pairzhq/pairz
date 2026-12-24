@@ -388,7 +388,7 @@ export function ImportShown(
             </span>
           </span>
         </div>
-        {approves && (waiting || chosen)
+        {approves && !shown.gone && (waiting || chosen)
           ? (
             <Button
               variant="primary"

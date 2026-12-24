@@ -513,7 +513,7 @@ test("an org searches its directory's copy, and is told within the hour of a ser
   try {
     const space = await spaceOf(rt, bob);
     const { bring, imported, approve } = calls(rt);
-    const { import: id } = await bring({ address: NAME, space }, bob);
+    const { import: id, plugin } = await bring({ address: NAME, space }, bob);
     const { waiting } = await imported({ import: id }, bob);
     await approve({ import: id, digest: waiting!.digest }, bob);
     web.asked.length = 0;
@@ -528,6 +528,30 @@ test("an org searches its directory's copy, and is told within the hour of a ser
     assertEquals(await rt.call("plugin.renew", {}), { looked: 1 });
     assert((await imported({ import: id }, bob)).gone);
     assertEquals(await rt.call("plugin.renew", {}), { looked: 0 });
+
+    // Approved before, and never installed: it isn't now. Back there, it can be, and then stays.
+    const { look, list } = calls(rt);
+    assertEquals(await code(install(rt, space, { plugin }, bob)), "not_found");
+    assertEquals(
+      await code(approve({ import: id, digest: waiting!.digest }, bob)),
+      "gone",
+    );
+    gone.length = 0;
+    web.servers[NAME] = [listing(NAME, "1.0.0")];
+    assertEquals((await look({ import: id }, bob)).gone, undefined);
+    await install(rt, space, { plugin }, bob);
+    // One that still waits is known gone as well, before anyone says yes.
+    const other = "com.example/notes";
+    web.servers[other] = [listing(other, "1.0.0")];
+    const { import: next } = await bring({ address: other, space }, bob);
+    const { digest } = (await imported({ import: next }, bob)).waiting!;
+    gone.push(NAME, other);
+    for (const one of gone) web.servers[one] = [listing(one, "1.0.0", {}, "deleted")];
+    assertEquals(await rt.call("plugin.renew", {}), { looked: 2 });
+    assertEquals(await code(approve({ import: next, digest }, bob)), "gone");
+    assertEquals((await list(space, bob)).map((one) => [one.plugin, one.state]), [
+      [plugin, "installed"],
+    ]);
   } finally {
     await rt.close();
   }

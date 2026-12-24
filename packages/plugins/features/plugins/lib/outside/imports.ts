@@ -10,7 +10,7 @@ import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import type { Import, ImportApproved, Picks } from "../../contract.ts";
 import type { Plugin } from "../plugin.ts";
-import { hashOf } from "../record.ts";
+import { hashOf, installsOf } from "../record.ts";
 import { outsidePlugin } from "./source.ts";
 
 type Files = Record<string, string>;
@@ -108,12 +108,22 @@ export async function pluginFrom(
   return undefined;
 }
 
-/** The plugins brought to a space and approved, or the one called `name`: nothing else is offered. */
+/**
+ * The plugins brought to a space and approved, or the one called `name`: nothing else is offered.
+ * One its source took down goes on where it's installed, and isn't installed any more.
+ */
 export async function brought(ctx: Context, space: string, name?: string): Promise<Plugin[]> {
   if (space === ORG) return [];
   const records = await importsOf(ctx).find({ space, ...(name ? { plugin: name } : {}) });
+  const there = records.some((one) => one.gone)
+    ? (await installsOf(ctx.as()).find({ space, state: { $ne: "removed" } })).map(({ _id }) => _id)
+    : [];
   const all = await Promise.all(
-    records.map((one) => one.approved ? pluginFrom(ctx, one, one.approved) : undefined),
+    records.map((one) =>
+      one.approved && (!one.gone || there.includes(one._id))
+        ? pluginFrom(ctx, one, one.approved)
+        : undefined
+    ),
   );
   return all.filter((one) => one !== undefined);
 }

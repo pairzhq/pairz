@@ -67,8 +67,8 @@ async function wait(
     if (!its || !sameFiles(its, files)) continue;
     // Nothing new: what waited, if it was another, isn't the newest any more.
     const change = copy === before!.approved
-      ? { $set: { checked }, $unset: { waiting: "", problem: "" } }
-      : { $set: { checked }, $unset: { problem: "" } };
+      ? { $set: { checked }, $unset: { waiting: "", problem: "", gone: "" } }
+      : { $set: { checked }, $unset: { problem: "", gone: "" } };
     await imports.updateOne({ _id }, change);
     const now = await imports.findOne({ _id });
     if (now) await tidy(ctx, now, _id);
@@ -119,11 +119,11 @@ export async function renew(ctx: Context, record: Import, by: string): Promise<I
   const imports = importsOf(ctx);
   const { _id, space, plugin } = record;
   const { source } = record.waiting ?? record.approved!;
-  const say = async (change: Partial<Import>) => {
-    const { problem = "", ...more } = change;
+  const say = async (change: Pick<Import, "problem" | "gone">) => {
     await imports.updateOne({ _id }, {
-      $set: { checked: new Date().toISOString(), ...more, ...(problem ? { problem } : {}) },
-      ...(problem ? {} : { $unset: { problem: "" } }),
+      $set: { checked: new Date().toISOString(), ...change },
+      // There again, it isn't gone any more.
+      ...(change.problem ? {} : { $unset: { problem: "", ...(change.gone ? {} : { gone: "" }) } }),
     });
     return (await imports.findOne({ _id })) ?? record;
   };

@@ -123,7 +123,8 @@ export async function approve(
   given: { integrations?: Named; agents?: Named },
 ): Promise<ImportApproved> {
   const record = await deciding(ctx, id);
-  const { waiting, approved } = record;
+  const { waiting, approved, gone } = record;
+  if (gone) throw refused("gone", "Its source took it down: nobody approves it now.");
   const copy = [waiting, approved].find((one) => one?.digest === digest);
   const files = copy && await filesIn(ctx, id, digest);
   if (!copy || !files) {
