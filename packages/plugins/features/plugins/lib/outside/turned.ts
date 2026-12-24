@@ -182,6 +182,12 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       if (!taken.includes(one) && !(one in {})) return one;
     }
   };
+  /** What one is for, which others read in a list: cut where it's longer, and said. */
+  const about = (what: string, words: string, most: number) => {
+    if (words.length <= most) return words;
+    leave(what, "unfit", `Its description is cut at ${most} characters.`);
+    return plainWords(words, most);
+  };
   /** Code its own app runs as things happen: said with its events, and that a protection is gone where it was one. */
   const hooked = (what: string, events: string[]) => {
     const guards = events.some((event) => GUARDS.has(event));
@@ -207,7 +213,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
 
   /** A skill, from its text and the files beside it; left out whole when it can't be one here. */
   const skill = async (
-    { what, name, description, body, beside = [] }: {
+    { what, name, description = "", body, beside = [] }: {
       what: string;
       name: string;
       description?: string;
@@ -217,13 +223,14 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
   ) => {
     const its = free(skillNameFrom(name) || "skill", skills);
     const kept: { path: string; text: string }[] = [];
+    const words = about(what, description, SKILL_LIMITS.description);
     // A picture or a font doesn't come, so it isn't one too many.
     if (beside.filter(({ path }) => !NOT_TEXT.test(path)).length > SKILL_LIMITS.files) {
       for (const { path } of beside) told.add(path);
       return leave(what, "unfit", `At most ${SKILL_LIMITS.files} files.`);
     }
     const wrong = Object.values(
-      skillProblems({ name: its, description: description ?? "", instructions: body }),
+      skillProblems({ name: its, description: words, instructions: body }),
     )[0];
     if (wrong) {
       for (const { path } of beside) told.add(path);
@@ -245,7 +252,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       kept.push(...some.flatMap(({ path, text }) => text === undefined ? [] : [{ path, text }]));
     }
     skills.push(its);
-    out[`skills/${its}/SKILL.md`] = written(its, description, body);
+    out[`skills/${its}/SKILL.md`] = written(its, words, body);
     for (const { path, text } of kept) {
       out[`skills/${its}/${path}`] = text;
       if (SCRIPT.test(path) || text.startsWith("#!")) scripts.push(`skills/${its}/${path}`);
@@ -318,10 +325,10 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       .map(({ path, name }) => ({ path, name: name.replace(/\.md$/i, "").replaceAll("/", "-") }));
   };
 
-  const command = async (what: string, name: string, text: string, about?: unknown) => {
+  const command = async (what: string, name: string, text: string, said?: unknown) => {
     const { fields, body } = frontMatter(text);
     theirs(what, fields);
-    const words = plainWords(about, SKILL_LIMITS.description) || fields.description ||
+    const words = plainWords(said, SKILL_LIMITS.file) || fields.description ||
       plainWords(firstWords(body), 300) || asTitle(name);
     await skill({ what, name, description: words, body });
   };
@@ -352,11 +359,7 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       continue;
     }
     theirs(path, fields);
-    // Its description says whom to ask for what, in a line; its instructions stay whole.
-    const description = plainWords(fields.description, 500);
-    if (description.endsWith("…")) {
-      leave(path, "unfit", "Its description is cut at 500 characters.");
-    }
+    const description = about(path, plainWords(fields.description, SKILL_LIMITS.file), 500);
     const key = free(skillNameFrom(called) || skillNameFrom(name) || "agent", agents);
     agents.push(key);
     out[`agents/${key}.md`] = written(name, description, body);

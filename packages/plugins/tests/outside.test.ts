@@ -254,11 +254,12 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
   assert(manifest.name.startsWith("etc-"), manifest.name);
   assertEquals(
     manifest.skills,
-    ["big", "proto", "constructor-2"].sort((a, b) =>
+    ["big", "long", "proto", "constructor-2"].sort((a, b) =>
       manifest.skills!.indexOf(a) - manifest.skills!.indexOf(b)
     ),
   );
   assertEquals(plugin.skills.big.files, undefined);
+  assertEquals(plugin.skills.long.description.length, 1024);
   assertEquals(manifest.agents, ["a"]);
   assertEquals(plugin.agents.a.tools, undefined);
   assertEquals([manifest.boards, manifest.routines, manifest.uses], [
