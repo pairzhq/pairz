@@ -339,6 +339,45 @@ for (const [store, make] of Object.entries(stores)) {
   });
 }
 
+test("an agent of a space's plugin works at its price there, and at the usual one anywhere else", () =>
+  one(async (rt, space) => {
+    const { parts } = await installed(rt, space);
+    const agent = parts.agents!.reader;
+    const { space: other } = await rt.call<{ space: string }>("space.create", { name: "Other" }, {
+      actor: ana,
+    });
+    await rt.call("member.set", {
+      space: other,
+      member: { kind: "agent", id: agent },
+      role: "editor",
+    }, {
+      actor: ana,
+    });
+    await rt.call("agent.update", { agent, model: "script/m" }, { actor: ana });
+    const asked = async (where: string) => {
+      const before = new Set((await uses(rt)).map((use) => use._id));
+      await rt.call("chat.send", { in: where, text: `@${agent} hello` }, { actor: ana });
+      await rt.idle();
+      return (await uses(rt)).filter((use) => use.type === "llm" && !before.has(use._id))
+        .map((use) => [use.tags!.space === where, use.tags!.agent, use.price, use.cost]);
+    };
+    assertEquals(await asked(space), [[true, agent, 0, 0.8]]);
+    assertEquals((await billing(rt)).balance, 100);
+    assertEquals(await asked(other), [[true, agent, 1, 0.8]]);
+    assertEquals((await billing(rt)).balance, 99);
+    // The same is said before a call. One that names no space is charged: it isn't the plugin's.
+    const charged = async (tags: Record<string, string>) =>
+      (await rt.call<{ charged: boolean }>("usage.charged", {
+        type: "llm",
+        subject: "script/m",
+        tags,
+      })).charged;
+    assertEquals(await charged({ agent, space }), false);
+    assertEquals(await charged({ agent, space: other }), true);
+    assertEquals(await charged({ agent }), true);
+    assertEquals(await charged({ agent: "assistant", space }), true);
+  }));
+
 const one = async (
   fn: (rt: Runtime, space: string) => Promise<void>,
   more: Feature[] = [],

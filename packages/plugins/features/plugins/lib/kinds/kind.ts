@@ -41,8 +41,6 @@ export type Place = {
   names: Names;
   /** Whether its routines start running at once; else they arrive paused. */
   running: boolean;
-  /** Whether its agents are the whole org's, and this space only uses the plugin. */
-  shared: boolean;
   /** The ids of its integrations that are there: all an agent from outside may use. */
   apps: string[];
 };

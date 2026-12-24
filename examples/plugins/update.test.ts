@@ -104,7 +104,7 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(priced.map((rule) => rule._id).sort(), rules);
       assertEquals(priced.find((rule) => rule._id === rules[1])!.price, 4);
       assertEquals(priced.find((rule) => rule._id === rules[0])!.use, {
-        "tags.agent": { $in: ["reader", "writer"] },
+        $and: [{ "tags.agent": { $in: ["reader", "writer"] } }, { "tags.space": space }],
       });
 
       // Her skill as she left it, with the plugin's beside it.

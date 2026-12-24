@@ -596,15 +596,15 @@ A price is a rule over events, in data:
 }
 ```
 
-| Field           | What it says                                                                              |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| `name`, `title` | what the rule is called by, and what people read of it                                    |
-| `on`, `where`   | which events it adds a price to: their type, or several, and a filter over their data     |
-| `use`           | or which usage it prices: a filter over each entry an event has                           |
-| `once`          | charge one time for each value of this field of the event's data, however often it's seen |
-| `type`          | the type of the entry it adds: `plugin`, unless said                                      |
-| `cost`, `price` | what it costs the business, and what it takes from the credits                            |
-| `max`           | the most one price may be                                                                 |
+| Field           | What it says                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `name`, `title` | what the rule is called by, and what people read of it                                     |
+| `on`, `where`   | which events it adds a price to: their type, or several, and a filter over their data      |
+| `use`           | or which usage it prices, in the plugin's own space: a filter over each entry an event has |
+| `once`          | charge one time for each value of this field of the event's data, however often it's seen  |
+| `type`          | the type of the entry it adds: `plugin`, unless said                                       |
+| `cost`, `price` | what it costs the business, and what it takes from the credits                             |
+| `max`           | the most one price may be                                                                  |
 
 `cost` and `price` are formulas: a number, a field, or `$add` or `$multiply` of a list of those. A
 rule reads `$doc.…`, the document the event is about (`$doc.fields.pages`). One with `use` reads
