@@ -70,7 +70,7 @@ type HostCaller = Parameters<WorkerOptions["workloads"][string]>[0]["callHost"];
 /** Ops whose result the caller already knows, so a transaction can send them later. */
 const UNANSWERED = new Set<Op["op"]>(["emit", "insert", "link", "unlink"]);
 
-/** Ops that go on their own, and write nothing: nothing rides with them. */
+/** Ops that stop other work or end browsers: they write nothing, and nothing rides with them. */
 const ALONE = new Set<Op["op"]>(["cancel", "disconnect"]);
 
 /** What work stopped where it was fails with (see `Owner.cancel`). */
@@ -210,21 +210,83 @@ const byWho = (ops: Sent[]): { who: Who; ops: Op[] }[] => {
 };
 
 /**
- * The event a call's attempt ends with, and what it used. It's named by the call and the attempt,
- * so one sent again (its answer lost) is the one already there.
+ * A recorded call's attempt as the log has it, in a transaction or out of one: what goes on record
+ * as it begins, and as it ends, with what it used. Its end is named by the call and the attempt, so
+ * one sent again (its answer lost) is the one already there.
  */
-const ended = (
-  call: string,
-  type: "action.completed" | "action.failed",
-  data: Record<string, unknown> & { attempt: number },
-  usage: UsageEntry[],
-): Emitted => ({
-  id: `${call}:end:${data.attempt}`,
-  type,
-  data,
-  cause: call,
-  ...(usage.length ? { usage } : {}),
-});
+const attempting = (
+  { name, def, input }: Asked,
+  { id, attempt, after }: Attempt,
+  inputHash: string,
+  cause: string | undefined,
+) => {
+  const hidden = def.private ?? [];
+  const began = performance.now();
+  const elapsed = () => Math.round((performance.now() - began) * 100) / 100;
+  const emit = (event: Emitted): Op => ({ op: "emit", event });
+  const ended = (type: string, data: Record<string, unknown>, usage: UsageEntry[]): Op =>
+    emit({
+      id: `${id}:end:${attempt}`,
+      type,
+      data: { action: name, ...data },
+      cause: id,
+      ...(usage.length ? { usage } : {}),
+    });
+  return {
+    /** The call's start (once per call) and, on a retry, this attempt. */
+    marks: [
+      emit({
+        id,
+        type: "action.started",
+        data: {
+          action: name,
+          input: unprivate(input ?? null, hidden),
+          inputHash,
+          startedAt: new Date().toISOString(),
+          attempt,
+        },
+        cause,
+      }),
+      ...(after
+        ? [emit({
+          id: `${id}:retry:${attempt}`,
+          type: "action.retried",
+          data: { action: name, attempt, after },
+          cause: id,
+        })]
+        : []),
+    ],
+    /**
+     * What it answers goes on record: one the owner would refuse throws. A result with private
+     * fields is logged without them, and kept whole apart in the same commit, so a retry answers
+     * with all of it.
+     */
+    completed(result: unknown, usage: UsageEntry[]): Op[] {
+      const whole = json(result) ?? null;
+      refuseBlobKeys(whole);
+      const logged = unprivate(whole, hidden);
+      const apart = logged !== whole && JSON.stringify(logged) !== JSON.stringify(whole);
+      return [
+        ended("action.completed", {
+          result: logged,
+          ms: elapsed(),
+          attempt,
+          ...(apart ? { private: true } : {}),
+        }, usage),
+        ...(apart
+          ? [{
+            op: "insert" as const,
+            collection: RESULTS,
+            docs: [{ _id: id, result: whole }],
+            ifAbsent: true,
+          }]
+          : []),
+      ];
+    },
+    failed: (error: unknown, usage: UsageEntry[]): Op =>
+      ended("action.failed", { error: failure(error), ms: elapsed(), attempt }, usage),
+  };
+};
 
 const reply = async (callHost: HostCaller, request: OpRequest) => {
   const call = await callHost({
@@ -546,12 +608,13 @@ export function createExecutor(
   const atomic = async <R>(
     job: Reach,
     held: Held,
-    { name, def, input, text }: Asked,
+    asked: Asked,
     who: Who,
     numbering: string | undefined,
     n: number,
     own?: { given?: Attempt },
   ): Promise<R> => {
+    const { name, def, input, text } = asked;
     const { actor } = who;
     // Closed before its turn came (a call before it failed): it never ran.
     held.ensure();
@@ -590,79 +653,22 @@ export function createExecutor(
     }
     // Its own: what it writes answers to its call.
     const its: Who = { cause: id, ...(actor ? { actor } : {}) };
-    const hidden = def.private ?? [];
-    const marks: Op[] = [{
-      op: "emit",
-      event: {
-        id,
-        type: "action.started",
-        data: {
-          action: name,
-          input: unprivate(input ?? null, hidden),
-          inputHash,
-          startedAt: new Date().toISOString(),
-          attempt,
-        },
-        cause: who.cause,
-      },
-    }];
-    if (after) {
-      marks.push({
-        op: "emit",
-        event: {
-          id: `${id}:retry:${attempt}`,
-          type: "action.retried",
-          data: { action: name, attempt, after },
-          cause: id,
-        },
-      });
-    }
-    const begun = performance.now();
-    const elapsed = () => Math.round((performance.now() - begun) * 100) / 100;
+    const record = attempting(asked, { id, attempt, after }, inputHash, who.cause);
     const outer = job;
     const used: UsageEntry[] = [];
     job = { ...job, use: (entry) => void used.push(entry) };
     job.frame("action", { type: "started", id, action: name, attempt });
     try {
-      for (const mark of marks) held.queue(mark, its);
+      for (const mark of record.marks) held.queue(mark, its);
       const result = await run(its, id);
-      const whole = json(result) ?? null;
-      refuseBlobKeys(whole);
-      const logged = unprivate(whole, hidden);
-      const apart = logged !== whole && JSON.stringify(logged) !== JSON.stringify(whole);
-      held.queue({
-        op: "emit",
-        event: ended(id, "action.completed", {
-          action: name,
-          result: logged,
-          ms: elapsed(),
-          attempt,
-          ...(apart ? { private: true } : {}),
-        }, [...used]),
-      }, its);
+      for (const op of record.completed(result, [...used])) held.queue(op, its);
       held.carry(used.splice(0));
-      if (apart) {
-        held.queue({
-          op: "insert",
-          collection: RESULTS,
-          docs: [{ _id: id, result: whole }],
-          ifAbsent: true,
-        }, its);
-      }
       if (own) await held.commit();
       return result;
     } catch (error) {
       await held.abort();
-      const failed: Op = {
-        op: "emit",
-        event: ended(
-          id,
-          "action.failed",
-          { action: name, error: failure(error), ms: elapsed(), attempt },
-          [...held.dropped(), ...used],
-        ),
-      };
-      await outer.send({ ops: [...marks, failed], cause: id, ...(actor ? { actor } : {}) })
+      const failed = record.failed(error, [...held.dropped(), ...used]);
+      await outer.send({ ops: [...record.marks, failed], cause: id, ...(actor ? { actor } : {}) })
         .catch(() => {});
       throw error;
     }
@@ -970,7 +976,6 @@ export function createExecutor(
     // made, and changed code makes a new call. It hashes the whole input, private fields
     // too, though the log never holds them.
     const inputHash = await fingerprintOf(asked.text ?? callText(name, normalized));
-    const hidden = action.private ?? [];
     let { id, attempt, after } = given ?? {
       id: numbering ? callId(numbering, name, n, inputHash) : crypto.randomUUID(),
       attempt: 1,
@@ -989,34 +994,7 @@ export function createExecutor(
     // Stopped before it began: nothing that costs or reaches anyone starts after a stop.
     if (job.stopped()) throw cancelled();
 
-    const begun = performance.now();
-    // Marks the call's start (once per call) and, on a retry, this attempt.
-    const marks: Op[] = [{
-      op: "emit",
-      event: {
-        id,
-        type: "action.started",
-        data: {
-          action: name,
-          input: unprivate(normalized ?? null, hidden),
-          inputHash,
-          startedAt: new Date().toISOString(),
-          attempt,
-        },
-        cause: parent,
-      },
-    }];
-    if (after) {
-      marks.push({
-        op: "emit",
-        event: {
-          id: `${id}:retry:${attempt}`,
-          type: "action.retried",
-          data: { action: name, attempt, after },
-          cause: id,
-        },
-      });
-    }
+    const record = attempting(asked, { id, attempt, after }, inputHash, parent);
     let pending = true;
     // Held transactions that already carry `started` in their first request.
     const carrying = new Set<string>();
@@ -1029,14 +1007,13 @@ export function createExecutor(
       async send(request) {
         const tx = "tx" in request ? request.tx : undefined;
         const end = "end" in request ? request.end : undefined;
-        // A cancel stops other work, a disconnect ends browsers: neither writes this call's.
         const writes = tx !== undefined ||
-          request.ops.some((op) => !isRead(op) && op.op !== "cancel" && op.op !== "disconnect");
+          request.ops.some((op) => !isRead(op) && !ALONE.has(op.op));
         const carry = pending && writes && (tx === undefined || !carrying.has(tx));
         if (carry && tx !== undefined) carrying.add(tx);
         try {
           const value = await job.send(
-            carry ? { ...request, ops: [...marks, ...request.ops] } : request,
+            carry ? { ...request, ops: [...record.marks, ...request.ops] } : request,
           );
           // Committed: a single write at once; a held transaction when it commits.
           if (tx === undefined ? carry : end === "commit" && carrying.has(tx)) pending = false;
@@ -1046,19 +1023,9 @@ export function createExecutor(
         }
       },
     };
-    const elapsed = () => Math.round((performance.now() - begun) * 100) / 100;
-    const finish = (
-      type: "action.completed" | "action.failed",
-      data: Record<string, unknown> & { attempt: number },
-      more: Op[] = [],
-    ) => {
+    const finish = (...ops: Op[]) => {
       over = true;
-      return reach.send({
-        ops: [{ op: "emit", event: ended(id, type, data, used) }, ...more],
-        cause: id,
-        action: name,
-        ...(actor ? { actor } : {}),
-      });
+      return reach.send({ ops, cause: id, action: name, ...(actor ? { actor } : {}) });
     };
 
     job.frame("action", { type: "started", id, action: name, attempt });
@@ -1066,40 +1033,15 @@ export function createExecutor(
       const ctx = context(reach, id, undefined, given?.scheduled, id, actor, name);
       // The call starts as its caller even when its first write is made as the grant.
       if (action.as) {
-        await job.send({ ops: marks, cause: id, actor });
+        await job.send({ ops: record.marks, cause: id, actor });
         pending = false;
       }
       const result = await runAction<R>(registry, name, ctx, normalized, checkGrant);
-      // What it answers goes on record: one the owner would refuse fails the call, on record.
-      const whole = json(result) ?? null;
-      refuseBlobKeys(whole);
-      // A result with private fields is logged without them, and kept whole apart
-      // in the same commit, so a retry answers with all of it.
-      const logged = unprivate(whole, hidden);
-      const apart = logged !== whole && JSON.stringify(logged) !== JSON.stringify(whole);
-      await finish(
-        "action.completed",
-        {
-          action: name,
-          result: logged,
-          ms: elapsed(),
-          attempt,
-          ...(apart ? { private: true } : {}),
-        },
-        apart
-          ? [{
-            op: "insert",
-            collection: RESULTS,
-            docs: [{ _id: id, result: whole }],
-            ifAbsent: true,
-          }]
-          : [],
-      );
+      await finish(...record.completed(result, used));
       return result;
     } catch (error) {
       const why = job.stopped() ? cancelled() : error;
-      await finish("action.failed", { action: name, error: failure(why), ms: elapsed(), attempt })
-        .catch(() => {});
+      await finish(record.failed(why, used)).catch(() => {});
       throw why;
     }
   };
