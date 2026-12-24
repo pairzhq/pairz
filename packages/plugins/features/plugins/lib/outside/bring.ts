@@ -10,7 +10,7 @@ import { installId } from "../record.ts";
 import type { Address } from "./address.ts";
 import { refused, settingsOf } from "./get.ts";
 import { fromGithub, newerOnGithub } from "./github.ts";
-import { filesIn, importsOf, keep, sameFiles, tidy } from "./imports.ts";
+import { changed, filesIn, importsOf, keep, sameFiles } from "./imports.ts";
 import { warnsFirst } from "./left.ts";
 import { fromListing, fromRegistry, listingOf, metaOf } from "./registry.ts";
 import { filesOf, nameFor, sameSource, type Source } from "./source.ts";
@@ -70,10 +70,7 @@ async function wait(
     const change = copy === before!.approved
       ? { $set: { checked }, $unset: { waiting: "", problem: "", gone: "" } }
       : { $set: { checked }, $unset: { problem: "", gone: "" } };
-    await imports.updateOne({ _id }, change);
-    const now = await imports.findOne({ _id });
-    if (now) await tidy(ctx, now, _id);
-    return now ?? before!;
+    return await changed(ctx, _id, (imports) => imports.updateOne({ _id }, change)) ?? before!;
   }
   if (!before && (await imports.find({ space })).length >= MOST) {
     throw refused("invalid", `A space keeps ${MOST} plugins from outside at most.`);
@@ -83,9 +80,7 @@ async function wait(
     await imports.updateOne({ _id }, { $set: { checked }, $unset: { problem: "" } });
     return before;
   }
-  const digest = await keep(ctx, _id, files);
-  const waiting: ImportCopy = {
-    digest,
+  const copy: Omit<ImportCopy, "digest"> = {
     version,
     source,
     ...(made.license ? { license: made.license } : {}),
@@ -94,14 +89,15 @@ async function wait(
     by,
     at: checked,
   };
-  await imports.updateOne({ _id }, {
-    $set: { waiting, checked, ...(before ? {} : { title: made.manifest.title }) },
-    $setOnInsert: { plugin: name, space, by, at: checked },
-    $unset: { problem: "", gone: "", refused: "" },
-  }, { upsert: true });
-  const now = (await imports.findOne({ _id }))!;
-  await tidy(ctx, now, _id);
-  return now;
+  const now = await changed(ctx, _id, async (imports, db) => {
+    const waiting: ImportCopy = { digest: await keep(db, _id, files), ...copy };
+    await imports.updateOne({ _id }, {
+      $set: { waiting, checked, ...(before ? {} : { title: made.manifest.title }) },
+      $setOnInsert: { plugin: name, space, by, at: checked },
+      $unset: { problem: "", gone: "", refused: "" },
+    }, { upsert: true });
+  });
+  return now!;
 }
 
 /** Brings what's at an address to a space, where it waits. */
