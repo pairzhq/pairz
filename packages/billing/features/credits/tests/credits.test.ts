@@ -752,6 +752,42 @@ test("the limit goes by price rules: which agents' work isn't charged for", asyn
   );
 });
 
+test("a plugin's charge counts though nobody had asked yet what the org can spend", async () => {
+  const rules = defineFeature({
+    name: "rules",
+    actions: {
+      "test.rule": defineAction({
+        input: { type: "object" },
+        run: async (ctx, rule) =>
+          void await ctx.as(grant("plugins")).db.collection("priceRule").insertOne(rule),
+      }),
+      "test.finish": defineAction({ run: () => ({}) }),
+    },
+  });
+  await setup(
+    async (rt) => {
+      await rt.call("test.rule", {
+        _id: "reviews@s1/finished",
+        plugin: "reviews",
+        install: "reviews@s1",
+        installedAt: "2026-10-01T00:00:00.000Z",
+        order: 0,
+        on: "action.completed",
+        where: { action: "test.finish" },
+        price: 0.5,
+      });
+      for (let i = 0; i < 2; i++) {
+        await rt.call("test.finish", {});
+        await rt.idle();
+      }
+      assertEquals((await stateOf(rt)).balance, 1);
+      assertEquals((await stateOf(rt)).balance, 1);
+    },
+    {},
+    { features: [rules] },
+  );
+});
+
 test("with no limit set, what nobody is charged for has none; before billing began, it doesn't count", async () => {
   const old = {
     type: "llm",
