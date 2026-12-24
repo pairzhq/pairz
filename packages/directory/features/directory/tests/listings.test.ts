@@ -186,6 +186,29 @@ test("what changed while the registry didn't answer isn't missed once it does", 
   }
 });
 
+test("an entry that makes no sense is passed by, and the rest of its page is kept", async () => {
+  const entry = (name: unknown, url: unknown) => ({
+    server: { name, version: "1.0.0", remotes: [null, { type: "streamable-http", url }] },
+  });
+  const servers = [
+    null,
+    {},
+    entry(7, "https://a.example.com/mcp"),
+    entry("com.a/no\u0000pe", "https://a.example.com/mcp"),
+    entry("com.a/nowhere", "https://a.example.com/\u0000"),
+    entry("com.a/fine", "https://a.example.com/mcp"),
+  ];
+  const fetch = (() => Promise.resolve(Response.json({ servers }))) as typeof globalThis.fetch;
+  const rt = await opened(memoryStore(), fetch);
+  try {
+    assertEquals(await rt.call("mcpListing.refresh", {}), { kept: 2, whole: true });
+    const found = await rt.call<{ name: string }[]>("mcpListing.search", { words: "com" });
+    assertEquals(found.map(({ name }) => name), ["com.a/fine"]);
+  } finally {
+    await rt.close();
+  }
+});
+
 test("an org searches its directory's copy, and a directory that keeps none says so", async () => {
   const { servers, asked, now, fetch } = registry();
   servers.push({ name: "com.a/tickets", at: OLD, ...remote("https://a.example.com/mcp") });

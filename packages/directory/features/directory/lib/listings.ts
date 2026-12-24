@@ -52,6 +52,9 @@ const lookup: Resolve = async (host) => {
   return (await lookup(host, { all: true })).map((one) => one.address);
 };
 
+/** A server's name, as the registry lets one be: any other can't be brought, so it isn't kept. */
+const NAME = /^[a-zA-Z0-9.-]{1,100}\/[a-zA-Z0-9._-]{1,200}$/;
+
 /** Words on one line, with nothing hidden in them. */
 const words = (value: unknown, most: number): string =>
   typeof value === "string"
@@ -62,7 +65,9 @@ const words = (value: unknown, most: number): string =>
 function addressOf({ remotes }: Entry["server"]): string | undefined {
   const all = Array.isArray(remotes) ? remotes as { type?: unknown; url?: unknown }[] : [];
   return all.filter((one) => one?.type === "streamable-http").map((one) => String(one.url))
-    .find((url) => /^https:\/\/[^\s{}<>]+$/.test(url) && URL.canParse(url) && url.length <= 2_000);
+    .find((url) =>
+      /^https:\/\/[^\s{}<>\p{C}]+$/u.test(url) && URL.canParse(url) && url.length <= 2_000
+    );
 }
 
 async function pageOf(
@@ -97,14 +102,15 @@ async function pageOf(
     parts.push(decoder.decode(part, { stream: true }));
   }
   const said = JSON.parse(parts.join("")) as {
-    servers?: { server?: Entry["server"]; _meta?: Record<string, Entry["meta"]> }[];
+    servers?: ({ server?: Entry["server"]; _meta?: Record<string, Entry["meta"]> } | null)[];
     metadata?: { nextCursor?: string };
-  };
-  if (!Array.isArray(said.servers)) throw failure("unreachable", "That isn't the registry's list");
+  } | null;
+  if (!Array.isArray(said?.servers)) throw failure("unreachable", "That isn't the registry's list");
   return {
-    servers: said.servers.flatMap(({ server, _meta }) =>
-      typeof server?.name === "string" && server.name.length <= 300
-        ? [{ server, meta: _meta?.[META] ?? {} }]
+    // One that makes no sense is passed by: it mustn't stop the copy at its page for good.
+    servers: said.servers.flatMap((one) =>
+      typeof one?.server?.name === "string" && NAME.test(one.server.name)
+        ? [{ server: one.server, meta: one._meta?.[META] ?? {} }]
         : []
     ),
     ...(said.metadata?.nextCursor ? { next: said.metadata.nextCursor } : {}),
