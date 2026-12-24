@@ -246,7 +246,7 @@
         {
           "title": "Plugins",
           "slug": "guides/plugins",
-          "description": "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; what a new org starts with; and prices for the work it does."
+          "description": "A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, who may, and what happens when it stops; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does."
         },
         {
           "title": "Usage and billing",

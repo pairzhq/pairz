@@ -36,10 +36,11 @@ an app writes none for any one of them.
   integrations are kept once, and its agents, with the app's it uses, work in every space and join
   new ones. A space turns it on for what it has its own of: its boards, routines and prices.
 - **What a new org starts with:** as it first opens, by itself, the plugin of the partner whose link
-  brought it (`@pairz/directory`), when the app offers it and it's approved for them, else the app's
-  (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get none by themselves. An app
-  whose own agents become a plugin names `plugin.adopt` in its `upgrades`, and they have it as they
-  are.
+  brought it (`@pairz/directory`), when the app offers it and it's approved for them (and the app's
+  beside it, when the partner's is only for a space, so every other has someone to answer), else the
+  app's (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get none by themselves.
+  An app whose own agents become a plugin names `plugin.adopt` in its `upgrades`, and they have it
+  as they are.
 - **From outside,** where the app turns it on (`pluginImports: {}`): `plugin.import` brings a plugin
   written for Claude Code or Codex, or a skill, from a public repository on GitHub, or a server from
   the MCP registry, to one space. It waits for the org's owners and admins, who read it whole
@@ -66,12 +67,12 @@ features: [models, chat, ...access, skills, routines, team, boards, plugins, app
 
 It keeps 4 collections, 1 of them on the record.
 
-| Collection      | Kept as   | Fields                                                                                                                                                                                          |
-| --------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pluginCopy`    | documents | `at`, `files`, `import`                                                                                                                                                                         |
-| `pluginImport`  | documents | `approved`, `at`, `by`, `checked`, `gone`, `plugin`, `problem`, `refused`, `space`, `title`, `waiting`                                                                                          |
-| `pluginInstall` | documents | `agreed`, `at`, `by`, `digest`, `found`, `hashes`, `installed`, `parts`, `plugin`, `problem`, `rev`, `said`, `scope`, `space`, `state`, `team`, `title`, `tried`, `under`, `updated`, `version` |
-| `pluginStart`   | documents | `at`, `before`, `done`, `partner`, `plugin`, `scope`, `space`                                                                                                                                   |
+| Collection      | Kept as   | Fields                                                                                                                                                                                                                                        |
+| --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pluginCopy`    | documents | `at`, `files`, `import`                                                                                                                                                                                                                       |
+| `pluginImport`  | documents | `approved`, `at`, `by`, `checked`, `gone`, `plugin`, `problem`, `refused`, `space`, `title`, `waiting`                                                                                                                                        |
+| `pluginInstall` | documents | `agreed`, `at`, `by`, `digest`, `found`, `hashes`, `installed`, `parts`, `plugin`, `problem`, `rev`, `said`, `scope`, `space`, `state`, `team`, `title`, `tried`, `under`, `updated`, `version`; private: `agreed`, `hashes`, `said`, `tried` |
+| `pluginStart`   | documents | `at`, `before`, `done`, `partner`, `plugin`, `scope`, `space`, `team`                                                                                                                                                                         |
 
 The access rules cover `pluginInstall`: each document is in a space, and only those who reach the
 space reach it.

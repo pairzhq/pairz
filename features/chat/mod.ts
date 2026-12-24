@@ -1478,6 +1478,20 @@ export const chat: Feature = defineFeature({
               "rev"
             ]
           },
+          "outside": {
+            "type": "object",
+            "properties": {
+              "integrations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "integrations"
+            ]
+          },
           "owner": {
             "type": "string"
           },

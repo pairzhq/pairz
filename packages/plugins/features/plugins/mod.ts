@@ -62,10 +62,20 @@ export * from "./contract.ts";
  *   it on for what it has its own of: its boards, routines and prices.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
- *   offers it and it's approved for them, else the app's
+ *   offers it and it's approved for them (and the app's beside it, when the
+ *   partner's is only for a space, so every other has someone to answer), else the app's
  *   (`pluginDefaults: { org: "reviews" }`), else none. Orgs from before get
  *   none by themselves. An app whose own agents become a plugin names
  *   `plugin.adopt` in its `upgrades`, and they have it as they are.
+ * - **From outside,** where the app turns it on (`pluginImports: {}`):
+ *   `plugin.import` brings a plugin written for Claude Code or Codex, or a
+ *   skill, from a public repository on GitHub, or a server from the MCP
+ *   registry, to one space. It waits for the org's owners and admins, who
+ *   read it whole (`plugin.imported`) and say yes to that exact copy, naming
+ *   the tools it may use (`plugin.approve`), or no (`plugin.refuse`). Then
+ *   it's installed like any other: with no prices, boards or routines, its
+ *   agents held to less for good. A newer version, found each day or by
+ *   `plugin.check`, waits the same way.
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
  * - **The record** (`pluginInstall`) keeps the version and each part's id, in
@@ -710,6 +720,9 @@ export const plugins: Feature = defineFeature({
             ]
           },
           "space": {
+            "type": "string"
+          },
+          "team": {
             "type": "string"
           }
         },

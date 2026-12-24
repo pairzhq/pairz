@@ -522,6 +522,9 @@ export const routines: Feature = defineFeature({
           "by": {
             "type": "string"
           },
+          "changedBy": {
+            "type": "string"
+          },
           "chatName": {
             "type": "string"
           },

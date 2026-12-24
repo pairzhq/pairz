@@ -54,22 +54,22 @@ reviews/
 }
 ```
 
-| Field                          | What it says                                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `format`                       | `1`, this one                                                                                                |
-| `name`                         | what it's called by, everywhere and for good: lowercase words joined by dashes                               |
-| `version`                      | `1.0.0`                                                                                                      |
-| `title`, `description`, `icon` | what people read; the icon is an emoji                                                                       |
-| `maker`                        | who makes it                                                                                                 |
-| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-the-whole-org))                          |
-| `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                              |
-| `uses`                         | agents the app has already, by name: they join the space                                                     |
+| Field                          | What it says                                                                                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `format`                       | `1`, this one                                                                                                                                                                  |
+| `name`                         | what it's called by, everywhere and for good: lowercase words joined by dashes                                                                                                 |
+| `version`                      | `1.0.0`                                                                                                                                                                        |
+| `title`, `description`, `icon` | what people read; the icon is an emoji                                                                                                                                         |
+| `maker`                        | who makes it                                                                                                                                                                   |
+| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-the-whole-org))                                                                                            |
+| `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                                                                                                |
+| `uses`                         | agents the app has already, by name: they join the space                                                                                                                       |
 | `integrations`                 | MCP servers: `name`, `url` (https), `tools`, `mode`, who signs in (`each`, the default, `space`, `none`), and `header`, where a key goes when it isn't `Authorization: Bearer` |
-| `boards`                       | `key`, `name`, `description`, `columns`, and `fields` where boards have them                                 |
-| `routines`                     | what `routine.create` takes, and `key`                                                                       |
-| `answers`                      | the agent to talk to first: one of its own, or of `uses`                                                     |
-| `start`                        | what to do first, for whoever installed it                                                                   |
-| `prices`                       | what its work takes from the credits: see [prices](#prices)                                                  |
+| `boards`                       | `key`, `name`, `description`, `columns`, and `fields` where boards have them                                                                                                   |
+| `routines`                     | what `routine.create` takes, and `key`                                                                                                                                         |
+| `answers`                      | the agent to talk to first: one of its own, or of `uses`                                                                                                                       |
+| `start`                        | what to do first, for whoever installed it                                                                                                                                     |
+| `prices`                       | what its work takes from the credits: see [prices](#prices)                                                                                                                    |
 
 A key, a password or a token never goes in a plugin. An integration arrives with nobody signed in:
 each person signs in to it, or a manager of the space does for everyone. Work that an event starts
@@ -383,17 +383,17 @@ const { import: id } = await runtime.call("plugin.import", {
 It's turned into a plugin like any other, with nothing run and no AI. What has no place here is left
 out, and said:
 
-| In the folder                                               | Here                                                                                         |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `skills/<name>/`, `.agents/skills/<name>/`                  | the same skill, with its text files. Its scripts can be read, and nothing runs them          |
-| `commands/*.md`                                             | a skill                                                                                      |
-| `agents/*.md`                                               | an agent, without its tools and model, which are another app's                               |
-| an MCP server with an https address                         | an integration, with the name of the header its key goes in and never a key                  |
-| an MCP server that runs as a command                        | left out                                                                                     |
-| hooks                                                       | left out. If one could stop something, it's said that the protection is gone                 |
-| `bin/`, themes, monitors, language servers, `.app.json`     | left out                                                                                     |
-| pictures, links to other files, files over 500 kB           | left out                                                                                     |
-| `prices`, `boards`, `routines`, `uses`                      | left out: one from outside has none                                                          |
+| In the folder                                           | Here                                                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `skills/<name>/`, `.agents/skills/<name>/`              | the same skill, with its text files. Its scripts can be read, and nothing runs them |
+| `commands/*.md`                                         | a skill                                                                             |
+| `agents/*.md`                                           | an agent, without its tools and model, which are another app's                      |
+| an MCP server with an https address                     | an integration, with the name of the header its key goes in and never a key         |
+| an MCP server that runs as a command                    | left out                                                                            |
+| hooks                                                   | left out. If one could stop something, it's said that the protection is gone        |
+| `bin/`, themes, monitors, language servers, `.app.json` | left out                                                                            |
+| pictures, links to other files, files over 500 kB       | left out                                                                            |
+| `prices`, `boards`, `routines`, `uses`                  | left out: one from outside has none                                                 |
 
 Its name gets the hash of where it's from (`review-kit-3f9a1c2b`), so two sources can't pass for
 each other, nor for a plugin of the app's. Its version gets the commit.
@@ -437,7 +437,8 @@ whoever installs it runs the org.
 - **It has no prices,** whatever its files say. That's asked again as it's installed. Its agents' AI
   costs the usual.
 - **One space only,** and not a Personal one when it has agents.
-- **A skill is read by every agent of its space,** those of your own too. That's what the yes is for.
+- **A skill is read by every agent of its space,** those of your own too. That's what the yes is
+  for.
 
 ### Newer versions
 
@@ -448,8 +449,8 @@ there's a yes, and then until someone updates the plugin. A version that was ref
 again by itself.
 
 One brought at a commit's own address follows nothing. A repository that isn't the same one any
-more, though it has the name, is refused. A server the registry took down says so on both pages; what
-was installed stays until someone removes it.
+more, though it has the name, is refused. A server the registry took down says so on both pages;
+what was installed stays until someone removes it.
 
 ### The registry's list, for many orgs
 
@@ -471,11 +472,12 @@ asks the registry, which looks at names alone.
 
 ### Reaching GitHub
 
-Only `api.github.com`, `raw.githubusercontent.com` and the registry are reached, over https and never
-at a private address. Files are read one by one, each held to the hash the commit has of it, up to
-2,000 in a folder and 4 MB in all. GitHub answers 60 requests an hour from an address that gives no
-token, and an import takes about 5 and one for each file. A token raises that to 5,000. It needs no
-permission, and private repositories are refused even when the token could read them:
+Only `api.github.com`, `raw.githubusercontent.com` and the registry are reached, over https and
+never at a private address. Files are read one by one, each held to the hash the commit has of it,
+up to 2,000 in a folder and 4 MB in all. GitHub's API answers 60 requests an hour from an address
+that gives no token. An import makes about 5, its files apart, and the daily look 2 or more for each
+plugin. A token raises that to 5,000. It needs no permission, and private repositories are refused
+even when the token could read them:
 
 ```ts
 pluginImports: {

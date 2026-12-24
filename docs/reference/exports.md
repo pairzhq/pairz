@@ -502,7 +502,7 @@ type Context = {
   schedule(action: string, input: unknown, when: ScheduleOptions): Promise<string>;
   /** Removes a timer; false when there was none. */
   unschedule(id: string): Promise<boolean>;
-  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on, and has a second to end: what it said it used goes on record with that end (`use`). With `event`, a lane stops only while it's delivering that event, or one whose id goes on from it (`<event>:...`); another one's work there goes on. False when nothing was running. */
+  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on (it can still read), and has a second to end: what it said it used goes on record with that end (`use`). With `event`, a lane stops only while it's delivering that event, or one whose id goes on from it (`<event>:...`); another one's work there goes on. False when nothing was running. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the transaction commits, and none if it rolls back: it answers 0 at once. */
   disconnect(actor: Actor): Promise<number>;
@@ -1906,7 +1906,7 @@ type Use = {
   failed?: true;
   /** The `_id` of the entry whose cost and price it puts right: no tags are filled in. */
   corrects?: string;
-  /** When (now, by default). */
+  /** When, as an ISO time (now, by default). */
   at?: string;
 }
 ```
@@ -2568,6 +2568,15 @@ What's wrong with ranges a feature exempts from limits by address, if anything.
 import { failure } from "pairz";
 function failure(code: string, message: string, options?: FailureOptions): Error & { code: string; public?: true; status?: number; detail?: Record<string, string> }
 ```
+
+### filterPaths
+
+```ts
+import { filterPaths } from "pairz";
+function filterPaths(filter: unknown, into?: string[]): string[]
+```
+
+The field paths a filter names: its keys, through `$and`, `$or` and `$nor`, and its references.
 
 ### findUnit
 
@@ -5242,6 +5251,8 @@ type Tool<I = Record<string, unknown>> = {
   code?: boolean;
   /** `false`: never for an agent from outside (`Agent.outside`), nor for work one is behind: neither offered nor run. For what reaches past the space it works in (its computers), or what would act later as its person (a routine). */
   outside?: false;
+  /** Fields of its input that are run as they're written (a shell's command). A routine that calls it itself doesn't fill them in from what started it (`{card.title}`): whoever writes a card would choose what runs. */
+  literal?: string[];
   run(input: I, ctx: ToolContext): unknown;
 }
 ```
@@ -7895,6 +7906,20 @@ type McpConnected = {
 
 What `mcp.connect` and `mcp.authorize` answer.
 
+### McpHeader
+
+```ts
+import type { McpHeader } from "pairz/features/mcpClient/contract";
+type McpHeader = {
+  name: string;
+  format?: string;
+}
+```
+
+Where a server without a sign-in wants its key: the header's name, and how
+the key is written in it, `{key}` standing for it (`Token {key}`; the key
+alone, unless said). Without one, a key goes in as `Authorization: Bearer`.
+
 ### McpInstallMode
 
 ```ts
@@ -7934,6 +7959,8 @@ type McpIntegration = {
   /** Its own client, for who may change it: never the secret. */
   clientId?: string;
   hasSecret?: boolean;
+  /** It takes a key, in this header: whoever connects it pastes theirs. */
+  header?: McpHeader;
   /** What the caller lets agents do with it without asking. */
   allowed?: McpAllowed[];
 }
@@ -7954,6 +7981,19 @@ connect it, turn it on, or sign in again), `needs_setup` (it needs a client
 registered at its sign-in server first, and they may give one), or
 `waiting` on someone else (`waitingOn`): a space's manager, or the org's
 owners and admins (their setup, or their yes).
+
+### McpLook
+
+```ts
+import type { McpLook } from "pairz/features/mcpClient/contract";
+type McpLook = {
+  tools: { name: string; description: string; readOnly?: true; on?: boolean }[];
+  /** It tells its tools only to who signs in. */
+  signIn?: true;
+}
+```
+
+What `mcp.look` answers: a server's tools as it lists them.
 
 ### McpNotLoaded
 
@@ -9754,6 +9794,25 @@ type Call = {
 
 A tool a routine calls itself, with no agent, and what it's given.
 
+### GivenSchedule
+
+```ts
+import type { GivenSchedule } from "pairz/features/routines/contract";
+type GivenSchedule = {
+  kind: Kind;
+  time?: string;
+  days?: number[];
+  every?: number;
+  at?: string;
+  cron?: string;
+  timezone?: string;
+  on?: string | string[];
+  where?: Filter;
+}
+```
+
+A schedule as given: any of its fields, checked by `normalize`.
+
 ### ListedRoutine
 
 ```ts
@@ -9798,6 +9857,7 @@ type Routine = {
   paused?: string;
   pausedFor?: string;
   by: string;
+  changedBy?: string;
   rev?: number;
   at: string;
   updated?: string;
@@ -9911,6 +9971,17 @@ type Starts = {
 
 An event that may start a routine, as `routine.starts` answers: its type, and how it reads.
 
+### normalize
+
+```ts
+import { normalize } from "pairz/features/routines/contract";
+function normalize(given: Given, now?): Schedule
+```
+
+A schedule as given, checked and completed: its timezone (UTC when none
+is given), its time as "09:00", its days in order, a once's time as an
+instant. Throws `invalid` saying what's wrong; `now` says what's past.
+
 ### routinePath
 
 ```ts
@@ -9986,6 +10057,22 @@ await web({ features: [webShell, chatWeb, spacesWeb, skillsWeb], root });
 - Everything in `pairz/features/skills/contract`.
 
 ## `pairz/features/skills/contract`
+
+### SKILL_LIMITS
+
+```ts
+import { SKILL_LIMITS } from "pairz/features/skills/contract";
+const SKILL_LIMITS: {
+  name: number;
+  description: number;
+  instructions: number;
+  file: number;
+  path: number;
+  files: number;
+}
+```
+
+The longest a name, a description, instructions, a file and a path may be, and how many files.
 
 ### ShownSkill
 
@@ -10083,6 +10170,33 @@ Reads a SKILL.md; without a front matter, it's all instructions.
 import { planning } from "pairz/features/skills/contract";
 const planning: Skill
 ```
+
+### skillNameFrom
+
+```ts
+import { skillNameFrom } from "pairz/features/skills/contract";
+function skillNameFrom(words: string): string
+```
+
+What a name for a skill would be, from any words: "Weekly report!" is `weekly-report`.
+
+### skillPathProblem
+
+```ts
+import { skillPathProblem } from "pairz/features/skills/contract";
+function skillPathProblem(path: string): string | undefined
+```
+
+What's wrong with a file's path, if anything: relative, inside the skill, plain characters.
+
+### skillProblems
+
+```ts
+import { skillProblems } from "pairz/features/skills/contract";
+function skillProblems(skill: Written): Record<string, string>
+```
+
+Everything wrong with what's written, by field (`files.2` for a file), or none.
 
 ## `pairz/features/spaces`
 

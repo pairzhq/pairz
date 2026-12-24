@@ -881,6 +881,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 
 | Key | English |
 |---|---|
+| `routines.changedKeep` | It's fine |
+| `routines.changedTheirs` | Someone else changed what it does. It runs as {name}, without their Personal space or their own apps until they say it's fine. |
+| `routines.changedYours` | {name} changed what it does. It runs as you, without your Personal space or your own apps until you say it's fine. |
 | `routines.does` | What it does |
 | `routines.doesAsk` | Ask an agent |
 | `routines.doesRoutine` | Run another routine |

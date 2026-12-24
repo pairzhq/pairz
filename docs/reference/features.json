@@ -2538,6 +2538,7 @@
             "name",
             "on",
             "origin",
+            "outside",
             "owner",
             "people",
             "preview",
@@ -2641,6 +2642,20 @@
                   "kind",
                   "name",
                   "rev"
+                ]
+              },
+              "outside": {
+                "type": "object",
+                "properties": {
+                  "integrations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "integrations"
                 ]
               },
               "owner": {
@@ -10708,7 +10723,8 @@
             "ref",
             "sandbox",
             "seller",
-            "share"
+            "share",
+            "undoes"
           ],
           "schema": {
             "type": "object",
@@ -10790,6 +10806,9 @@
                   "percent"
                 ],
                 "additionalProperties": false
+              },
+              "undoes": {
+                "type": "string"
               }
             },
             "required": [
@@ -12028,6 +12047,7 @@
             "by",
             "kind",
             "name",
+            "own",
             "partner",
             "placement",
             "summary",
@@ -12051,6 +12071,9 @@
               },
               "name": {
                 "type": "string"
+              },
+              "own": {
+                "const": true
               },
               "partner": {
                 "type": "string"
@@ -12203,6 +12226,9 @@
                   },
                   "adapter": {
                     "type": "string"
+                  },
+                  "sandbox": {
+                    "const": true
                   }
                 },
                 "required": [
@@ -21930,7 +21956,12 @@
           },
           "durable": true,
           "recorded": true,
-          "private": [],
+          "private": [
+            "agreed",
+            "hashes",
+            "said",
+            "tried"
+          ],
           "shared": true,
           "vectors": [],
           "indexes": [
@@ -21951,7 +21982,8 @@
             "partner",
             "plugin",
             "scope",
-            "space"
+            "space",
+            "team"
           ],
           "schema": {
             "type": "object",
@@ -21978,6 +22010,9 @@
                 ]
               },
               "space": {
+                "type": "string"
+              },
+              "team": {
                 "type": "string"
               }
             },
@@ -22772,6 +22807,7 @@
             "plugins.asksNewPrice": {},
             "plugins.asksPrice": {},
             "plugins.asksService": {},
+            "plugins.asksStarts": {},
             "plugins.asksUses": {},
             "plugins.asksUsual": {},
             "plugins.atCommit": {},
@@ -23575,6 +23611,7 @@
             "agent",
             "at",
             "by",
+            "changedBy",
             "chatName",
             "in",
             "key",
@@ -23604,6 +23641,9 @@
                 "type": "string"
               },
               "by": {
+                "type": "string"
+              },
+              "changedBy": {
                 "type": "string"
               },
               "chatName": {

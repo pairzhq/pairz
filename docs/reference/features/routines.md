@@ -64,10 +64,10 @@ features: [models, chat, ...access, routines, app];
 
 It keeps 2 collections, each on the record: every change to one is an event.
 
-| Collection   | Kept as   | Fields                                                                                                                                                                                  |
-| ------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `routine`    | documents | `agent`, `at`, `by`, `chatName`, `in`, `key`, `last`, `name`, `next`, `paused`, `pausedFor`, `post`, `rev`, `routine`, `runs`, `schedule`, `since`, `text`, `thread`, `tool`, `updated` |
-| `routineRun` | documents | `about`, `at`, `by`, `call`, `due`, `error`, `event`, `in`, `key`, `message`, `note`, `outcome`, `output`, `routine`, `started`, `thread`, `times`                                      |
+| Collection   | Kept as   | Fields                                                                                                                                                                                               |
+| ------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `routine`    | documents | `agent`, `at`, `by`, `changedBy`, `chatName`, `in`, `key`, `last`, `name`, `next`, `paused`, `pausedFor`, `post`, `rev`, `routine`, `runs`, `schedule`, `since`, `text`, `thread`, `tool`, `updated` |
+| `routineRun` | documents | `about`, `at`, `by`, `call`, `due`, `error`, `event`, `in`, `key`, `message`, `note`, `outcome`, `output`, `routine`, `started`, `thread`, `times`                                                   |
 
 The access rules cover `routine` and `routineRun`: each document is in a space, and only those who
 reach the space reach it.

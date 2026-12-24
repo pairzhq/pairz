@@ -92,7 +92,7 @@ It keeps 12 collections, 10 of them on the record.
 | `mcpListing`     | documents | `at`, `description`, `find`, `gone`, `name`, `off`, `title`, `url`, `version`                                           |
 | `mcpListingSync` | documents | `began`, `cursor`, `failed`, `since`, `whole`                                                                           |
 | `membership`     | documents | `at`, `entered`, `org`, `person`, `role`                                                                                |
-| `org`            | documents | `at`, `by`, `kind`, `name`, `partner`, `placement`, `summary`, `suspended`                                              |
+| `org`            | documents | `at`, `by`, `kind`, `name`, `own`, `partner`, `placement`, `summary`, `suspended`                                       |
 | `orgHost`        | documents | `at`, `org`, `preview`, `target`                                                                                        |
 | `partner`        | documents | `at`, `by`, `ended`, `org`, `payee`, `plugin`, `plugins`, `terms`, `title`                                              |
 | `partnerPayout`  | documents | `account`, `adapter`, `amount`, `at`, `by`, `heard`, `month`, `partner`, `ref`, `sandbox`, `sent`, `state`, `to`, `why` |
