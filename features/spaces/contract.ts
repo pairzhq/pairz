@@ -111,6 +111,7 @@ export {
   seesOrgUsage,
 } from "./lib/reach.ts";
 export { type Brought, broughtTo, type OrgTeam, type Teammate } from "./lib/agents.ts";
+export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL } from "./lib/personal.ts";

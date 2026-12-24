@@ -4,7 +4,7 @@
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { joinEverywhere } from "../lib/everywhere.ts";
+import { joinEverywhere } from "pairz/features/spaces/contract";
 import { runsTeam, setOff } from "../lib/agents.ts";
 
 export default defineAction({

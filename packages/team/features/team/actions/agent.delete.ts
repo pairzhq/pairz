@@ -6,9 +6,8 @@
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { ORG } from "pairz/features/spaces/contract";
+import { leaveEverywhere, ORG } from "pairz/features/spaces/contract";
 import type { AgentDoc } from "../collections/agent.ts";
-import { leaveEverywhere } from "../lib/everywhere.ts";
 import { forbidden, runsTeam, setOff } from "../lib/agents.ts";
 
 export default defineAction({

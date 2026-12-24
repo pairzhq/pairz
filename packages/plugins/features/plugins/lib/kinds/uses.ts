@@ -2,7 +2,13 @@
  * Agents the app has already (`uses`), which join the space if they don't
  * work there (`member.set`); installed for the whole org, every space.
  */
-import { ORG } from "pairz/features/spaces/contract";
+import {
+  joinEverywhere,
+  joinSpace,
+  leaveEverywhere,
+  ORG,
+  seatsOf,
+} from "pairz/features/spaces/contract";
 import type { Install } from "../../contract.ts";
 import { agentsOf } from "pairz/features/chat/contract";
 import type { Context } from "pairz";
@@ -13,18 +19,8 @@ const seated = async (ctx: Context, space: string, agent: string) =>
 
 /** An agent's place in a space, and it given one where it has none. */
 export const seat = async (ctx: Context, space: string, agent: string): Promise<void> => {
-  if (await seated(ctx, space, agent)) return;
-  await ctx.call("member.set", { space, member: { kind: "agent", id: agent }, role: "editor" })
-    .catch((error: { code?: string }) => {
-      // Another run gave it one at the same moment.
-      if (error.code !== "duplicate_key") throw error;
-    });
+  if (!await seated(ctx, space, agent)) await joinSpace(ctx, space, agent);
 };
-
-/** The spaces an agent works in. */
-const seatsOf = async (ctx: Context, agent: string): Promise<string[]> =>
-  (await ctx.db.collection<{ space: string; on?: string }>("member")
-    .find({ member: `agent:${agent}` })).filter((seat) => !seat.on).map((seat) => seat.space);
 
 /** The spaces where a plugin of their own uses the agent. */
 const usedIn = async (ctx: Context, agent: string): Promise<string[]> =>
@@ -33,13 +29,11 @@ const usedIn = async (ctx: Context, agent: string): Promise<string[]> =>
       state !== "removed" && Object.values(parts.uses ?? {}).includes(agent)
     ).map(({ space }) => space);
 
-/** The agent joins every space in use, unless the org took it off its team meanwhile. */
-export async function joinAll(ctx: Context, install: string, agent: string): Promise<void> {
+/** Whether the org took the agent off its team since the plugin brought it. */
+const takenOff = async (ctx: Context, install: string, agent: string) => {
   const record = await ctx.db.collection<Install>("pluginInstall").findOne({ _id: install });
-  if (record?.team?.some((one) => one.agent === agent && one.off)) return;
-  const spaces = await ctx.db.collection("space").find({ archived: { $exists: false } });
-  for (const { _id } of spaces) await seat(ctx, String(_id), agent);
-}
+  return !!record?.team?.some((one) => one.agent === agent && one.off);
+};
 
 export const uses: PartKind<Part> = {
   kind: "uses",
@@ -65,8 +59,8 @@ export const uses: PartKind<Part> = {
   stray: async (ctx, { space, key }) =>
     space === ORG || await seated(ctx, space, key) ? key : undefined,
   async create(ctx, { key }, { space, install, there }) {
-    if (space === ORG) await joinAll(ctx, install, key);
-    else await seat(ctx, space, key);
+    if (space !== ORG) await seat(ctx, space, key);
+    else if (!await takenOff(ctx, install, key)) await joinEverywhere(ctx, key);
     return {
       id: key,
       ...(there.length ? { found: space === ORG ? there : true as const } : {}),
@@ -78,12 +72,12 @@ export const uses: PartKind<Part> = {
     space === ORG || await seated(ctx, space, id) ? { agent: id } : undefined,
   would: ({ key }) => ({ agent: key }),
   async remove(ctx, id, space, found) {
-    const leave = (space: string) =>
-      ctx.call("member.remove", { space, member: { kind: "agent", id } });
-    if (space !== ORG) return await leave(space);
+    if (space !== ORG) {
+      return await ctx.call("member.remove", { space, member: { kind: "agent", id } });
+    }
     // The app brings it to new spaces by itself.
     if (agentsOf(ctx)[id]?.default) return;
-    const stays = [...(Array.isArray(found) ? found : []), ...await usedIn(ctx, id)];
-    for (const one of await seatsOf(ctx, id)) if (!stays.includes(one)) await leave(one);
+    const before = Array.isArray(found) ? found : [];
+    await leaveEverywhere(ctx, id, [...before, ...await usedIn(ctx, id)]);
   },
 };

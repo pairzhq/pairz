@@ -11,8 +11,7 @@
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { ORG } from "pairz/features/spaces/contract";
-import { joinEverywhere } from "../lib/everywhere.ts";
+import { joinEverywhere, ORG } from "pairz/features/spaces/contract";
 import {
   type AgentFields,
   checked,

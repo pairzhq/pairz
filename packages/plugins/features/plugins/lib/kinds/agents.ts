@@ -3,11 +3,11 @@
  * plugin of the whole org's, the org's own, working in every space. Each is
  * called by a name of its own: `checker-2` where the org had a Checker.
  */
-import { ORG } from "pairz/features/spaces/contract";
+import { joinEverywhere, ORG } from "pairz/features/spaces/contract";
 import type { PluginAgent } from "../plugin.ts";
 import { filled } from "../names.ts";
 import { madeSince, only, type Part, type PartKind, type Place } from "./kind.ts";
-import { joinAll, seat } from "./uses.ts";
+import { seat } from "./uses.ts";
 
 type Its = Part & { said: PluginAgent };
 
@@ -68,7 +68,8 @@ export const agents: PartKind<Its> = {
     const from = place.plugin.outside ? { outside: true } : {};
     const id = tried && await madeSince(ctx, "agent", place.space, tried, from) ||
       (await ctx.call<{ agent: string }>("agent.create", made(part, place))).agent;
-    if (place.space === ORG) await joinAll(ctx, place.install, id);
+    // The org's joins every space as it's made; one an attempt left may not have, in all.
+    if (place.space === ORG) await joinEverywhere(ctx, id);
     else await seat(ctx, place.space, id);
     return { id };
   },
