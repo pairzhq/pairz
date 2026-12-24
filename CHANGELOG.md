@@ -278,6 +278,9 @@
 
 ### Fixed
 
+- **On PostgreSQL, transactions held open run one after another,** as they do on every other store.
+  In a runtime with no collection in memory (`durable: false`), such as a directory's, two begun at
+  the same moment could both pass a check only one may pass: an org made a partner twice.
 - **PostgreSQL loses no update to one made at the same moment.** An update no single statement makes
   (`$setOnInsert`, `$min`, `$max`, `$mul`, a nested path such as `"by.day"`) read the document,
   changed it and wrote it back with nothing held: of two at once, one could be lost. It now locks
