@@ -1,7 +1,7 @@
 /**
  * Calling Stripe: its REST API over `fetch`, with no package to carry, on one
- * API version. Parameters go form-encoded, nested as `a[b][0]=c` (`stripeCall`); its newer
- * addresses, under `/v2`, take JSON (`stripeJson`).
+ * API version. Parameters go form-encoded, nested as `a[b][0]=c`; a POST's to its newer
+ * addresses, under `/v2`, as JSON.
  */
 export const API_VERSION = "2026-10-28.endive";
 const BASE = "https://api.stripe.com";
@@ -26,37 +26,18 @@ export function encode(params: Params, prefix = ""): [string, string][] {
   });
 }
 
+/** One request. `context` acts on one of the account's own accounts (`/v2`). */
 export async function stripeCall<R = Record<string, unknown>>(
-  options: { key: string; fetch: typeof fetch; idempotency?: string },
+  options: { key: string; fetch: typeof fetch; idempotency?: string; context?: string },
   method: "GET" | "POST",
   path: string,
   params: Params = {},
 ): Promise<R> {
   const form = new URLSearchParams(encode(params)).toString();
-  return await asked(options, method, path, form, "application/x-www-form-urlencoded", form);
-}
-
-/** The same, of an address under `/v2`; `context` acts on one of the account's own accounts. */
-export async function stripeJson<R = Record<string, unknown>>(
-  options: { key: string; fetch: typeof fetch; idempotency?: string; context?: string },
-  method: "GET" | "POST",
-  path: string,
-  params: Params = {},
-): Promise<R> {
-  const query = new URLSearchParams(encode(params)).toString();
-  return await asked(options, method, path, query, "application/json", JSON.stringify(params));
-}
-
-/** One request: a GET's parameters in its address (`query`), a POST's in its body. */
-async function asked<R>(
-  options: { key: string; fetch: typeof fetch; idempotency?: string; context?: string },
-  method: "GET" | "POST",
-  path: string,
-  query: string,
-  type: string,
-  body: string,
-): Promise<R> {
-  const url = method === "GET" && query ? `${BASE}${path}?${query}` : `${BASE}${path}`;
+  const [type, body] = path.startsWith("/v2/")
+    ? ["application/json", JSON.stringify(params)]
+    : ["application/x-www-form-urlencoded", form];
+  const url = method === "GET" && form ? `${BASE}${path}?${form}` : `${BASE}${path}`;
   const response = await options.fetch(url, {
     method,
     headers: {
