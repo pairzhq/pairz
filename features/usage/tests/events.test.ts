@@ -16,6 +16,7 @@ import {
   type Store,
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
+import { withLatency } from "../../../stores/latency/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
@@ -305,6 +306,25 @@ each("a use is corrected once, by who may, and every total it's in follows", asy
     assertEquals([east.cost, east.price], [2, 3]);
     await assertRejects(() => correct({ entry: refund._id }), Error, "correction itself");
     await assertRejects(() => correct({ entry: "none#0" }), Error, "No such use");
+  } finally {
+    await rt.close();
+  }
+});
+
+test("a use corrected twice at one moment, to other amounts: each answers what's kept", async () => {
+  const store = withLatency(memoryStore(), 5);
+  const rt = await started({ open: () => Promise.resolve(store), done: () => Promise.resolve() });
+  try {
+    await rt.call("use.say", { type: "mail", subject: "mail/send", quantities: { calls: 5 } });
+    const [{ _id: entry }] = await uses(rt);
+    const told = await Promise.all(
+      [1, 2].map((price) =>
+        rt.call<{ price: number; done: boolean }>("usage.correct", { entry, price })
+      ),
+    );
+    const [kept] = (await uses(rt)).filter((u) => u.corrects);
+    assertEquals(told.map((one) => one.price), [kept.price, kept.price]);
+    assertEquals(told.filter((one) => one.done).length, 1);
   } finally {
     await rt.close();
   }

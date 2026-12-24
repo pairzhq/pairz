@@ -43,8 +43,9 @@ export default defineAction({
     if (was.corrects) throw invalid("That's a correction itself: correct the use it's of.");
     // Named by the use: asked twice at once, it's still one.
     const id = `corrects:${input.entry}`;
-    // What it comes to now: older adjustments (a rate changed later) correct it too.
-    const corrected = await usage.find({ corrects: input.entry });
+    // What it comes to now: older adjustments (a rate changed later) correct it too. All are from
+    // after it was made, and only what's since then is read.
+    const corrected = await usage.find({ corrects: input.entry, at: { $gte: was.at } });
     const done = corrected.find((entry) => entry.event === id);
     if (done) return { price: done.price ?? 0, cost: done.cost ?? 0, done: false };
     const now = { price: was.price ?? 0, cost: was.cost ?? 0 };
@@ -71,6 +72,12 @@ export default defineAction({
         corrects: input.entry,
       }],
     });
-    return { price, cost, done: true };
+    // Asked at the same moment with other amounts, one of them is what's kept.
+    const kept = await usage.findOne({ _id: `${id}#0` });
+    return {
+      price: kept?.price ?? 0,
+      cost: kept?.cost ?? 0,
+      done: kept?.price === price && kept?.cost === cost,
+    };
   },
 });
