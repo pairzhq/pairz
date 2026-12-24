@@ -50,11 +50,13 @@ export const nameFor = async (called: string, source: Source): Promise<string> =
 
 /** Its version here: what it says, and the commit, since two commits may say the same. */
 export function versionFor(said: string | undefined, source: Source): string {
-  const own = /^v?(\d{1,6}\.\d{1,6}\.\d{1,6})(?:[-+].*)?$/.exec(said ?? "")?.[1] ?? "0.0.0";
+  // One that isn't three numbers (`26.12.6.1`) is kept whole, so the next one isn't called the same.
+  const [, own = "0.0.0", more = said ?? ""] =
+    /^v?(\d{1,6}\.\d{1,6}\.\d{1,6})(|[-+].*)$/.exec(said ?? "") ?? [];
   if (source.from === "github") return `${own}-${source.commit.slice(0, 12)}`;
-  const rest = (said ?? "").replace(/^v?\d+\.\d+\.\d+/, "").replace(/[^0-9A-Za-z.]+/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "").slice(0, 18);
-  return own === "0.0.0" ? `${own}-${rest || "0"}` : rest ? `${own}-${rest}` : own;
+  const rest = more.replace(/[^0-9A-Za-z.]+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  // As long as leaves room for the tools named anew (`picked`).
+  return rest || own === "0.0.0" ? `${own}-${rest || "0"}`.slice(0, 36) : own;
 }
 
 /**

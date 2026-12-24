@@ -12,7 +12,12 @@ import {
   type OutsideFolder,
 } from "../features/plugins/lib/outside/folder.ts";
 import { hiddenIn, inSight, plainWords } from "../features/plugins/lib/outside/hidden.ts";
-import { filesOf, outsidePlugin, type Source } from "../features/plugins/lib/outside/source.ts";
+import {
+  filesOf,
+  outsidePlugin,
+  type Source,
+  versionFor,
+} from "../features/plugins/lib/outside/source.ts";
 import { type Turned, turned } from "../features/plugins/lib/outside/turned.ts";
 
 const MIT =
@@ -355,6 +360,30 @@ test("two sources that call themselves the same are two plugins, and each commit
   assert(one.name !== other.name);
   assertEquals(one.name, next.name);
   assert(one.version !== next.version);
+});
+
+test("a server's version is one here, and two of them never the same", () => {
+  const at = (version: string) => versionFor(version, { from: "registry", name: "a.b/c", version });
+  assertEquals(
+    ["1.2.3", "v1.2.3", "1.2.3-beta.1", "1.2.3+4", "2026.10.13", "26.12.6.1", "26.12.6.2", "0.0.0"]
+      .map(at),
+    [
+      "1.2.3",
+      "1.2.3",
+      "1.2.3-beta.1",
+      "1.2.3-4",
+      "2026.10.13",
+      "0.0.0-26.12.6.1",
+      "0.0.0-26.12.6.2",
+      "0.0.0-0",
+    ],
+  );
+  assertEquals([at("0.0.51523861417-1"), at("latest"), at("é")], [
+    "0.0.0-0.0.51523861417-1",
+    "0.0.0-latest",
+    "0.0.0-0",
+  ]);
+  assertEquals(at(`1.0.0-${"a".repeat(99)}`).length, 36);
 });
 
 test("what nobody sees in a text is counted, and shown where it is", () => {
