@@ -537,7 +537,11 @@ test("a copy whose files aren't the approved ones any more isn't offered", async
     assertEquals((await list(space)).length, 1);
     await rt.call("test.tamper", {});
     assertEquals(await list(space), []);
+    assertEquals(await code(imported({ import: id })), "changed");
     assertEquals(await code(install(rt, space, { plugin }, bob)), "not_found");
+    // Brought again, it's as it was, and waits.
+    await bring({ ...at, space }, bob);
+    assertEquals((await imported({ import: id })).waiting!.digest, waiting!.digest);
   } finally {
     await rt.close();
   }

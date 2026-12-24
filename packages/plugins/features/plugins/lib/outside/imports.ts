@@ -27,11 +27,11 @@ const copiesOf = (ctx: Context) => ctx.as().db.collection<CopyDoc>("pluginCopy")
 
 const copyId = (id: string, digest: string) => `${id}#${digest}`;
 
-/** Keeps a copy's files, by their hash, and says it. */
+/** Keeps a copy's files, by their hash, and says it: written again, they're as they were. */
 export async function keep(ctx: Context, id: string, files: Files): Promise<string> {
   const digest = await hashOf(files);
   await copiesOf(ctx).updateOne({ _id: copyId(id, digest) }, {
-    $setOnInsert: {
+    $set: {
       import: id,
       files: Object.entries(files).map(([path, text]) => ({ path, text })),
       at: new Date().toISOString(),

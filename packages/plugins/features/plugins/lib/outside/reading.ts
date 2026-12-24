@@ -17,6 +17,7 @@ import type {
 } from "../../contract.ts";
 import { appOf } from "../app.ts";
 import { problemsOf } from "../install.ts";
+import { refused } from "./get.ts";
 import { hiddenIn, inSight } from "./hidden.ts";
 import { filesIn, picked, sameFiles } from "./imports.ts";
 import { outsidePlugin, pageOf } from "./source.ts";
@@ -130,6 +131,9 @@ export async function readImport(
   const nameOf = await namesOf(ctx, [waiting?.by, approved?.by, approved?.yes.by]);
   const next = waiting && await filesIn(ctx, _id, waiting.digest);
   const now = approved && await filesIn(ctx, _id, approved.digest);
+  if (!next && !now) {
+    throw refused("changed", "Its files aren't the ones that were brought: bring it again.");
+  }
   const app = appOf(ctx.describe());
   return {
     ...listed,
