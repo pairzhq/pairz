@@ -19,8 +19,13 @@ import eventUsageCorrected from "./events/usage.corrected.ts";
 import resourceModelUse from "./resources/modelUse.ts";
 import resourceUsage from "./resources/usage.ts";
 import scheduleUsageClose from "./schedules/usage.close.ts";
+import type { JSONSchema, QueryDef } from "../../runtime/mod.ts";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * What was used, what it cost, and what to charge for it: rating, totals,
@@ -439,6 +444,21 @@ export const usage: Feature = defineFeature({
           "subject",
           "type"
         ]
+      },
+      queries: {
+        ...collectionUsage.queries,
+        "uncharged": withInput(collectionUsage.queries?.["uncharged"], {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from"
+          ],
+          "additionalProperties": false
+        }),
       },
     },
     "usageClosed": {

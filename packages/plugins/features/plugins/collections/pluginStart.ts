@@ -11,7 +11,6 @@ import { defineCollection, type Infer, people } from "pairz";
 import type { Started } from "../contract.ts";
 import type { SCOPE } from "../lib/state.ts";
 
-// Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface StartFields {
   // The plugin, chosen once: a partner's (their name for people, `partner`) or the app's; none,
   // the org starts with none.
@@ -37,8 +36,7 @@ export default defineCollection<StartFields>({
     mine: {
       description: "What the org started with, and what the asker could add where they are",
       allow: people,
-      // Its params untyped: a type would give the query an `input` it has never had.
-      run: (_starts, params, ctx) => ctx.call<Started>("plugin.started", params ?? {}),
+      run: (_starts, params: { in?: string }, ctx) => ctx.call<Started>("plugin.started", params),
     },
   },
 });

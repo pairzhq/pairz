@@ -33,8 +33,13 @@ import resourceShared from "./resources/shared.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import schedulePluginRenew from "./schedules/plugin.renew.ts";
 import schedulePluginStart from "./schedules/plugin.start.ts";
+import type { JSONSchema, QueryDef } from "pairz";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * Plugins: skills, agents, integrations, boards and routines that go
@@ -729,6 +734,18 @@ export const plugins: Feature = defineFeature({
         "required": [
           "at"
         ]
+      },
+      queries: {
+        ...collectionPluginStart.queries,
+        "mine": withInput(collectionPluginStart.queries?.["mine"], {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }),
       },
     },
   },

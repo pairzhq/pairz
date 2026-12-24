@@ -90,8 +90,8 @@ export default defineCollection<UsageFields>({
      */
     uncharged: {
       description: "What uses nobody was charged for cost since a time",
-      run: (_records, params, ctx) =>
-        unchargedSince(ctx.db, rollupsOf(ctx), (params as { from: string }).from),
+      run: (_records, params: { from: string }, ctx) =>
+        unchargedSince(ctx.db, rollupsOf(ctx), params.from),
     },
     /** The entries matching `filter`, newest first. */
     list: {
