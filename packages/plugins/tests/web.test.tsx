@@ -253,6 +253,19 @@ test("one from outside is read whole before a yes, as text, with what nobody see
     assertStringIncludes(newer, words);
   }
   assertStringIncludes(newer, 'data-tone="removed"');
+  // A server at another address is as different as a file with other words.
+  const was = JSON.stringify(
+    [{ ...COPY.integrations[0], url: "https://old.example.com" }],
+    null,
+    2,
+  );
+  const moved = outside({
+    state: "newer",
+    approved: APPROVED,
+    changes: [{ path: "plugin.json", is: "changed", was }],
+  });
+  assertStringIncludes(moved, "plugin.json (changed)");
+  assertStringIncludes(moved, "https://old.example.com");
   assertStringIncludes(newer, "find");
   const { waiting: _, ...rest } = imported({ state: "approved", approved: APPROVED });
   const done = html(

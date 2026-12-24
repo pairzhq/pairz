@@ -374,6 +374,8 @@ export function ImportShown(
     Object.entries(all).map(([name, tools]) => ({ name, tools }));
   const chosen = integrations.length + agents.length > 0;
   const state = stateOf(shown);
+  // What it says of its servers, their addresses and headers, isn't a file of it: said by itself.
+  const servers = changes?.find(({ path }) => path === "plugin.json");
   return (
     <section className="plugins-one" aria-label={shown.title}>
       <header className="plugins-head">
@@ -509,6 +511,14 @@ export function ImportShown(
         : null}
       <section className="plugins-section">
         <h3>{say("readIt")}</h3>
+        {servers
+          ? (
+            <CodeBlock
+              title={titleOf(servers.path, servers)}
+              code={between(servers.was ?? "", JSON.stringify(integrations, null, 2))}
+            />
+          )
+          : null}
         {(changes ?? []).filter((one) => one.is === "gone").map((one) => (
           <CodeBlock
             key={one.path}
