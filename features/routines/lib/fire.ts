@@ -142,7 +142,6 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
     kind: "person",
     id: routine.by,
     origin: originFor(routine),
-    ...ledBy(ctx.actor),
     ...heldBy(ctx.actor),
     ...(theirs ? {} : { byEvent: true }),
     in: routine.in,
@@ -170,6 +169,13 @@ export const originFor = (routine: Routine): Origin => ({
   id: routine._id,
   name: routine.name,
   rev: routine.rev ?? 0,
+  path: routinePath(routine._id),
+});
+
+/** What a routine's messages say sent them. */
+const viaOf = (routine: Routine) => ({
+  kind: "routine",
+  name: routine.name.slice(0, 120),
   path: routinePath(routine._id),
 });
 
@@ -289,7 +295,7 @@ async function sent(
     }),
     text: run.about ? `${text}\n\n${contentOf(run.about)}` : text,
     to: [routine.agent],
-    via: { kind: "routine", name: routine.name.slice(0, 120), path: routinePath(routine._id) },
+    via: viaOf(routine),
   });
   return { outcome: "sent", thread, message, ...(note ? { note } : {}) };
 }
@@ -363,7 +369,7 @@ async function call(
     from: routine.by,
     to: [],
     private: true,
-    via: { kind: "routine", name: routine.name.slice(0, 120), path: routinePath(routine._id) },
+    via: viaOf(routine),
     toolCalls: [{ id: at.run, name, input: at.input, output }],
     at: new Date().toISOString(),
   }, { upsert: true });

@@ -25,17 +25,15 @@ export default defineProcessor({
   run: async (ctx, event) => {
     const space = spaceOf(ctx.resources, event);
     if (space === undefined) return;
-    const routines = ctx.db.collection<Routine>("routine");
-    const set = await routines.find({
+    const set = await ctx.db.collection<Routine>("routine").find({
       in: space,
       "schedule.on": event.type,
       paused: { $exists: false },
-    }, { projection: { schedule: 1 } });
-    const ids = set.flatMap((r) =>
-      r.schedule.kind === "event" && matches(event.data, r.schedule.where) ? [r._id] : []
+    });
+    const due = set.filter(({ schedule }) =>
+      schedule.kind === "event" && matches(event.data, schedule.where)
     );
-    if (!ids.length) return;
-    const due = await routines.find({ _id: { $in: ids } });
+    if (!due.length) return;
     const about = aboutOf(event);
     const runs = await Promise.allSettled(due.map((routine) =>
       fire(
