@@ -21,6 +21,7 @@ import {
   columnsOf,
   counts,
   done,
+  everyPart,
   everything,
   failed,
   first,
@@ -268,41 +269,29 @@ for (const [store, make] of Object.entries(stores)) {
   });
 }
 
-for (const store of ["memory", "sqlite"]) {
+for (const [store, make] of Object.entries(stores)) {
   test(`${store}: an update or a removal that stops changes nothing, wherever it does`, async () => {
     for (const work of [update, remove]) {
-      let steps = 0;
-      for (let n = 1; !steps; n++) {
-        const open = stores[store]();
-        const old = await at(open, first);
-        const space = await spaceOf(old, ana);
-        await install(old, space);
-        const all = async (rt: Runtime) =>
-          await Promise.all(
-            [
-              "pluginInstall",
-              "agent",
-              "skill",
-              "skillFile",
-              "board",
-              "routine",
-              "priceRule",
-              "member",
-            ]
-              .map((collection) => everything(rt, collection)),
-          );
-        const before = await all(old);
-        await old.close();
-        const rt = await at(open, second, "last", stopping({ at: n, done: true, seen: 0 }));
-        try {
+      const [open, stop] = [make(), { at: 0 }];
+      const old = await at(open, first);
+      const space = await spaceOf(old, ana);
+      await install(old, space);
+      const before = await everyPart(old);
+      await old.close();
+      const rt = await at(stopping(open, stop), second, "last");
+      try {
+        let steps = 0;
+        for (let n = 1; !steps; n++) {
+          stop.at = n;
           const error = await work(rt, space).then(() => undefined, (e: Error) => e);
-          if (error) assertEquals(await all(rt), before, `stopped at ${n}`);
-          else steps = n;
-        } finally {
-          await rt.close();
+          if (error) assertEquals(await everyPart(rt), before, `stopped at ${n}`);
+          else steps = n - 1;
         }
+        stop.at = 0;
+        assert(steps > 6, `stopped at each of ${steps} writes`);
+      } finally {
+        await rt.close();
       }
-      assert(steps >= 4, `stopped at each of ${steps} steps`);
     }
   });
 }

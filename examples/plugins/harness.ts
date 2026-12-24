@@ -119,29 +119,48 @@ export const counts = async (rt: Runtime) => {
   };
 };
 
-/** The app, where the `at`th change to a part fails: once it's `done`, or before. */
-export const stopping = (stop: { at: number; done: boolean; seen: number }) =>
-  features.map((feature): Feature => ({
-    ...feature,
-    actions: Object.fromEntries(
-      Object.entries(feature.actions ?? {}).map(([name, action]) => [
-        name,
-        action &&
-          /^(agent|skill|board|routine)\.(create|update|delete)$|^member\.(set|remove)$/.test(name)
-          ? {
-            ...action,
-            run: async (ctx: never, input: never) => {
-              const now = ++stop.seen === stop.at;
-              if (now && !stop.done) throw new Error("the power went");
-              const answer = await action.run(ctx, input);
-              if (now) throw new Error("the power went");
-              return answer;
-            },
-          }
-          : action,
-      ]),
-    ),
-  }));
+const PARTS = [
+  "agent",
+  "skill",
+  "skillFile",
+  "board",
+  "routine",
+  "priceRule",
+  "member",
+  "space",
+  "pluginInstall",
+];
+/** Every document an install, an update or a removal writes. */
+export const everyPart = (rt: Runtime) =>
+  Promise.all(PARTS.map((collection) => everything(rt, collection)));
+
+/** A store that takes `at` - 1 more writes to parts, then none (`stopped`, how many it refused); 0, it takes all. */
+export const stopping = (
+  open: Open,
+  stop: { at: number; stopped?: number },
+  parts = PARTS,
+): Open =>
+async (again) => {
+  const store = await open(again);
+  const counted = (collection: string) => {
+    if (!stop.at || !parts.includes(collection) || stop.at-- > 1) return;
+    stop.at = 1;
+    stop.stopped = (stop.stopped ?? 0) + 1;
+    throw new Error("the power went");
+  };
+  return {
+    ...store,
+    transaction: (epoch, work, options) =>
+      store.transaction(epoch, (tx) =>
+        work({
+          ...tx,
+          insert: (to, ...rest) => (counted(to), tx.insert(to, ...rest)),
+          update: (to, ...rest) => (counted(to), tx.update(to, ...rest)),
+          replace: (to, ...rest) => (counted(to), tx.replace(to, ...rest)),
+          delete: (to, ...rest) => (counted(to), tx.delete(to, ...rest)),
+        }), options),
+  };
+};
 
 const [jobs] = reviews.manifest.boards!;
 const [weekly] = reviews.manifest.routines!;

@@ -22,6 +22,7 @@ import {
   changed,
   counts,
   cy,
+  everyPart,
   everything,
   failed,
   install,
@@ -120,23 +121,24 @@ for (const [store, make] of Object.entries(stores)) {
   });
 
   test(`${store}: an install that stops leaves nothing, wherever it does; again, it's whole`, async () => {
-    let whole = 0;
-    for (let at = 1; !whole; at++) {
-      const stop = { at, done: true, seen: 0 };
-      const rt = await start(make()(), [reading], stopping(stop));
-      try {
-        const space = await spaceOf(rt, ana);
-        stop.seen = 0;
+    const stop = { at: 0 };
+    const rt = await start(stopping(make(), stop)(), [reading, usage]);
+    try {
+      const space = await spaceOf(rt, ana);
+      const before = await everyPart(rt);
+      let whole = 0;
+      for (let at = 1; !whole; at++) {
+        stop.at = at;
         const error = await install(rt, space).then(() => undefined, (e: Error) => e);
-        if (error) assertEquals(await counts(rt), NOTHING, `stopped at ${at}`);
+        if (error) assertEquals(await everyPart(rt), before, `stopped at ${at}`);
         else whole = at;
-        assertEquals((await install(rt, space)).state, "installed");
-        assertEquals(await counts(rt), WHOLE, `stopped at ${at}`);
-      } finally {
-        await rt.close();
       }
+      stop.at = 0;
+      assertEquals(await counts(rt), WHOLE);
+      assert(whole > 10, `stopped at each of ${whole - 1} writes`);
+    } finally {
+      await rt.close();
     }
-    assert(whole >= 7, `stopped at each of ${whole} steps`);
   });
 
   test(`${store}: installed twice is once: again, and two at once`, async () => {

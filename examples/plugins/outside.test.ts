@@ -106,13 +106,14 @@ for (const [store, make] of Object.entries(stores)) {
 }
 
 test("an install that failed takes no agent someone made by hand for its own", async () => {
-  // Its skill is there, and its agent was about to be.
-  const stop = { at: 2, done: false, seen: 0 };
-  const rt = await start(stores.memory()(), [...all, offering(kit())], stopping(stop));
+  const stop = { at: 0 };
+  const rt = await start(stopping(stores.memory(), stop)(), [...all, offering(kit())]);
   try {
     const space = await spaceOf(rt, ana);
-    stop.seen = 0;
+    // Its skill is written, its agent too, and then its place.
+    stop.at = 4;
     await failed(install(rt, space, { plugin: name }));
+    stop.at = 0;
     const given = { name: "Mole", instructions: "Mine.", in: space };
     const { agent } = await rt.call<{ agent: string }>("agent.create", given, { actor: ana });
     const { parts } = await install(rt, space, { plugin: name });

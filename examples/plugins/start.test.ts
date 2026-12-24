@@ -36,6 +36,7 @@ import {
   type Shown,
   type Started,
 } from "../../packages/plugins/mod.ts";
+import { stopping } from "./harness.ts";
 import { team } from "../../packages/team/mod.ts";
 import { browser, served } from "../../packages/directory/features/directory/tests/orgs-served.ts";
 
@@ -425,27 +426,12 @@ for (const [name, make] of Object.entries(stores)) {
   });
 
   test(`${name}: a start cut short is made as the org opens again, with what it chose`, async () => {
-    // Stops at each member seated, of the spaces there are by then.
-    for (const at of [1, 2, 3]) {
+    // Stopped as an agent is seated, or as its record is written.
+    for (const part of ["member", "pluginInstall"]) {
       const store = make();
-      let seen = 0;
-      const stopping = AFTER.map((feature): Feature =>
-        feature.name !== "spaces" ? feature : {
-          ...feature,
-          actions: {
-            ...feature.actions,
-            "member.set": {
-              ...feature.actions!["member.set"],
-              run: async (ctx, input) => {
-                if (++seen >= at) throw new Error("the power went");
-                return await feature.actions!["member.set"].run(ctx, input);
-              },
-            },
-          },
-        }
-      );
-      let rt = await open(store(), early(stopping));
-      await until(async () => seen >= at);
+      const stop = { at: 1, stopped: 0 };
+      let rt = await open(await stopping(async () => await store(), stop, [part])(), early(AFTER));
+      await until(async () => stop.stopped > 0);
       assertEquals(await record(rt), []);
       await rt.close();
       // Another default meanwhile: it's still the one it chose.
@@ -651,18 +637,18 @@ test("a default the app doesn't offer stops it from starting", async () => {
 });
 
 test("the page never waits for it, and shows it once it's there", async () => {
-  // Its agents join the space there is only once they're let.
+  // It's installed only once it's let.
   let goOn = () => {};
   const held = new Promise<void>((resolve) => goOn = resolve);
-  const { "member.set": seat } = spaces.actions!;
+  const { "plugin.change": change } = plugins.actions!;
   const slow = [...base, plugins, appOf(true)].map((feature): Feature =>
-    feature.name !== "spaces" ? feature : {
+    feature.name !== "plugins" ? feature : {
       ...feature,
       actions: {
         ...feature.actions,
-        "member.set": {
-          ...seat,
-          run: async (ctx, input) => (await held, await seat.run(ctx, input)),
+        "plugin.change": {
+          ...change,
+          run: async (ctx, input) => (await held, await change.run(ctx, input)),
         },
       },
     }
