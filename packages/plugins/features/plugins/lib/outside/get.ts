@@ -12,16 +12,15 @@ import { allowed, type Resolve } from "pairz/features/webTools/contract";
 export type PluginImports = {
   /** A token for GitHub's API, which lets more requests through; only public repositories are read. */
   github?: { token?: string };
-  /** The MCP registry's address, if it isn't the official one. */
-  registry?: string;
-  /** How long one request may take (20 s). */
-  timeout?: number;
   /** Hosts whose addresses are looked up some other way (tests). */
   resolve?: Resolve;
 };
 
 export const settingsOf = (ctx: Pick<Context, "resources">): PluginImports | undefined =>
   (ctx.resources.pluginImports ?? undefined) as PluginImports | undefined;
+
+/** How long one request may take. */
+const TIMEOUT = 20_000;
 
 const lookup: Resolve = async (host) => {
   const { lookup } = await import("node:dns/promises");
@@ -43,12 +42,12 @@ export function getter(
   ctx: Pick<Context, "fetch" | "signal" | "resources">,
   hosts: readonly string[],
 ): Get {
-  const { timeout = 20_000, resolve = lookup } = settingsOf(ctx) ?? {};
+  const { resolve = lookup } = settingsOf(ctx) ?? {};
   // One import asks for many files, and is over in its time whatever each takes.
-  const whole = AbortSignal.timeout(timeout * 9);
+  const whole = AbortSignal.timeout(TIMEOUT * 9);
   return async (address, { max, headers = {} }) => {
     let url = new URL(address);
-    const limits = [AbortSignal.timeout(timeout), whole, ctx.signal].filter((one) => !!one);
+    const limits = [AbortSignal.timeout(TIMEOUT), whole, ctx.signal].filter((one) => !!one);
     for (let hop = 0; hop < 4; hop++) {
       const { protocol, username, password, port, host } = url;
       if (protocol !== "https:" || username || password || port || !hosts.includes(host)) {

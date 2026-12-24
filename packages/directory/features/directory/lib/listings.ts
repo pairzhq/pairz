@@ -15,17 +15,15 @@ import type { McpListing } from "../collections/mcpListing.ts";
 import type { McpListingSync } from "../collections/mcpListingSync.ts";
 import { settingsOf } from "./settings.ts";
 
-/** The `mcpRegistry` setting: which registry to copy, and how. */
+/** The `mcpRegistry` setting: how the registry is copied. */
 export type RegistrySettings = {
-  /** Its address, if it isn't the official one. */
-  url?: string;
   /** Hosts whose addresses are looked up some other way (tests). */
   resolve?: Resolve;
   /** How long one run reads for, in ms (60 s): the first whole copy takes several. */
   spend?: number;
 };
 
-const OFFICIAL = "https://registry.modelcontextprotocol.io";
+const REGISTRY = "https://registry.modelcontextprotocol.io";
 const META = "io.modelcontextprotocol.registry/official";
 const HOUR = 3_600_000;
 /** What changed while the last copy was being made is asked for again. */
@@ -72,10 +70,10 @@ function addressOf({ remotes }: Entry["server"]): string | undefined {
 
 async function pageOf(
   ctx: Context,
-  { url = OFFICIAL, resolve = lookup }: RegistrySettings,
+  { resolve = lookup }: RegistrySettings,
   { cursor, since }: { cursor?: string; since?: string },
 ): Promise<Page> {
-  const address = new URL("/v0.1/servers", url);
+  const address = new URL("/v0.1/servers", REGISTRY);
   address.searchParams.set("limit", String(PAGE));
   address.searchParams.set("version", "latest");
   if (cursor) address.searchParams.set("cursor", cursor);

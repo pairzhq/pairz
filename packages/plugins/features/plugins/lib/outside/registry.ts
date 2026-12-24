@@ -13,7 +13,7 @@ import { headerOf, integrationName, integrationOf } from "./servers.ts";
 import type { Source } from "./source.ts";
 import type { Turned } from "./turned.ts";
 
-export const REGISTRY = "https://registry.modelcontextprotocol.io";
+const REGISTRY = "https://registry.modelcontextprotocol.io";
 const OFFICIAL = "io.modelcontextprotocol.registry/official";
 const HEADERS = { accept: "application/json", "user-agent": "pairz" };
 /** The longest one entry may be, in bytes. */
@@ -47,7 +47,7 @@ const answered = ({ status }: Got) => {
 
 /** An entry as the registry has it now; `latest`, unless a version is said. */
 export async function listingOf(ctx: Context, name: string, version = "latest"): Promise<Listing> {
-  const { origin, host } = new URL(settingsOf(ctx)?.registry ?? REGISTRY);
+  const { origin, host } = new URL(REGISTRY);
   const address = `${origin}/v0.1/servers/${encodeURIComponent(name)}/versions/${
     encodeURIComponent(version)
   }`;
@@ -170,7 +170,7 @@ const ANSWER = 2_000_000;
 export async function find(ctx: Context, words: string): Promise<Found[]> {
   const { mcpServers } = directoryOf(ctx);
   if (mcpServers) return await mcpServers(words);
-  const { origin, host } = new URL(settingsOf(ctx)?.registry ?? REGISTRY);
+  const { origin, host } = new URL(REGISTRY);
   const query = new URLSearchParams({ search: words, version: "latest", limit: "50" });
   const got = await getter(ctx, [host])(`${origin}/v0.1/servers?${query}`, {
     max: ANSWER,
