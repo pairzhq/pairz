@@ -13,7 +13,10 @@ interface McpListingFields {
   description?: string;
   version?: string;
   url?: string;
-  // All its words, in lowercase.
+  // To search it, in lowercase: its name and title, how long they are, and all its words.
+  called?: string;
+  /** @integer */
+  long?: number;
   find?: string;
   // Not one to find: taken down, or with no address any more.
   off?: boolean;

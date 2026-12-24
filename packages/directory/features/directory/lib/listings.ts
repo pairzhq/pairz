@@ -123,6 +123,8 @@ function kept(servers: Entry[], at: string): McpListing[] {
     }
     const title = words(server.title, 80);
     const description = words(server.description, 300);
+    // Whose account on GitHub it's from doesn't make it GitHub's: a great many start so.
+    const called = `${server.name.replace(/^io\.github\./, "")} ${title}`.trim().toLowerCase();
     all.set(server.name, {
       _id: server.name,
       name: server.name,
@@ -131,6 +133,8 @@ function kept(servers: Entry[], at: string): McpListing[] {
       version: words(server.version, 100),
       ...(url ? { url } : {}),
       ...(gone ? { gone: at, off: true } : {}),
+      called,
+      long: called.length,
       find: `${server.name} ${title} ${description}`.toLowerCase(),
       at,
     });
@@ -203,19 +207,22 @@ export async function refresh(ctx: Context): Promise<{ kept: number; whole: bool
 /** The most a search answers. */
 const MOST = 30;
 
-/** Servers whose name, title or description has every word, those by name first. */
+/**
+ * Servers with every word: those that have them in what they're called, then in what they say of
+ * themselves too, each time the shortest first, so of a thousand with "mail" one called Mail is first.
+ */
 export async function search(ctx: Pick<Context, "db">, text: string): Promise<McpListing[]> {
-  const typed = text.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
+  const typed = text.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)
+    .map((word) => word.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"));
   if (!typed.length) return [];
-  const found = await ctx.db.collection<McpListing>("mcpListing").find({
-    off: { $exists: false },
-    $and: typed.map((word) => ({ find: { $regex: word.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&") } })),
-  }, { limit: 300 });
-  const by = ({ name, title = "" }: McpListing) =>
-    typed.every((word) => title.toLowerCase().includes(word))
-      ? 0
-      : typed.every((word) => name.toLowerCase().includes(word))
-      ? 1
-      : 2;
-  return found.sort((a, b) => by(a) - by(b) || a.name.localeCompare(b.name)).slice(0, MOST);
+  const having = (field: "called" | "find") =>
+    ctx.db.collection<McpListing>("mcpListing").find({
+      off: { $exists: false },
+      $and: typed.map((word) => ({ [field]: { $regex: word } })),
+    }, { sort: { long: 1, name: 1 }, limit: MOST });
+  const called = await having("called");
+  if (called.length === MOST) return called;
+  const names = called.map(({ name }) => name);
+  const others = (await having("find")).filter(({ name }) => !names.includes(name));
+  return [...called, ...others].slice(0, MOST);
 }

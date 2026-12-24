@@ -85,6 +85,27 @@ const stores: Record<string, () => Store | Promise<Store>> = {
   sqlite: () => sqliteStore({ path: tempFile(".sqlite") }),
 };
 
+test("of many with the same word, the one called so is found first", async () => {
+  const { servers, fetch } = registry();
+  const more = remote("https://a.example.com/mcp");
+  for (let i = 100; i < 420; i++) {
+    servers.push({ name: `io.github.a${i}/lists`, description: "For mail", at: OLD, ...more });
+  }
+  servers.push({ name: "com.z/post", title: "Mail", at: OLD, ...more });
+  servers.push({ name: "com.z/github", at: OLD, ...more });
+  const rt = await opened(memoryStore(), fetch);
+  try {
+    assertEquals((await rt.call<{ whole: boolean }>("mcpListing.refresh", {})).whole, true);
+    for (const [words, name] of [["mail", "com.z/post"], ["github", "com.z/github"]]) {
+      const found = await rt.call<{ name: string }[]>("mcpListing.search", { words });
+      assertEquals([found.length, found[0].name], [30, name]);
+      assertEquals(new Set(found.map((one) => one.name)).size, 30);
+    }
+  } finally {
+    await rt.close();
+  }
+});
+
 for (const [kind, store] of Object.entries(stores)) {
   test(`${kind}: the registry's list is copied whole, page by page, then what changed`, async () => {
     const { servers, asked, now, fetch } = registry();
@@ -117,7 +138,8 @@ for (const [kind, store] of Object.entries(stores)) {
       assertEquals((await run()).whole, true);
       assertEquals(asked.map((one) => one.get("cursor")), [null, "2", "2", "4"]);
       assertEquals(await find("example"), [], "an address isn't a word of it");
-      assertEquals(await find("com"), ["com.a/tickets", "com.e/mail"]);
+      // Whoever is called so before who only says it, and the shortest first.
+      assertEquals(await find("com"), ["com.e/mail", "com.a/tickets"]);
       assertEquals(await find("FIND tick"), ["com.a/tickets"]);
       assertEquals([await find("com.*"), await find("  ")], [[], []]);
       const [first] = await rt.call<Record<string, string>[]>("mcpListing.search", {
