@@ -23,9 +23,11 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.actions` | Actions |
 | `shell.active` | Active |
 | `shell.allOrgsConsole` | All orgs (console) |
+| `shell.anotherCountry` | Another country |
 | `shell.anyVersion` | Any version |
 | `shell.approve` | Approve |
 | `shell.approveAbout` | Its prices decide what customers pay: read them first. |
+| `shell.approveByHandAbout` | Nothing is sent from here. Pay each partner from your bank once you approve, then say here that it was paid. Each partner is paid once this month. |
 | `shell.approvedBy` | Approved by {who} {time} |
 | `shell.approvedByAt` | {month} · approved by {who} {time} |
 | `shell.approvedFor` | Approved: {plugins} |

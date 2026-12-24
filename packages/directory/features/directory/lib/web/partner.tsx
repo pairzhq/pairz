@@ -234,16 +234,25 @@ export function PartnerShown(
             title={say("howPaid")}
             icon="shield"
             action={
-              <Button
-                size="sm"
-                variant={payee.ready ? undefined : "primary"}
-                onClick={() => {
-                  if (!payee.made) return setAsking(true);
-                  toForm().catch((e) => setError(message(e)));
-                }}
-              >
-                {say(payee.ready ? "changePayee" : "setUpPayee")}
-              </Button>
+              <>
+                {payee.made && payee.ready === false
+                  ? (
+                    <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
+                      {say("anotherCountry")}
+                    </Button>
+                  )
+                  : null}
+                <Button
+                  size="sm"
+                  variant={payee.ready ? undefined : "primary"}
+                  onClick={() => {
+                    if (!payee.made) return setAsking(true);
+                    toForm().catch((e) => setError(message(e)));
+                  }}
+                >
+                  {say(payee.ready ? "changePayee" : "setUpPayee")}
+                </Button>
+              </>
             }
           >
             <p>{say(payee.ready ? "payeeReady" : payee.made ? "payeeWaits" : "payeeNone")}</p>

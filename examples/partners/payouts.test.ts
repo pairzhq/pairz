@@ -135,6 +135,7 @@ const places: Record<string, () => Promise<Place>> = {
 
 type Listed = {
   on: boolean;
+  byHand?: boolean;
   month: string;
   partners: {
     partner: string;
@@ -476,6 +477,7 @@ test("payouts: with no adapter, staff pay by hand and say so; without settings, 
   const { dir, account, made, pays, list, approve, staff } = app;
   try {
     await pays(await made("A", "lee"), "in_1", { amount: 100, at: ago(OLD) });
+    assertEquals((await list()).byHand, true);
     await approve(25);
     await dir.idle();
     assertEquals((await list()).payouts.map((p) => [p.state, p.byHand]), [["approved", true]]);

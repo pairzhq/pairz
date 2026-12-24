@@ -55,6 +55,8 @@ export default defineAction({
       on: true as const,
       month,
       hold: set.hold,
+      // Nothing is sent when they approve: they pay, and say so.
+      ...(on ? {} : { byHand: true as const }),
       ...(set.minimum ? { minimum: set.minimum } : {}),
       ...(set.live ? {} : { sandbox: true }),
       partners: rows,

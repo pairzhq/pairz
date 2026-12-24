@@ -252,13 +252,15 @@ function draw(): string {
     ...[payouts(), payouts({ partners: [], payouts: [], minimum: undefined })].map((list) => (
       <PayoutsShown list={list} busy={false} onApprove={noop} onCheck={noop} onSettle={noop} />
     )),
-    <ApprovePayouts
-      open
-      list={payouts()}
-      close={noop}
-      onDone={noop}
-      onChanged={() => Promise.resolve()}
-    />,
+    ...[payouts(), payouts({ byHand: true })].map((list) => (
+      <ApprovePayouts
+        open
+        list={list}
+        close={noop}
+        onDone={noop}
+        onChanged={() => Promise.resolve()}
+      />
+    )),
     <SettlePayout payout={payouts().payouts[0]} close={noop} onDone={noop} />,
     partnerView(null, ctx({})),
     ...[
@@ -351,6 +353,23 @@ function sayings(): string {
   ], (key, value) => ["key", "keywords", "icon", "tone"].includes(key) ? undefined : value);
 }
 
+test("approving payouts says what it does, and each amount; saying what became of one, which", () => {
+  const drawn = (list: ConsolePayouts) =>
+    renderToStaticMarkup(
+      <ApprovePayouts open list={list} close={noop} onDone={noop} onChanged={noCall} />,
+    );
+  const sent = drawn(payouts());
+  for (const said of ["Pay $25", "<dd>$25</dd>", "The money goes out"]) assert(sent.includes(said));
+  // Paid by hand, nothing goes out as they approve, so it doesn't say it does.
+  const byHand = drawn(payouts({ byHand: true }));
+  assert(byHand.includes("Approve $25") && byHand.includes("Nothing is sent from here"));
+  assert(!byHand.includes("The money goes out"));
+  const settled = renderToStaticMarkup(
+    <SettlePayout payout={payouts().payouts[0]} title="Lee" close={noop} onDone={noop} />,
+  );
+  assert(settled.includes("Lee · November 2026") && settled.includes("$20"), settled);
+});
+
 test("with every word replaced, no English of the directory's front end is left", () => {
   const restore = setWords({ ...pseudoWords("shell"), ...pseudoWords("directory") });
   try {
@@ -368,6 +387,7 @@ test("with every word replaced, no English of the directory's front end is left"
         "makePartner",
         "endAbout",
         "approvePayoutsAbout",
+        "approveByHandAbout",
         "settleAbout",
         "yourLinkAbout",
         "payeeNone",

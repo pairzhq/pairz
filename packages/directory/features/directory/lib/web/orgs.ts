@@ -466,6 +466,8 @@ export type ConsolePayouts = {
   hold: number;
   minimum?: number;
   sandbox?: boolean;
+  /** Staff pay outside the app, and say so (`settlePayout`): approving sends nothing. */
+  byHand?: boolean;
   partners: {
     partner: string;
     title: string;

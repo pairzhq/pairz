@@ -138,6 +138,7 @@ export function Payouts({ ready }: { ready: boolean }): ReactNode {
         : null}
       <SettlePayout
         payout={settling}
+        title={list?.on ? titleIn(list, settling?.partner) : undefined}
         close={() => setSettling(undefined)}
         onDone={() => {
           setSettling(undefined);
@@ -147,6 +148,10 @@ export function Payouts({ ready }: { ready: boolean }): ReactNode {
     </div>
   );
 }
+
+/** What a partner is called. */
+const titleIn = (list: ConsolePayouts, partner?: string): string | undefined =>
+  list.partners.find((p) => p.partner === partner)?.title ?? partner;
 
 /** This month's amounts, and the payouts there were. */
 export function PayoutsShown(
@@ -214,7 +219,7 @@ export function PayoutsShown(
                 <PayoutRow
                   key={`${p.partner} ${p.at}`}
                   payout={p}
-                  title={list.partners.find((x) => x.partner === p.partner)?.title ?? p.partner}
+                  title={titleIn(list, p.partner)!}
                   onSettle={() => onSettle(p)}
                 />
               ))}
@@ -297,16 +302,18 @@ export function ApprovePayouts(
             disabled={!payouts.length}
             onClick={() => void go()}
           >
-            {say("payTotal", { amount: dollarsOf(total) })}
+            {say(list.byHand ? "approveTotal" : "payTotal", { amount: dollarsOf(total) })}
           </Button>
         </>
       }
     >
-      <p className="payouts-text">{say("approvePayoutsAbout")}</p>
+      <p className="payouts-text">
+        {say(list.byHand ? "approveByHandAbout" : "approvePayoutsAbout")}
+      </p>
       <dl className="payouts-sum">
         {payouts.map(({ partner, amount }) => (
           <div key={partner}>
-            <dt>{list.partners.find((p) => p.partner === partner)?.title}</dt>
+            <dt>{titleIn(list, partner)}</dt>
             <dd>{dollarsOf(amount)}</dd>
           </div>
         ))}
@@ -322,7 +329,13 @@ export function ApprovePayouts(
 
 /** What became of a payout nobody else will say: it was paid, or it never went. */
 export function SettlePayout(
-  { payout, close, onDone }: { payout?: ConsolePayout; close(): void; onDone(): void },
+  { payout, title, close, onDone }: {
+    payout?: ConsolePayout;
+    /** What its partner is called. */
+    title?: string;
+    close(): void;
+    onDone(): void;
+  },
 ): ReactNode {
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
@@ -359,6 +372,16 @@ export function SettlePayout(
         </>
       }
     >
+      {payout
+        ? (
+          <dl className="payouts-sum">
+            <div>
+              <dt>{title ?? payout.partner} · {monthSaid(payout.month)}</dt>
+              <dd>{dollarsOf(payout.amount)}</dd>
+            </div>
+          </dl>
+        )
+        : null}
       <p className="payouts-text">{say("settleAbout")}</p>
       <Field label={say("payoutRef")} hint={say("payoutRefHint")}>
         {(control) => (

@@ -308,6 +308,8 @@ const shell = {
   approvePayoutsTitle: "Pay partners for {month}?",
   approvePayoutsAbout:
     "The money goes out once you approve, and can't be called back from here. Each partner is paid once this month.",
+  approveByHandAbout:
+    "Nothing is sent from here. Pay each partner from your bank once you approve, then say here that it was paid. Each partner is paid once this month.",
   payTotal: "Pay {amount}",
   payoutsTotal: "Total",
   settleTitle: "What happened to this payout?",
@@ -338,6 +340,7 @@ const shell = {
   yourEarningsAbout:
     "What a customer pays is held for {days} days, in case it's refunded. What's due is paid once a month.",
   howPaid: "How you're paid",
+  anotherCountry: "Another country",
   setUpPayee: "Set it up",
   changePayee: "Change",
   payeeReady: "Your bank account is set up.",
