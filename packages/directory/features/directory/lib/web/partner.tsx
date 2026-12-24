@@ -20,6 +20,7 @@ import {
   Select,
   Skeleton,
 } from "pairz/web";
+import { lang } from "pairz/web/words";
 import { dollarsOf } from "./codes.ts";
 import { FormDialog, Retry, useAct, useAsked } from "./console-parts.tsx";
 import type { PayoutState } from "./orgs.ts";
@@ -246,11 +247,11 @@ export function PartnerShown(
   );
 }
 
-/** A country's name, from its two letters, where the browser knows it. */
+/** A country's name, from its two letters, in the page's language, where the browser knows it. */
 const countryName = (code: string): string | undefined => {
   try {
     const name = /^[A-Z]{2}$/.test(code)
-      ? new Intl.DisplayNames(undefined, { type: "region", fallback: "none" }).of(code)
+      ? new Intl.DisplayNames(lang(), { type: "region", fallback: "none" }).of(code)
       : undefined;
     return name || undefined;
   } catch {
