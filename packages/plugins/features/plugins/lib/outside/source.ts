@@ -55,12 +55,19 @@ export function versionFor(said: string | undefined, source: Source): string {
   return own === "0.0.0" ? `${own}-${rest || "0"}` : rest ? `${own}-${rest}` : own;
 }
 
-/** What was turned from a folder, as this format's files: one plugin for one space. */
-export async function filesOf(made: Turned, source: Source): Promise<Record<string, string>> {
+/**
+ * What was turned from a folder, as this format's files: one plugin for one
+ * space. `as`: what it's called here already, for another version of it.
+ */
+export async function filesOf(
+  made: Turned,
+  source: Source,
+  as?: string,
+): Promise<Record<string, string>> {
   const { name, version, skills, agents, integrations, ...rest } = made.manifest;
   const manifest = {
     format: 1,
-    name: await nameFor(name, source),
+    name: as ?? await nameFor(name, source),
     version: versionFor(version, source),
     ...rest,
     where: ["space"],

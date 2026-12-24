@@ -64,6 +64,8 @@ const parsed = (text: string | undefined): unknown => {
 const MANIFESTS = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "plugin.json"];
 /** Where skills are looked for, each in a folder of its own. */
 const SKILLS = ["skills", ".agents/skills", ".claude/skills"];
+/** How many files are asked for at the same time. */
+const AT_ONCE = 8;
 const NOT_TEXT =
   /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|svgz|heic|mp[34]|m4a|wav|ogg|webm|mov|pdf|zip|gz|tgz|bz2|xz|7z|rar|jar|wasm|exe|dll|so|dylib|woff2?|ttf|otf|eot|docx?|xlsx?|pptx?|sqlite|db|mcpb|dxt|pyc|class)$/i;
 const SCRIPT = /\.(py|sh|bash|zsh|fish|js|mjs|cjs|ts|mts|rb|pl|php|ps1|bat|cmd|go|rs|lua|r|jl)$/i;
@@ -221,14 +223,20 @@ export async function turned(folder: OutsideFolder): Promise<Turned> {
       for (const { path } of beside) told.add(path);
       return leave(what, "unfit", wrong);
     }
-    for (const { path, as } of beside) {
-      if (skillPathProblem(as)) {
-        told.add(path);
-        leave(plainWords(path, 200), "path");
-        continue;
-      }
-      const text = await read(path);
-      if (text !== undefined) kept.push({ path: as, text });
+    const plain = beside.filter(({ path, as }) => {
+      if (!skillPathProblem(as)) return true;
+      told.add(path);
+      leave(plainWords(path, 200), "path");
+      return false;
+    });
+    for (let at = 0; at < plain.length; at += AT_ONCE) {
+      const some = await Promise.all(
+        plain.slice(at, at + AT_ONCE).map(async ({ path, as }) => ({
+          path: as,
+          text: await read(path),
+        })),
+      );
+      kept.push(...some.flatMap(({ path, text }) => text === undefined ? [] : [{ path, text }]));
     }
     skills.push(its);
     out[`skills/${its}/SKILL.md`] = written(its, description, body);
