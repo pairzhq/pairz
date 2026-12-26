@@ -68,7 +68,7 @@ Nothing to set. It reads `orgSettings`, resource kinds the app and other feature
 
 The runtime doesn't start without [`web-shell`](web-shell.md): add it too.
 
-It ships in a package of its own, `@pairz/directory@1.0.0-rc.121`, for `pairz` `1.0.0-rc.121`:
+It ships in a package of its own, `@pairz/directory@1.0.0-rc.122`, for `pairz` `1.0.0-rc.122`:
 install it beside `pairz`.
 
 ## Listing

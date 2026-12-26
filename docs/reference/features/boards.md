@@ -119,7 +119,7 @@ Nothing to set. It reads `boardUses`, resource kinds the app and other features 
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.121`, for `pairz` `1.0.0-rc.121`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.122`, for `pairz` `1.0.0-rc.122`: install it
 beside `pairz`.
 
 ## Listing

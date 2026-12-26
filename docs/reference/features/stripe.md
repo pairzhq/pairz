@@ -94,7 +94,7 @@ It also reads `billing` and `org`, resource kinds the app and other features fil
 
 The runtime doesn't start without [`credits`](credits.md): add it too.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.121`, for `pairz` `1.0.0-rc.121`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.122`, for `pairz` `1.0.0-rc.122`: install
 it beside `pairz`.
 
 ## What it does on its own

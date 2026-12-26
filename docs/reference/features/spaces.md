@@ -219,7 +219,7 @@ Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `or
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.121`.
+It ships with `pairz@1.0.0-rc.122`.
 
 ## What it does on its own
 

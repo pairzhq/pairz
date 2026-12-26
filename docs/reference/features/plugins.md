@@ -161,7 +161,7 @@ Nothing to set. It reads `directory`, `pluginDefaults`, `pluginImports`, `plugin
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/plugins@1.0.0-rc.121`, for `pairz` `1.0.0-rc.121`: install
+It ships in a package of its own, `@pairz/plugins@1.0.0-rc.122`, for `pairz` `1.0.0-rc.122`: install
 it beside `pairz`.
 
 ## What it does on its own
