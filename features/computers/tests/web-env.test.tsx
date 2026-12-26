@@ -1,6 +1,6 @@
 /**
  * A space's environment on the web, drawn (as the server would draw it,
- * through React's own renderer): its Environment tab, for those who manage
+ * through React's own renderer): its Environments, for those who manage
  * the space and for its other members (a secret shows only that it's
  * there; one its computers get says what that means); and a job's own
  * environment as it's typed. The front end's resources name its Views.
@@ -77,7 +77,7 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertStringIncludes(shown, "A secret, ending 9f2c");
   assertStringIncludes(shown, "••••••••");
   assertStringIncludes(shown, "Computers and apps");
-  assertStringIncludes(shown, "Apps only");
+  assertStringIncludes(shown, "Not on computers");
   // A secret its computers get is marked: any process there can read it.
   assertStringIncludes(managed, "Any process on this space&#x27;s computers can read it");
   assertStringIncludes(managed, 'aria-label="Change STRIPE_KEY"');
@@ -100,13 +100,13 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertStringIncludes(empty, "No variables yet");
   assertStringIncludes(empty, "agents see only their names");
 
-  // A section of the space's Toolbox, after its computers (its title in the app's words).
+  // A section of the space's Computers (its title in the app's words).
   assertEquals({ ...(computersWeb.resources?.spaceTabs?.env as object) }, {
     title: "Environments",
     view: "env.space",
     icon: "lock",
-    under: "toolbox",
-    order: 20,
+    under: "computer",
+    order: 66,
   });
   // What an app's own front ends draw under it (its `envActions` resource): its apps, as Compass's.
   assertEquals(envActionsOf({ apps: { view: "app.env-apply", order: 10 }, gone: null }), [

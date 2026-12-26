@@ -30,10 +30,11 @@
  *   address names), or `panel`, the same View, compact. Lowest `order` first; the address says which tab is open
  *   (`/space/<id>?tab=chats`), the first when it says none. One `under`
  *   another tab is a section of it, in its menu: the space's settings take
- *   members, memories, skills, its channels (`group`: "Channels") and the
+ *   members, its channels (`group`: "Channels") and the
  *   API, in a menu beside them (`menu: "side"`, their own View named
- *   `own`: "General"); the computer takes its environment and apps, as tabs
- *   above. A section's key opens its tab there (`?tab=memories`).
+ *   `own`: "General"); its plugins take skills and integrations, and its
+ *   computers their environment, as tabs above. A section's key opens its
+ *   tab there (`?tab=memories`).
  * - `spaceSidebar`: what a space shows under it in the sidebar once it's
  *   unfolded (its latest chats): a View with item `{ _id }` and hints
  *   `{ in, path }`, the address open, to mark what's current.
@@ -119,7 +120,8 @@ export { PERSONAL } from "./lib/personal.ts";
 /**
  * A `spaceTabs` resource: a tab on a space's page and in its side panel, or,
  * `under` another tab, one of that tab's sections (the space's settings take
- * memories, skills, channels; its computer, its environment and apps).
+ * members and channels; its plugins, skills and integrations; its computers,
+ * their environment).
  */
 export type SpaceTab = {
   title: string;
@@ -128,7 +130,7 @@ export type SpaceTab = {
    * `item` is one of its own things it opens in its place (a computer, an integration), by the
    * id it gave `ItemLink` or `useItems().open` (`pairz/web`): it shows
    * that one, and the address says so; the page draws Back to its list above it. None: a tab only of its
-   * sections, which opens its first (Toolbox).
+   * sections, which opens its first.
    */
   view?: string;
   icon?: IconName;
@@ -142,6 +144,8 @@ export type SpaceTab = {
   own?: string;
   /** A tab with sections: a menu beside them (`side`, as settings) or tabs above (`top`). */
   menu?: "side" | "top";
+  /** The key of a tab this one took over from, that's gone: addresses with it open this one. */
+  was?: string;
 };
 
 /** A `spaceSidebar` resource: a View under a space in the sidebar, item `{ _id }`, hints `{ in, path }`. */

@@ -1,4 +1,4 @@
-/** A space's Toolbox → Plugins (kind `plugins.space`, item `{ _id }`: the space); with the hint `item`, one of them. */
+/** A space's Plugins (kind `plugins.space`, item `{ _id }`: the space); with the hint `item`, one of them. */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";

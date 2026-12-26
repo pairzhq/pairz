@@ -1,8 +1,10 @@
 /**
- * Computers' web front end, for the browser: a space's Computer tab (its
+ * Computers' web front end, for the browser: a space's Computers tab (its
  * computers: connecting one, adding one of yours, which one agents use, who
- * answers what they ask; then the terminal, jobs and files in the space's
- * folder), on its page and in the panel beside a chat; a computer's own page
+ * answers what they ask; then the terminal, jobs, files and previews in the
+ * space's folder; and its environment, a section of it) and its Apps (what
+ * was published from them, each with its addresses, logs and variables), on
+ * its page and in the panel beside a chat; a computer's own page
  * at `/computer/<id>`, for its owner; Your AI's plans (the accounts
  * feature's `accountSections`: a row per plan the app uses, saying what it
  * pays for and how it stands, and how it runs only where that matters, and
@@ -29,8 +31,8 @@
  * computer's menu does; signing a plan in), and reads
  * the spaces the person reaches (`space.reached`). A job that
  * serves a port gets a preview (`computer.preview`), opened in a tab, its
- * link copied, for the space's members or anyone with the link; the
- * computer's previews list over its jobs. A space's Environment tab: its
+ * link copied, for the space's members or anyone with the link; published
+ * under a name (`computer.publish`), it's an app. A space's environment: its
  * variables and secrets, which its managers add, change and remove. What a
  * computer the app keeps costs, in a line, for other front ends to place
  * (`computer.cost`: an hour awake, how far credits go, this month so far).

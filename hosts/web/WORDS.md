@@ -391,11 +391,19 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 |---|---|
 | `computers.antigravityCli` | Antigravity |
 | `computers.antigravityTitle` | Google AI plan, through Antigravity |
-| `computers.appPort` | Port {port} |
+| `computers.appGone` | That app isn't published anymore. |
+| `computers.appLogs` | Logs |
+| `computers.appLogsEditors` | Its logs are for those who can write in this space. |
+| `computers.appMore` | {name}: more |
+| `computers.appNoJob` | No job on {computer} serves it now, so there are no logs. Start one from Computers, in Jobs. |
+| `computers.appOpen` | Open |
+| `computers.appParts` | Parts of {name} |
+| `computers.appPublished` | Published by {name} · {time} |
 | `computers.apps` | Apps |
-| `computers.appsAbout` | What agents built here: each app's preview while its job runs, and where it's published. |
 | `computers.appsNone` | No apps yet |
-| `computers.appsNoneAbout` | When an agent serves something from a computer here and previews it, it shows up here, with where it's published. |
+| `computers.appsNoneAbout` | Publish a preview, or ask an agent to, and it shows up here with its logs and variables. Previews are in Computers. |
+| `computers.appVariables` | Variables |
+| `computers.appVariablesAbout` | Its job started with the variables this space gives its computers. After a change, start the job again for the app to get it. |
 | `computers.awakeHours` | {hours}h {minutes}m |
 | `computers.awakeMinutes` | {minutes}m |
 | `computers.cancel` | Cancel |
@@ -454,6 +462,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
 | `computers.failTest` | {plan} didn't answer: {why} |
 | `computers.failWindows` | Install {cli} on {computer} from its terminal, once: |
+| `computers.files` | Files |
 | `computers.filesDownload` | Download {name} |
 | `computers.filesEmpty` | Nothing here yet |
 | `computers.filesEmptyDrop` | Drop files here to upload them. What you and your agents make in this folder shows up here too. |
@@ -480,6 +489,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.grokCli` | Grok Build |
 | `computers.grokTitle` | Grok plan |
 | `computers.installCommand` | The command that installs {cli} |
+| `computers.jobs` | Jobs |
 | `computers.keepBoth` | Keep both |
 | `computers.lineAnswered` | It answered: “{text}” |
 | `computers.lineComputer` | {computer} is ready |
@@ -499,6 +509,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.newFilePlaceholder` | notes.md, or src/new.ts |
 | `computers.offline` | Offline |
 | `computers.online` | Online |
+| `computers.openApp` | Open in Apps |
 | `computers.openSignIn` | Open the sign-in page |
 | `computers.openTerminal` | Open {computer}'s terminal |
 | `computers.orInstall` | Or install it from {computer}'s terminal, then check again: |
@@ -511,6 +522,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.plansAbout` | Your agents run on AI plans you already pay for, instead of the app's models. Connect each one once, and it works in every conversation and space here. |
 | `computers.plansPrivate` | Sign-ins stay on your computers, or sealed on the server: nobody else sees them. |
 | `computers.plansTitle` | Your plans |
+| `computers.previews` | Previews |
+| `computers.previewsNone` | No previews yet |
+| `computers.previewsNoneAbout` | A preview is an address to open what a job serves. Make one from a job that serves a port, or ask an agent to. |
 | `computers.publishAbout` | Anyone can open it, signed in or not, at a name of its own. Its job is kept running: started again if it stops, and when its computer wakes. |
 | `computers.publishAt` | It'll be at |
 | `computers.publishButton` | Publish |
@@ -550,6 +564,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.stepSent` | Sent {file} |
 | `computers.stepSignInHere` | Open the sign-in page, and sign in with the account that has your plan. |
 | `computers.stepSignInWait` | The sign-in page shows here as soon as {cli} gives it. |
+| `computers.takeAway` | Take it away |
 | `computers.terminal` | Terminal |
 | `computers.tryAgain` | Try again |
 | `computers.unpublishMenu` | Unpublish |
@@ -735,7 +750,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.orgIntro` | Integrations for everyone in your organization, in every space. Only its owners and admins change these. |
 | `mcpClient.pendingNote` | Your organization approves new integrations first. It's waiting for an admin; it can be connected once they say yes. |
 | `mcpClient.personal` | Personal |
-| `mcpClient.personalNote` | There's nothing to install here: it's just you. Your accounts live in Profile → Toolbox, and work here and in any space that installs the integration. |
+| `mcpClient.personalNote` | There's nothing to install here: it's just you. Your accounts live in Settings → Integrations, and work here and in any space that installs the integration. |
 | `mcpClient.personalTitle` | Personal uses your own accounts |
 | `mcpClient.policyAllowed` | Space managers install them freely |
 | `mcpClient.policyApproval` | An admin approves each one first |
@@ -1000,7 +1015,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `shell.signOut` | Sign out |
 | `shell.skipToContent` | Skip to content |
 | `shell.spacesAndChats` | Spaces and chats |
-| `shell.toolbox` | Toolbox |
 | `shell.you` | You |
 | `shell.yourAccount` | Your account |
 | `shell.yourName` | Your name |
@@ -1243,7 +1257,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.theirPersonal` | {name}'s Personal |
 | `spaces.theirRole` | Their role |
 | `spaces.thisSpace` | This space |
-| `spaces.toolbox` | Toolbox |
 | `spaces.turnDown` | Turn down |
 | `spaces.view` | View {name} |
 | `spaces.waitingAdd` | one: Your message is waiting: add it to {where}, as an editor, and it goes as it is. / other: Your message is waiting: add them to {where}, as editors, and it goes as it is. |

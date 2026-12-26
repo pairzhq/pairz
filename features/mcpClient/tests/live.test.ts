@@ -174,7 +174,7 @@ for (
         // signs in there, the tool works again.
         await control("/revoke-all");
         const asked = await say("once more", { name: "notes_whoami", input: {} });
-        assertStringIncludes(asked.output, "Reconnect it in Profile → Toolbox → Integrations");
+        assertStringIncludes(asked.output, "Reconnect it in Settings → Integrations");
         assert(
           !asked.messages.some((m) => (m.text ?? "").includes("Sign in here")),
           "an OAuth link was posted in chat",

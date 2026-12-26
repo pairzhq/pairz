@@ -14,7 +14,7 @@ import type { Account, ProviderShown } from "../../../accounts/contract.ts";
 import type { Reached } from "../../../spaces/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
-import { blockedBy, type Kind, kindByComputer, kindsOf, queryOf } from "./kinds.ts";
+import { blockedBy, type Kind, kindsIn, queryOf } from "./kinds.ts";
 import { nameOf } from "./names.ts";
 import {
   type Listed,
@@ -44,11 +44,7 @@ export function plansData(ctx: ViewContext<ReactNode>): PlansData | undefined {
   const desks = (mine ?? []).map((c) =>
     ctx.db.collection("desk").query<Desk[]>("of", { computer: c._id }).value
   );
-  const kinds = kindsOf(ctx.resources.computerKinds);
-  const records = kinds.map((k) => {
-    const [collection, query] = queryOf(k.mine)!;
-    return ctx.db.collection(collection).query<{ _id: string }[]>(query, {}).value;
-  });
+  const { kinds, kindOf } = kindsIn(ctx);
   // Whether the person may make each kind now (a guest, an org out of credits can't).
   const makeable = kinds.map((k) => {
     const named = k.add?.available ? queryOf(k.add.available) : undefined;
@@ -65,10 +61,9 @@ export function plansData(ctx: ViewContext<ReactNode>): PlansData | undefined {
   const listed = named ? ctx.db.collection(named[0]).query<Listed[]>(named[1], {}).value : null;
   if (
     mine === undefined || spaces === undefined || desks.some((d) => d === undefined) ||
-    records.some((r) => r === undefined) || providers === undefined || accounts === undefined ||
+    kindOf === undefined || providers === undefined || accounts === undefined ||
     listed === undefined
   ) return undefined;
-  const kindOf = kindByComputer(kinds, records);
   return {
     computers: mine,
     machines: mine.map((computer, i) => {

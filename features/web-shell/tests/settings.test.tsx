@@ -27,7 +27,14 @@ const given = {
     order: 20,
     tab: true,
   },
-  computers: { label: "Computers", icon: "computer", href: "/computers", order: 30, tab: true },
+  computers: {
+    label: "Computers",
+    icon: "computer",
+    href: "/computers",
+    order: 30,
+    tab: true,
+    was: "toolbox",
+  },
 };
 
 test("with tabs, the menu says Settings first, keeps the rest, and signs out", () => {
@@ -85,6 +92,8 @@ test("/settings/<key> draws that page, as a panel, in the same place; an unknown
   const { markup, drawn } = settings("notifications");
   assertEquals(drawn, [["notifications", { in: "s1", mode: "panel" }]]);
   assertStringIncludes(markup, "page notifications");
+  // The key of a tab that's gone: the one that took it over.
+  assertEquals(settings("toolbox").drawn, [["computers", { in: "s1", mode: "panel" }]]);
   // A key not marked a tab (or none at all): General.
   assertEquals(settings("welcome").drawn, []);
   assertEquals(settings("nope").drawn, []);

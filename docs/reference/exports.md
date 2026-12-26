@@ -5984,10 +5984,12 @@ import web from "pairz/features/computers/web";
 const computersWeb: Feature
 ```
 
-Computers' web front end, for the browser: a space's Computer tab (its
+Computers' web front end, for the browser: a space's Computers tab (its
 computers: connecting one, adding one of yours, which one agents use, who
-answers what they ask; then the terminal, jobs and files in the space's
-folder), on its page and in the panel beside a chat; a computer's own page
+answers what they ask; then the terminal, jobs, files and previews in the
+space's folder; and its environment, a section of it) and its Apps (what
+was published from them, each with its addresses, logs and variables), on
+its page and in the panel beside a chat; a computer's own page
 at `/computer/<id>`, for its owner; Your AI's plans (the accounts
 feature's `accountSections`: a row per plan the app uses, saying what it
 pays for and how it stands, and how it runs only where that matters, and
@@ -6014,8 +6016,8 @@ accounts' `accountSections` (the plans) and the web shell's `palette`
 computer's menu does; signing a plan in), and reads
 the spaces the person reaches (`space.reached`). A job that
 serves a port gets a preview (`computer.preview`), opened in a tab, its
-link copied, for the space's members or anyone with the link; the
-computer's previews list over its jobs. A space's Environment tab: its
+link copied, for the space's members or anyone with the link; published
+under a name (`computer.publish`), it's an app. A space's environment: its
 variables and secrets, which its managers add, change and remove. What a
 computer the app keeps costs, in a line, for other front ends to place
 (`computer.cost`: an hour awake, how far credits go, this month so far).
@@ -8147,11 +8149,11 @@ and one list (lib/web/integrations.tsx), each row saying where it stands
 for the person reading (`mcp.here`, by one rule) and opening its own
 screen in place (the web shell's items: `?item=`):
 
-- a space's Toolbox → Integrations (spaces' `spaceTabs`, `under: "toolbox"`):
+- a space's Plugins → Integrations (spaces' `spaceTabs`, `under: "plugins"`):
   the space's, the org's and the person's own; its managers install there,
   choosing how each is used (each person signs in, one account for the
   space, or no sign-in), and set up one that needs a client of its own;
-- Profile → Toolbox → Integrations (the web shell's `userMenu`,
+- Settings → Integrations (the web shell's `userMenu`,
   `/settings/connected-tools`): the person's own accounts, wherever they
   work, connecting one by its address (a sign-in on the app's page, or an
   API key), and what's installed for everyone;
@@ -10037,7 +10039,7 @@ import web from "pairz/features/skills/web";
 const skillsWeb: Feature
 ```
 
-Skills' web front end, for the browser: a space's Skills tab (spaces'
+Skills' web front end, for the browser: a space's Skills, in its Plugins (spaces'
 `spaceTabs`: its own skills and the app's, each opening its page; those
 who manage it write one from a SKILL.md or field by field), a skill's
 page (`/skill/<id>`: what it says, its files as tabs, changed in place
@@ -10706,7 +10708,7 @@ A `spaceStarts` resource: what a new space is offered after its name, item `{ _i
 import type { SpaceTab } from "pairz/features/spaces/contract";
 type SpaceTab = {
   title: string;
-  /** The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/web`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first (Toolbox). */
+  /** The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/web`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first. */
   view?: string;
   icon?: IconName;
   /** Among its tabs, or among its tab's sections: lowest first. */
@@ -10719,12 +10721,15 @@ type SpaceTab = {
   own?: string;
   /** A tab with sections: a menu beside them (`side`, as settings) or tabs above (`top`). */
   menu?: "side" | "top";
+  /** The key of a tab this one took over from, that's gone: addresses with it open this one. */
+  was?: string;
 }
 ```
 
 A `spaceTabs` resource: a tab on a space's page and in its side panel, or,
 `under` another tab, one of that tab's sections (the space's settings take
-memories, skills, channels; its computer, its environment and apps).
+members and channels; its plugins, skills and integrations; its computers,
+their environment).
 
 ### Verb
 
@@ -12239,8 +12244,10 @@ type UserMenuEntry = {
   href: string;
   order?: number;
   tab?: boolean;
-  /** With `tab`, a part of another Settings tab rather than one of its own: `general` (a part of its page, under its label: Notifications), `toolbox` (one of its tabs: Integrations, Computers), or another entry's key. Its address is the same, `/settings/<key>`. */
+  /** With `tab`, a part of another Settings tab rather than one of its own: `general` (a part of its page, under its label: Notifications), or another entry's key. Its address is the same, `/settings/<key>`. */
   under?: string;
+  /** With `tab`, the key of a tab it took over from, that's gone: `/settings/<was>` opens it. */
+  was?: string;
   /** Its key in the resource (filled in by `userMenuOf`): its tab's name in the address. */
   key?: string;
 }

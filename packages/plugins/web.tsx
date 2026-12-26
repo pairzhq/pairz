@@ -1,6 +1,6 @@
 /**
  * Plugins' front end, for the browser (`@pairz/plugins/web`): `pluginsWeb`, a
- * space's Toolbox → Plugins (the list, a plugin's screen, installing one).
+ * space's Plugins (the list, a plugin's screen, installing one).
  * Add it beside the web shell's and spaces':
  *
  * ```ts

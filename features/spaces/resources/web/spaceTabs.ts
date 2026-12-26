@@ -1,14 +1,6 @@
 import { say } from "../../lib/web/words.ts";
 
 export default {
-  // Toolbox: no page of its own, only its parts (Computers, Environments, Integrations, Skills).
-  toolbox: {
-    get title() {
-      return say("toolbox");
-    },
-    icon: "tool",
-    order: 60,
-  },
   // Settings: the space itself ("General"), then its sections, in a menu beside them.
   settings: {
     get title() {

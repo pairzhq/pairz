@@ -8,13 +8,30 @@ import type { Words } from "../words.ts";
 export const computers: Words = {
   "computers.antigravityCli": "Antigravity",
   "computers.antigravityTitle": "Plano do Google AI, pelo Antigravity",
-  "computers.appPort": "Porta {port}",
   "computers.apps": "Apps",
-  "computers.appsAbout":
-    "O que os agentes construíram aqui: a prévia de cada app enquanto o job roda, e onde está publicado.",
   "computers.appsNone": "Nenhum app ainda",
   "computers.appsNoneAbout":
-    "Quando um agente serve algo de um computador daqui e cria uma prévia, ela aparece aqui, com onde está publicada.",
+    "Publique uma prévia, ou peça a um agente, e ela aparece aqui com os logs e as variáveis. As prévias ficam em Computadores.",
+  "computers.appPublished": "Publicado por {name} · {time}",
+  "computers.appGone": "Esse app não está mais publicado.",
+  "computers.appOpen": "Abrir",
+  "computers.appMore": "{name}: mais",
+  "computers.appParts": "Partes de {name}",
+  "computers.appLogs": "Logs",
+  "computers.appLogsEditors": "Os logs são para quem pode escrever neste espaço.",
+  "computers.appNoJob":
+    "Nenhum job em {computer} serve este app agora, então não há logs. Inicie um em Computadores, em Jobs.",
+  "computers.appVariables": "Variáveis",
+  "computers.appVariablesAbout":
+    "O job dele começou com as variáveis que este espaço dá aos computadores. Depois de uma mudança, inicie o job de novo para o app receber.",
+  "computers.jobs": "Jobs",
+  "computers.files": "Arquivos",
+  "computers.previews": "Prévias",
+  "computers.previewsNone": "Nenhuma prévia ainda",
+  "computers.previewsNoneAbout":
+    "Uma prévia é um endereço para abrir o que um job serve. Crie uma de um job que serve uma porta, ou peça a um agente.",
+  "computers.openApp": "Abrir em Apps",
+  "computers.takeAway": "Remover",
   "computers.awakeHours": "{hours}h {minutes}min",
   "computers.awakeMinutes": "{minutes}min",
   "computers.cancel": "Cancelar",

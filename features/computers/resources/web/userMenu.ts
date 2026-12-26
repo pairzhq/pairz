@@ -1,6 +1,6 @@
 import { say } from "../../lib/web/words.ts";
 
-// Computers, in the person's Settings: a tab of Toolbox, after Integrations (`/computers`).
+// Computers, a tab of the person's Settings, after Integrations (`/computers`).
 export default {
   computers: {
     get label() {
@@ -8,8 +8,8 @@ export default {
     },
     icon: "computer",
     href: "/computers",
-    order: 20,
+    order: 40,
     tab: true,
-    under: "toolbox",
+    was: "toolbox",
   },
 };

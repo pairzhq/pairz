@@ -249,9 +249,9 @@ test("inviting in words: roles with their article, several addresses, and never 
   );
 });
 
-test("Toolbox holds computers, environments, integrations and skills (only spaces', computers', mcpClient's and skills' tabs loaded)", async () => {
-  // Only these features' tabs: in a real space Board, Documents, Files, Apps, Routines and
-  // Memories sit in the top row beside Toolbox and Settings.
+test("Plugins, Computers and Apps: what agents know, where they work, what they shipped", async () => {
+  // Only these features' tabs: in a real space Board, Documents, Files, Routines and Memories
+  // are in the top row too.
   const given = Object.assign(
     {},
     (await import("../resources/web/spaceTabs.ts")).default,
@@ -259,15 +259,36 @@ test("Toolbox holds computers, environments, integrations and skills (only space
     (await import("../../mcpClient/resources/web/spaceTabs.ts")).default,
     (await import("../../skills/resources/web/spaceTabs.ts")).default,
   );
-  const tabs = tabsOf(given);
-  // Of these features' tabs, the top row is Apps (computers' own), Toolbox and Settings: the
-  // four parts aren't in it.
-  assertEquals(tabs.map((t) => t.key), ["apps", "toolbox", "settings"]);
-  const toolbox = tabs.find((t) => t.key === "toolbox")!;
-  assertEquals(toolbox.view, undefined);
-  assertEquals(toolbox.sections.map((s) => s.key), ["computer", "env", "tools", "skills"]);
-  // Asked for, it opens its first part; a part's key opens it there.
-  assertEquals(sectionOf(toolbox, "toolbox")?.key, "computer");
-  assertEquals(chosen(tabs, "skills")?.key, "toolbox");
-  assertEquals(sectionOf(toolbox, "skills")?.key, "skills");
+  // As @pairz/plugins puts it there.
+  const plugins = { title: "Plugins", view: "plugins.space", order: 60 };
+  const tabs = tabsOf({ ...given, plugins });
+  assertEquals(tabs.map((t) => [t.key, t.sections.map((s) => s.key)]), [
+    ["plugins", ["skills", "tools"]],
+    ["computer", ["env"]],
+    ["apps", []],
+    ["settings", ["members"]],
+  ]);
+  // The addresses there were go on opening the same screen: a section, by its key; and Toolbox,
+  // that's gone, what it opened first.
+  const at = (asked: string) => {
+    const tab = chosen(tabs, asked);
+    return [tab?.key, (sectionOf(tab, asked) ?? tab)?.view];
+  };
+  assertEquals(["plugins", "skills", "tools", "computer", "env", "apps", "toolbox"].map(at), [
+    ["plugins", "plugins.space"],
+    ["plugins", "skills"],
+    ["plugins", "mcp.space"],
+    ["computer", "computer.space"],
+    ["computer", "env.space"],
+    ["apps", "computer.apps"],
+    ["computer", "computer.space"],
+  ]);
+  // In an app without plugins, skills and integrations are tabs of their own, in the same place.
+  assertEquals(tabsOf(given).map((t) => t.key), [
+    "skills",
+    "tools",
+    "computer",
+    "apps",
+    "settings",
+  ]);
 });

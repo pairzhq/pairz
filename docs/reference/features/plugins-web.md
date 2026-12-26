@@ -1,6 +1,6 @@
 ---
 title: "plugins-web"
-description: "Plugins' web front end, for the browser: a space's Toolbox → Plugins (spaces' `spaceTabs`, `under: \"toolbox\"`)."
+description: "Plugins' web front end, for the browser: a space's Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own features put there (`under: \"plugins\"`)."
 section: "Reference"
 order: 3
 ---
@@ -9,8 +9,8 @@ order: 3
 
 # plugins-web
 
-Plugins' web front end, for the browser: a space's Toolbox → Plugins (spaces' `spaceTabs`,
-`under: "toolbox"`).
+Plugins' web front end, for the browser: a space's Plugins (spaces' `spaceTabs`), with its skills
+and integrations as sections, which their own features put there (`under: "plugins"`).
 
 ```ts
 import { pluginsWeb } from "@pairz/plugins/web";

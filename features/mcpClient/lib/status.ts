@@ -1,6 +1,6 @@
 /**
  * Where each integration stands for one person, in one place: the one rule
- * the Integrations lists, Profile's Toolbox and the composer's "Can use" all
+ * the Integrations lists, Settings' and the composer's "Can use" all
  * read (through `mcp.here`). An integration is a catalog entry; the caller's
  * own connection to it, or the one lent to everyone (a space's one account,
  * or one nobody signs in to), says whether it's ready, and as whom. What

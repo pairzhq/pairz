@@ -2,7 +2,7 @@
 import { defineWords } from "pairz/web/words";
 
 export const PHRASES = {
-  // Its tab, in a space's Toolbox and on the org's page
+  // Its tab, on a space's page and on the org's page
   tab: "Plugins",
   // The list
   intro: "Agents, skills and boards that go together, added to this space in one step.",

@@ -58,7 +58,6 @@ export const say = defineWords("spaces", {
   archiveMenu: "Archive…",
   leaveMenu: "Leave…",
   settings: "Settings",
-  toolbox: "Toolbox",
   spaceNameLabel: "The space's name",
   renameSpace: "Rename the space",
   justYou: "Just you",

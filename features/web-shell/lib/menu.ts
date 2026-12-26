@@ -17,10 +17,12 @@ export type UserMenuEntry = {
   tab?: boolean;
   /**
    * With `tab`, a part of another Settings tab rather than one of its own: `general` (a part of
-   * its page, under its label: Notifications), `toolbox` (one of its tabs: Integrations,
-   * Computers), or another entry's key. Its address is the same, `/settings/<key>`.
+   * its page, under its label: Notifications), or another entry's key. Its address is the same,
+   * `/settings/<key>`.
    */
   under?: string;
+  /** With `tab`, the key of a tab it took over from, that's gone: `/settings/<was>` opens it. */
+  was?: string;
   /** Its key in the resource (filled in by `userMenuOf`): its tab's name in the address. */
   key?: string;
 };
@@ -40,66 +42,53 @@ export const languagesOf = (given: unknown): (Language & { code: string })[] => 
   return all.length > 1 ? all : [];
 };
 
-/** Settings' own tabs: General (how you show, language, look) and Toolbox (only its parts). */
+/** Settings' own tab: how you show, language, look. */
 export const GENERAL = "general";
-export const TOOLBOX = "toolbox";
 
 /** A tab of the person's Settings, with its parts. */
 export type SettingsTab = {
   key: string;
   label: string;
   icon?: IconName;
-  order: number;
-  /** The entry it draws (none: General's own page, or Toolbox, which is only its parts). */
+  /** The entry it draws (none: General's own page). */
   entry?: UserMenuEntry;
   parts: UserMenuEntry[];
 };
 
 /**
- * Settings' tabs: General first, then each `tab` entry not `under` another, in their order,
- * then Toolbox (when anything is in it); each with its parts, in their order. A part whose
- * tab isn't there is a tab of its own.
+ * Settings' tabs: General first, then each `tab` entry not `under` another, in their order;
+ * each with its parts, in their order. A part whose tab isn't there is a tab of its own.
  */
-export function settingsTabsOf(
-  given: unknown,
-  labels: { general: string; toolbox: string },
-): SettingsTab[] {
+export function settingsTabsOf(given: unknown, general: string): SettingsTab[] {
   const entries = userMenuOf(given).filter((entry) => entry.tab && entry.key);
-  const own = new Set([GENERAL, TOOLBOX, ...entries.filter((e) => !e.under).map((e) => e.key!)]);
+  const own = new Set([GENERAL, ...entries.filter((e) => !e.under).map((e) => e.key!)]);
   const partsOf = (key: string) => entries.filter((e) => e.under === key && e.key !== key);
-  const tabs: SettingsTab[] = [
-    {
-      key: GENERAL,
-      label: labels.general,
-      icon: "person",
-      order: -Infinity,
-      parts: partsOf(GENERAL),
-    },
+  return [
+    { key: GENERAL, label: general, icon: "person", parts: partsOf(GENERAL) },
     ...entries.filter((e) => !e.under || !own.has(e.under)).map((entry) => ({
       key: entry.key!,
       label: entry.label,
       ...(entry.icon ? { icon: entry.icon } : {}),
-      order: entry.order ?? 0,
       entry,
       parts: partsOf(entry.key!),
     })),
-    { key: TOOLBOX, label: labels.toolbox, icon: "tool", order: Infinity, parts: partsOf(TOOLBOX) },
   ];
-  return tabs.filter((tab) => tab.key !== TOOLBOX || tab.parts.length)
-    .sort((a, b) => a.order - b.order);
 }
 
-/** The tab an address names (`/settings/<key>`, a part's key opening its tab), and the part. */
+/**
+ * The tab an address names (`/settings/<key>`, a part's key opening its tab; or the key of one
+ * gone, which another took over: `was`), and the part.
+ */
 export function settingsAt(
   tabs: SettingsTab[],
   key: string | undefined,
 ): { tab: SettingsTab; part?: UserMenuEntry } {
   for (const tab of tabs) {
-    if (tab.key === key) return { tab, ...(tab.key === TOOLBOX ? { part: tab.parts[0] } : {}) };
+    if (tab.key === key) return { tab };
     const part = tab.parts.find((p) => p.key === key);
     if (part) return { tab, part };
   }
-  return { tab: tabs[0]! };
+  return { tab: tabs.find((t) => key !== undefined && t.entry?.was === key) ?? tabs[0]! };
 }
 
 /** Where the person's Settings are, each tab under it (`/settings/notifications`). */

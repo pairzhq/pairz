@@ -19,8 +19,9 @@
  * - `jobActions`: what else a job that serves a port can become (published
  *   as an app): a View drawn in the job's row (item: `JobServed`).
  * - `envActions`: what else a space's environment reaches (its apps): a View
- *   drawn under it on its Environment tab (item: contract.ts's `EnvChanged`).
+ *   drawn under it, in Environments (item: contract.ts's `EnvChanged`).
  */
+import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { IconName } from "../../../../hosts/web/mod.ts";
 
 export type ComputerKind = {
@@ -99,6 +100,24 @@ export function kindByComputer(
     for (const r of records[i] ?? []) out[r._id] ??= kind;
   });
   return out;
+}
+
+/**
+ * The kinds of computer the app has, and which of the person's computers are
+ * of each (`kindOf`, by the computer's id), as a View reads them: undefined
+ * while they load.
+ */
+export function kindsIn(
+  ctx: Pick<ViewContext<unknown>, "db" | "resources">,
+): { kinds: Kind[]; kindOf?: Record<string, Kind> } {
+  const kinds = kindsOf(ctx.resources.computerKinds);
+  const records = kinds.map((k) => {
+    const [collection, query] = queryOf(k.mine)!;
+    return ctx.db.collection(collection).query<{ _id: string }[]>(query, {}).value;
+  });
+  return records.some((r) => r === undefined)
+    ? { kinds }
+    : { kinds, kindOf: kindByComputer(kinds, records) };
 }
 
 /** A kind's remove confirm's title, for one computer. */

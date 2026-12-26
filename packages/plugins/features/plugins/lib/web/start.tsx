@@ -14,7 +14,7 @@ import { InstallDialog, Mark } from "./plugins.tsx";
 import { counted, whereOf } from "./said.ts";
 import { say } from "./words.ts";
 
-/** A plugin's own screen, in a space's Toolbox. */
+/** A plugin's own screen, in a space's Plugins. */
 export const screenOf = (space: string, plugin: string): string =>
   `/space/${encodeURIComponent(space)}?tab=plugins&item=${encodeURIComponent(plugin)}`;
 

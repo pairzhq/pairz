@@ -600,7 +600,7 @@ test("a space started with a plugin has the agent it says answer its new chats",
     assertEquals(await roster(rt, space), EVERYONE);
     await rt.call("plugin.install", { plugin: "garden", space, answers: true }, { actor: ana });
     assertEquals((await roster(rt, space)).default, "fern");
-    // From the Toolbox, who answers stays as it was.
+    // From its Plugins, who answers stays as it was.
     const other = await spaceOf(rt, ana, "Other");
     await rt.call("plugin.install", { plugin: "garden", space: other }, { actor: ana });
     assertEquals((await roster(rt, other)).default, "zoe");

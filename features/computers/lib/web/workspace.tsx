@@ -1,12 +1,13 @@
 /**
  * A computer's workspace, in one space's folder: which of the spaces it's
  * in (its desks: the one the person works in, unless they pick another; one
- * alone when `fixed`, as on a space's Computer tab), and its terminal, jobs
- * and files, as tabs. A tab, once opened, stays open while the page is (the
+ * alone when `fixed`, as on a space's Computers tab), and its terminal, jobs,
+ * files and previews, as tabs. A tab, once opened, stays open while the page is (the
  * terminal keeps what it showed); the one last used opens next time.
  * `compact` in a side panel. Offline, it says how to bring the computer
  * back instead (or, someone else's, who can); a cloud computer asleep, its
  * kind's View says so, and wakes it (at once, as its page opens: `wake`).
+ * Its previews show either way: they're the app's to tell, not its.
  */
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -27,17 +28,20 @@ import type { JobAction, Kind } from "./kinds.ts";
 import { previewsAt } from "./previews.ts";
 import { folderPath, type Named, nameOf, workOn } from "./names.ts";
 import type { Space } from "./page.tsx";
+import { PreviewsTab } from "./serve.tsx";
 import { TerminalTab } from "./terminal-tab.tsx";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-type Shown = "terminal" | "jobs" | "files";
+const TABS = ["terminal", "jobs", "files", "previews"] as const;
+type Shown = typeof TABS[number];
 
 const KEY = "pairz-computer-tab";
 
 const lastTab = (): Shown => {
   try {
     const kept = localStorage.getItem(KEY);
-    return kept === "jobs" || kept === "files" ? kept : "terminal";
+    return TABS.find((tab) => tab === kept) ?? "terminal";
   } catch {
     return "terminal";
   }
@@ -155,6 +159,7 @@ export function Workspace(
   const folder = desk?.folder ?? "";
   const path = desk ? folderPath(computer, desk.folder) : undefined;
   const running = jobs.list?.filter((j) => j.running).length ?? 0;
+  const served = previewsAt(previews, computer._id, space);
 
   const show = (next: Shown) => {
     setTab(next);
@@ -177,14 +182,20 @@ export function Workspace(
           onChange={show}
           panel={`${id}-panel`}
           tabs={[
-            { value: "terminal", label: "Terminal", icon: "terminal" },
+            { value: "terminal", label: say("terminal"), icon: "terminal" },
             {
               value: "jobs",
-              label: "Jobs",
+              label: say("jobs"),
               icon: "activity",
               ...(running ? { count: running } : {}),
             },
-            { value: "files", label: "Files", icon: "folder" },
+            { value: "files", label: say("files"), icon: "folder" },
+            {
+              value: "previews",
+              label: say("previews"),
+              icon: "eye",
+              ...(served.length ? { count: served.length } : {}),
+            },
           ]}
         />
         {fixed
@@ -260,7 +271,7 @@ export function Workspace(
                         computer: computer._id,
                         ...(desk ? { desk: desk._id } : {}),
                         ...(path ? { folder: path } : {}),
-                        previews: previewsAt(previews, computer._id, space),
+                        previews: served,
                         actions: jobActions,
                       }}
                     />
@@ -285,20 +296,59 @@ export function Workspace(
                 : null}
             </div>
           )
-          : kind
+          : tab === "previews"
+          ? null
+          : (
+            <Away
+              computer={computer}
+              desk={deskId}
+              {...(kind ? { kind } : {})}
+              {...(theirs ? { theirs } : {})}
+              {...(wake ? { wake } : {})}
+              {...(compact ? { compact } : {})}
+            />
+          )}
+        {desk && tab === "previews"
           ? (
-            // Asleep (or waking): its kind says so, and wakes it.
-            <LazyView
-              kind={kind.view}
-              item={{ _id: computer._id, desk: deskId, name: nameOf(computer) }}
-              hints={{ mode: "asleep", ...(wake ? { wake: true } : {}) }}
-              fallback={<Skeleton height={compact ? 180 : 240} radius="xl" />}
+            <PreviewsTab
+              previews={served}
+              jobs={jobs.list}
+              call={call}
+              me={me}
+              names={names}
             />
           )
-          : <Offline name={nameOf(computer)} theirs={theirs} />}
+          : null}
       </div>
     </section>
   );
+}
+
+/**
+ * A computer that isn't connected, in place of what's on it: a cloud computer, asleep (or
+ * waking), as its kind says it, which wakes it; any other, how to bring it back.
+ */
+export function Away(
+  { computer, desk, kind, theirs, wake, compact }: {
+    computer: Computer;
+    desk: string;
+    kind?: Kind;
+    theirs?: string;
+    wake?: boolean;
+    compact?: boolean;
+  },
+): ReactNode {
+  const name = nameOf(computer);
+  return kind
+    ? (
+      <LazyView
+        kind={kind.view}
+        item={{ _id: computer._id, desk, name }}
+        hints={{ mode: "asleep", ...(wake ? { wake: true } : {}) }}
+        fallback={<Skeleton height={compact ? 180 : 240} radius="xl" />}
+      />
+    )
+    : <Offline name={name} theirs={theirs} />;
 }
 
 /** How to bring it back; someone else's, who can. */

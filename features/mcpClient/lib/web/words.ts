@@ -78,7 +78,7 @@ export const say = defineWords("mcpClient", {
   spaceIntro: "What agents here can use, and as whom.",
   personalTitle: "Personal uses your own accounts",
   personalNote:
-    "There's nothing to install here: it's just you. Your accounts live in Profile → Toolbox, and work here and in any space that installs the integration.",
+    "There's nothing to install here: it's just you. Your accounts live in Settings → Integrations, and work here and in any space that installs the integration.",
   openAccounts: "Open your accounts",
   mineIntro: "Your accounts, and what's installed for everyone. Only your turns use your sign-in.",
   loadFailed: "Integrations couldn't load. Try again in a moment.",

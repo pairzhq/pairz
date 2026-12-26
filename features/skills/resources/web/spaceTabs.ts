@@ -1,6 +1,6 @@
 import { say } from "../../lib/web/words.ts";
 
-// A space's skills: the last of its Toolbox's tabs.
+// A space's skills: a section of its Plugins (a tab of its own in an app without plugins).
 export default {
   skills: {
     get title() {
@@ -8,7 +8,7 @@ export default {
     },
     view: "skills",
     icon: "sparkles",
-    under: "toolbox",
-    order: 40,
+    under: "plugins",
+    order: 61,
   },
 };

@@ -4,9 +4,9 @@
  * they change here, and their email; the language the app comes in, when it
  * comes in several, the `languages` resource; light or dark), with the parts
  * front ends put under it below (Notifications); then a tab for each
- * `userMenu` entry marked `tab`, in its order (Your AI); then Toolbox, only
- * its parts, as a second row of tabs (Integrations, Computers). Each entry's
- * part draws the page its `href` names, as a panel. An address naming nothing
+ * `userMenu` entry marked `tab`, in its order (Your AI, Integrations,
+ * Computers), its own parts, when it has any, as a second row of tabs. Each
+ * entry draws the page its `href` names, as a panel. An address naming nothing
  * there opens General. The pages' own addresses go on working. A tab or part
  * of its own opens its items in its place (`?item=`, see hosts/web/items.tsx), with
  * Back to its list above it.
@@ -47,10 +47,7 @@ export const settingsView = (
   given: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const tabs = settingsTabsOf(ctx.resources.userMenu, {
-    general: say("general"),
-    toolbox: say("toolbox"),
-  });
+  const tabs = settingsTabsOf(ctx.resources.userMenu, say("general"));
   const { tab, part } = settingsAt(tabs, given._id);
   const panel = "pairz-settings-panel";
   const show = (entry: UserMenuEntry) =>

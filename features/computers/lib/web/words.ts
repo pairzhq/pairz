@@ -13,17 +13,35 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("computers", {
-  // A space's Toolbox tabs (resources/web/spaceTabs.ts)
+  // A space's Computers, and their environment (resources/web/spaceTabs.ts)
   computersTab: "Computers",
   environmentsTab: "Environments",
-  // A space's Apps: what its computers serve, one row each
+  // What's on a computer, as tabs (`terminal` is below, with Your computers)
+  jobs: "Jobs",
+  files: "Files",
+  previews: "Previews",
+  previewsNone: "No previews yet",
+  previewsNoneAbout:
+    "A preview is an address to open what a job serves. Make one from a job that serves a port, or ask an agent to.",
+  openApp: "Open in Apps",
+  takeAway: "Take it away",
+  // A space's Apps: what was published from its computers, one row each; and an app's own screen
   apps: "Apps",
-  appsAbout:
-    "What agents built here: each app's preview while its job runs, and where it's published.",
   appsNone: "No apps yet",
   appsNoneAbout:
-    "When an agent serves something from a computer here and previews it, it shows up here, with where it's published.",
-  appPort: "Port {port}",
+    "Publish a preview, or ask an agent to, and it shows up here with its logs and variables. Previews are in Computers.",
+  appPublished: "Published by {name} · {time}",
+  appGone: "That app isn't published anymore.",
+  appOpen: "Open",
+  appMore: "{name}: more",
+  appParts: "Parts of {name}",
+  appLogs: "Logs",
+  appLogsEditors: "Its logs are for those who can write in this space.",
+  appNoJob:
+    "No job on {computer} serves it now, so there are no logs. Start one from Computers, in Jobs.",
+  appVariables: "Variables",
+  appVariablesAbout:
+    "Its job started with the variables this space gives its computers. After a change, start the job again for the app to get it.",
   // A computer opened from the list that has left the space since
   deskGone: "That computer isn't in this space anymore.",
   // The plans' CLIs, and the plans as the app's own computers name them (without tiers to list them)

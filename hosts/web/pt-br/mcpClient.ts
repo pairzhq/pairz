@@ -76,7 +76,7 @@ export const mcpClient: Words = {
   "mcpClient.spaceIntro": "O que os agentes daqui podem usar, e como quem.",
   "mcpClient.personalTitle": "O Pessoal usa as suas próprias contas",
   "mcpClient.personalNote":
-    "Não há nada para instalar aqui: é só você. Suas contas ficam em Perfil → Caixa de ferramentas e funcionam aqui e em qualquer espaço que instale a integração.",
+    "Não há nada para instalar aqui: é só você. Suas contas ficam em Configurações → Integrações e funcionam aqui e em qualquer espaço que instale a integração.",
   "mcpClient.openAccounts": "Abrir as suas contas",
   "mcpClient.mineIntro":
     "As suas contas, e o que está instalado para todos. Só as suas conversas usam o seu login.",

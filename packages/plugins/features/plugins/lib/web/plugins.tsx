@@ -349,7 +349,7 @@ export function PluginScreen(
   const at = where === "org" ? [] : [`in=${encodeURIComponent(space)}`];
   const page = (kind: string, id?: string, query = at.map((one) => `?${one}`).join("")) =>
     id === undefined ? {} : { href: `/${kind}/${encodeURIComponent(id)}${query}` };
-  const toolbox = where === "org"
+  const integrations = where === "org"
     ? "/org?tab=integrations"
     : `/space/${encodeURIComponent(space)}?tab=tools`;
   const about = [
@@ -533,7 +533,7 @@ export function PluginScreen(
                     ? say("integrationTools", { tools: formatList(one.tools) })
                     : say("noToolsYet")}
                   {...(one.id ? { more: say("connect") } : {})}
-                  {...(one.id ? { href: `${toolbox}&item=${one.id}` } : {})}
+                  {...(one.id ? { href: `${integrations}&item=${one.id}` } : {})}
                 />
               ))}
               {reaches.agents.length

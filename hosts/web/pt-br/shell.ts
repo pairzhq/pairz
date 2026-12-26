@@ -57,7 +57,6 @@ export const shell: Words = {
   "shell.settingsTabs": "Seções das configurações",
   "shell.yourName": "Seu nome",
   "shell.you": "Você",
-  "shell.toolbox": "Ferramentas",
   "shell.partsOf": "{tab}: suas partes",
   "shell.language": "Idioma",
   "shell.scheme": "Aparência",

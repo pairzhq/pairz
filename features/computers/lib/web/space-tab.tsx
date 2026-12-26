@@ -1,11 +1,11 @@
 /**
- * A space's computers (kind `computer.space`: its Computer tab, item
+ * A space's computers (kind `computer.space`: its Computers tab, item
  * `{ _id }`, the space; spaces' `spaceTabs`): those it has (its desks), each
  * a machine of someone's (or a cloud computer: `computerKinds`) with a
  * folder for this space, and adding one (a cloud computer, connecting a
  * computer here, or putting one of yours here); then the one
- * picked (the default, at first) to work on: its terminal, jobs and
- * files in this space's folder (agents' jobs by their names: chat's
+ * picked (the default, at first) to work on: its terminal, jobs, files and
+ * previews in this space's folder (agents' jobs by their names: chat's
  * `thread.agents`). With several, the list, each opening as an item of the
  * tab (`hints.item`, its desk: its own address, Back to the list); with
  * one, it's worked on in place. A viewer sees them; those who may write here
@@ -21,16 +21,10 @@ import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
 import { Desks } from "./desks.tsx";
-import {
-  blockedBy,
-  type JobAction,
-  jobActionsOf,
-  type Kind,
-  kindByComputer,
-  kindsOf,
-  queryOf,
-} from "./kinds.ts";
-import { type Named, namedOf } from "./names.ts";
+import { blockedBy, type JobAction, jobActionsOf, type Kind, kindsIn, queryOf } from "./kinds.ts";
+import { machineOf, type Named, namedOf } from "./names.ts";
+import { PreviewsTab } from "./serve.tsx";
+import { previewsAt } from "./previews.ts";
 import STYLE from "./style.css.ts";
 import { Workspace } from "./workspace.tsx";
 import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
@@ -56,11 +50,7 @@ export const spaceComputersView = (
   // What its computers serve, at addresses of their own.
   const previews = ctx.db.collection("preview").query<Preview[]>("here", { in: id }).value;
   // Kinds of computer beyond people's own machines (cloud ones), and which of the person's are.
-  const kinds = kindsOf(ctx.resources.computerKinds);
-  const records = kinds.map((k) => {
-    const [collection, query] = queryOf(k.mine)!;
-    return ctx.db.collection(collection).query<{ _id: string }[]>(query, {}).value;
-  });
+  const { kinds, kindOf } = kindsIn(ctx);
   // Whether the person may make each kind here now (only admins, a budget spent): why not, shown.
   const makeable = kinds.map((k) => {
     const named = k.add?.available ? queryOf(k.add.available) : undefined;
@@ -73,8 +63,7 @@ export const spaceComputersView = (
   const compact = ctx.hints.mode === "panel";
   const style = <style href="computers-web" precedence="pairz">{STYLE}</style>;
   if (
-    desks === undefined || mine === undefined || spaces === undefined ||
-    records.some((r) => r === undefined)
+    desks === undefined || mine === undefined || spaces === undefined || kindOf === undefined
   ) {
     return (
       <div className="space-computers" aria-busy="true">
@@ -106,7 +95,7 @@ export const spaceComputersView = (
         compact={compact}
         call={ctx.call}
         kinds={offered}
-        kindOf={kindByComputer(kinds, records)}
+        kindOf={kindOf}
         previews={previews ?? []}
         jobActions={jobActionsOf(ctx.resources.jobActions)}
         {...(typeof ctx.hints.item === "string" ? { item: ctx.hints.item } : {})}
@@ -120,19 +109,6 @@ export const spaceComputersView = (
     </>
   );
 };
-
-/** A desk's computer, as a page about it needs it: the person's own, or what the desk says of it. */
-const machineOf = (desk: Desk, mine: Computer[]): Computer =>
-  mine.find((c) => c._id === desk.computer) ?? {
-    _id: desk.computer,
-    owner: desk.owner,
-    secret: "",
-    online: desk.online,
-    at: desk.at,
-    ...(desk.name ? { name: desk.name } : {}),
-    ...(desk.seen ? { seen: desk.seen } : {}),
-    ...(desk.info ? { info: desk.info } : {}),
-  };
 
 function SpaceComputers(
   {
@@ -235,7 +211,10 @@ function SpaceComputers(
   );
 }
 
-/** A desk worked on: its terminal, jobs and files here, for those who may write; else why not. */
+/**
+ * A desk worked on: its terminal, jobs, files and previews here, for those who may write; for
+ * the rest, why not, and its previews.
+ */
 function Work(
   { desk, write, space, mine, me, agents, names, compact, call, kindOf, previews, jobActions }: {
     desk: Desk;
@@ -253,10 +232,14 @@ function Work(
   },
 ): ReactNode {
   if (!write) {
+    const served = previewsAt(previews, desk.computer, space._id);
     return (
-      <Notice tone="neutral" icon="lock">
-        You can see {space.name}'s computers; its editors work on them.
-      </Notice>
+      <>
+        <Notice tone="neutral" icon="lock">
+          You can see {space.name}'s computers; its editors work on them.
+        </Notice>
+        {served.length ? <PreviewsTab previews={served} call={call} me={me} names={names} /> : null}
+      </>
     );
   }
   return (

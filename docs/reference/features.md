@@ -144,7 +144,8 @@ the same, as data.
 - [`plugins-pt-br`](features/plugins-pt-br.md): Plugins' words in Brazilian Portuguese (`plugins.*`.
   In `@pairz/plugins`.
 - [`plugins-web`](features/plugins-web.md): Plugins' web front end, for the browser: a space's
-  Toolbox → Plugins (spaces' `spaceTabs`, `under: "toolbox"`). In `@pairz/plugins`.
+  Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own
+  features put there (`under: "plugins"`). In `@pairz/plugins`.
 - [`stripe`](features/stripe.md): Stripe: one way an org pays for `credits`, through Stripe's
   Checkout and customer portal. In `@pairz/billing`.
 - [`stripe-payouts`](features/stripe-payouts.md): Paying partners with Stripe's Global Payouts: a

@@ -6,12 +6,26 @@
  * in one space's folder (`as` an agent, for that agent's jobs).
  */
 import type { Computer } from "../../collections/computer.ts";
+import type { Desk } from "../../collections/desk.ts";
 import type { Info } from "../workloads.ts";
 import { nameOf as personName } from "../../../spaces/contract.ts";
 
 /** What the computer goes by. */
 export const nameOf = (c: Pick<Computer, "name" | "info">): string =>
   c.name || (c.info as Partial<Info> | undefined)?.hostname || "Computer";
+
+/** A desk's computer, as a page about it needs it: the person's own, or what the desk says of it. */
+export const machineOf = (desk: Desk, mine: Computer[]): Computer =>
+  mine.find((c) => c._id === desk.computer) ?? {
+    _id: desk.computer,
+    owner: desk.owner,
+    secret: "",
+    online: desk.online,
+    at: desk.at,
+    ...(desk.name ? { name: desk.name } : {}),
+    ...(desk.seen ? { seen: desk.seen } : {}),
+    ...(desk.info ? { info: desk.info } : {}),
+  };
 
 /** Node's names for systems, as people say them. */
 const SYSTEMS: Record<string, string> = {

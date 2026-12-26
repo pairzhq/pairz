@@ -1,10 +1,10 @@
 /**
- * A space's environment (kind `env.space`: its Environment tab, spaces'
+ * A space's environment (kind `env.space`: its Computers' Environments, spaces'
  * `spaceTabs`; item `{ _id }`, the space): its variables and secrets
  * (`envVar.here`), by name, each with its value (a secret's never: that
  * it's there, sealed, and a long one's last characters), whether its
- * computers' jobs and shells get it (its apps always do), who set it and
- * when. Those who manage the space add, change and remove them (`env.set`,
+ * computers' jobs and shells get it (and so the apps published from them), who
+ * set it and when. Those who manage the space add, change and remove them (`env.set`,
  * `env.unset`); a secret given to computers says what that means: any
  * process there can read it. Under it, what other front ends add
  * (`envActions`: its apps, given it again). In a side panel, the same,
@@ -113,8 +113,8 @@ export function Environment(
             )
             : null}
           Jobs and shells on{" "}
-          {where}'s computers start with those given to computers, the agents' too; its published
-          apps get them all.
+          {where}'s computers start with those given to computers, the agents' too, and so do the
+          apps published from them.
         </p>
         {manage && vars.length
           ? (
@@ -239,11 +239,11 @@ function EnvRow(
         title={exposed
           ? "Any process on this space's computers can read it"
           : found.computers
-          ? "Jobs and shells on this space's computers get it, and its apps"
-          : "Only its apps get it"}
+          ? "Jobs and shells on this space's computers get it, and the apps published from them"
+          : "Kept off this space's computers, and so from the apps published from them"}
       >
-        <Icon name={exposed ? "alert" : found.computers ? "computer" : "globe"} size={13} />
-        {found.computers ? "Computers and apps" : "Apps only"}
+        <Icon name={exposed ? "alert" : found.computers ? "computer" : "lock"} size={13} />
+        {found.computers ? "Computers and apps" : "Not on computers"}
       </span>
       {manage
         ? (
@@ -417,7 +417,8 @@ function EnvDialog(
               <>
                 <span className="env-form-option">Give it to this space's computers</span>
                 <span className="env-form-option-note">
-                  Jobs and shells started there get it, the agents' too. Apps always do.
+                  Jobs and shells started there get it, the agents' too, and so do the apps
+                  published from them.
                 </span>
               </>
             }
@@ -427,8 +428,7 @@ function EnvDialog(
           ? (
             <Notice tone="warning" icon="shield" className="env-form-limit">
               Any process on{" "}
-              {where}'s computers can read it, an agent's command too, and could print it. Leave it
-              off the computers if only apps need it.
+              {where}'s computers can read it, an agent's command too, and could print it.
             </Notice>
           )
           : null}
@@ -487,8 +487,8 @@ function RemoveDialog(
       }
     >
       <p className="env-dialog-text">
-        Jobs and shells started from now on won't have it; those running keep it. Apps lose it the
-        next time they're published.
+        Jobs and shells started from now on won't have it; those running keep it, a published app's
+        too.
       </p>
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
     </Dialog>
