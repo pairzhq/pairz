@@ -56,9 +56,10 @@ How a conversation moves:
   (`<callId>:again`) before its model goes on: on a yes, or any answer to a plain question; on a no,
   or a reply to a card that isn't a yes, it's told so instead. An agent another one asked still
   answers it, whatever it waited on meanwhile.
-- Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or cancels it where it runs,
-  with what it started, wherever: nothing that comes back goes to a stopped run. It answers the runs
-  it stopped, so other features stop what those started (computers: their jobs).
+- Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or cancels it where it runs or
+  waits its turn, with what agents there set going, wherever, though the turn that did is over:
+  nothing that comes back goes to a stopped run. It answers the runs it stopped, so other features
+  stop what those started (computers: their jobs).
 - Asking for a yes is chat's, for every feature (its contract's `ask`): what a call waits on is an
   `approval` its person answers with `chat.approve`, only as that kind of ask allows (`answers`: yes
   this once, in this conversation, for the routine that set it going, always, or no); a yes beyond
@@ -325,7 +326,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.121`.
+It ships with `pairz@1.0.0-rc.122`.
 
 ## What it does on its own
 

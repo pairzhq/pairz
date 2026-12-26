@@ -241,4 +241,92 @@ for (const [name, make] of Object.entries(stores)) {
       await runtime.close();
     }
   });
+
+  // Agents who write to each other without waiting: each answer wakes who sent, who sends again.
+  const chatting = (sending: Record<string, unknown>) => {
+    const sent = { calls: 0 };
+    const chatter: LlmAdapter = {
+      async *generate({ connection, messages }) {
+        sent.calls++;
+        await pause(20);
+        const last = messages.at(-1)!;
+        if (last.role === "tool") return yield { type: "text", text: "Sent." };
+        if (last.role === "user" && String(last.text).includes("Just say hi")) {
+          return yield { type: "text", text: "Hi." };
+        }
+        yield {
+          type: "tool_call",
+          call: {
+            id: `c${sent.calls}`,
+            name: "send_message",
+            input: {
+              to: ["a", "b", "c"].filter((name) => name !== connection.model),
+              text: "What about this?",
+              mode: "notify",
+              ...sending,
+            },
+          },
+        };
+      },
+    };
+    const feature = defineFeature({
+      name: "chatting",
+      resources: {
+        provider: { c: { adapter: "c" } },
+        agents: Object.fromEntries(["a", "b", "c"].map((name) => [name, {
+          instructions: "Hi.",
+          model: `c/${name}`,
+          tools: ["send_message"],
+        }])),
+      },
+      adapters: { llm: { c: chatter } },
+    });
+    return { sent, feature };
+  };
+
+  for (const [where, sending] of [["here", {}], ["in subthreads", { in: "subthread" }]] as const) {
+    test(`${name}: one stop ends agents who keep writing to each other ${where}, queued turns too`, async () => {
+      const { sent, feature } = chatting(sending);
+      const runtime = await createRuntime({
+        store: await make(),
+        features: [models, chat, feature],
+      });
+      try {
+        const thread = crypto.randomUUID();
+        await runtime.call("chat.send", { thread, from: "ana", to: ["a"], text: "Go" });
+        while (sent.calls < 40) await pause(20);
+        await runtime.call("chat.stop", { thread });
+        // Nothing left to run, and nothing starts again.
+        await runtime.idle();
+        const after = sent.calls;
+        await pause(200);
+        assertEquals(sent.calls, after);
+        assertEquals((await runtime.call<{ stopped: number }>("chat.stop", { thread })).stopped, 0);
+        // The conversation goes on with the next message.
+        await runtime.call("chat.send", { thread, from: "ana", to: ["b"], text: "Just say hi" });
+        await runtime.idle();
+        const said = await runtime.query<Message[]>("message.history", { thread });
+        assertEquals([said.at(-1)!.from, said.at(-1)!.text], ["b", "Hi."]);
+      } finally {
+        await runtime.close();
+      }
+    });
+  }
+
+  test(`${name}: a person's message queued behind a stopped turn is answered next`, async () => {
+    const runtime = await createRuntime({ store: await make(), features: [models, chat, app] });
+    try {
+      const thread = crypto.randomUUID();
+      const writing = slowly(runtime, thread);
+      await runtime.call("chat.send", { thread, from: "ana", to: ["slow"], text: "Weather?" });
+      await writing;
+      await runtime.call("chat.send", { thread, from: "ana", to: ["slow"], text: "And now?" });
+      await runtime.call("chat.stop", { thread, agent: "slow" });
+      await runtime.idle();
+      const said = await runtime.query<Message[]>("message.history", { thread });
+      assertEquals(said.filter((m) => m.from === "slow").map((m) => !!m.stopped), [true, false]);
+    } finally {
+      await runtime.close();
+    }
+  });
 }
