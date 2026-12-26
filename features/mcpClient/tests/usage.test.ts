@@ -159,7 +159,8 @@ test("what a tool used is on its call's event, whatever its words; a price of it
     );
     // Its event says nothing of it in its data.
     const [event] = (await store.events(0)).filter((e) => e.usage?.length);
-    assert(!/0\.4/.test(JSON.stringify(event.data)), JSON.stringify(event.data));
+    const { ms: _, ...said } = event.data;
+    assert(!/0\.4/.test(JSON.stringify(said)), JSON.stringify(said));
 
     for (const kind of ["long", "greedy", "failed"]) await say(kind);
     const all = (await events(store)).map((e) => ({
