@@ -536,7 +536,8 @@ export function sendTool(
       "turn pauses once this step's tools run, and resumes when every message you sent in it " +
       "has a reply: send several in one step to work in parallel. With mode notify, " +
       "your turn goes on, and a reply starts a turn of yours here (replies that come " +
-      "while you work, one turn). Replies come back to you wherever they were written.",
+      "while you work, one turn). Replies come back to you wherever they were written. Whoever " +
+      "asked you for this work gets your answer: a question back to them goes there.",
       "in: where it goes. Left out, it's thread: here, in this conversation, for everyone in " +
       "it. subthread, only if you choose to: a side conversation hanging from your message, " +
       "where the recipient also sees this conversation so far. To yourself too: another run " +

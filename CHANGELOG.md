@@ -18,6 +18,16 @@ its own: put it `under` `plugins` or `computer`, or give it an `order`. The word
 
 ### Fixed
 
+- **Agents who ask each other no longer go on without end.** An agent asked for something could ask
+  back whoever asked it while they waited for its answer. That started another turn of them beside
+  the one waiting, which could ask again, and one message to two agents doubled it: a single message
+  grew into hundreds of turns. A question back now goes in the answer, as it does when a person
+  asks: whoever asked goes on with it, and may ask again with theirs. A message to an agent the work
+  is for, however far up, isn't sent, and the agent is told so. Word along the way (`notify`, said
+  where they are) starts no turn: it's read with the answer. Nothing counts turns, messages or time:
+  two agents may go back and forth for as long as they need.
+- **A turn woken by a reply, or by a job's end, still answers who asked for its work** when it waits
+  for another agent before it answers. Its answer went to nobody.
 - **A published app gets all of its space's variables,** those marked "Apps only" too, which reached
   nothing, and its own (`env.set` with `app`, the preview's label) over them. It's a job on its
   space's computer, which had only what computers get. Once published it's given the rest and starts
@@ -25,10 +35,11 @@ its own: put it `under` `plugins` or `computer`, or give it an `order`. The word
   is replaced. Unpublished, it has only what computers get. No other job or shell there is given
   them.
 
-**Upgrading.** Nothing to do: each published app is given its variables once its computer takes this
-release's program, which it does as it connects, and starts again if they change anything. A program
-run from source is updated by hand. An app of your own that serves the computer's work
-(`computer.jobs.*`) has one more, `computer.jobs.env`.
+**Upgrading.** Nothing to do. Turns left waiting on each other by an earlier version end by
+answering. Each published app is given its variables once its computer takes this release's program,
+which it does as it connects, and starts again if they change anything. A program run from source is
+updated by hand. An app of your own that serves the computer's work (`computer.jobs.*`) has one
+more, `computer.jobs.env`.
 
 ## 1.0.0-rc.120 — 2026-12-24
 

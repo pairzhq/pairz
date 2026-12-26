@@ -1045,8 +1045,9 @@ each(
 each(
   "a turn started by an answer to a notify send answers whoever asked, and so does a job it started",
   async (make) => {
-    // Lead notifies helper; helper notifies back; lead's answer starts helper's turn, which asks lead
-    // a question; then a job that turn started ends. Both reach lead, so lead isn't left waiting.
+    // Lead notifies helper; helper notifies checker; checker's answer starts helper's turn, which
+    // asks lead a question; then a job that turn started ends. Both reach lead, so lead isn't left
+    // waiting.
     const { runtime, send, history } = await start(make, {
       lead: {
         default: true,
@@ -1056,7 +1057,6 @@ each(
           if (turn === 0) {
             return { send: [{ to: "helper", text: "Run the check.", mode: "notify" }] };
           }
-          if (l.includes("Interim")) return "Skip the rerun. Apply X and report back.";
           if (l.includes("Decision for you")) return "LEAD-ANSWERS-DECISION";
           return `lead noted (${l.slice(0, 40)})`;
         },
@@ -1070,13 +1070,14 @@ each(
           if (l.includes("Skip the rerun")) return "Decision for you: shall I close the dialog?";
           if (turn === 0) {
             return {
-              send: [{ to: "lead", text: "Interim: control inconclusive.", mode: "notify" }],
+              send: [{ to: "checker", text: "Control inconclusive: rerun?", mode: "notify" }],
             };
           }
           if (turn === 1) return "Reported to lead.";
           return `helper other (${l.slice(0, 40)})`;
         },
       },
+      checker: { script: () => "Skip the rerun. Apply X and report back." },
     });
     const { thread } = await send({ text: "go", from: "ana" });
     await runtime.idle();

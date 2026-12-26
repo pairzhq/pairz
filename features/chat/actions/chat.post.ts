@@ -4,7 +4,8 @@
  * from, in a new thread, in another chat or space), or a question one of its
  * tools asks its person (`question`, naming the call that asks: `again`). It
  * checks the call, the hop limit too (the one place it's checked: past it,
- * nothing goes to an agent, and the agent is told), and writes the message,
+ * nothing goes to an agent, and the agent is told) and that it doesn't ask
+ * back whoever asked for its work (`askersOf`), and writes the message,
  * its run's (`turn`), with the turns it starts (lib/delivery.ts `deliver`);
  * sent with a mode, with how what comes back goes (`mode`, `step`, `home`,
  * whom the run works for as its actor says), which a reply takes from
@@ -20,7 +21,7 @@ import { type Context, defineAction, grant } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { agentsNamed, now, peopleIn, teamOf } from "../lib/agents.ts";
 import { awaitOf } from "../lib/awaits.ts";
-import { deliver } from "../lib/delivery.ts";
+import { askersOf, deliver } from "../lib/delivery.ts";
 import { workingFor } from "../lib/origin.ts";
 import { limitReached, prepare, type Send } from "../lib/send.ts";
 import type { Refused } from "../lib/share.ts";
@@ -110,6 +111,8 @@ export default defineAction({
         }
         : {}),
     };
+    const back = [...await askersOf(ctx, message)].flatMap(([name, heard]) => heard ? [] : [name]);
+    if (back.length) return { output: askedBack(back) };
     try {
       await written(ctx, sent, message, input.thread, input.chat);
     } catch (error) {
@@ -122,6 +125,11 @@ export default defineAction({
     return posted(sent.output, message, !!input.question);
   },
 });
+
+/** What a message refused for going to those who asked for the work (`askersOf`) says. */
+const askedBack = (names: string[]) =>
+  `Not sent: ${names.join(" and ")} asked for this work, and what you say to them goes in your ` +
+  "answer, which ends your turn: put your question there, and they'll come back to you with theirs.";
 
 /**
  * What the run reads of a message it sent: the words, its id (a question's, as `asked`), and the
