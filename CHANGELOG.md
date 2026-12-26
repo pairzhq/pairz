@@ -6,17 +6,29 @@
   Integrations as sections, and a single one can still be added there. Computers has its
   Environments as a section, and each computer a Previews tab beside its terminal, jobs and files.
   Apps lists only what's published, and an app opens on a screen of its own: its addresses and
-  domains, its job's logs, and the variables it started with. In the person's Settings, Integrations
-  and Computers are tabs of their own. Every address there was still opens its screen.
+  domains, its job's logs, and its variables. In the person's Settings, Integrations and Computers
+  are tabs of their own. Every address there was still opens its screen.
 - **A tab can take over from one that's gone:** `was`, in `spaceTabs` and `userMenu`, is the old
   one's key, and addresses with it open the new one.
-- **The environment says what published apps get.** An app runs as a job on its computer, so it
-  starts with the variables given to computers. The screen said it always got the others too.
 
 **Upgrading.** A `spaceTabs` or `userMenu` entry of your own with `under: "toolbox"` is now a tab of
 its own: put it `under` `plugins` or `computer`, or give it an `order`. The words `spaces.toolbox`,
 `shell.toolbox`, `computers.appsAbout` and `computers.appPort` are gone. In an app without
 `@pairz/plugins`, Skills and Integrations are tabs of their own.
+
+### Fixed
+
+- **A published app gets all of its space's variables,** those marked "Apps only" too, which reached
+  nothing, and its own (`env.set` with `app`, the preview's label) over them. It's a job on its
+  space's computer, which had only what computers get. Once published it's given the rest and starts
+  again with them, and so it does soon after a variable changes, its computer comes back or its job
+  is replaced. Unpublished, it has only what computers get. No other job or shell there is given
+  them.
+
+**Upgrading.** Nothing to do: each published app is given its variables once its computer takes this
+release's program, which it does as it connects, and starts again if they change anything. A program
+run from source is updated by hand. An app of your own that serves the computer's work
+(`computer.jobs.*`) has one more, `computer.jobs.env`.
 
 ## 1.0.0-rc.120 — 2026-12-24
 

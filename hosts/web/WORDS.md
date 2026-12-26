@@ -403,7 +403,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.appsNone` | No apps yet |
 | `computers.appsNoneAbout` | Publish a preview, or ask an agent to, and it shows up here with its logs and variables. Previews are in Computers. |
 | `computers.appVariables` | Variables |
-| `computers.appVariablesAbout` | Its job started with the variables this space gives its computers. After a change, start the job again for the app to get it. |
+| `computers.appVariablesAbout` | It runs with all of this space's variables, and starts again when one changes. |
 | `computers.awakeHours` | {hours}h {minutes}m |
 | `computers.awakeMinutes` | {minutes}m |
 | `computers.cancel` | Cancel |

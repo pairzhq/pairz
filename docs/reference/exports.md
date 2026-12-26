@@ -6568,6 +6568,8 @@ const WORK: {
   jobsWait: string;
   /** Keeps a running job (or no longer): `JobsKeepInput`, answers the job. */
   jobsKeep: string;
+  /** What a job runs with from now on (a published app's environment): `JobsEnvInput`, answers the job. */
+  jobsEnv: string;
   filesList: string;
   filesRead: string;
   filesWrite: string;

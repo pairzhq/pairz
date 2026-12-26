@@ -23,7 +23,7 @@ export const computers: Words = {
     "Nenhum job em {computer} serve este app agora, então não há logs. Inicie um em Computadores, em Jobs.",
   "computers.appVariables": "Variáveis",
   "computers.appVariablesAbout":
-    "O job dele começou com as variáveis que este espaço dá aos computadores. Depois de uma mudança, inicie o job de novo para o app receber.",
+    "Ele roda com todas as variáveis deste espaço e reinicia quando uma muda.",
   "computers.jobs": "Jobs",
   "computers.files": "Arquivos",
   "computers.previews": "Prévias",

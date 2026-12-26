@@ -7550,6 +7550,29 @@
           "internal": true
         },
         {
+          "name": "computer.apps.env",
+          "summary": "",
+          "input": {
+            "type": "object",
+            "properties": {
+              "after": {
+                "type": "number"
+              },
+              "in": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "after",
+              "in"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "computer.claimNames",
           "summary": "Claims every preview's label and published name at the directory",
           "input": {
@@ -9741,6 +9764,7 @@
             "computer.jobs.stop",
             "computer.jobs.wait",
             "computer.jobs.keep",
+            "computer.jobs.env",
             "computer.files.list",
             "computer.files.read",
             "computer.files.write",

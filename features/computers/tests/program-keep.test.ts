@@ -3,7 +3,8 @@
  * serves, and says the ports it listens on (where this machine's tools tell);
  * a kept job is listed on the computer's disk and started again when the
  * computer starts, and when it ends on its own (later each time), until
- * whose it is stops it. A running job is kept later too (publishing it).
+ * whose it is stops it. A running job is kept later too (publishing it), and
+ * given another environment: it starts again with it, the same job.
  */
 import { assert, assertEquals } from "@std/assert";
 import { readFileSync } from "node:fs";
@@ -34,6 +35,7 @@ test({
       const plain = await work<Job>(WORK.jobsStart, { scope, command: "sleep 30" });
       assertEquals([plain.port, plain.keep], [undefined, undefined]);
       const entry = {
+        id: server.id,
         folder: "alpha",
         who: "agent:a",
         name: "server",
@@ -47,8 +49,8 @@ test({
       assertEquals(kept(root), [entry]);
       await (await start()).ready;
       const again = await work<Job[]>(WORK.jobsList, { scope, all: true });
-      assertEquals(again.map((job) => [job.name, job.running, job.port, job.keep]), [
-        ["server", true, 3000, true],
+      assertEquals(again.map((job) => [job.id, job.name, job.running, job.port, job.keep]), [
+        [server.id, "server", true, 3000, true],
       ]);
       assertEquals(kept(root), [entry]);
 
@@ -224,6 +226,7 @@ test({
       const keeping = await work<Job>(WORK.jobsKeep, { scope, id: server.id, keep: true });
       assertEquals([keeping.keep, keeping.running], [true, true]);
       assertEquals(kept(root), [{
+        id: server.id,
         folder: "alpha",
         who: "agent:a",
         name: server.id,
@@ -241,4 +244,74 @@ test({
       assertEquals(kept(root), []);
       await work<Job>(WORK.jobsStop, { scope, id: server.id });
     }),
+});
+
+// bash's `echo`, `sleep` and `$NAME`.
+test({
+  name:
+    "a job given another environment starts again with it, the same job, over what it started " +
+    "with; nothing changed, it goes on",
+  ignore: process.platform === "win32",
+  fn: () =>
+    setup(async ({ work, computer, start, root }) => {
+      const { id } = await work<Job>(WORK.jobsStart, {
+        scope,
+        command: 'echo "[$MODE $URL $KEY]"; sleep 30',
+        name: "server",
+        keep: true,
+        env: { MODE: "dev", URL: "https://api.test" },
+      });
+      const runs = async (job = id) =>
+        (await work<JobsLogs>(WORK.jobsLogs, { scope, id: job })).stdout.trim().split("\n");
+      const give = (env: Record<string, string>, as = scope) =>
+        work<Job & { error?: { code: string } }>(WORK.jobsEnv, { scope: as, id, env });
+      await until(async () => (await runs()).length === 1 && !!(await runs())[0], "it runs");
+      const [{ pid }] = await work<Job[]>(WORK.jobsList, { scope });
+
+      // As it is: it goes on, the same process.
+      assertEquals((await give({ URL: "https://api.test" })).pid, pid);
+      const now = await give({ URL: "https://api.test", KEY: "s3cret" });
+      assert(now.pid !== pid, "another process");
+      assertEquals([now.id, now.running, now.keep, now.restarts], [id, true, true, undefined]);
+      await until(async () => (await runs()).length === 2, "again, with the key");
+      // Given without it: it goes, and so does what was given before; what it started with stays.
+      await give({ KEY: "another" });
+      await until(async () => (await runs()).length === 3, "again, without the URL");
+      assertEquals(await runs(), [
+        "[dev https://api.test ]",
+        "[dev https://api.test s3cret]",
+        "[dev  another]",
+      ]);
+
+      // Kept with it: the computer started again, it has it, and it still says which were given.
+      await computer.stop();
+      await (await start()).ready;
+      await until(async () => (await runs())[0] === "[dev  another]", "it has it again");
+      await give({});
+      await until(async () => (await runs()).at(-1) === "[dev  ]", "what was given goes");
+      assertEquals((kept(root) as { env: unknown }[]).map((k) => k.env), [{ MODE: "dev" }]);
+
+      // Whose it isn't, refused; stopped, it stays stopped.
+      assertEquals((await give({}, { ...scope, who: "agent:b" })).error?.code, "not_found");
+      await work<Job>(WORK.jobsStop, { scope, id });
+      assertEquals((await give({ KEY: "late" })).running, false);
+      assertEquals(kept(root), []);
+    }),
+});
+
+test({
+  name: "a kept job waiting to start again starts at once with an environment that changes it",
+  ignore: process.platform === "win32",
+  fn: () =>
+    setup(async ({ work }) => {
+      const { id } = await work<Job>(WORK.jobsStart, {
+        scope,
+        command: 'if [ -z "$KEY" ]; then exit 3; fi; sleep 30',
+        keep: true,
+      });
+      const job = async () => (await work<JobsLogs>(WORK.jobsLogs, { scope, id })).job;
+      await until(async () => (await job()).exitCode === 3, "it can't start without its key");
+      assertEquals((await work<Job>(WORK.jobsEnv, { scope, id, env: { KEY: "1" } })).running, true);
+      assertEquals((await job()).running, true);
+    }, { jobRestart: { first: 60_000 } }),
 });

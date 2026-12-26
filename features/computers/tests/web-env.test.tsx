@@ -77,7 +77,7 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertStringIncludes(shown, "A secret, ending 9f2c");
   assertStringIncludes(shown, "••••••••");
   assertStringIncludes(shown, "Computers and apps");
-  assertStringIncludes(shown, "Not on computers");
+  assertStringIncludes(shown, "Apps only");
   // A secret its computers get is marked: any process there can read it.
   assertStringIncludes(managed, "Any process on this space&#x27;s computers can read it");
   assertStringIncludes(managed, 'aria-label="Change STRIPE_KEY"');

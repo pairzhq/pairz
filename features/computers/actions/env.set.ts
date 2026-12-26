@@ -4,13 +4,15 @@
  * own; see collections/envVar.ts). Without `value`, a change keeps the one
  * it has (a secret is never sent back to be kept). A secret is sealed, and
  * shows only its `hint`. `computers` (true unless said): its computers' jobs
- * and shells get it too; apps always do.
+ * and shells get it too; apps always do, those published already started
+ * again with it (see lib/app-env.ts).
  *
  * People change it when they manage the space; the system (another
  * feature's Action, an app's publisher's) always may.
  */
 import { defineAction, invalid, people, personOf } from "../../../runtime/mod.ts";
 import type { EnvVar } from "../collections/envVar.ts";
+import { appsEnvSoon } from "../lib/app-env.ts";
 import { envId, mustManage } from "../lib/env.ts";
 import { seal } from "../lib/seal.ts";
 import { settingsOf } from "../lib/settings.ts";
@@ -74,6 +76,7 @@ export default defineAction({
       $set: set,
       ...(Object.keys(unset).length ? { $unset: unset } : {}),
     }, { upsert: true });
+    await appsEnvSoon(ctx, input.in);
     const kept = (await vars.findOne({ _id }))!;
     const { sealed: _sealed, ...shown } = kept;
     return shown;

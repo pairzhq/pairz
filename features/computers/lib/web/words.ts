@@ -41,7 +41,7 @@ export const say = defineWords("computers", {
     "No job on {computer} serves it now, so there are no logs. Start one from Computers, in Jobs.",
   appVariables: "Variables",
   appVariablesAbout:
-    "Its job started with the variables this space gives its computers. After a change, start the job again for the app to get it.",
+    "It runs with all of this space's variables, and starts again when one changes.",
   // A computer opened from the list that has left the space since
   deskGone: "That computer isn't in this space anymore.",
   // The plans' CLIs, and the plans as the app's own computers name them (without tiers to list them)
