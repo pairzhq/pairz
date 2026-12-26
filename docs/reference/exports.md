@@ -502,7 +502,7 @@ type Context = {
   schedule(action: string, input: unknown, when: ScheduleOptions): Promise<string>;
   /** Removes a timer; false when there was none. */
   unschedule(id: string): Promise<boolean>;
-  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on (it can still read), and has a second to end: what it said it used goes on record with that end (`use`). With `event`, a lane stops only while it's delivering that event, or one whose id goes on from it (`<event>:...`); another one's work there goes on. False when nothing was running. */
+  /** Stops work: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on (it can still read), and has a second to end: what it said it used goes on record with that end (`use`). With `event`, it stops the delivery of that event, and of those whose id goes on from it (`<event>:...`), one waiting its turn too (it never runs); others' work there goes on. False when there was nothing to stop. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the transaction commits, and none if it rolls back: it answers 0 at once. */
   disconnect(actor: Actor): Promise<number>;
@@ -1187,7 +1187,7 @@ type Owner<Action extends string = AppName<"actions">, Query extends string = Ap
   /** Commits an event, as a client does: Processors that handle its type react to it. */
   emit(type: string, data?: Record<string, unknown>, options?: { id?: string; actor?: Actor }): Promise<void>;
   subscribe(listener: (item: Feed) => void): () => void;
-  /** Stops work that's running: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a cancelled delivery isn't retried (see `Context.cancel`). False when nothing was running. */
+  /** Stops work: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a cancelled delivery isn't retried (see `Context.cancel`). False when there was nothing to stop. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): their resume credentials go and each connection closes (one let in but not yet ready is never ready); one comes back only with a new ticket, which only a cookie that's still someone gets. How many connections it ended. */
   disconnect(actor: Actor): number;
@@ -4219,7 +4219,8 @@ How a conversation moves:
   a card that isn't a yes, it's told so instead. An agent another one
   asked still answers it, whatever it waited on meanwhile.
 - Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
-  cancels it where it runs, with what it started, wherever: nothing that
+  cancels it where it runs or waits its turn, with what agents there set
+  going, wherever, though the turn that did is over: nothing that
   comes back goes to a stopped run. It answers the runs it stopped, so
   other features stop what those started (computers: their jobs).
 - Asking for a yes is chat's, for every feature (its contract's `ask`): what

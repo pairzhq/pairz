@@ -1,3 +1,16 @@
+## 1.0.0-rc.122 — unreleased
+
+### Fixed
+
+- **One Stop ends everything agents set going in a conversation.** It missed turns queued behind the
+  one it stopped, which started next, and work sent by a turn that was over already, whose reply
+  woke its sender. A person's message that waits behind a stopped turn is still answered next, and
+  so are their own subthreads.
+- **`ctx.cancel` with an `event` reaches a delivery that waits its turn too,** which never runs.
+
+**Upgrading.** Nothing to do. `cancel({ processor, key, event })` answers true for a delivery it
+stopped before it started, where it answered false and the delivery ran.
+
 ## 1.0.0-rc.121 — 2026-12-26
 
 ### Changed

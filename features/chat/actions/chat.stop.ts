@@ -1,6 +1,6 @@
 /**
- * `chat.stop`: stops agents' turns in a conversation, and what those turns
- * started in subthreads and other threads; every agent's, or one's. A running turn stops
+ * `chat.stop`: stops agents' turns in a conversation, and what agents there
+ * set going, in subthreads and other threads too; every agent's, or one's. A running turn stops
  * where it is and answers with what it had written; a waiting one stops
  * waiting and answers so ("(stopped)", `stopped: true`). Neither starts
  * anything new: nothing that comes back of what they sent goes back to them.

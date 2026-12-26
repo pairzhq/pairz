@@ -50,7 +50,8 @@
  *   a card that isn't a yes, it's told so instead. An agent another one
  *   asked still answers it, whatever it waited on meanwhile.
  * - Stopping (`chat.stop`) answers a run "(stopped)" (`stopped: true`), or
- *   cancels it where it runs, with what it started, wherever: nothing that
+ *   cancels it where it runs or waits its turn, with what agents there set
+ *   going, wherever, though the turn that did is over: nothing that
  *   comes back goes to a stopped run. It answers the runs it stopped, so
  *   other features stop what those started (computers: their jobs).
  * - Asking for a yes is chat's, for every feature (its contract's `ask`): what
