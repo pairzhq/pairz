@@ -148,7 +148,13 @@ async function halt(
       hops: home.hops,
       ...(home.by ? { by: home.by } : {}),
     };
-    await answer(ctx, t, run, "(stopped)", { stopped: true });
+    try {
+      await answer(ctx, t, run, "(stopped)", { stopped: true });
+    } catch (error) {
+      // Resumed and answered since it was read: it's over.
+      if ((error as { code?: string }).code !== "duplicate_key") throw error;
+      return;
+    }
   }
   const key = `${where.thread}:${where.agent}`;
   const cancelled = await ctx.cancel({ processor: "chat.turn", key, event: run });

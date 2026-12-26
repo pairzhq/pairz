@@ -6,6 +6,8 @@
   one it stopped, which started next, and work sent by a turn that was over already, whose reply
   woke its sender. A person's message that waits behind a stopped turn is still answered next, and
   so are their own subthreads.
+- **Stop no longer fails when a waiting turn answers just as it's pressed.** It ended with
+  "Duplicate _id", and the turns after that one went on.
 - **`ctx.cancel` with an `event` reaches a delivery that waits its turn too,** which never runs.
 
 **Upgrading.** Nothing to do. `cancel({ processor, key, event })` answers true for a delivery it
