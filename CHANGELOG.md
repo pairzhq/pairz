@@ -35,6 +35,8 @@
 ### Fixed
 
 - A message sent by code to someone who can't read it no longer notifies their devices.
+- A computer's job said to have ended comes with all it wrote. When it ended while its log was being
+  read, its last output was sometimes missing.
 
 **Upgrading.** As the owner first starts, `chat.upgradeResponders` leaves on each thread only its
 own choice: a people-only one has no agent; channels, staff notes, threads under a person's message,
