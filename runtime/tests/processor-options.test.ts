@@ -451,3 +451,50 @@ each("in a pool of runtimes, each store starts at its own end", async (db) => {
     await pool.close();
   }
 });
+
+test("cancel stops a delivery waiting its turn in its lane, which never runs, and leaves the rest", async () => {
+  const ran: string[] = [];
+  const hold = Promise.withResolvers<void>();
+  const failed: unknown[] = [];
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [defineFeature({
+      name: "lane",
+      events: { asked: { schema: { type: "object" } } },
+      processors: {
+        "lane.work": {
+          on: "asked",
+          key: () => "one",
+          run: async (_, event) => {
+            ran.push(event.id);
+            if (event.id === "first") await hold.promise;
+          },
+        },
+        "lane.failed": {
+          on: "processor.failed",
+          run: (_, event) => {
+            failed.push([event.data.event, (event.data.error as { code: string }).code]);
+          },
+        },
+      },
+    })],
+  });
+  const stop = (event: string) => runtime.cancel({ processor: "lane.work", key: "one", event });
+  try {
+    for (const id of ["first", "second", "third"]) await runtime.emit("asked", {}, { id });
+    while (!ran.length) await new Promise((resolve) => setTimeout(resolve, 5));
+    assertEquals([await stop("second"), await stop("second"), await stop("none")], [
+      true,
+      false,
+      false,
+    ]);
+    // Over at once, while what's before it goes on.
+    while (!failed.length) await new Promise((resolve) => setTimeout(resolve, 5));
+    assertEquals(failed, [["second", "cancelled"]]);
+    hold.resolve();
+    await runtime.idle();
+    assertEquals(ran, ["first", "third"]);
+  } finally {
+    await runtime.close();
+  }
+});

@@ -278,11 +278,10 @@ export type Owner<
   ): Promise<void>;
   subscribe(listener: (item: Feed) => void): () => void;
   /**
-   * Stops work that's running: an Action call by id (one a client or a
-   * timer started), or what a Processor is doing for a key. It ends as
-   * failed with code `cancelled`, and a cancelled delivery isn't retried
-   * (see `Context.cancel`).
-   * False when nothing was running.
+   * Stops work: an Action call by id (one a client or a timer started), or
+   * what a Processor is doing for a key. It ends as failed with code
+   * `cancelled`, and a cancelled delivery isn't retried (see
+   * `Context.cancel`). False when there was nothing to stop.
    */
   cancel(
     target: { call: string } | { processor: string; key: string; event?: string },
@@ -2663,7 +2662,7 @@ export async function createOwner(
   };
 
   // Processors: per-key ordering, a durable cursor, at-least-once delivery.
-  type Lane = { tail: Promise<void> };
+  type Lane = { tail: Promise<void>; events: { id: string; stop: AbortController }[] };
   const lanes = new Map<string, Lane>();
   const inflight = new Map<string, Set<number>>();
   const seen = new Map<string, number>();
@@ -2708,42 +2707,27 @@ export async function createOwner(
     }, CURSOR_FLUSH_MS);
   };
 
-  // What each Processor lane is running, so it can be stopped.
-  const active = new Map<string, { stop: AbortController; event: string }>();
-
-  /** Stops a running call or Processor lane; false when nothing was running. */
+  /**
+   * Stops a running call, or what a Processor is doing for a key: what its lane delivers now or,
+   * with `event`, that event's delivery and those going on from it, waiting their turn there too.
+   * False when there was nothing to stop.
+   */
   const cancel = (
     target: { call: string } | { processor: string; key: string; event?: string },
   ): boolean => {
-    const lane = "call" in target
-      ? undefined
-      : active.get(`${target.processor}\u0000${target.key}`);
-    const stop = "call" in target
-      ? calling.get(target.call)?.stop
-      : lane && (!("event" in target) || !target.event || lane.event === target.event ||
-          lane.event.startsWith(`${target.event}:`))
-      ? lane.stop
-      : undefined;
-    stop?.abort();
-    return !!stop;
-  };
-
-  /** Delivers an event to a Processor: false when closing cut it short (it isn't done). */
-  const deliver = async (
-    name: string,
-    event: Event,
-    recovered: boolean,
-    lane: string,
-    held: boolean,
-  ) => {
-    const stop = new AbortController();
-    const running = { stop, event: event.id };
-    active.set(lane, running);
-    try {
-      return await attempts(name, event, recovered, stop.signal, held);
-    } finally {
-      if (active.get(lane) === running) active.delete(lane);
+    if ("call" in target) {
+      const stop = calling.get(target.call)?.stop;
+      stop?.abort();
+      return !!stop;
     }
+    const { processor, key, event } = target;
+    const events = lanes.get(`${processor}\u0000${key}`)?.events ?? [];
+    const found =
+      (event
+        ? events.filter(({ id }) => id === event || id.startsWith(`${event}:`))
+        : events.slice(0, 1)).filter(({ stop }) => !stop.signal.aborted);
+    for (const { stop } of found) stop.abort();
+    return found.length > 0;
   };
 
   /**
@@ -2810,6 +2794,8 @@ export async function createOwner(
     }
     for (;; attempt++) {
       try {
+        // Stopped before its turn came.
+        if (stop.aborted) throw Object.assign(new Error("Cancelled"), { code: "cancelled" });
         const full = await whole(event);
         await run({
           kind: "process",
@@ -2865,7 +2851,7 @@ export async function createOwner(
         continue;
       }
       const key = `${name}\u0000${processor.key?.(event) ?? event.id}`;
-      const lane = lanes.get(key) ?? { tail: Promise.resolve() };
+      const lane = lanes.get(key) ?? { tail: Promise.resolve(), events: [] };
       lanes.set(key, lane);
       if (!inflight.has(name)) inflight.set(name, new Set());
       inflight.get(name)!.add(event.seq);
@@ -2873,12 +2859,23 @@ export async function createOwner(
       // Read back at start, the first event it wants is the one that held its cursor back.
       const held = retry && !live && !heldBack.has(name);
       if (held) heldBack.add(name);
-      const tail = track(lane.tail.then(async () => {
+      const delivery = { id: event.id, stop: new AbortController() };
+      lane.events.push(delivery);
+      // Stopped while it waits, it's over at once: what's before it goes on.
+      const stopped = new Promise<void>((resolve) =>
+        delivery.stop.signal.addEventListener("abort", () => resolve(), { once: true })
+      );
+      const before = lane.tail;
+      const done = Promise.race([before, stopped]).then(async () => {
         // One not delivered stays in flight: its Processor's cursor never moves past it.
-        if (draining.signal.aborted || !await deliver(name, event, retry, key, held)) return;
+        if (
+          draining.signal.aborted ||
+          !await attempts(name, event, retry, delivery.stop.signal, held)
+        ) return;
         inflight.get(name)!.delete(event.seq);
         advance(name);
-      })).finally(() => {
+      }).finally(() => lane.events.splice(lane.events.indexOf(delivery), 1));
+      const tail = track(Promise.all([before, done]).then(() => {})).finally(() => {
         if (lane.tail === tail) lanes.delete(key);
       });
       lane.tail = tail;
