@@ -53,7 +53,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`column-actions`](column-actions.md),
 [`boards-web`](boards-web.md) and [`routines-web`](routines-web.md): add them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.120`, for `pairz` `1.0.0-rc.120`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.121`, for `pairz` `1.0.0-rc.121`: install it
 beside `pairz`.
 
 ## Listing

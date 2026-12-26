@@ -72,7 +72,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.120`, for `pairz` `1.0.0-rc.120`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.121`, for `pairz` `1.0.0-rc.121`: install it
 beside `pairz`.
 
 ## Listing
