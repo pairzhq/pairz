@@ -1,6 +1,6 @@
 {
   "name": "@pairz/billing",
-  "version": "1.0.0-rc.120",
+  "version": "1.0.0-rc.121",
   "private": true,
   "type": "module",
   "description": "What an org has to spend (credits, plans, budgets) and paying for it with Stripe, on what Pairz's events say was used. Pairz features.",

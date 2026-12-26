@@ -1,6 +1,6 @@
 {
   "name": "@pairz/work",
-  "version": "1.0.0-rc.120",
+  "version": "1.0.0-rc.121",
   "private": true,
   "type": "module",
   "description": "Kanban boards, columns that start work and shared Markdown documents, in a space, for people and agents: Pairz features.",
