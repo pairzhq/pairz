@@ -225,6 +225,7 @@ export async function startComputer(options: ComputerOptions): Promise<Computer>
     [WORK.jobsStop]: answer(jobs.stop),
     [WORK.jobsWait]: answer(jobs.wait),
     [WORK.jobsKeep]: answer(jobs.keep),
+    [WORK.jobsEnv]: answer(jobs.env),
     [WORK.filesList]: answer(files.list),
     [WORK.filesRead]: answer(files.read),
     [WORK.filesWrite]: answer(files.write),

@@ -12,6 +12,7 @@
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
 import { personalDesk } from "../lib/desks.ts";
 import { failed } from "../lib/failed.ts";
+import { appsEnvSoon } from "../lib/app-env.ts";
 import { jobEnv } from "../lib/env.ts";
 import { touch } from "../lib/wake.ts";
 import { WORK } from "../lib/workloads.ts";
@@ -71,6 +72,8 @@ export default defineAction({
     // What it couldn't do fails the call, saying why (a path outside the folder, a file not there).
     const error = failed(answer);
     if (error) throw error;
+    // It may be a published app's, replaced: it's given the app's environment.
+    if (input.work === "jobs.start") await appsEnvSoon(ctx, desk.in);
     return answer;
   },
 });

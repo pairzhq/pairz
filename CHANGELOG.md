@@ -1,3 +1,19 @@
+## Unreleased
+
+### Fixed
+
+- **A published app gets all of its space's variables,** those marked "Apps only" too, which reached
+  nothing, and its own (`env.set` with `app`, the preview's label) over them. It's a job on its
+  space's computer, which had only what computers get. Once published it's given the rest and starts
+  again with them, and so it does soon after a variable changes, its computer comes back or its job
+  is replaced. Unpublished, it has only what computers get. No other job or shell there is given
+  them.
+
+**Upgrading.** Nothing to do: each published app is given its variables once its computer takes this
+release's program, which it does as it connects, and starts again if they change anything. A program
+run from source is updated by hand. An app of your own that serves the computer's work
+(`computer.jobs.*`) has one more, `computer.jobs.env`.
+
 ## 1.0.0-rc.120 — 2026-12-24
 
 ### Added

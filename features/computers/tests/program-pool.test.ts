@@ -195,6 +195,7 @@ test({
       await until(async () => !(await answers(app, "c2")), "it disconnected");
       const list = JSON.parse(readFileSync(join(disk, "spaces", ".computer", "jobs.json"), "utf8"));
       assertEquals(list, [{
+        id: kept.id,
         folder: "alpha",
         who: "agent:a",
         name: "server",

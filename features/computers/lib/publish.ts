@@ -5,7 +5,8 @@
  * `claimName`: `shop` answers `shop.pairz.app` and `shop.copilotz.app` at
  * once). A published preview is open to anyone (`link`), and its job is
  * kept running: started again when it ends on its own and when its computer
- * starts (`computer.jobs.keep`).
+ * starts (`computer.jobs.keep`), with all of its space's variables and its
+ * own (lib/app-env.ts).
  *
  * Who changes a preview (who may open it, publishing it, its domains): who
  * made it, or those who manage its space. An agent does it only through
@@ -16,6 +17,7 @@
 import type { Context } from "../../../runtime/mod.ts";
 import { mustOwnOr } from "../../spaces/contract.ts";
 import type { Preview } from "../collections/preview.ts";
+import { giveEnv } from "./app-env.ts";
 import { fail, hostsOf } from "./claims.ts";
 import { removeDomain } from "./domains.ts";
 import { failed } from "./failed.ts";
@@ -117,7 +119,7 @@ export async function publish(ctx: Context, preview: Preview, name: string): Pro
   await system.collection<Preview>("preview").updateOne({ _id: preview._id }, {
     $set: { name, visibility: "link", published: new Date().toISOString() },
   });
-  const note = await keepJob(ctx, preview);
+  const note = await keepJob(ctx, { ...preview, name });
   return {
     label: preview._id,
     name,
@@ -137,26 +139,39 @@ export async function unpublish(ctx: Context, preview: Preview): Promise<void> {
   await ctx.as().db.collection<Preview>("preview").updateOne({ _id: preview._id }, {
     $unset: { name: "", published: "" },
   });
+  // Its job is one of the computer's again: without what's only for apps. Its name is gone either way.
+  await giveEnv(ctx, { ...preview, name: undefined }).catch((error) =>
+    console.error(
+      `computers: taking ${preview.name}'s environment back:`,
+      error instanceof Error ? error.message : error,
+    )
+  );
 }
 
 /**
- * Keeps the preview's job running (`computer.jobs.keep`): nothing when it
- * did, else what it couldn't (made from a port, not a job; its computer
- * offline, or its program older).
+ * Gives the app's job its environment, and keeps it running
+ * (`computer.jobs.keep`): nothing when it did, else what it couldn't (made
+ * from a port, not a job; its computer offline, or its program older).
  */
-async function keepJob(ctx: Context, preview: Preview): Promise<string | undefined> {
-  if (!preview.job) {
-    return "It's served from a port, not a job: whatever serves it there keeps it up.";
-  }
+async function keepJob(ctx: Context, app: Preview): Promise<string | undefined> {
   try {
-    const answer = await ctx.workers.call("computer", preview.computer, WORK.jobsKeep, {
-      scope: { space: preview.space, folder: preview.folder, who: preview.who },
-      id: preview.job,
+    const given = await giveEnv(ctx, app);
+    const { computer, space, folder, who, job } = typeof given === "string" ? app : given;
+    if (!job) {
+      return "It's served from a port, not a job: whatever serves it there keeps it up, and " +
+        "gives it its variables.";
+    }
+    const answer = await ctx.workers.call("computer", computer, WORK.jobsKeep, {
+      scope: { space, folder, who },
+      id: job,
       keep: true,
     });
     const error = failed(answer);
     if (error) throw error;
-    return undefined;
+    return given === "outdated"
+      ? "It gets the space's variables that are only for apps once its computer's program is " +
+        "updated, which it does by itself when it next connects."
+      : undefined;
   } catch (error) {
     const said = error instanceof Error ? error.message : String(error);
     return `Its job couldn't be kept running (${said}): start it again with keep on.`;

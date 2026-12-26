@@ -120,7 +120,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 45 Actions, people may call 30; agents may call 22; contacts and someone signed out may call
+Of its 46 Actions, people may call 30; agents may call 22; contacts and someone signed out may call
 none.
 
 | Action                        | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                                                       |
@@ -161,15 +161,16 @@ none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `computer.admit`, `computer.allowed`, `computer.claimNames`,
-`computer.connected`, `computer.enrollment`, `computer.gone`, `computer.mark`, `computer.provision`,
-`computer.ready`, `computer.running`, `computer.scope`, `computer.watch` and `env.values`: its
-features, its schedules and the system.
+Only the app's own code calls `computer.admit`, `computer.allowed`, `computer.apps.env`,
+`computer.claimNames`, `computer.connected`, `computer.enrollment`, `computer.gone`,
+`computer.mark`, `computer.provision`, `computer.ready`, `computer.running`, `computer.scope`,
+`computer.watch` and `env.values`: its features, its schedules and the system.
 
 | Action the app calls  | What it does                                                                             |
 | --------------------- | ---------------------------------------------------------------------------------------- |
 | `computer.admit`      |                                                                                          |
 | `computer.allowed`    | Whether an agent may do something with its conversation's computer.                      |
+| `computer.apps.env`   |                                                                                          |
 | `computer.claimNames` | Claims every preview's label and published name at the directory.                        |
 | `computer.connected`  | The plans the person a call is for has signed in on their computers (trusted code only). |
 | `computer.enrollment` |                                                                                          |
@@ -189,6 +190,7 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.admit`              | `secret`                                                   |                                                       |
 | `computer.allowOrigin`        | `agent`, `allow`, `desk`, `id`, `kind`, `work`             |                                                       |
 | `computer.allowed`            | `agent`, `detail`, `kind`, `thread`                        | `computer`, `preview`                                 |
+| `computer.apps.env`           | `after`, `in`                                              |                                                       |
 | `computer.claimNames`         | nothing                                                    |                                                       |
 | `computer.code`               |                                                            | `in`                                                  |
 | `computer.connected`          | nothing                                                    |                                                       |
