@@ -17,7 +17,7 @@ import type { Computer } from "../../collections/computer.ts";
 import type { Team } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
-import { jobActionsOf, kindByComputer, kindsOf, queryOf } from "./kinds.ts";
+import { jobActionsOf, kindsIn } from "./kinds.ts";
 import { type Named, namedOf } from "./names.ts";
 import { ComputerPage, type Space } from "./page.tsx";
 import STYLE from "./style.css.ts";
@@ -51,15 +51,10 @@ export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     ctx.db.collection("preview").query<Preview[]>("here", { in: space }).value ?? []
   );
   // Its kind, a cloud computer's, from the kinds' own lists.
-  const kinds = kindsOf(ctx.resources.computerKinds);
-  const records = kinds.map((k) => {
-    const [collection, query] = queryOf(k.mine)!;
-    return ctx.db.collection(collection).query<{ _id: string }[]>(query, {}).value;
-  });
+  const { kindOf } = kindsIn(ctx);
   const style = <style href="computers-web" precedence="pairz">{STYLE}</style>;
   if (
-    mine === undefined || spaces === undefined || desks === undefined ||
-    records.some((r) => r === undefined)
+    mine === undefined || spaces === undefined || desks === undefined || kindOf === undefined
   ) {
     return (
       <Page title={<Skeleton width={200} height={30} />} width="lg">
@@ -96,7 +91,7 @@ export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
       </div>
     );
   }
-  const kind = kindByComputer(kinds, records)[computer._id];
+  const kind = kindOf[computer._id];
   return (
     <>
       {style}

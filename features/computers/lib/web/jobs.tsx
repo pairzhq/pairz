@@ -5,8 +5,7 @@
  * when; its logs open under it, the end of them, kept current while it
  * runs; and it stops (an agent's, as that agent). One kept running says so.
  * A job that serves a port shows it, with its preview and what else it can
- * become (serve.tsx); the computer's previews come first. A job of your own
- * starts from the top: its command, a name, the port it serves, whether to
+ * become (serve.tsx). A job of your own starts from the top: its command, a name, the port it serves, whether to
  * keep it running, and, if you like, its own environment over the space's.
  * The list is asked for again every few seconds, more often while it shows,
  * and never while the page is hidden.
@@ -34,7 +33,7 @@ import { listOf } from "./calls.ts";
 import { envLines } from "./environment.ts";
 import { type Named, whose, type Work } from "./names.ts";
 import { jobToStart, serves } from "./previews.ts";
-import { JobServe, Previews, type Served } from "./serve.tsx";
+import { JobServe, type Served } from "./serve.tsx";
 
 /** How often the list is asked for: while it shows, and while it doesn't. */
 const SHOWN_MS = 2_500;
@@ -111,7 +110,6 @@ export function JobsTab(
           setOpen(job.id);
         }}
       />
-      {served ? <Previews served={served} jobs={list ?? []} me={me} names={names} /> : null}
       {jobs.error && list === undefined
         ? (
           <Notice tone="destructive" role="alert" title="Couldn't list the jobs">
@@ -318,7 +316,8 @@ function Start({ work, started }: { work: Work; started(job: Job): Promise<void>
   );
 }
 
-function JobRow(
+/** A job: whose it is, how it's going, its logs under it, and stopping it. */
+export function JobRow(
   { job, me, agents, names, work, open, toggle, stopped, active, served }: {
     job: Job;
     me?: string;

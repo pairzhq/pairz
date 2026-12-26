@@ -1,5 +1,5 @@
 /**
- * Skills' web front end, for the browser: a space's Skills tab (spaces'
+ * Skills' web front end, for the browser: a space's Skills, in its Plugins (spaces'
  * `spaceTabs`: its own skills and the app's, each opening its page; those
  * who manage it write one from a SKILL.md or field by field), a skill's
  * page (`/skill/<id>`: what it says, its files as tabs, changed in place

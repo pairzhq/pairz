@@ -1,6 +1,6 @@
 import { say } from "../../lib/web/words.ts";
 
-// Integrations, in the person's Settings: the first of Toolbox's tabs (`/settings/connected-tools`).
+// Integrations, a tab of the person's Settings (`/settings/connected-tools`).
 export default {
   "connected-tools": {
     get label() {
@@ -8,8 +8,8 @@ export default {
     },
     icon: "tool",
     href: "/connected-tools",
-    order: 10,
+    order: 30,
     tab: true,
-    under: "toolbox",
+    was: "toolbox",
   },
 };

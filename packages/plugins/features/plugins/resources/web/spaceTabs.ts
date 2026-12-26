@@ -1,6 +1,7 @@
 import { say } from "../../lib/web/words.ts";
 
-// A space's plugins: a tab of its Toolbox, after its integrations and skills.
+// What a space's agents know: its plugins, with its skills and its integrations as sections
+// (their features put them `under` this one).
 export default {
   plugins: {
     get title() {
@@ -8,7 +9,6 @@ export default {
     },
     view: "plugins.space",
     icon: "gift",
-    under: "toolbox",
-    order: 50,
+    order: 60,
   },
 };

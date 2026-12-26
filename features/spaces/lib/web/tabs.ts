@@ -17,7 +17,7 @@ const ordered = (a: ShownTab, b: ShownTab) =>
  * The tabs given, lowest `order` first (by key when they tie), leaving out
  * those taken away (`null`), each with its sections in their order. A
  * section whose tab isn't there is a tab of its own. A tab with no View of
- * its own (Toolbox) is only its sections: it's left out when it has none.
+ * its own is only its sections: it's left out when it has none.
  */
 export function tabsOf(given: unknown): ShownTab[] {
   const all: ShownTab[] = Object.entries((given ?? {}) as Record<string, SpaceTab | null>)
@@ -30,16 +30,20 @@ export function tabsOf(given: unknown): ShownTab[] {
   return top.filter((t) => t.view || t.sections.length);
 }
 
-/** The tab asked for (`?tab=`): the one with that key, or the one with that section; or the first. */
+/** Whether an address names a tab: by its key, or by the one it took over from (`was`). */
+const named = (tab: ShownTab, asked: unknown) =>
+  tab.key === asked || (tab.was !== undefined && tab.was === asked);
+
+/** The tab asked for (`?tab=`): the one of that name, or the one with that section; or the first. */
 export const chosen = (tabs: ShownTab[], asked?: unknown): ShownTab | undefined =>
-  tabs.find((t) => t.key === asked || t.sections.some((s) => s.key === asked)) ?? tabs[0];
+  tabs.find((t) => named(t, asked) || t.sections.some((s) => named(s, asked))) ?? tabs[0];
 
 /**
  * The section asked for in a tab: one of its own, by key; none, the tab's own
  * View, or its first section when it has no View of its own.
  */
 export const sectionOf = (tab: ShownTab | undefined, asked?: unknown): ShownTab | undefined =>
-  tab?.sections.find((s) => s.key === asked) ?? (tab?.view ? undefined : tab?.sections[0]);
+  tab?.sections.find((s) => named(s, asked)) ?? (tab?.view ? undefined : tab?.sections[0]);
 
 /** What a tab lists among its parts: its own View first (when it has one), then its sections. */
 export const partsOf = (tab: ShownTab): ShownTab[] =>

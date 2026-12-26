@@ -3,7 +3,7 @@
  * through React's own renderer): adding a computer as a choice, beside the
  * kinds of computer an app adds (hosted ones, say); a space's computers; a
  * job that serves a port, before and after its preview, and the previews
- * list; and a tool step's computer. The front ends' resources name their
+ * tab; and a tool step's computer. The front ends' resources name their
  * Views as computers' pages read them.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
@@ -18,8 +18,8 @@ import type { Reached } from "../../spaces/contract.ts";
 import { AddChoices, AddDialog } from "../lib/web/add.tsx";
 import { Desks } from "../lib/web/desks.tsx";
 import { jobActionsOf, kindsOf } from "../lib/web/kinds.ts";
-import { JobServe, Previews, type Served } from "../lib/web/serve.tsx";
-import { PublishDialog, typedName } from "../lib/web/publish.tsx";
+import { JobServe, PreviewsTab, type Served } from "../lib/web/serve.tsx";
+import { PublishDialog, Published, typedName } from "../lib/web/publish.tsx";
 import { publishedUrls } from "../lib/hosts.ts";
 import { stepView } from "../lib/web/step.tsx";
 import { test } from "../../../testing/mod.ts";
@@ -198,8 +198,23 @@ test("a job that serves a port: its preview, before and after", () => {
   assertStringIncludes(text(after), "Open preview");
   // Its address isn't known until the app says the domain: it doesn't open yet.
   assert(!after.includes("-preview."), after);
-  // No previews: no list (each row says when it was made, as the toolkit's `Time`, drawn live).
-  assertEquals(draw(<Previews served={served([])} jobs={[job]} me="ana" />), "");
+  // No previews: how one comes.
+  const call = () => Promise.resolve({} as never);
+  assertStringIncludes(
+    text(draw(<PreviewsTab previews={[]} jobs={[job]} call={call} me="ana" />)),
+    "No previews yet",
+  );
+  // One: what serves it, by its job, and who may open it; its menu publishes it and takes it away.
+  const row = text(draw(
+    <PreviewsTab
+      previews={[{ ...preview, publishing: { domains: ["pairz.app"] } }]}
+      jobs={[job]}
+      call={call}
+      me="ana"
+    />,
+  ));
+  assertStringIncludes(row, "port 3000 web by you");
+  assertStringIncludes(row, "Publish under a name… Take it away");
 });
 
 test("a tool step says the computer it ran on, where the space has several; a computer that can't be used says why", () => {
@@ -254,8 +269,13 @@ test("a published preview: its addresses on each domain, and its custom domains,
       },
     ],
   };
-  const drawn = text(draw(<Previews served={served([published])} jobs={[job]} me="ana" />));
-  assertStringIncludes(drawn, "Published as shop");
+  const call = () => Promise.resolve({} as never);
+  // Among its computer's previews, it's an app: what's done to it is on its screen, in Apps.
+  const row = draw(<PreviewsTab previews={[published]} jobs={[job]} call={call} me="ana" />);
+  assertStringIncludes(text(row), "Published as shop Open in Apps");
+  assertStringIncludes(row, 'href="/space/s1?tab=apps&amp;item=abcdefghij-preview"');
+  assert(!text(row).includes("Custom domains"), row);
+  const drawn = text(draw(<Published preview={published} call={call} />));
   assertStringIncludes(drawn, "shop.pairz.app");
   assertStringIncludes(drawn, "shop.copilotz.app");
   assertStringIncludes(drawn, "Custom domains");
@@ -265,9 +285,6 @@ test("a published preview: its addresses on each domain, and its custom domains,
   assertStringIncludes(drawn, "CNAME www.example.com edge.pairz.app");
   assertStringIncludes(drawn, "TXT _pairz.www.example.com pairz-4567");
   assert(!drawn.includes("pairz-0123"), "a live one's records aren't shown");
-  // One that isn't published shows neither.
-  const plain = text(draw(<Previews served={served([preview])} jobs={[job]} me="ana" />));
-  assert(!plain.includes("Custom domains"), plain);
 });
 
 test("the publish dialog: a name as it's typed, and where it'll be on each domain", () => {

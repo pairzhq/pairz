@@ -40,7 +40,6 @@ export const say = defineWords("shell", {
   settings: "Settings",
   profile: "Profile",
   you: "You",
-  toolbox: "Toolbox",
   partsOf: "{tab}: its parts",
   language: "Language",
   scheme: "Look",

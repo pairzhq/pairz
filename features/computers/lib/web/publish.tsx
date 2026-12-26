@@ -25,6 +25,10 @@ import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
+/** Where a published preview is: its app, in its space's Apps. */
+export const appPath = (p: Pick<Preview, "_id" | "space">): string =>
+  `/space/${encodeURIComponent(p.space)}?tab=apps&item=${encodeURIComponent(p._id)}`;
+
 /** A name as it's typed: lowercase, only what a name may have. */
 export const typedName = (text: string): string =>
   text.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);

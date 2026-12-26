@@ -30,12 +30,12 @@ const runtime = await createRuntime({
 import { pluginsWeb } from "@pairz/plugins/web";
 ```
 
-| Import                    | What it has                                                                                                                  |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `@pairz/plugins`          | `plugins`, and all the contract has                                                                                          |
-| `@pairz/plugins/folder`   | `readPlugin(folder)`: a plugin from a folder on this machine                                                                 |
-| `@pairz/plugins/web`      | `pluginsWeb` (a space's Toolbox → Plugins, the org's page, starting a new space with one, the welcome's step), `pluginsPtBr` |
-| `@pairz/plugins/contract` | `pluginOf`, `check`, `appOf`, `MANIFEST`, and its shapes (`Plugin`, `Install`…)                                              |
+| Import                    | What it has                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `@pairz/plugins`          | `plugins`, and all the contract has                                                                                |
+| `@pairz/plugins/folder`   | `readPlugin(folder)`: a plugin from a folder on this machine                                                       |
+| `@pairz/plugins/web`      | `pluginsWeb` (a space's Plugins, the org's page, starting a new space with one, the welcome's step), `pluginsPtBr` |
+| `@pairz/plugins/contract` | `pluginOf`, `check`, `appOf`, `MANIFEST`, and its shapes (`Plugin`, `Install`…)                                    |
 
 A plugin is a folder of text, so making one takes no code, and an app writes none for any one of
 them. [Plugins](https://github.com/pairzhq/pairz/blob/main/docs/guides/plugins.md) has the format;

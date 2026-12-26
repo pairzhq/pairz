@@ -1,7 +1,7 @@
 import { say } from "../../lib/web/words.ts";
 
-// A space's computers and their environment: the first two of its Toolbox's tabs. And its Apps:
-// what its computers serve, one row each.
+// Where a space's agents work, and what they shipped: its Computers, with their environment as a
+// section, and its Apps.
 export default {
   computer: {
     get title() {
@@ -9,8 +9,9 @@ export default {
     },
     view: "computer.space",
     icon: "computer",
-    under: "toolbox",
-    order: 10,
+    order: 65,
+    // What opened first there.
+    was: "toolbox",
   },
   env: {
     get title() {
@@ -18,8 +19,8 @@ export default {
     },
     view: "env.space",
     icon: "lock",
-    under: "toolbox",
-    order: 20,
+    under: "computer",
+    order: 66,
   },
   apps: {
     get title() {
@@ -27,6 +28,6 @@ export default {
     },
     view: "computer.apps",
     icon: "globe",
-    order: 35,
+    order: 70,
   },
 };

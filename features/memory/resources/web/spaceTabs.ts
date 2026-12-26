@@ -1,6 +1,6 @@
 import { say } from "../../lib/web/words.ts";
 
-// What agents remember in a space: a tab of its own, after its Toolbox.
+// What agents remember in a space: a tab of its own, after its Apps.
 export default {
   memories: {
     get title() {

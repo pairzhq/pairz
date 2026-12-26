@@ -1,5 +1,5 @@
 /**
- * A space's environment (kind `env.space`: its Environment tab, spaces'
+ * A space's environment (kind `env.space`: its Computers' Environments, spaces'
  * `spaceTabs`; item `{ _id }`, the space): its variables and secrets
  * (`envVar.here`), by name, each with its value (a secret's never: that
  * it's there, sealed, and a long one's last characters), whether its

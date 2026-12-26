@@ -36,7 +36,7 @@ const toolOf = (doc: Connection, tool: McpTool): Tool => ({
       if (code !== "mcp_signin" && code !== "mcp_scope") throw error;
       // An OAuth URL is a private result of the owner's Settings action, not a chat question.
       const said = personOf(ctx.actor) === doc.person
-        ? "This server needs your sign-in. Reconnect it in Profile → Toolbox → Integrations."
+        ? "This server needs your sign-in. Reconnect it in Settings → Integrations."
         : `This server needs signing in again by whoever shared "${doc.name}" here.`;
       throw failure(code, said, { public: true });
     }

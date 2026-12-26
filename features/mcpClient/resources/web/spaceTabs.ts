@@ -1,6 +1,7 @@
 import { say } from "../../lib/web/words.ts";
 
-// The integrations at work in a space: a tab of its Toolbox, after its computers.
+// The integrations at work in a space: a section of its Plugins, after its skills (a tab of its
+// own in an app without plugins).
 export default {
   tools: {
     get title() {
@@ -8,7 +9,7 @@ export default {
     },
     view: "mcp.space",
     icon: "tool",
-    order: 30,
-    under: "toolbox",
+    under: "plugins",
+    order: 62,
   },
 };

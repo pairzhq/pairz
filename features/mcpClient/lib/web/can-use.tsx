@@ -40,7 +40,7 @@ export function CanUse(
   const rows = here.integrations;
   const ready = rows.filter((row) => row.state === "ready");
   // What the person can do something about here: connect theirs, or (a manager) the space's.
-  // One nobody signs in to is its installer's to check again, in Toolbox: not a chip here.
+  // One nobody signs in to is its installer's to check again, in Integrations: not a chip here.
   const needs = rows.filter((row) =>
     row.state === "needs_you" && row.server && row.mode !== "none"
   );

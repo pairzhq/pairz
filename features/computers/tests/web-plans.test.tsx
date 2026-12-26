@@ -1092,7 +1092,7 @@ test("the palette: each plan to connect, or how it stands", () => {
   assertEquals(plansPaletteView({}, ctxOf({})), null);
 });
 
-test("the front end adds Your plans (the plans among the accounts) to Your AI (its computers are Settings → Toolbox), their page, its slots and its commands", () => {
+test("the front end adds Your plans (the plans among the accounts) to Your AI (its computers are Settings → Computers), their page, its slots and its commands", () => {
   assertEquals(computersWeb.resources?.accountSections, {
     plans: { view: "computer.plans", order: 10, plans: true },
   });

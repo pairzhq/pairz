@@ -1,6 +1,6 @@
 /**
  * MCP client's Views on the web: Integrations in three places (a space's
- * Toolbox, the person's Profile, the org's page) and what a message can use,
+ * Plugins, the person's Settings, the org's page) and what a message can use,
  * over the composer. Each reads where it is from its hints, and draws one of
  * the components beside it (lib/web/integrations.tsx, can-use.tsx).
  */
@@ -19,7 +19,7 @@ const style = <style href="mcp-client-web" precedence="pairz">{STYLE}</style>;
 const itemOf = (ctx: ViewContext<ReactNode>) =>
   typeof ctx.hints.item === "string" ? ctx.hints.item : undefined;
 
-/** Profile → Toolbox → Integrations (`connected-tools`): the person's own, and the org's. */
+/** Settings → Integrations (`connected-tools`): the person's own, and the org's. */
 export const mineView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
   <Page
     title={say("integrations")}
@@ -38,7 +38,7 @@ export const mineView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => 
   </Page>
 );
 
-/** A space's Toolbox → Integrations (`mcp.space`, item `{ _id }`: the space). */
+/** A space's Plugins → Integrations (`mcp.space`, item `{ _id }`: the space). */
 export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   if (!space) return null;

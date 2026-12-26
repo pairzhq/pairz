@@ -208,7 +208,7 @@ An install runs the same check first, and makes nothing when it finds something.
 
 ## Installing it
 
-On the web, `pluginsWeb` adds Plugins to a space's Toolbox: the list, a page for each with what it
+On the web, `pluginsWeb` adds Plugins to a space's page: the list, a page for each with what it
 adds, reaches and charges, and an Install button for those who manage the space. In code, it's an
 Action:
 

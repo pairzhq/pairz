@@ -4,9 +4,9 @@
  * the one rule (lib/status.ts, through `mcp.here`): what needs them first,
  * then what's ready (and as whom), then what waits on someone else.
  *
- * - A space's Toolbox → Integrations (`mcp.space`): the space's, the org's,
+ * - A space's Plugins → Integrations (`mcp.space`): the space's, the org's,
  *   and the person's own; its managers install there.
- * - Profile → Toolbox → Integrations (`connected-tools`): the person's own
+ * - Settings → Integrations (`connected-tools`): the person's own
  *   accounts, wherever they work, and what's installed for everyone.
  * - Manage organization → Integrations (`mcp.org`): what's installed for
  *   everyone; its owners and admins install, set up and uninstall, choose
@@ -58,7 +58,7 @@ import { say } from "./words.ts";
 /** Where a list is: a space's, the person's own, or the whole org's. */
 export type Place = { space: string; personal?: boolean } | { mine: true } | { org: true };
 
-/** Profile → Toolbox → Integrations: the person's own accounts. */
+/** Settings → Integrations: the person's own accounts. */
 const PROFILE = "/settings/connected-tools";
 
 /** Past this many, a search shows. */

@@ -2,6 +2,6 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("skills", {
-  // Its tab, in a space's Toolbox
+  // Its section, in a space's Plugins
   tab: "Skills",
 });

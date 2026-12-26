@@ -1,5 +1,21 @@
 ## Unreleased
 
+### Changed
+
+- **A space's Toolbox is gone: Plugins, Computers and Apps take its place.** Plugins has Skills and
+  Integrations as sections, and a single one can still be added there. Computers has its
+  Environments as a section, and each computer a Previews tab beside its terminal, jobs and files.
+  Apps lists only what's published, and an app opens on a screen of its own: its addresses and
+  domains, its job's logs, and its variables. In the person's Settings, Integrations and Computers
+  are tabs of their own. Every address there was still opens its screen.
+- **A tab can take over from one that's gone:** `was`, in `spaceTabs` and `userMenu`, is the old
+  one's key, and addresses with it open the new one.
+
+**Upgrading.** A `spaceTabs` or `userMenu` entry of your own with `under: "toolbox"` is now a tab of
+its own: put it `under` `plugins` or `computer`, or give it an `order`. The words `spaces.toolbox`,
+`shell.toolbox`, `computers.appsAbout` and `computers.appPort` are gone. In an app without
+`@pairz/plugins`, Skills and Integrations are tabs of their own.
+
 ### Fixed
 
 - **A published app gets all of its space's variables,** those marked "Apps only" too, which reached

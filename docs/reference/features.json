@@ -23065,7 +23065,7 @@
     {
       "format": 1,
       "name": "plugins-web",
-      "summary": "Plugins' web front end, for the browser: a space's Toolbox → Plugins (spaces' `spaceTabs`, `under: \"toolbox\"`).",
+      "summary": "Plugins' web front end, for the browser: a space's Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own features put there (`under: \"plugins\"`).",
       "requires": [
         "plugins",
         "web-shell"
@@ -27042,9 +27042,6 @@
             "settings": {
               "title": "Settings",
               "view": "space.settings"
-            },
-            "toolbox": {
-              "title": "Toolbox"
             }
           }
         },

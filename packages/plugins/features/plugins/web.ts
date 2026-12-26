@@ -15,8 +15,9 @@ import viewPluginsWelcome from "./views/web/plugins.welcome.tsx";
 export * from "./contract.ts";
 
 /**
- * Plugins' web front end, for the browser: a space's Toolbox → Plugins
- * (spaces' `spaceTabs`, `under: "toolbox"`). The list says what each plugin
+ * Plugins' web front end, for the browser: a space's Plugins (spaces'
+ * `spaceTabs`), with its skills and integrations as sections, which their
+ * own features put there (`under: "plugins"`). The list says what each plugin
  * brings and where it stands; one opens on its own screen in place (`?item=`,
  * the web shell's items), with what it adds, reaches and charges. Those who
  * manage the space install it there, after a dialog that shows its prices;
