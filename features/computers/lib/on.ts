@@ -13,6 +13,7 @@ import { allowed } from "./ask.ts";
 import { jobOn } from "./jobs.ts";
 import type { Asked } from "./settings.ts";
 import { desksIn, named } from "./where.ts";
+import { appsEnvSoon } from "./app-env.ts";
 import { jobEnv } from "./env.ts";
 import { touch, whereAwake } from "./wake.ts";
 import type { Where } from "./where.ts";
@@ -81,6 +82,8 @@ export async function on(
       ...(env ? { env } : {}),
       scope: where.scope,
     });
+    // It may be a published app's, replaced: it's given the app's environment.
+    if (work === WORK.jobsStart) await appsEnvSoon(ctx, where.scope.space);
     const answer = around.after ? await around.after(sent, where) : sent;
     // Where the space has several, an answer says which computer it came from.
     return (where.computers ?? 1) > 1 && answer && typeof answer === "object" &&

@@ -51,9 +51,10 @@ const JOBS: Job[] = [{
   port: 5173,
 }];
 
-/** What the computer serves: its jobs, keeping one, and HTTP that says what it was asked. */
+/** What the computer serves: its jobs, keeping one, giving one its environment, and HTTP that says what it was asked. */
 function serving() {
   const kept: Record<string, unknown>[] = [];
+  const given: Record<string, unknown>[] = [];
   const workloads: Record<string, WorkerWorkHandler> = {
     [WORK.jobsList]: async ({ input }) => {
       await new Response(input).text();
@@ -62,6 +63,10 @@ function serving() {
     [WORK.jobsKeep]: async ({ input }) => {
       kept.push(JSON.parse(await new Response(input).text()));
       return encoder.encode(JSON.stringify({ ...JOBS[0], keep: true }));
+    },
+    [WORK.jobsEnv]: async ({ input }) => {
+      given.push(JSON.parse(await new Response(input).text()));
+      return encoder.encode(JSON.stringify(JOBS[0]));
     },
     [WORK.http]: async ({ input }) => {
       const bytes = new Uint8Array(await new Response(input).arrayBuffer());
@@ -75,7 +80,7 @@ function serving() {
       return encoder.encode(`${JSON.stringify(said)}\n${down ? "Nothing answered" : body}`);
     },
   };
-  return { workloads, kept };
+  return { workloads, kept, given };
 }
 
 type World = {
@@ -85,6 +90,8 @@ type World = {
   computer: ReturnType<typeof fakeComputer>;
   laptop: Computer;
   kept: Record<string, unknown>[];
+  /** The environments its jobs were given. */
+  given: Record<string, unknown>[];
   topic: string;
   workloads: Record<string, WorkerWorkHandler>;
   /** A request from a browser nobody signed in on. */
@@ -157,7 +164,7 @@ async function setup(
     features: [models, chat, spaces, identity, contacts, computers, app, ...more],
     transports: [{ type: "in-process", config: { topic } }],
   });
-  const { workloads, kept } = serving();
+  const { workloads, kept, given } = serving();
   try {
     const { code } = await rt.call<{ code: string }>("computer.code", {}, { actor: ana });
     const connected = fakeComputer(topic, `code:${code}`, { workloads });
@@ -186,6 +193,7 @@ async function setup(
         computer: connected,
         laptop,
         kept,
+        given,
         topic,
         workloads,
         get: (url, headers = {}) => rt.fetch(new Request(url, { headers })),
@@ -634,6 +642,48 @@ test("where many orgs are served, labels and names are claimed as names: one acr
       `release host ${label}.old.test`,
     ]);
   }, [dir]);
+});
+
+test("on a computer with an older program, publishing says what the app doesn't have; it's given it once that's updated", async () => {
+  await setup(async ({ rt, launch, computer, given, topic, workloads, preview }) => {
+    const only = { value: "for apps only", computers: false };
+    await rt.call("env.set", { in: launch, name: "TOKEN", ...only }, { actor: ana });
+    const { label } = await preview();
+    const online = async (is: boolean) => {
+      const now = async () =>
+        (await rt.query<Computer[]>("computer.mine", {}, { actor: ana }))[0].online;
+      for (let i = 0; i < 300 && await now() !== is; i++) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      assertEquals(await now(), is);
+    };
+    // It comes as an older program, which doesn't do that work.
+    await computer.worker.stop();
+    await online(false);
+    const { [WORK.jobsEnv]: _, ...before } = workloads;
+    const older = fakeComputer(topic, computer.credential(), { workloads: before });
+    await online(true);
+    const published = await rt.call<{ note?: string }>("computer.publish", {
+      label,
+      name: "shop",
+    }, { actor: ana });
+    assertStringIncludes(published.note!, "its computer's program is updated");
+    assertEquals(given, []);
+    // Updated, it comes again.
+    await older.worker.stop();
+    await online(false);
+    const updated = fakeComputer(topic, computer.credential(), { workloads });
+    try {
+      for (let i = 0; i < 500 && !given.length; i++) await new Promise((r) => setTimeout(r, 10));
+      assertEquals(given, [{
+        scope: { space: launch, folder: "launch", who: "agent:assistant" },
+        id: "j1",
+        env: { TOKEN: "for apps only" },
+      }]);
+    } finally {
+      await updated.worker.stop();
+    }
+  });
 });
 
 test("while it can't be served, a visitor is told why: offline at once, waking, starting", async () => {

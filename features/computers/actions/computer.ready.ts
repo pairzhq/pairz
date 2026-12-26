@@ -6,11 +6,14 @@
  * program, and has its platform's binary, it's offered that: it updates
  * itself, and comes again as it. The jobs on it whose agents are told when
  * they end are waited on again (`computer.watch`): a wait it went offline
- * during, or a deploy cut, goes on.
+ * during, or a deploy cut, goes on. Apps published from it are given their
+ * environment, changed while it was away (see lib/app-env.ts).
  */
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Job } from "../collections/job.ts";
+import type { Preview } from "../collections/preview.ts";
+import { appsEnvSoon } from "../lib/app-env.ts";
 import { jobTimer } from "../lib/job-call.ts";
 import { mirror } from "../lib/desks.ts";
 import { failed } from "../lib/failed.ts";
@@ -57,6 +60,11 @@ export default defineAction({
         id: jobTimer(job._id),
       });
     }
+    const apps = await ctx.db.collection<Preview>("preview").find({
+      computer: input.id,
+      name: { $exists: true },
+    });
+    for (const space of new Set(apps.map((app) => app.space))) await appsEnvSoon(ctx, space);
     // Older than the app's release: offered it, it updates itself and comes again as it.
     if (said) await offerUpdate(ctx, "computer", input.id, said);
     return null;

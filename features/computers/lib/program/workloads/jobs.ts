@@ -18,7 +18,8 @@
  * A job runs with the environment variables it's given (`env`: its space's,
  * and its caller's) over the computer's own; a kept job's are kept with it
  * (the list is readable only by the computer's user), so it starts again
- * with them.
+ * with them. Those a published app runs with are given over them later
+ * (`env`), all at once each time, and the job starts again when they change.
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -26,6 +27,7 @@ import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path";
 import type {
   Job,
+  JobsEnvInput,
   JobsKeepInput,
   JobsListInput,
   JobsLogs,
@@ -51,12 +53,16 @@ const FINISHED = 100;
 
 /** A job the computer keeps running, as its list has it. */
 export type KeptJob = {
+  /** Its id, so it's the same job when the computer starts again (none: kept by an older program). */
+  id?: string;
   folder: string;
   who: string;
   name: string;
   command: string;
   port?: number;
   env?: Record<string, string>;
+  /** Which of `env` were given later, over what it started with (`JobsEnvInput`). */
+  given?: string[];
 };
 
 type Entry = {
@@ -65,6 +71,7 @@ type Entry = {
   /** Where it runs, and what it's given over the computer's environment: to start it again. */
   cwd: string;
   env?: Record<string, string>;
+  given?: string[];
   child?: ChildProcess;
   stdout: string;
   stderr: string;
@@ -74,6 +81,8 @@ type Entry = {
   exited: Promise<void>;
   /** Its place in the list of kept jobs, while it's there. */
   kept?: KeptJob;
+  /** It's being stopped to run again at once, with another environment. */
+  renewing?: boolean;
   /** A kept job's next start, while it waits for it; and how long the one after waits. */
   restart?: ReturnType<typeof setTimeout>;
   delay: number;
@@ -123,12 +132,14 @@ async function readKept(path: string): Promise<KeptJob[]> {
     typeof kept?.folder === "string" && typeof kept.who === "string" &&
       typeof kept.name === "string" && typeof kept.command === "string"
       ? [{
+        ...(typeof kept.id === "string" && JOB_ID.test(kept.id) ? { id: kept.id } : {}),
         folder: kept.folder,
         who: kept.who,
         name: kept.name,
         command: kept.command,
         ...(isPort(kept.port) ? { port: kept.port } : {}),
         ...(envOf(kept.env) ? { env: envOf(kept.env) } : {}),
+        ...(Array.isArray(kept.given) ? { given: kept.given } : {}),
       }]
       : []
   );
@@ -210,12 +221,14 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
 
   /** A kept job's place in the list, as it is. */
   const keptOf = (entry: Entry): KeptJob => ({
+    id: entry.job.id,
     folder: entry.folder,
     who: entry.job.who,
     name: entry.job.name,
     command: entry.job.command,
     ...(entry.job.port !== undefined ? { port: entry.job.port } : {}),
     ...(entry.env && Object.keys(entry.env).length ? { env: entry.env } : {}),
+    ...(entry.given?.length ? { given: entry.given } : {}),
   });
 
   /** It's no longer kept: out of the list, and not started again. */
@@ -281,9 +294,14 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
           exitCode: code,
           endedAt: new Date().toISOString(),
         };
+        const renewed = entry.renewing && !entry.job.stopped && !closed;
+        entry.renewing = false;
         // While the computer runs, a kept job stopped leaves the list, and one that ended on its
         // own starts again; the computer stopping keeps it as it is.
-        if (entry.kept && !closed) {
+        if (renewed) {
+          entry.delay = first;
+          run(entry);
+        } else if (entry.kept && !closed) {
           if (entry.job.stopped) unkeep(entry);
           else again(entry, Date.now() - started);
         }
@@ -302,7 +320,7 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
 
   /** Keeps it: in the list, and started again when it ends. */
   async function keepIt(entry: Entry, kept?: KeptJob) {
-    entry.kept = kept ?? keptOf(entry);
+    entry.kept = kept ? Object.assign(kept, { id: entry.job.id }) : keptOf(entry);
     entry.job = { ...entry.job, keep: true };
     keeping.add(entry.kept);
     await save();
@@ -343,6 +361,7 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
       folder: name,
       cwd: await spaces.folder(scope),
       ...(env && Object.keys(env).length ? { env } : {}),
+      ...(kept?.given ? { given: kept.given } : {}),
       stdout: "",
       stderr: "",
       dropped: false,
@@ -353,6 +372,15 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
     entries.set(id, entry);
     if (input.keep) await keepIt(entry, kept);
     return entry.job;
+  }
+
+  /** SIGTERM to its group, then SIGKILL after the grace; answers once its run has ended. */
+  async function halt(entry: Entry) {
+    const { child, exited } = entry;
+    signalGroup(child?.pid, "SIGTERM");
+    const timer = setTimeout(() => signalGroup(child?.pid, "SIGKILL"), stopGraceMs);
+    await exited;
+    clearTimeout(timer);
   }
 
   return {
@@ -458,7 +486,41 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
       return entry.job;
     },
 
-    /** SIGTERM to its group, then SIGKILL after the grace; answers once it's ended (and unkept). */
+    /**
+     * What a job of whose's runs with from now on (`JobsEnvInput`). Changed, it runs again with
+     * it: at once when it runs, or waits to start again.
+     */
+    async env(input: JobsEnvInput): Promise<Job> {
+      const entry = mine(input.scope, input.id);
+      const given = givenEnv(input.env) ?? {};
+      if (closed) fail("The computer is stopping", "stopping");
+      const had = entry.env ?? {};
+      const env = Object.fromEntries(
+        Object.entries(had).filter(([name]) => !entry.given?.includes(name)),
+      );
+      Object.assign(env, given);
+      const names = new Set([...Object.keys(had), ...Object.keys(env)]);
+      const changed = [...names].some((name) => had[name] !== env[name]);
+      entry.env = env;
+      entry.given = Object.keys(given);
+      if (entry.kept) {
+        Object.assign(entry.kept, { env, given: entry.given });
+        await save();
+      }
+      if (!changed) return entry.job;
+      if (entry.job.running) {
+        entry.renewing = true;
+        await halt(entry);
+      } else if (entry.restart) {
+        clearTimeout(entry.restart);
+        entry.restart = undefined;
+        entry.delay = first;
+        run(entry);
+      }
+      return entry.job;
+    },
+
+    /** Stops it; answers once it's ended (and unkept). */
     async stop(input: JobsStopInput): Promise<Job> {
       const entry = mine(input.scope, input.id);
       if (!entry.job.running) {
@@ -469,10 +531,7 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
       }
       // Ended by this, not on its own: who waits on it hears so.
       entry.job = { ...entry.job, stopped: true };
-      signalGroup(entry.child?.pid, "SIGTERM");
-      const timer = setTimeout(() => signalGroup(entry.child?.pid, "SIGKILL"), stopGraceMs);
-      await entry.exited;
-      clearTimeout(timer);
+      await halt(entry);
       await saved;
       return entry.job;
     },

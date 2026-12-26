@@ -51,6 +51,8 @@ export const WORK = {
   jobsWait: "computer.jobs.wait",
   /** Keeps a running job (or no longer): `JobsKeepInput`, answers the job. */
   jobsKeep: "computer.jobs.keep",
+  /** What a job runs with from now on (a published app's environment): `JobsEnvInput`, answers the job. */
+  jobsEnv: "computer.jobs.env",
   filesList: "computer.files.list",
   filesRead: "computer.files.read",
   filesWrite: "computer.files.write",
@@ -248,6 +250,13 @@ export type JobsLogs = { job: Job; stdout: string; stderr: string; truncated: bo
 export type JobsStopInput = { scope: Scope; id: string };
 /** Keeps a job of whose's running (or no longer, `keep: false`), as `JobsStartInput.keep` would have. */
 export type JobsKeepInput = { scope: Scope; id: string; keep: boolean };
+/**
+ * The environment variables a job of whose's runs with from now on, over those it started with:
+ * a published app's, all of them. Given again, one it had this way and isn't here goes. A running
+ * job they change is started again with them, as the same job. A program older than it doesn't
+ * list it in `Info.serves`.
+ */
+export type JobsEnvInput = { scope: Scope; id: string; env: Record<string, string> };
 /**
  * Waits for a job of whose's to end, for `ms` at most (default and most: `WAIT_MS`); answers it,
  * with the end of what it wrote (`tail` characters of each stream, default 2,000) once it's ended.

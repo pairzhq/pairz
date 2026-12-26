@@ -6,6 +6,7 @@ import feature from "./feature.ts";
 import actionComputerAdmit from "./actions/computer.admit.ts";
 import actionComputerAllowOrigin from "./actions/computer.allowOrigin.ts";
 import actionComputerAllowed from "./actions/computer.allowed.ts";
+import actionComputerAppsEnv from "./actions/computer.apps.env.ts";
 import actionComputerClaimNames from "./actions/computer.claimNames.ts";
 import actionComputerCode from "./actions/computer.code.ts";
 import actionComputerConnected from "./actions/computer.connected.ts";
@@ -243,6 +244,25 @@ export const computers: Feature = defineFeature({
           "detail",
           "kind",
           "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "computer.apps.env": {
+      ...actionComputerAppsEnv,
+      input: {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "number"
+          },
+          "in": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "after",
+          "in"
         ],
         "additionalProperties": false
       },

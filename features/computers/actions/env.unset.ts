@@ -1,9 +1,11 @@
 /**
  * `env.unset` `{ in, name, app? }`: takes a variable away from a space's
- * environment (or an app's own); `{ in, app }`, all of an app's own (it was
- * taken down). Its managers do, or the system.
+ * environment (or an app's own); `{ in, app }`, all of an app's own. Its
+ * published apps start again without it (see lib/app-env.ts). Its managers
+ * do, or the system.
  */
 import { defineAction, invalid, people } from "../../../runtime/mod.ts";
+import { appsEnvSoon } from "../lib/app-env.ts";
 import { envId, mustManage } from "../lib/env.ts";
 
 export default defineAction({
@@ -24,9 +26,11 @@ export default defineAction({
     if (input.name === undefined) {
       if (!input.app) throw invalid("Say which variable, or whose (an app's)");
       const { deletedCount } = await vars.deleteMany({ space: input.in, app: input.app });
+      await appsEnvSoon(ctx, input.in);
       return { removed: deletedCount > 0 };
     }
     const { deletedCount } = await vars.deleteOne({ _id: envId(input.in, input.name, input.app) });
+    await appsEnvSoon(ctx, input.in);
     return { removed: deletedCount > 0 };
   },
 });
