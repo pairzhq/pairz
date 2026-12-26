@@ -4182,6 +4182,10 @@ How a conversation moves:
   thread and agent, so different agents work in parallel and each agent's
   turns stay in order.
 - An agent's final answer goes back to whoever addressed it, as a reply.
+  So does what it has to ask them, or whoever asked them: a message to an
+  agent its work is for would start another turn of it, which could ask
+  again, without end. It isn't sent, and the agent is told; word along the
+  way (`notify`, said where they are) is, and starts no turn.
 - What an agent's run sends (`chat.post`: send_message's messages, its
   tools' questions) is its run's, and everything that comes back of it is
   a reply, found by what it replies to, wherever it was written, and
