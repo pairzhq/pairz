@@ -3350,6 +3350,7 @@
             "in",
             "knew",
             "mode",
+            "owed",
             "private",
             "quiet",
             "replyTo",
@@ -3518,6 +3519,12 @@
               },
               "mode": {
                 "type": "string"
+              },
+              "owed": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               },
               "private": {
                 "type": "boolean"
@@ -3792,6 +3799,7 @@
             "peopleOnly",
             "renamable",
             "starter",
+            "stopped",
             "title"
           ],
           "schema": {
@@ -3864,6 +3872,9 @@
               },
               "starter": {
                 "type": "boolean"
+              },
+              "stopped": {
+                "type": "string"
               },
               "title": {
                 "type": "string"
@@ -4918,17 +4929,10 @@
               "hops": {
                 "type": "integer"
               },
-              "mode": {
-                "type": "string",
-                "enum": [
-                  "await",
-                  "notify"
-                ]
-              },
               "reply": {
                 "type": "string"
               },
-              "step": {
+              "run": {
                 "type": "string"
               }
             },
@@ -4937,8 +4941,8 @@
               "at",
               "home",
               "hops",
-              "mode",
-              "reply"
+              "reply",
+              "run"
             ],
             "additionalProperties": false
           },

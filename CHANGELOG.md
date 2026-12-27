@@ -1,3 +1,27 @@
+## Unreleased
+
+### Changed
+
+- **An agent answers once, when everything it asked other agents is back.** After a message in
+  `notify` mode its turn went on and ended, and each reply started another turn, which answered the
+  same question again and could write to everyone again: a few agents writing to each other kept
+  turning one message into more and more turns. Now the turn goes on, says what it wrote in the chat
+  once it has nothing left to do, waits for every reply, and gives its one answer with them. `await`
+  waits at once, as before, and for what the turn is owed from earlier too. Nothing is limited: a
+  turn waits as long as its replies take, a failed or stopped one counts as in, and other messages
+  to the agent are answered meanwhile.
+
+### Fixed
+
+- **A job left going before a Stop no longer starts agents again.** It says it ended in the chat,
+  and wakes nobody. What's asked after the Stop is new work, as before.
+- **A reply that comes while its agent writes something else is read after it,** wherever it was
+  written, so a prompt no longer ends with the agent's own words.
+
+**Upgrading.** Nothing to do. Messages sent before the update in turns over by then come back as
+they did, in a turn of their own. What an agent says before it waits is a message to nobody (`to` is
+empty), so contacts on WhatsApp or a call get only its answer.
+
 ## 1.0.0-rc.122 — 2026-12-26
 
 ### Fixed

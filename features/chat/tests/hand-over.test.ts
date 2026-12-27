@@ -37,7 +37,7 @@ const script: LlmAdapter = {
     if (gate && agent === "north") gate.heard.push(heard);
     // Holds back whichever of the two should come second (see the notify tests below).
     if (gate?.first === "receipt" && heard.includes("the rota") && !/heard:|^ana:/.test(heard)) {
-      await until(gate, (m) => m.from === "north" && !!m.text?.includes("next turn here"));
+      await until(gate, (m) => m.from === "north" && !!m.text?.includes("give your answer"));
     }
     const last = messages.at(-1)!;
     if (gate?.first === "reply" && last.role === "tool" && last.text.startsWith("Sent")) {
@@ -273,10 +273,10 @@ test("a routine's standing yes covers its runs' hand-overs; not what Ana asks he
   });
 });
 
-// `waitForReply: false` is notify, wherever it's sent: the turn goes on, and the one reply wakes it
-// at home. Whichever comes first, North's receipt or the reply (one that comes while the turn is
-// still answering is written before that answer): North's model hears the reply once, and
-// nothing is left waiting on it.
+// `waitForReply: false` is notify, wherever it's sent: the turn goes on, and once done waits for the
+// one reply, at home. Whichever comes first, what North says as it goes on to wait or the reply (one
+// that comes while it's still writing that): North's model hears the reply once, and nothing is left
+// waiting on it.
 for (
   const [how, say] of [
     ["handed to another space", (_: string) => "hand- ops: the rota"],
@@ -285,7 +285,7 @@ for (
 ) {
   for (const first of ["receipt", "reply"] as const) {
     const when = first === "reply" ? "the reply first" : "the receipt first";
-    test(`${how} without waiting for the reply, North goes on, and the reply wakes it once (${when})`, async () => {
+    test(`${how} without waiting for the reply, North goes on, and answers with it once (${when})`, async () => {
       await setup(async (s) => {
         await s.rt.call("space.create", { id: "ops", name: "Ops" }, { actor: ana });
         await s.rt.call("member.set", {
@@ -310,14 +310,14 @@ for (
         assertEquals(here.flatMap((m) => m.awaits ?? []), []);
         assertEquals(await s.pending(), []);
         const said = here.filter((m) => m.from === "north" && !m.private).map((m) => m.text ?? "");
-        // Its turn went on from the receipt; the answer came home and woke it, once.
-        assert(said.some((t) => t.includes("next turn here")));
+        // Its turn went on from the receipt; the answer came home, once.
+        assert(said.some((t) => t.includes("give your answer")));
         const rota = (m: Message) => !m.private && !!m.text?.includes("the rota");
         assertEquals(
           here.filter((m) => rota(m) && m.to.includes("north") && m.from !== "ana").length,
           1,
         );
-        // The turn the reply woke answers whoever asked North (Ana), never back to scout.
+        // North's one answer, with it, goes to whoever asked it (Ana), never back to scout.
         assertEquals(
           here.filter((m) => rota(m) && m.from === "north" && m.to.join() === "ana").length,
           1,

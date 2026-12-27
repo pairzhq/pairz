@@ -153,8 +153,8 @@ const say = (text: string) => ({ type: "text" as const, text });
  * then answers its reply; `asker` calls `approve`, which asks the person and
  * waits, then answers once the call has their yes; `gather` sends one message
  * to `a`, `b` and `c`, waits for all three, then answers; `rounds` sends
- * `replier` a message in notify mode and answers, and each reply wakes it to
- * send the next, `--rounds` in all; `busy` sends `x` and `y` a message each
+ * `replier` a message in notify mode and has nothing left to do, and each reply
+ * resumes it to send the next, `--rounds` in all; `busy` sends `x` and `y` a message each
  * in notify mode, then works on until both replies are in.
  */
 const echo = fake({ delayMs: 0 });
@@ -179,7 +179,7 @@ const answers: LlmAdapter = {
           : send({ to: ["a", "b", "c"], text: "check this", mode: "await" });
         return;
       case "rounds": {
-        // After a send its run goes on, and answers; the reply wakes it later.
+        // After a send its run goes on, then waits; the reply resumes it.
         const sent = called(messages, "start rounds");
         yield last.role === "tool"
           ? say("waiting")
@@ -540,14 +540,14 @@ const scenarios: { name: string; about: string; exchange: Exchange }[] = [
   },
   {
     name: "notify-rounds",
-    about: "The agent sends a helper a message (notify) and answers; the helper's reply wakes " +
+    about: "The agent sends a helper a message (notify) and goes on; the helper's reply resumes " +
       `it, and it sends the next: ${rounds} rounds, then it answers.`,
     exchange: said({ text: "start rounds", to: ["caller"] }),
   },
   {
     name: "notify-busy",
     about: "The agent sends two helpers a message each (notify), and both replies land while " +
-      "its run is still working: rc.105 wakes it once per reply, rc.106 once for both.",
+      "its run is still working: it resumes once, with both.",
     exchange: busy,
   },
 ];

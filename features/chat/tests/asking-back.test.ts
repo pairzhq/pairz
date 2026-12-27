@@ -207,7 +207,8 @@ each(
     });
     assert(said.includes("helper to lead: Halfway."));
     assertEquals(refused.length, 1);
-    // The lead's turns: Ana's, and the one the helper's answer wakes.
-    assertEquals(turns, ["lead", "helper", "lead"]);
+    // Neither word nor answer starts a turn of the lead's: Ana's waits for the answer.
+    assertEquals(turns, ["lead", "helper"]);
+    assertEquals(said.at(-1), "lead to ana: All checked.");
   },
 );

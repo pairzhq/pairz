@@ -17,13 +17,14 @@ import { ask, inCode } from "../lib/asks.ts";
 import { envVar } from "../../../runtime/legacy-env.ts";
 import { CODE_LIMITS, codeMs } from "../lib/code-limits.ts";
 import { runCode } from "../lib/run-code.ts";
-import { early, type Home } from "../lib/awaits.ts";
-import { answer } from "../lib/delivery.ts";
+import { early, type Home, stepsOf } from "../lib/awaits.ts";
+import { answer, stoppedSince } from "../lib/delivery.ts";
 import { type LiveWriter, liveWriter } from "../lib/live.ts";
 import { originOf, workingFor } from "../lib/origin.ts";
 import { previewOf, type Refused, shareAsk } from "../lib/share.ts";
 import { audience, nameOf, namesFor } from "../../spaces/contract.ts";
 import { chatOf } from "../lib/chat-of.ts";
+import { noted } from "../lib/summary.ts";
 import { type Plan, think } from "../lib/steps.ts";
 import {
   placeOf,
@@ -277,24 +278,39 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   // Over already: answered (a Stop wrote "(stopped)" for it, queued, parked or resuming). Nothing
   // it would do now is wanted.
   if (await messages.findOne({ _id: `${run}:reply` })) return;
-  // A notification's turn (what its run sent came back while it didn't wait): nothing left to
-  // tell when a turn of its agent here read that reply since it came, nor (below) when its prompt
-  // doesn't show it.
-  if (t.notified && !t.turn && !ctx.retry && await read(ctx, t)) return;
+  // A notification's turn (a job its run started ended, or a later answer came): nothing left to
+  // tell when a turn of its agent here read it since it came, nor (below) when its prompt doesn't
+  // show it; and nothing to do once that work was stopped.
+  if (
+    t.notified && !t.turn && !ctx.retry &&
+    (await read(ctx, t) || await stoppedSince(ctx, t.trigger))
+  ) return;
+
+  // Whom it works for, as they are: what comes back of what it sends works for them again.
+  const by = workingFor(ctx.actor);
+  const home: Home = { thread: t.thread, trigger: t.trigger, hops: t.hops, ...(by ? { by } : {}) };
 
   // A retried or resumed run continues after the steps it committed. Resumed once the questions
   // its step asked were answered, that step's calls that asked run again first (unless a retry
   // finds them run already: their step is written).
   let step = 0;
   let paused: Message | undefined;
+  // The replies it's owed by agents it wrote to and went on without (`notify`), since it last
+  // waited: it answers once they're in.
+  let owed: string[] = [];
   if (ctx.retry || t.turn) {
     const mine = await messages.find({ turn: run }, { sort: { at: 1 } });
     // Its steps: what it sent and answered carry its turn too.
-    const steps = mine.filter((m) => m.toolCalls !== undefined);
-    // Retried while it waits (its last step still owed replies): that wait resumes it.
-    if (ctx.retry && (steps.at(-1)?.awaits?.length ?? 0) > 0) return;
+    const steps = stepsOf(mine);
+    const last = steps.at(-1);
+    // Retried while it waits (its last step still owed replies): that wait resumes it. Cut short
+    // as it began to wait, it may not have checked what came while it worked.
+    if (ctx.retry && last?.awaits?.length) {
+      return await early(ctx, t.agent, last._id, last.awaits, home);
+    }
     step = steps.length;
-    if (t.step && steps.at(-1)?._id === t.step) paused = steps.at(-1);
+    owed = last?.owed ?? [];
+    if (t.step && last?._id === t.step) paused = last;
   }
 
   // What it is sent is the thread's llm View: its instructions, the
@@ -386,9 +402,6 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   // turn and only when it writes: what it says here brings it back when it's archived.
   let chatOfTurn: Promise<string> | undefined;
   const chatHere = () => chatOfTurn ??= chatOf(ctx.as().db, current);
-  // Whom it works for, as they are: what comes back of what it sends works for them again.
-  const by = workingFor(ctx.actor);
-  const home: Home = { thread: t.thread, trigger: t.trigger, hops: t.hops, ...(by ? { by } : {}) };
   // The calls of the step it waited on that asked, run again first, or told no.
   let again = paused ? await againOf(ctx, paused) : undefined;
 
@@ -419,7 +432,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
               },
             }, live),
         );
-      if (!calls.length) {
+      if (!calls.length && !owed.length) {
         await live.settle();
         // Its answer keeps what it was told, and its state: what it thought goes back with it.
         // And how far it had read the thread: what came after, it reads after this answer.
@@ -477,7 +490,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
           ...(done.asked ? { asked: done.asked } : {}),
           ...(done.calls?.length ? { calls: done.calls } : {}),
         };
-        return { made, awaits: done.awaits ?? [] };
+        return { made, awaits: done.awaits ?? [], owed: done.owed ?? [] };
       }));
       const done = ran.map((r) => r.made);
       conversation.push({
@@ -511,27 +524,36 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
         }))),
       ));
 
-      // The replies it waits for, of what it sent and asked: the step keeps them, and parks.
-      const awaits = [...new Set(ran.flatMap((r) => r.awaits))];
+      // The replies it waits for, of what it sent and asked: the step keeps them, and parks. It
+      // waits for all it's owed at once: when a call waits, or when it has nothing left to do.
+      const waits = ran.flatMap((r) => r.awaits);
+      owed = [...new Set([...owed, ...waits, ...ran.flatMap((r) => r.owed)])];
+      const awaits = waits.length || !calls.length ? owed : [];
+      // Done but for those: its words are said meanwhile, to nobody. Its answer comes after them.
+      const word = !calls.length && !!text.trim();
+      const written = {
+        _id: id,
+        thread: t.thread,
+        ...(current.in ? { in: current.in } : {}),
+        from: t.agent,
+        to: [],
+        // Its words say what they're on and how far it had read, as its answer will.
+        ...(word
+          ? { replyTo: t.trigger, ...(current.at ? { knew: current.at } : {}) }
+          : { private: true, toolCalls: done }),
+        ...(text ? { text } : {}),
+        ...(state ? { state } : {}),
+        ...kept,
+        ...(awaits.length ? { awaits } : owed.length ? { owed } : {}),
+        turn: run,
+        at,
+      };
       await live.settle();
       await ctx.transaction(async (tx) => {
         // What showed live becomes the step.
         await live.done(tx);
-        await tx.db.collection("message").insertOne({
-          _id: id,
-          thread: t.thread,
-          ...(current.in ? { in: current.in } : {}),
-          from: t.agent,
-          to: [],
-          private: true,
-          ...(text ? { text } : {}),
-          toolCalls: done,
-          ...(state ? { state } : {}),
-          ...kept,
-          ...(awaits.length ? { awaits } : {}),
-          turn: run,
-          at,
-        });
+        await tx.db.collection("message").insertOne(written);
+        await noted(tx, written as Message, chat);
       });
       // Requests answered in words, not on their card: nothing waits on them now.
       if (rerun?.withdrawn.length) {
@@ -592,8 +614,9 @@ async function stream(
 }
 
 /**
- * Whether the person's message that started a turn is answered already: its
- * agent's latest answer here had read it (`knew`), and went to them.
+ * Whether the person's message that started a turn is answered already, or will be: its agent's
+ * latest answer here had read it (`knew`), and went to them; or its latest words before it waited
+ * had, on what they asked, and its run is still to answer.
  */
 async function answered(ctx: Context, t: Turn): Promise<boolean> {
   const messages = ctx.db.collection<Message>("message");
@@ -604,8 +627,13 @@ async function answered(ctx: Context, t: Turn): Promise<boolean> {
       { sort: { at: -1 }, limit: 1 },
     ),
   ]);
-  return !!trigger && !!latest?.knew && latest.knew >= trigger.at &&
-    latest.to.includes(trigger.from);
+  if (!trigger || !latest?.knew || latest.knew < trigger.at) return false;
+  if (!latest.awaits) return latest.to.includes(trigger.from);
+  const [asked, over] = await Promise.all([
+    messages.findOne({ _id: latest.replyTo! }),
+    messages.findOne({ _id: `${latest.turn}:reply` }),
+  ]);
+  return asked?.from === trigger.from && !over;
 }
 
 /**

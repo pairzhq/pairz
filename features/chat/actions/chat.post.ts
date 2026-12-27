@@ -10,8 +10,8 @@
  * sent with a mode, with how what comes back goes (`mode`, `step`, `home`,
  * whom the run works for as its actor says), which a reply takes from
  * there. It answers at once: what the agent reads ("Sent…", or why not),
- * and the replies the sending step waits for (`awaits`), which the step
- * keeps as it commits.
+ * and the replies the sending step waits for (`awaits`) or its run is owed
+ * (`owed`), which the step keeps as it commits.
  *
  * Its id is the call's (`call`; a question, `<again>:question`): a retried
  * step sends nothing twice, and finds what it sent. Internal and unrecorded:
@@ -62,6 +62,8 @@ export type Posted = {
   asked?: string;
   /** The replies its step waits for (lib/awaits.ts). */
   awaits?: string[];
+  /** The replies its run is owed, and goes on without until it's done. */
+  owed?: string[];
   /** Not sent: where it would go, which its person says yes to first (lib/share.ts). */
   share?: Refused;
 };
@@ -111,8 +113,12 @@ export default defineAction({
         }
         : {}),
     };
-    const back = [...await askersOf(ctx, message)].flatMap(([name, heard]) => heard ? [] : [name]);
+    const askers = await askersOf(ctx, message);
+    const back = [...askers].flatMap(([name, heard]) => heard ? [] : [name]);
     if (back.length) return { output: askedBack(back) };
+    // Whose answer it's owed: a person's is a turn of its own, and word to its askers asks nothing.
+    const agents = message.mode === "notify" ? await agentsNamed(ctx, message.to) : {};
+    const owing = message.to.filter((name) => agents[name] && !askers.has(name));
     try {
       await written(ctx, sent, message, input.thread, input.chat);
     } catch (error) {
@@ -120,9 +126,9 @@ export default defineAction({
       // Sent already, by an attempt of this step before this one: what it sent stands.
       const was = await ctx.as().db.collection<Message>("message").findOne({ _id: message._id });
       if (!was) throw error;
-      return posted(sent.output, was, !!input.question);
+      return posted(sent.output, was, !!input.question, owing);
     }
-    return posted(sent.output, message, !!input.question);
+    return posted(sent.output, message, !!input.question, owing);
   },
 });
 
@@ -133,16 +139,18 @@ const askedBack = (names: string[]) =>
 
 /**
  * What the run reads of a message it sent: the words, its id (a question's, as `asked`), and the
- * replies it waits for.
+ * replies it waits for, or is owed (`owing`, whose).
  */
 const posted = (
   output: string,
   m: Pick<Message, "_id" | "to" | "mode">,
   question: boolean,
+  owing: string[],
 ): Posted => ({
   output,
   ...(question ? { asked: m._id } : { message: m._id }),
   ...(m.mode === "await" ? { awaits: m.to.map((to) => awaitOf(m._id, to)) } : {}),
+  ...(owing.length ? { owed: owing.map((to) => awaitOf(m._id, to)) } : {}),
 });
 
 /** A question a tool asks: the agent's message to whom it asks, in its run's thread, waited for. */

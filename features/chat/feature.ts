@@ -12,30 +12,35 @@
  *   message sets again), answering them all at once. Turns run keyed by
  *   thread and agent, so different agents work in parallel and each agent's
  *   turns stay in order.
- * - An agent's final answer goes back to whoever addressed it, as a reply.
- *   So does what it has to ask them, or whoever asked them: a message to an
- *   agent its work is for would start another turn of it, which could ask
- *   again, without end. It isn't sent, and the agent is told; word along the
- *   way (`notify`, said where they are) is, and starts no turn.
+ * - An agent answers once, when everything it asked other agents is back, and
+ *   its answer goes back to whoever addressed it, as a reply. So does what it
+ *   has to ask them, or whoever asked them: a message to an agent its work is
+ *   for would start another turn of it, which could ask again, without end.
+ *   It isn't sent, and the agent is told; word along the way (`notify`, said
+ *   where they are) is, and starts no turn.
  * - What an agent's run sends (`chat.post`: send_message's messages, its
  *   tools' questions) is its run's, and everything that comes back of it is
  *   a reply, found by what it replies to, wherever it was written, and
  *   taken back to its run in the reply's own commit (`chat.replied`). Sent
- *   in `await` mode, the step that sent it keeps the replies it waits for
- *   (`awaits`) and the run stops: each reply checks itself off, and the
- *   last one resumes it, once, with every reply in its history.
- *   Waiting holds nothing open. One message to several agents (send_message's
- *   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
- *   goes on, and a reply wakes its agent at home: a notification, whose turn
- *   answers nobody, and doesn't run when a turn of that agent there read the
- *   reply already (`took`, on the first message a turn writes), so replies
- *   that come together are taken in together, once, nor when its prompt
- *   wouldn't show it (older than its window). A person's reply is
- *   always a turn of its own. The hop limit is checked as agents send, the
- *   one place: past it nothing goes to an agent, and the agent is told.
- * - A job an agent's run started on a computer comes back the same way: a
- *   notice from the system at home, replying to the call that started it
- *   (`chat.notice`).
+ *   in `await` mode, the run waits at the step that sent it; in `notify`
+ *   mode, it goes on, and waits once it has nothing left to do, what it
+ *   wrote said meanwhile, to nobody. The step it waits at keeps the replies
+ *   still owed (`awaits`): each checks itself off, a failed or stopped one
+ *   too, and the last resumes the run, once, with every reply in its
+ *   history. Waiting holds nothing open, for as long as it takes, and other
+ *   messages to the agent are answered meanwhile. One message to several
+ *   agents (send_message's `to`, a list) waits on each one's reply. A
+ *   person's reply to what wasn't waited on is a turn of its own. The hop
+ *   limit is checked as agents send, the one place: past it nothing goes to
+ *   an agent, and the agent is told.
+ * - A job an agent's run started on a computer ends when it ends, its run
+ *   over or not: a notice from the system at home, replying to the call that
+ *   started it (`chat.notice`), wakes the agent. So does a later answer to
+ *   what its run asked (after a job of whoever answered). That turn doesn't
+ *   run when a turn of that agent there read it already (`took`, on the
+ *   first message a turn writes), so what comes together is taken in
+ *   together, once; nor when its prompt wouldn't show it (older than its
+ *   window); nor when that work was stopped since.
  * - Agents read other conversations (`list_conversations`, `read_conversation`)
  *   and say something in one that's there already (send_message's `thread`):
  *   in their space, or, from their person's Personal space, in any space the
@@ -53,7 +58,8 @@
  *   cancels it where it runs or waits its turn, with what agents there set
  *   going, wherever, though the turn that did is over: nothing that
  *   comes back goes to a stopped run. It answers the runs it stopped, so
- *   other features stop what those started (computers: their jobs).
+ *   other features stop what those started (computers: their jobs). A job
+ *   of a run over by then goes on, and says it ended, waking nobody.
  * - Asking for a yes is chat's, for every feature (its contract's `ask`): what
  *   a call waits on is an `approval` its person answers with `chat.approve`,
  *   only as that kind of ask allows (`answers`: yes this once, in this

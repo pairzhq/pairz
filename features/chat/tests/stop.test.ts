@@ -313,6 +313,54 @@ for (const [name, make] of Object.entries(stores)) {
     });
   }
 
+  test(`${name}: a job left going before a stop says it ended, and wakes nobody`, async () => {
+    // The turns of lead, and of slow for it, are over; a job slow had started goes on.
+    const runtime = await createRuntime({ store: await make(), features: [models, chat, app] });
+    try {
+      const { thread } = await runtime.call<{ thread: string }>("chat.send", {
+        from: "ana",
+        to: ["lead"],
+        text: "go",
+      });
+      await runtime.idle();
+      const ended = async (of: string) => {
+        const said = await runtime.query<Message[]>("message.history", { thread });
+        const sub = said.find((m) => m.subthread)!.subthread!;
+        const answer = (await runtime.query<Message[]>("message.history", { thread: sub }))
+          .find((m) => m.from === "slow")!;
+        assertEquals(
+          await runtime.call("chat.notice", {
+            of,
+            replyTo: `${answer.turn}:0:0`,
+            run: answer.turn,
+            agent: "slow",
+            thread: sub,
+            hops: answer.hops,
+            text: `Job ${of} ended.`,
+            via: { kind: "job", name: of },
+          }),
+          { told: true },
+        );
+        await runtime.idle();
+        const now = await runtime.query<Message[]>("message.history", { thread: sub });
+        return now.slice(now.findIndex((m) => m.text === `Job ${of} ended.`) + 1).length;
+      };
+      assertEquals(await ended("before"), 1, "nothing was stopped: its agent hears of it");
+      // The stop is of the chat where the work came from, not of the subthread it was done in.
+      await runtime.call("chat.stop", { thread });
+      assertEquals(await ended("after"), 0, "said, and nobody woken");
+      // What's asked after the stop is new work, and so are its jobs.
+      await runtime.call("chat.send", { from: "ana", thread, to: ["lead"], text: "again" });
+      await runtime.idle();
+      assertEquals(
+        (await runtime.query<Message[]>("message.history", { thread })).at(-1)!.text,
+        "Done.",
+      );
+    } finally {
+      await runtime.close();
+    }
+  });
+
   test(`${name}: a person's message queued behind a stopped turn is answered next`, async () => {
     const runtime = await createRuntime({ store: await make(), features: [models, chat, app] });
     try {
