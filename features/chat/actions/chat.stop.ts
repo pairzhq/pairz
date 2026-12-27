@@ -7,13 +7,16 @@
  * Whoever waited on them resumes. It answers how many it stopped, and which
  * runs, by id, as far as it knows them (a turn cancelled before it wrote
  * anything has none yet): other features stop what those runs started (a
- * computer's jobs) on its `action.completed`.
+ * computer's jobs) on its `action.completed`. Work a turn over already had left
+ * going (a job) goes on, and says it ended in the chat, waking nobody (`stopped`,
+ * on the thread: chat.turn reads it); with `agent`, what the others do goes on as it was.
  */
 import { type Context, defineAction, people } from "../../../runtime/mod.ts";
 import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import { agentsOf, rosterOf } from "../lib/agents.ts";
+import { agentsOf, now, rosterOf } from "../lib/agents.ts";
+import { stepsOf } from "../lib/awaits.ts";
 import { answer } from "../lib/delivery.ts";
 import type { Turn } from "../lib/types.ts";
 
@@ -68,6 +71,9 @@ async function stop(ctx: Context, thread: string, agent: string | undefined): Pr
     before = done.stopped;
     await sentOn(ctx, thread, agent, seen, done);
   }
+  if (!agent) {
+    await ctx.db.collection("thread").updateOne({ _id: thread }, { $set: { stopped: now() } });
+  }
   return done;
 }
 
@@ -121,9 +127,7 @@ async function sentOn(
  * cards (a yes now would be new work).
  *
  * A running one's answer comes after its cancel, from chat.failed: what it had written is in its
- * owner's memory (`live`), and it may still be writing. A reply to what it sent in notify mode
- * that lands in between wakes its agent once, as a reply to a run not over does: a known limit
- * (stopping again stops that turn), not worth a stop marker every reply reads.
+ * owner's memory (`live`), and it may still be writing.
  */
 async function halt(
   ctx: Context,
@@ -138,7 +142,7 @@ async function halt(
   const mine = await messages.find({ turn: run }, { sort: { at: 1 } });
   if (mine.some((m) => m._id === `${run}:reply`)) return;
   const sent = mine.filter((m) => m.step !== undefined && m.home);
-  const steps = mine.filter((m) => m.toolCalls !== undefined);
+  const steps = stepsOf(mine);
   const home = sent[0]?.home;
   const waiting = steps.at(-1)?.awaits !== undefined && home;
   if (waiting) {

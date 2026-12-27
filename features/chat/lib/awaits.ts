@@ -1,7 +1,10 @@
 /**
- * What a run waits on. A step that sent messages in `await` mode (and the
- * questions its tools asked) keeps, in `awaits`, one entry for each reply
- * it waits for: the message, and who owes the reply (`awaitOf`). Each reply
+ * What a run waits on. It answers once, when everything it asked for is back.
+ * A step that sent messages in `await` mode (or whose tools asked questions)
+ * waits there; one that sent them in `notify` mode goes on, keeping what it's
+ * owed (`owed`), and waits with its last words, once it has nothing left to do.
+ * The step it waits at keeps, in `awaits`, one entry for each reply still to
+ * come: the message, and who owes the reply (`awaitOf`). Each reply
  * checks its entry off in the commit that writes it (lib/delivery.ts
  * `deliver`, through `chat.replied`), and the run resumes once none is
  * left: one resume, however many replies check off at once (its event's id
@@ -15,6 +18,10 @@ import type { Step } from "./types.ts";
 
 /** The entry a step keeps for a reply it waits for: to `message`, from `from`. */
 export const awaitOf = (message: string, from: string): string => `${message}\n${from}`;
+
+/** A run's steps, of what it wrote (`mine`): its tool calls, and the words it waited with. */
+export const stepsOf = (mine: Message[]): Message[] =>
+  mine.filter((m) => m.toolCalls !== undefined || m.awaits !== undefined);
 
 /** Whose reply an entry waits for. */
 export const owedBy = (entry: string): string => entry.slice(entry.indexOf("\n") + 1);
@@ -42,6 +49,20 @@ export async function awaitedOf(
   });
   const open = new Set(steps.flatMap((s) => s.awaits ?? []));
   return asked.filter((m) => open.has(awaitOf(m._id, person)));
+}
+
+/**
+ * Checks `entry` off the step where `run` waits for it, wherever it was sent from. False: `run`
+ * isn't waiting for it yet, so it checks what came meanwhile once it is (`early`).
+ */
+export async function settle(
+  system: Context,
+  run: string,
+  entry: string,
+  home: Home,
+): Promise<boolean> {
+  const step = await system.db.collection<Message>("message").findOne({ turn: run, awaits: entry });
+  return step ? await checkOff(system, step._id, [entry], home) : false;
 }
 
 /**

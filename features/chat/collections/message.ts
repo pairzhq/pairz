@@ -39,8 +39,8 @@ interface MessageFields {
   // job. The answer to it goes where that run's answer went: the work was for its asker.
   run?: string;
   // Sent by a run with a mode (send_message's, a tool's question): `await`, its run waits for
-  // the reply (its step's `awaits`); `notify`, its run goes on, and a reply wakes its agent at
-  // home. `step` is the step that sent it.
+  // the reply at once; `notify`, once it has nothing left to do (lib/awaits.ts). `step` is the
+  // step that sent it.
   mode?: string;
   step?: string;
   // Where what comes back to it goes: its run's thread, what the run answers, how many agent
@@ -55,6 +55,8 @@ interface MessageFields {
   // A step's: the replies its run waits for, each `<message>\n<who owes it>` (lib/awaits.ts).
   // Checked off as they come; empty, the run resumes.
   awaits?: string[];
+  // A step's: the replies its run is owed and went on without, as `awaits` has them.
+  owed?: string[];
   // The first message a run writes as it starts or resumes: the replies to its agent it read
   // (lib/awaits.ts). A notification of one it read has nothing left to tell it.
   took?: string[];

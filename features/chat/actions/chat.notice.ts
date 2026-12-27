@@ -7,7 +7,9 @@
  * its answer goes where the answer of the run that started the job went, to
  * whoever that run answered (lib/delivery.ts `answer`). Said
  * once, however often it's called (`<of>:ended`); never to a run that was
- * stopped. Trusted code's (the feature that started it), as the system.
+ * stopped, and after a stop of the chat's work it's only said: it wakes
+ * nobody (lib/delivery.ts `stoppedSince`). Trusted code's (the feature that
+ * started it), as the system.
  */
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";

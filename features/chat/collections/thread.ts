@@ -43,6 +43,9 @@ interface ThreadFields {
   // message brings it back. Only a chat's own document says it: its staff notes and subthreads
   // go with it, and never carry it.
   archived?: string;
+  // When what agents had going here was last stopped (`chat.stop`): what turns over by then left
+  // going wakes nobody as it ends (lib/delivery.ts `stoppedSince`).
+  stopped?: string;
   // Its summary, kept as messages come (lib/summary.ts): how many, its first and latest.
   messages?: Integer;
   opened?: string;

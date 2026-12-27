@@ -28,11 +28,12 @@ const waitOf = (input: Record<string, unknown>): boolean | undefined =>
 const callOf = (input: Record<string, unknown>): "await" | "notify" =>
   waitOf(input) === false ? "notify" : "await";
 
-/** What a send says of how its result comes back. */
+/** What a send says of how its result comes back; a person's, not waited on, is a turn's own. */
 const RECEIPT = {
   await: "; you'll have the reply before you continue.",
-  notify: ". I'll tell you when it finishes: your turn goes on, and its reply starts your next " +
-    "turn here.",
+  notify: ". Your turn goes on. When you're done, say so far what you have: it waits for the " +
+    "reply, then you give your answer.",
+  person: ". Your turn goes on, and their reply starts your next turn here.",
 };
 
 /**
@@ -370,7 +371,7 @@ export const prepare = async (
   };
   const mode = waiting ? "await" as const : "notify" as const;
   const waits = !waiting
-    ? RECEIPT.notify
+    ? agent ? RECEIPT.notify : RECEIPT.person
     : to.length > 1
     ? "; you'll have every reply before you continue."
     : RECEIPT.await;
@@ -535,9 +536,10 @@ export function sendTool(
       "its parent, a new thread, another chat or space), unless mode is notify, your " +
       "turn pauses once this step's tools run, and resumes when every message you sent in it " +
       "has a reply: send several in one step to work in parallel. With mode notify, " +
-      "your turn goes on, and a reply starts a turn of yours here (replies that come " +
-      "while you work, one turn). Replies come back to you wherever they were written. Whoever " +
-      "asked you for this work gets your answer: a question back to them goes there.",
+      "your turn goes on: once you're done, what you wrote is said here, and you go on " +
+      "when every reply is in, to give your one answer. Replies come back to you wherever " +
+      "they were written. Whoever asked you for this work gets your answer: a question back " +
+      "to them goes there.",
       "in: where it goes. Left out, it's thread: here, in this conversation, for everyone in " +
       "it. subthread, only if you choose to: a side conversation hanging from your message, " +
       "where the recipient also sees this conversation so far. To yourself too: another run " +
@@ -588,7 +590,7 @@ export function sendTool(
           type: "string",
           enum: ["await", "notify"],
           description: "await (the default): your turn stops until they answer. notify: your " +
-            "turn goes on, and you're told of each reply in a later turn here. " +
+            "turn goes on, and waits for their answer once you're done. " +
             "To a person in this chat, notify unless you say await.",
         },
         waitForReply: {
