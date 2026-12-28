@@ -16,8 +16,6 @@ import { fromListing, fromRegistry, listingOf, metaOf } from "./registry.ts";
 import { filesOf, nameFor, sameSource, type Source } from "./source.ts";
 import { type Turned, turned } from "./turned.ts";
 
-/** The most plugins from outside one space keeps. */
-const MOST = 100;
 /** The most of what's left out that's kept: what warns of something, whatever else there is. */
 const LEFT = 300;
 
@@ -71,9 +69,6 @@ async function wait(
       ? { $set: { checked }, $unset: { waiting: "", problem: "", gone: "" } }
       : { $set: { checked }, $unset: { problem: "", gone: "" } };
     return await changed(ctx, _id, (imports) => imports.updateOne({ _id }, change)) ?? before!;
-  }
-  if (!before && (await imports.find({ space })).length >= MOST) {
-    throw refused("invalid", `A space keeps ${MOST} plugins from outside at most.`);
   }
   const { version } = JSON.parse(files["plugin.json"]);
   if (plugin && before && before.refused === version) {

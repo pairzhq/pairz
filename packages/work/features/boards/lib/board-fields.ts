@@ -20,10 +20,6 @@ export const TYPES: Record<FieldType, string> = {
   link: "a web link",
 };
 
-/** At most this many fields on a board, and options in a choice (removed ones aside). */
-export const MOST_FIELDS = 30;
-export const MOST_OPTIONS = 50;
-
 /** The longest text or link a field holds. */
 export const LONGEST_VALUE = 2000;
 
@@ -77,9 +73,6 @@ function changeOptions(
     const id = known(was, options, one, given)?.id ??
       idFrom(name, [...was, ...options].map((o) => o.id), "option");
     options.push({ id, name });
-  }
-  if (options.length > MOST_OPTIONS) {
-    throw invalid(`A choice has at most ${MOST_OPTIONS} options.`);
   }
   return [...options, ...takenOff(was, options)];
 }
@@ -143,7 +136,6 @@ export function changeFields(
     fields.push(now);
     if (before && before.type !== type) retyped.push({ was: before, now });
   }
-  if (fields.length > MOST_FIELDS) throw invalid(`A board has at most ${MOST_FIELDS} fields.`);
   const removed = kept(was).filter((w) => !fields.some((f) => f.id === w.id));
   return { fields: [...fields, ...takenOff(was, fields)], removed, retyped };
 }

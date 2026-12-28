@@ -13,7 +13,6 @@ import {
   changeFields,
   fieldSaid,
   isLink,
-  MOST_FIELDS,
   valueSaid,
 } from "../../features/boards/lib/board-fields.ts";
 import {
@@ -204,14 +203,6 @@ test("a board's fields, given whole: whose each one is, by its id, then by its n
   assert.equal(b.required, undefined);
   assert.throws(() => changeFields(was, [{ name: "New" }]), /Say what “New” holds: text, number/);
   assert.throws(() => changeFields(was, [{ id: "a", name: " " }]), /Each field needs a name/);
-  assert.throws(
-    () =>
-      changeFields(
-        [],
-        Array.from({ length: MOST_FIELDS + 1 }, (_, i) => ({ name: `F${i}`, type: "text" })),
-      ),
-    /at most 30 fields/,
-  );
 });
 
 test("a link is the web's: http or https, whole", () => {

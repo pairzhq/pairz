@@ -24,18 +24,12 @@ export const forbidden = (message: string) => failure("forbidden", message, { pu
 // `card` is one chat for each document that starts it.
 export const POST = { enum: ["new", "same", "card"] } as const;
 // `sent`: its message went; `done`: its tool ran, or the routine it runs started; `waiting`: its
-// tool waits for someone's yes; `refused`: it didn't start (a loop, the hour's most), or its tool
-// was told no.
+// tool waits for someone's yes; `refused`: its own work set it off, or its tool was told
+// no.
 export const OUTCOME = {
   enum: ["running", "sent", "done", "waiting", "failed", "forbidden", "refused"],
 } as const;
 export type Outcome = typeof OUTCOME.enum[number];
-
-/** The most routines in a row, each started by the one before's work. */
-export const CHAIN = 5;
-
-/** The `routines` resource: the most times an hour events and other routines start each one. */
-export type RoutineSettings = { runsPerHour?: number };
 
 /** A tool a routine calls itself, with no agent, and what it's given. */
 export type Call = {

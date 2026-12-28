@@ -1457,8 +1457,7 @@
                         "maxLength": 60,
                         "minLength": 1,
                         "type": "string"
-                      },
-                      "maxItems": 50
+                      }
                     },
                     "required": {
                       "type": "boolean"
@@ -1481,8 +1480,7 @@
                     "type"
                   ],
                   "additionalProperties": false
-                },
-                "maxItems": 30
+                }
               },
               "in": {
                 "type": "string",
@@ -1625,8 +1623,7 @@
                           "name"
                         ],
                         "additionalProperties": false
-                      },
-                      "maxItems": 50
+                      }
                     },
                     "required": {
                       "type": "boolean"
@@ -1648,8 +1645,7 @@
                     "name"
                   ],
                   "additionalProperties": false
-                },
-                "maxItems": 30
+                }
               },
               "into": {
                 "type": "string"
@@ -24701,15 +24697,7 @@
       ],
       "views": [],
       "routes": [],
-      "needs": [
-        {
-          "kind": "setting",
-          "path": "routines.runsPerHour",
-          "summary": "",
-          "required": false,
-          "type": "number"
-        }
-      ],
+      "needs": [],
       "emits": [],
       "changes": [
         "routine.created",
@@ -24754,9 +24742,6 @@
             }
           },
           "routineEvents": {},
-          "routines": {
-            "runsPerHour": {}
-          },
           "shared": {
             "routine": {},
             "routineRun": {}
@@ -24785,12 +24770,6 @@
             ]
           },
           {
-            "kind": "routines",
-            "found": [
-              "source"
-            ]
-          },
-          {
             "kind": "shared",
             "found": [
               "source"
@@ -24806,22 +24785,7 @@
         ],
         "asks": []
       },
-      "settings": [
-        {
-          "kind": "routines",
-          "type": "RoutineSettings",
-          "inContract": true,
-          "fields": [
-            {
-              "name": "runsPerHour",
-              "type": "number",
-              "optional": true,
-              "secret": false
-            }
-          ],
-          "doc": "The `routines` resource: the most times an hour events and other routines start each one."
-        }
-      ],
+      "settings": [],
       "listing": {
         "listable": true,
         "problems": [],

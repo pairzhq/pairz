@@ -1,3 +1,19 @@
+## Unreleased
+
+### Changed
+
+- **Fixed limits from 1.0.0-rc.120 are gone.** Each stopped work at a number that protected nothing:
+  - Routines in a row stopped at five, and events or other routines started each one 200 times an
+    hour at most. A routine still never starts from its own work, through others, agents or jobs, so
+    a chain goes through each routine once at most, and ends.
+  - A board had 30 fields and a choice 50 options at most (`@pairz/work`).
+  - A space kept 100 plugins from outside at most (`@pairz/plugins`).
+
+**Upgrading.** Take `runsPerHour` out of your `routines` resource, and `RoutineSettings` out of your
+imports: both are gone. What comes back into the app from outside, with a key or a webhook, says
+nothing of the routine that led to it, as before: a routine that calls a service which then changes
+its own document starts again each time, where 200 an hour used to stop it.
+
 ## 1.0.0-rc.123 — 2026-12-27
 
 ### Changed

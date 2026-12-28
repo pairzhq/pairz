@@ -388,9 +388,8 @@ await runtime.call("routine.create", {
   saves it. A person's key makes and changes none.
 - **An agent from outside stays held.** What its work sets off uses no more than it may.
 - **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
-  tools and jobs. A routine already there doesn't start, and nor does a sixth in a row. Events and
-  other routines start each one 200 times an hour at most
-  (`resources: { routines: { runsPerHour: 200 } }`). What didn't start shows among its runs.
+  tools and jobs, and one already there doesn't start: work goes through each routine once at most,
+  and ends. What didn't start shows among its runs.
 - **One run per event.** The run's id is the routine and the event, so an event delivered again
   repeats nothing.
 - **A yes.** A tool that needs one leaves the run `waiting`, and it goes on once it's given: this
