@@ -70,6 +70,7 @@ export const say = defineWords("chat", {
   viaDelegated: "Delegated: {name}",
   viaOther: "{kind}: {name}",
   couldntAnswer: "Couldn't answer.",
+  endedSilent: "Ended without a reply",
   askedInSideThread: "Asked in a side thread",
   // Threads under a message (channels': folded under it, opened beside)
   repliesCount: { one: "{count} reply", other: "{count} replies" },

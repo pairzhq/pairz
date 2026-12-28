@@ -87,16 +87,31 @@ test("out of room on the first model, the next one answers", async () => {
   assertEquals([answer.text, answer.failed], ["Here it is.", undefined]);
 });
 
-test("an answer with nothing in it isn't posted empty: it's a failure, said", async () => {
+test("a model that stops by itself with nothing to say ends its turn: no failure, and it's said", async () => {
   const { answer } = await talk(
     () => [{ type: "text", text: "  \n" }, { type: "stop", reason: "end" }],
   );
-  assertEquals([answer.from, answer.failed], ["south", true]);
-  assertEquals(
-    answer.text,
-    "south failed: its model answered with nothing, so there's no answer. Try again in a moment.",
-  );
+  assertEquals([answer.from, answer.to, answer.silent, answer.failed], [
+    "south",
+    ["ana"],
+    true,
+    undefined,
+  ]);
 });
+
+for (const [why, stop] of [["refused", "refusal"], ["with no reason given", undefined]] as const) {
+  test(`an answer with nothing in it, ${why}, is a failure, said`, async () => {
+    const { answer } = await talk(() => [
+      { type: "text", text: "  \n" },
+      ...(stop ? [{ type: "stop" as const, reason: stop }] : []),
+    ]);
+    assertEquals([answer.from, answer.failed, answer.silent], ["south", true, undefined]);
+    assertEquals(
+      answer.text,
+      "south failed: its model answered with nothing, so there's no answer. Try again in a moment.",
+    );
+  });
+}
 
 test("out of room, then a failure that isn't final: the turn isn't delivered again", async () => {
   const { asked, answer } = await talk((model) => {

@@ -115,7 +115,7 @@ It also reads `org`, resource kinds the app and other features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.123`.
+It ships with `pairz@1.0.0-rc.124`.
 
 ## Listing
 

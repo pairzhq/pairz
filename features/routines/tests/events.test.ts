@@ -3,8 +3,7 @@
  * space, whoever caused them, with the document that started them filled in
  * and following as content; asking an agent, calling a tool with no agent,
  * or running another routine; in one chat for each document; never from
- * their own work, nor past five in a row, nor past the hour's most; each
- * event once; waiting for a yes and going on; and never reading their
+ * their own work, however many go in a row; each event once; waiting for a yes and going on; and never reading their
  * maker's Personal space.
  */
 import { assert, assertEquals, assertRejects, assertStringIncludes } from "@std/assert";
@@ -616,28 +615,31 @@ each("a routine never starts from its own work, nor through another", async (mak
   }
 });
 
-each("routines in a row stop at five", async (make) => {
-  const s = await start(make);
-  try {
-    const made: string[] = [];
-    for (let i = 0; i < 7; i++) {
-      made.push(
-        await create(s, {
-          name: `R${i}`,
-          tool: { name: "move", input: { job: "{job._id}", to: `c${i + 1}` } },
-          schedule: entering(`c${i}`),
-        }),
-      );
+each(
+  "routines in a row go on for as many as there are, and end where one would start again",
+  async (make) => {
+    const s = await start(make);
+    try {
+      const made: string[] = [];
+      for (let i = 0; i < 7; i++) {
+        made.push(
+          await create(s, {
+            name: `R${i}`,
+            tool: { name: "move", input: { job: "{job._id}", to: `c${(i + 1) % 7}` } },
+            schedule: entering(`c${i}`),
+          }),
+        );
+      }
+      await add(s, { _id: "j1", in: s.space, column: "c0" });
+      await s.settle();
+      const [first, ...rest] = await Promise.all(made.map((r) => outcomes(s, r)));
+      assertEquals(first, ["refused", "done"]);
+      assertEquals(rest, rest.map(() => ["done"]));
+    } finally {
+      await s.rt.close();
     }
-    await add(s, { _id: "j1", in: s.space, column: "c0" });
-    await s.settle();
-    const went = await Promise.all(made.map((r) => outcomes(s, r)));
-    assertEquals(went, [["done"], ["done"], ["done"], ["done"], ["done"], ["refused"], []]);
-    assertStringIncludes((await runs(s, made[5]))[0].error!, "5 routines in a row");
-  } finally {
-    await s.rt.close();
-  }
-});
+  },
+);
 
 each("a routine runs another of its space, about the same document", async (make) => {
   const s = await start(make);
@@ -700,32 +702,6 @@ each("a routine runs another of its space, about the same document", async (make
     await add(s, { _id: "far", in: other });
     assertEquals(await refused(now({ collection: "job", id: "far" })), "invalid");
     assertEquals(await refused(now({ collection: "profile", id: "ana" })), "invalid");
-  } finally {
-    await s.rt.close();
-  }
-});
-
-each("events start a routine so many times an hour at most", async (make) => {
-  const s = await start(make, { routines: { runsPerHour: 3 } });
-  try {
-    const routine = await create(s, {
-      tool: { name: "record" },
-      schedule: { kind: "event", on: "job.created" },
-    });
-    for (let i = 0; i < 8; i++) await add(s, { _id: `j${i}`, in: s.space });
-    await s.settle();
-    const all = await runs(s, routine);
-    assertEquals(all.filter((r) => r.outcome === "done").length, 3);
-    const [stopped] = all.filter((r) => r.outcome === "refused");
-    assertEquals(all.length, 4);
-    assertEquals(stopped.times, 5);
-    assertStringIncludes(stopped.error!, "3 times in an hour");
-    // Someone running it by hand still does.
-    const now = await s.rt.call<{ outcome: string }>("routine.run", {
-      routine,
-      about: { collection: "job", id: "j1" },
-    }, { actor: ana });
-    assertEquals(now.outcome, "done");
   } finally {
     await s.rt.close();
   }

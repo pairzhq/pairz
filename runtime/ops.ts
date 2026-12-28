@@ -84,10 +84,16 @@ export type CancelOp =
   | { op: "cancel"; call: string }
   | { op: "cancel"; processor: string; key: string; event?: string };
 
+/** What waits its turn behind the event a Processor is on for a key (see `Context.queued`). */
+export type QueuedOp = { op: "queued"; processor: string; key: string };
+
+/** An event waiting its turn. */
+export type Queued = { id: string; data: Record<string, unknown> };
+
 /** Ends an actor's browsers (see `Owner.disconnect`): a person's, or one key of theirs (`key`). */
 export type DisconnectOp = { op: "disconnect"; actor: { kind: string; id: string; key?: string } };
 
-export type Op = StoreOp | TimerOp | CancelOp | DisconnectOp;
+export type Op = StoreOp | TimerOp | CancelOp | QueuedOp | DisconnectOp;
 
 const READS = new Set<Op["op"]>([
   "elevate",

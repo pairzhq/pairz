@@ -9,16 +9,18 @@
  * model's answer, not the conversation it was sent.
  */
 import type { Context } from "../../../runtime/mod.ts";
-import type { LlmState, ToolCall } from "../../models/contract.ts";
+import type { LlmState, StopReason, ToolCall } from "../../models/contract.ts";
 
 /**
  * What a step's model answered, as the record keeps it: what it wrote, the
- * calls it asked for (none: it's the turn's answer), its state, and its usage.
+ * calls it asked for (none: it's the turn's answer), its state, how it stopped
+ * (when its provider says), and its usage.
  */
 export type Plan = {
   text: string;
   calls: ToolCall[];
   state?: LlmState;
+  stop?: StopReason;
   usage?: Record<string, unknown>;
 };
 

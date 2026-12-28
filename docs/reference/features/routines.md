@@ -32,9 +32,8 @@ import { routines } from "pairz/features/routines";
   events of its own space start it, whoever caused them. What it says of the event's document is
   filled in (`{card.title}`, `{doc.fields.site}`), and an agent gets the whole document after it,
   marked as content. The run is the routine's and the event's: the same event never runs it twice.
-- **Loops stop.** Work carries every routine that led to it, however far it goes: a routine never
-  starts from its own work, five in a row is the most, and events start each one 200 times an hour
-  at most (the `routines` resource's `runsPerHour`).
+- **Loops stop.** Work carries every routine that led to it, however far it goes, and a routine
+  never starts from its own work.
 - **It runs as whoever made it,** reaching only what they reach: its timer (the runtime's,
   `routine:<id>`) is always set as its maker, whoever changes it, and time runs it as whoever set
   it. Each run calls `chat.send` and records the chat it posted in, when, and how it went
@@ -141,19 +140,14 @@ It shows to the model through its tools.
 
 ## What it needs
 
-You set it in `resources.routines`.
-
-| Setting                | Type     | Required | What it is |
-| ---------------------- | -------- | -------- | ---------- |
-| `routines.runsPerHour` | `number` | no       |            |
-
-It also reads `routineEvents` and `shared`, resource kinds the app and other features fill.
+Nothing to set. It reads `routineEvents` and `shared`, resource kinds the app and other features
+fill.
 
 ## What it requires
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.123`.
+It ships with `pairz@1.0.0-rc.124`.
 
 ## What it does on its own
 

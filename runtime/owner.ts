@@ -79,6 +79,7 @@ import {
   type Outcome,
   perform,
   privateIn,
+  type Queued,
   read,
   type ReadOp,
   RESULTS,
@@ -2043,6 +2044,12 @@ export async function createOwner(
       if ("tx" in request || request.ops.length !== 1) throw invalid("A cancel goes on its own.");
       return cancel(first);
     }
+    if (first?.op === "queued") {
+      if ("tx" in request || request.ops.length !== 1) {
+        throw invalid("What's queued is asked on its own.");
+      }
+      return laneOf(first).slice(1).map(({ id, data }) => ({ id, data }));
+    }
     if (first?.op === "disconnect") {
       if ("tx" in request || request.ops.length !== 1) {
         throw invalid("A disconnect goes on its own.");
@@ -2662,7 +2669,7 @@ export async function createOwner(
   };
 
   // Processors: per-key ordering, a durable cursor, at-least-once delivery.
-  type Lane = { tail: Promise<void>; events: { id: string; stop: AbortController }[] };
+  type Lane = { tail: Promise<void>; events: (Queued & { stop: AbortController })[] };
   const lanes = new Map<string, Lane>();
   const inflight = new Map<string, Set<number>>();
   const seen = new Map<string, number>();
@@ -2707,6 +2714,10 @@ export async function createOwner(
     }, CURSOR_FLUSH_MS);
   };
 
+  /** What a Processor delivers for a key: the event it's on, then those waiting their turn. */
+  const laneOf = ({ processor, key }: { processor: string; key: string }) =>
+    lanes.get(`${processor}\u0000${key}`)?.events ?? [];
+
   /**
    * Stops a running call, or what a Processor is doing for a key: what its lane delivers now or,
    * with `event`, that event's delivery and those going on from it, waiting their turn there too.
@@ -2720,8 +2731,8 @@ export async function createOwner(
       stop?.abort();
       return !!stop;
     }
-    const { processor, key, event } = target;
-    const events = lanes.get(`${processor}\u0000${key}`)?.events ?? [];
+    const { event } = target;
+    const events = laneOf(target);
     const found =
       (event
         ? events.filter(({ id }) => id === event || id.startsWith(`${event}:`))
@@ -2859,7 +2870,7 @@ export async function createOwner(
       // Read back at start, the first event it wants is the one that held its cursor back.
       const held = retry && !live && !heldBack.has(name);
       if (held) heldBack.add(name);
-      const delivery = { id: event.id, stop: new AbortController() };
+      const delivery = { id: event.id, data: event.data, stop: new AbortController() };
       lane.events.push(delivery);
       // Stopped while it waits, it's over at once: what's before it goes on.
       const stopped = new Promise<void>((resolve) =>

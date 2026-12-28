@@ -28,12 +28,11 @@ const waitOf = (input: Record<string, unknown>): boolean | undefined =>
 const callOf = (input: Record<string, unknown>): "await" | "notify" =>
   waitOf(input) === false ? "notify" : "await";
 
-/** What a send says of how its result comes back; a person's, not waited on, is a turn's own. */
+/** What a send says of how its result comes back. */
 const RECEIPT = {
   await: "; you'll have the reply before you continue.",
-  notify: ". Your turn goes on. When you're done, say so far what you have: it waits for the " +
-    "reply, then you give your answer.",
-  person: ". Your turn goes on, and their reply starts your next turn here.",
+  notify: ". I'll tell you when it finishes: your turn goes on, and its reply comes while you " +
+    "work, or starts your next turn here.",
 };
 
 /**
@@ -371,7 +370,7 @@ export const prepare = async (
   };
   const mode = waiting ? "await" as const : "notify" as const;
   const waits = !waiting
-    ? agent ? RECEIPT.notify : RECEIPT.person
+    ? RECEIPT.notify
     : to.length > 1
     ? "; you'll have every reply before you continue."
     : RECEIPT.await;
@@ -536,10 +535,13 @@ export function sendTool(
       "its parent, a new thread, another chat or space), unless mode is notify, your " +
       "turn pauses once this step's tools run, and resumes when every message you sent in it " +
       "has a reply: send several in one step to work in parallel. With mode notify, " +
-      "your turn goes on: once you're done, what you wrote is said here, and you go on " +
-      "when every reply is in, to give your one answer. Replies come back to you wherever " +
-      "they were written. Whoever asked you for this work gets your answer: a question back " +
-      "to them goes there.",
+      "your turn goes on, and each reply comes to you while you work, or starts a turn of yours " +
+      "here. Every message to an agent comes back to you once, wherever it was answered: with " +
+      "its reply, or that it ended with nothing to say.",
+      "A reply needs no reply. In a turn that one started, do what it calls for, and with " +
+      "nothing left to do, end without a word: nobody waits, and saying that there's nothing " +
+      "more only sets others going. What you say in that turn stays here: whoever asked you " +
+      "for this work has your answer, so if a reply changes it, send them a message.",
       "in: where it goes. Left out, it's thread: here, in this conversation, for everyone in " +
       "it. subthread, only if you choose to: a side conversation hanging from your message, " +
       "where the recipient also sees this conversation so far. To yourself too: another run " +
@@ -590,7 +592,7 @@ export function sendTool(
           type: "string",
           enum: ["await", "notify"],
           description: "await (the default): your turn stops until they answer. notify: your " +
-            "turn goes on, and waits for their answer once you're done. " +
+            "turn goes on, and each reply comes to you here, as you work or in a later turn. " +
             "To a person in this chat, notify unless you say await.",
         },
         waitForReply: {

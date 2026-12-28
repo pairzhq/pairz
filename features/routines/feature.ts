@@ -20,9 +20,7 @@
  *   gets the whole document after it, marked as content. The run is the
  *   routine's and the event's: the same event never runs it twice.
  * - **Loops stop.** Work carries every routine that led to it, however far
- *   it goes: a routine never starts from its own work, five in a row is the
- *   most, and events start each one 200 times an hour at most (the
- *   `routines` resource's `runsPerHour`).
+ *   it goes, and a routine never starts from its own work.
  * - **It runs as whoever made it,** reaching only what they reach: its timer
  *   (the runtime's, `routine:<id>`) is always set as its maker, whoever
  *   changes it, and time runs it as whoever set it. Each run calls

@@ -3,7 +3,7 @@
  * `read_conversation`): a line each, short, people by name.
  */
 import type { Message } from "../collections/message.ts";
-import { heldTold } from "./message.ts";
+import { textTold } from "./message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { idsIn, nameOf, withNames } from "../../spaces/contract.ts";
 
@@ -40,9 +40,8 @@ export function line(m: Message, names: Record<string, string> = {}): string {
       m.files.map((f) => f.transcript ? `voice: ${gist(f.transcript, 400)}` : f.name).join("; ")
     }]`
     : "";
-  const text = m.held
-    ? heldTold(m, m.held.for ? nameOf(m.held.for, names) : undefined)
-    : withNames((m.text ?? "").trim(), names);
+  const said = textTold(m, m.held?.for ? nameOf(m.held.for, names) : undefined) ?? "";
+  const text = m.held ? said : withNames(said.trim(), names);
   return `[${when(m.at)}] ${nameOf(m.from, names)}${to}: ${text}${files}`;
 }
 

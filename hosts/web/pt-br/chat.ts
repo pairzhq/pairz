@@ -111,6 +111,7 @@ export const chat: Words = {
   "chat.conversation": "Conversa",
   "chat.copyReply": "Copiar resposta",
   "chat.couldntAnswer": "Não foi possível responder.",
+  "chat.endedSilent": "Terminou sem responder",
   "chat.couldntRead": "Não foi possível ler",
   "chat.couldntTranscribeAudio": "Não foi possível transcrever o áudio, então ele não foi enviado",
   "chat.couldntTranscribeRecording":

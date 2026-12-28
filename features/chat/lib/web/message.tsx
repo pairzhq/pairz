@@ -292,6 +292,7 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
           )
           : null}
         {m.stopped ? <p className="msg-note">{say("stopped")}</p> : null}
+        {m.silent ? <p className="msg-note">{say("endedSilent")}</p> : null}
         {sendTo?.to.length && words
           ? (
             <SendOn

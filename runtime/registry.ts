@@ -723,6 +723,7 @@ export async function readCall<R>(
       schedule: refuse,
       unschedule: refuse,
       cancel: refuse,
+      queued: refuse,
       disconnect: refuse,
       stream: refuse,
       graph: { ...over.graph, link: refuse, unlink: refuse },
