@@ -18,7 +18,7 @@ import {
   Select,
 } from "pairz/web";
 import type { Board, BoardField, FieldType } from "../../contract.ts";
-import { kept, MOST_FIELDS, MOST_OPTIONS, onBoard } from "../board-fields.ts";
+import { kept, onBoard } from "../board-fields.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { Glyph } from "./glyphs.tsx";
 import { useBoardUpdate } from "./update-board.tsx";
@@ -115,7 +115,6 @@ export function FieldsEditor(
         required: false,
         options: [newOption()],
       })}
-      max={MOST_FIELDS}
       addLabel={say("addField")}
       rowKey={(field) => field.key}
       rowLabel={(_, i) => say("fieldNumber", { n: i + 1 })}
@@ -190,7 +189,6 @@ function Options(
   const focus = (index: number) =>
     requestAnimationFrame(() => box.current?.querySelectorAll("input")[index]?.focus());
   const add = (index: number) => {
-    if (options.length >= MOST_OPTIONS) return;
     onChange(options.toSpliced(index, 0, newOption()));
     focus(index);
   };
@@ -223,13 +221,7 @@ function Options(
           }
         />
       ))}
-      <Button
-        size="sm"
-        variant="ghost"
-        icon="plus"
-        disabled={options.length >= MOST_OPTIONS}
-        onClick={() => add(options.length)}
-      >
+      <Button size="sm" variant="ghost" icon="plus" onClick={() => add(options.length)}>
         {say("addOption")}
       </Button>
     </div>

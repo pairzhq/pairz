@@ -22,9 +22,8 @@
  *   outside is held to goes with what its work sets off.
  * - **Loops.** The actor carries every routine whose run led here
  *   (`routinesOf`), however far its work went on: one already among them
- *   doesn't start, nor does a sixth in a row; and events and other routines
- *   start each one so many times an hour at most (`runsPerHour`). What
- *   didn't start is counted (`refused`), by the hour.
+ *   doesn't start, so work goes through each routine once at most, and
+ *   ends. What didn't start is counted (`refused`), by the hour.
  * - **Once.** A run is written as it starts, by its id (its event's, its
  *   timer's), then as it ended: a retry goes on with it, or answers as it
  *   went.
@@ -49,18 +48,9 @@ import type { Approval, Origin, Ran as Called, Thread } from "../../chat/contrac
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
 import { type About, contentOf, filled, filledIn } from "./about.ts";
-import {
-  CHAIN,
-  chatTitle,
-  invalid,
-  routinePath,
-  type RoutineSettings,
-  timing,
-  toolsIn,
-} from "./routines.ts";
+import { chatTitle, invalid, routinePath, timing, toolsIn } from "./routines.ts";
 import { may, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
 
-const HOUR = 3_600_000;
 /** The most a run keeps of what its tool answered. */
 const KEPT = 500;
 
@@ -85,33 +75,12 @@ type Ended = Pick<
 export async function fire(ctx: Context, routine: Routine, run: Start): Promise<Ran> {
   const system = ctx.as();
   // What led here (none, for a person's own "Run now", or time): it doesn't start again from itself.
-  const chain = routinesOf(ctx.actor);
-  if (chain.includes(routine._id)) {
-    return await refused(system, routine, "loop", "Its own work set it off: it didn't start.");
-  }
-  if (chain.length >= CHAIN) {
-    return await refused(
-      system,
-      routine,
-      "chain",
-      `${CHAIN} routines in a row led to it, the most there may be: it didn't start.`,
-    );
-  }
+  if (routinesOf(ctx.actor).includes(routine._id)) return await refused(system, routine);
   const at = new Date().toISOString();
-  const most = chain.length || byEvent(ctx.actor) ? hourly(ctx) : Infinity;
   const begun = await system.transaction(async (tx) => {
     const runs = tx.db.collection<RoutineRun>("routineRun");
     const found = await runs.findOne({ _id: run.id });
     if (found) return found;
-    if (most !== Infinity) {
-      const since = new Date(Date.now() - HOUR).toISOString();
-      const lately = await runs.countDocuments({
-        routine: routine._id,
-        at: { $gt: since },
-        outcome: { $ne: "refused" },
-      });
-      if (lately >= most) return "enough" as const;
-    }
     await runs.insertOne({
       _id: run.id,
       routine: routine._id,
@@ -126,14 +95,6 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
     });
     return undefined;
   });
-  if (begun === "enough") {
-    return await refused(
-      system,
-      routine,
-      "hour",
-      `It ran ${most} times in an hour, the most it may: what came next didn't start it.`,
-    );
-  }
   // A run that already went (a retry of it) answers as it went.
   if (begun && begun.outcome !== "running") return ran(begun._id, begun);
 
@@ -179,10 +140,6 @@ const viaOf = (routine: Routine) => ({
   path: routinePath(routine._id),
 });
 
-/** The most times an hour events and other routines start each routine (the `routines` resource). */
-const hourly = (ctx: Pick<Context, "resources">): number =>
-  (ctx.resources.routines as RoutineSettings | undefined)?.runsPerHour ?? Infinity;
-
 const ran = (run: string, of: Pick<RoutineRun, "outcome" | "thread" | "error">): Ran => ({
   run,
   outcome: of.outcome,
@@ -190,15 +147,11 @@ const ran = (run: string, of: Pick<RoutineRun, "outcome" | "thread" | "error">):
   ...(of.error ? { error: of.error } : {}),
 });
 
-/** One that didn't start, counted with the others of its hour that didn't for the same reason. */
-async function refused(
-  system: Context,
-  routine: Routine,
-  why: "loop" | "chain" | "hour",
-  error: string,
-): Promise<Ran> {
+/** One its own work set off, which doesn't start: counted with the others of its hour. */
+async function refused(system: Context, routine: Routine): Promise<Ran> {
   const at = new Date().toISOString();
-  const run = `${routine._id}@${why}:${at.slice(0, 13)}`;
+  const run = `${routine._id}@loop:${at.slice(0, 13)}`;
+  const error = "Its own work set it off: it didn't start.";
   await system.db.collection("routineRun").updateOne({ _id: run }, {
     $set: { routine: routine._id, in: routine.in, outcome: "refused", at, error },
     $inc: { times: 1 },

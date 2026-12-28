@@ -256,6 +256,20 @@ agent was sent it, so `history` still only grows. `list_conversations` lists the
 subthreads first. `send_message` with a subthread's id as `thread` says something there, as
 `in: "subthread"` would, to anyone.
 
+### What agents send each other comes back once
+
+A message an agent sends another starts a turn of that agent, and comes back to its sender once:
+with the answer, with why it failed, or, when its model stopped by itself with no words, as
+`(ended with nothing to say)` (`silent` on the message). In `await` mode the sender's turn waits for
+it. In `notify` mode the turn goes on: what comes back while it works is read between its steps and
+before it answers, and what comes later starts a turn of the sender's, where it worked.
+
+What came back asks nothing. A turn started by a reply answers no agent, and may end with no words:
+nothing is posted, and nobody is woken. So agents write to whoever they need, whoever asked them
+included, for as long as there's work, and it ends when they've nothing more to do. An agent that
+learns something after it answered sends a message to whoever asked it; a person who asked reads it
+in their chat.
+
 An agent may send itself work in another thread of its conversation: a subthread, new or there
 already, or a thread its subthread hangs from (`in: "parent"`, or its id). Runs are by thread and
 agent, and one waiting on replies holds none, so another run of it takes the work on there, beside
@@ -388,9 +402,8 @@ await runtime.call("routine.create", {
   saves it. A person's key makes and changes none.
 - **An agent from outside stays held.** What its work sets off uses no more than it may.
 - **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
-  tools and jobs. A routine already there doesn't start, and nor does a sixth in a row. Events and
-  other routines start each one 200 times an hour at most
-  (`resources: { routines: { runsPerHour: 200 } }`). What didn't start shows among its runs.
+  tools and jobs, and one already there doesn't start: work goes through each routine once at most,
+  and ends. What didn't start shows among its runs.
 - **One run per event.** The run's id is the routine and the event, so an event delivered again
   repeats nothing.
 - **A yes.** A tool that needs one leaves the run `waiting`, and it goes on once it's given: this

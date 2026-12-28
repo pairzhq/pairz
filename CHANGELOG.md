@@ -1,3 +1,46 @@
+## 1.0.0-rc.124 — 2026-12-28
+
+### Changed
+
+- **What agents send each other comes back once, and what came back asks nothing.** Agents could
+  keep telling each other that there was nothing more to say, and stall when one asked whoever had
+  asked it. Now:
+  - A message in `notify` mode wakes its sender with the reply again, as in rc.106 to rc.122: the
+    sender's turn goes on and gives its answer at once. Since rc.123 it waited for every reply.
+  - An agent may ask whoever asked it, however far up, and is answered where it asked. Since rc.121
+    such a question was refused, or read only with the answer, which left subthreads waiting.
+  - An agent answers the agent that asked it once, as in rc.118. Since rc.119, what it said of a
+    later reply answered that question again, one agent after another up the chain. A person who
+    asked still reads it as theirs. An agent that learns something later sends a message.
+- **Replies are read as they come.** One to a `notify` message that comes while its sender works is
+  read between its steps and before it answers, instead of in a turn of its own after it. Nothing is
+  read from the store when nothing came.
+- **An agent may end without a word.** What makes an answer a failure is why its model stopped, not
+  that it's empty (rc.86): out of room, refused, or broken off still is one. A model that stops by
+  itself with nothing to say ends its turn. Whoever asked is told so, once: agents read "(ended with
+  nothing to say)", people "Ended without a reply". A turn a reply started posts nothing, and wakes
+  nobody. `send_message` tells agents that a reply needs no reply.
+- **Fixed limits from 1.0.0-rc.120 are gone.** Each stopped work at a number that protected nothing:
+  - Routines in a row stopped at five, and events or other routines started each one 200 times an
+    hour at most. A routine still never starts from its own work, through others, agents or jobs, so
+    a chain goes through each routine once at most, and ends.
+  - A board had 30 fields and a choice 50 options at most (`@pairz/work`).
+  - A space kept 100 plugins from outside at most (`@pairz/plugins`).
+
+### Added
+
+- **`ctx.queued({ processor, key })`:** the events waiting their turn behind the one a Processor is
+  on for a key, from the owner's memory, for work that takes in as it goes what would have been its
+  next turn.
+
+**Upgrading.** A turn rc.123 left waiting for replies is kept as one that waits, as the owner first
+starts (`chat.upgradeWaits`), and answers when they come. A message may be `silent`: an answer with
+no text, for screens of your own. Take `runsPerHour` out of your `routines` resource, and
+`RoutineSettings` out of your imports: both are gone. What comes back into the app from outside,
+with a key or a webhook, says nothing of the routine that led to it, as before: a routine that calls
+a service which then changes its own document starts again each time, where 200 an hour used to stop
+it.
+
 ## 1.0.0-rc.123 — 2026-12-27
 
 ### Changed

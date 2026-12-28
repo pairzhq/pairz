@@ -3,7 +3,7 @@ import type { LlmFile, LlmMessage, LlmState } from "../../models/contract.ts";
 import type { File } from "../collections/file.ts";
 import { FILE_CHARS, text, textual } from "../lib/file.ts";
 import type { Message } from "../collections/message.ts";
-import { heldTold, isAnswer } from "../lib/message.ts";
+import { isAnswer, textTold } from "../lib/message.ts";
 import type { AdditionShown } from "../collections/shown.ts";
 import { filesShown, toolFiles } from "../lib/kept.ts";
 import { DELEGATED, type Step, type Told } from "../lib/types.ts";
@@ -129,7 +129,7 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   // A reply held elsewhere: where it went, its person by name.
   const held = m.held?.for ? [m.held.for] : [];
   const text = (names: Record<string, string>) =>
-    m.held ? heldTold(m, held.length ? nameOf(held[0], names) : undefined) : m.text;
+    textTold(m, held.length ? nameOf(held[0], names) : undefined);
   if (m.from !== me || handed || m.self || m.kin) {
     // People by name (an agent's own name is as it is).
     const names = namesIn(ctx, [m.from, ...m.to, ...held]);
@@ -159,6 +159,8 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
     : [];
   // Its model's state goes back with it: thinking, signatures (only to the model that wrote them).
   const state = m.state ? { state: m.state as LlmState } : {};
+  // It ended a turn with nothing to say: it said nothing.
+  if (m.silent) return told;
   if (!m.toolCalls?.length) {
     // Files it sent (`chat.say`'s), as it's told them, with their ids: `[sent: logo.png, id …]`.
     const sent = m.files?.length

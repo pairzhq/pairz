@@ -35,14 +35,11 @@ export default defineAction({
      * @maxItems 20
      */
     columns?: Infer<typeof COLUMN_NAME>[];
-    // Its cards' own fields, in order, a choice with its options' names: at most MOST_FIELDS and
-    // MOST_OPTIONS.
-    /** @maxItems 30 */
+    // Its cards' own fields, in order, a choice with its options' names.
     fields?: {
       name: Infer<typeof FIELD_NAME>;
       type: FieldType;
       required?: boolean;
-      /** @maxItems 50 */
       options?: Infer<typeof OPTION_NAME>[];
     }[];
   }) => {

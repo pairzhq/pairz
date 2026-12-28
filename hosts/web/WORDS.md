@@ -131,6 +131,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.download` | Download {name} |
 | `chat.downloadFile` | Download {name}, {size} |
 | `chat.earlier` | Earlier |
+| `chat.endedSilent` | Ended without a reply |
 | `chat.files` | Files |
 | `chat.filesAbout` | Files sent in this space's conversations, by people or agents. Each opens the message it came with. |
 | `chat.filesAnyone` | Anyone |

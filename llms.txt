@@ -127,7 +127,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [plugins-web](docs/reference/features/plugins-web.md) (3 kB): Plugins' web front end, for the browser: a space's Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own features put there (`under: "plugins"`).
 - [push](docs/reference/features/push.md) (6 kB): Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight.
 - [push-web](docs/reference/features/push-web.md) (1 kB): Push notifications' web front end, for the browser: Notifications (`/notifications`), in the person's menu, where they turn them on for this device and off for any of theirs.
-- [routines](docs/reference/features/routines.md) (13 kB): Routines: something done by itself in a space, on a schedule or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when a card is done, ask @writer for a summary").
+- [routines](docs/reference/features/routines.md) (12 kB): Routines: something done by itself in a space, on a schedule or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when a card is done, ask @writer for a summary").
 - [routines-web](docs/reference/features/routines-web.md) (2 kB): Routines' web front end, for the browser.
 - [skills](docs/reference/features/skills.md) (6 kB): Skills: know-how an agent reads only when it needs it.
 - [skills-web](docs/reference/features/skills-web.md) (2 kB): Skills' web front end, for the browser.

@@ -90,7 +90,6 @@ async function sent(ctx: Context, message: Record<string, unknown>, at: At): Pro
     output: posted.output,
     ...(posted.message ? { sent: posted.message } : {}),
     ...(posted.awaits?.length ? { awaits: posted.awaits } : {}),
-    ...(posted.owed?.length ? { owed: posted.owed } : {}),
     ...(posted.share ? { share: posted.share } : {}),
   };
 }

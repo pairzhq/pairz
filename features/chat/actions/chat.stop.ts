@@ -16,7 +16,6 @@ import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { agentsOf, now, rosterOf } from "../lib/agents.ts";
-import { stepsOf } from "../lib/awaits.ts";
 import { answer } from "../lib/delivery.ts";
 import type { Turn } from "../lib/types.ts";
 
@@ -142,7 +141,7 @@ async function halt(
   const mine = await messages.find({ turn: run }, { sort: { at: 1 } });
   if (mine.some((m) => m._id === `${run}:reply`)) return;
   const sent = mine.filter((m) => m.step !== undefined && m.home);
-  const steps = stepsOf(mine);
+  const steps = mine.filter((m) => m.toolCalls !== undefined);
   const home = sent[0]?.home;
   const waiting = steps.at(-1)?.awaits !== undefined && home;
   if (waiting) {

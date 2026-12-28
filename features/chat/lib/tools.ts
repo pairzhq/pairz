@@ -256,8 +256,7 @@ export const unfit = (name: string, tool: Tool, input: unknown): Ran | undefined
  * as a share, where it would go (`share`, which its person is asked about);
  * and what it sent through `chat.post`: its message (`send_message`'s,
  * `sent`), its question (`asked`), the replies its step waits for
- * (`awaits`) or its run is owed (`owed`), and that it waits for a yes, where
- * no turn does (`waiting`).
+ * (`awaits`), and that it waits for a yes, where no turn does (`waiting`).
  */
 export type Ran = {
   output: string;
@@ -267,7 +266,6 @@ export type Ran = {
   sent?: string;
   asked?: string;
   awaits?: string[];
-  owed?: string[];
   waiting?: true;
 };
 
@@ -276,7 +274,6 @@ export function ranOf(ran: ToolRun, posts: Posted[] = []): Ran {
   const share = refusedShare(ran.error);
   const asked = posts.findLast((p) => p.asked)?.asked;
   const awaits = posts.flatMap((p) => p.awaits ?? []);
-  const owed = posts.flatMap((p) => p.owed ?? []);
   return {
     output: ran.output,
     ...(ran.error !== undefined
@@ -286,7 +283,6 @@ export function ranOf(ran: ToolRun, posts: Posted[] = []): Ran {
     ...(share ? { share } : {}),
     ...(asked ? { asked } : {}),
     ...(awaits.length ? { awaits: [...new Set(awaits)] } : {}),
-    ...(owed.length ? { owed: [...new Set(owed)] } : {}),
   };
 }
 

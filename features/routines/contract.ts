@@ -20,7 +20,7 @@ import type { Schedule } from "./lib/schedule.ts";
 export type { Schedule };
 export type { Ref, RoutineEvent } from "./lib/about.ts";
 export { type Given as GivenSchedule, normalize } from "./lib/schedule.ts";
-export { type Call, routinePath, type RoutineSettings } from "./lib/routines.ts";
+export { type Call, routinePath } from "./lib/routines.ts";
 
 /** A `routinePanels` resource: a View drawn on a routine's page. */
 export type RoutinePanel = { view: string; order?: number };

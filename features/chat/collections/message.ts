@@ -39,8 +39,8 @@ interface MessageFields {
   // job. The answer to it goes where that run's answer went: the work was for its asker.
   run?: string;
   // Sent by a run with a mode (send_message's, a tool's question): `await`, its run waits for
-  // the reply at once; `notify`, once it has nothing left to do (lib/awaits.ts). `step` is the
-  // step that sent it.
+  // the reply (its step's `awaits`); `notify`, its run goes on, and a reply wakes its agent at
+  // home. `step` is the step that sent it.
   mode?: string;
   step?: string;
   // Where what comes back to it goes: its run's thread, what the run answers, how many agent
@@ -55,14 +55,14 @@ interface MessageFields {
   // A step's: the replies its run waits for, each `<message>\n<who owes it>` (lib/awaits.ts).
   // Checked off as they come; empty, the run resumes.
   awaits?: string[];
-  // A step's: the replies its run is owed and went on without, as `awaits` has them.
-  owed?: string[];
-  // The first message a run writes as it starts or resumes: the replies to its agent it read
-  // (lib/awaits.ts). A notification of one it read has nothing left to tell it.
+  // What a run writes: the replies to its agent it read since what it wrote before, or as it
+  // started or resumed. A notification of one it read has nothing left to tell it.
   took?: string[];
   // Ms its sender may write on before agents answer it (`chat.send`'s `quiet`).
   quiet?: Integer;
   failed?: boolean;
+  // An answer with no words: its turn had nothing to say. Whoever asked is told so.
+  silent?: boolean;
   // The space its thread is in.
   in?: string;
   // Files attached to it: what they are, and their id in the `file` collection.
@@ -282,7 +282,7 @@ export type Visible = Message & { elsewhere?: true; hangs?: string; self?: true;
  * answered there, brought in as a reply. Not what it handed to another space: that reads as
  * handed over (`via`).
  */
-const fromItself = (m: Visible, asked: { thread: string; agent: string }) =>
+export const fromItself = (m: Visible, asked: { thread: string; agent: string }) =>
   m.from === asked.agent && m.to.includes(asked.agent) && m.via?.kind !== DELEGATED &&
   (m.elsewhere === true || (m.mode !== undefined && (m.subthread ?? m.thread) === asked.thread));
 

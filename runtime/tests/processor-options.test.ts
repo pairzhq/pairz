@@ -498,3 +498,43 @@ test("cancel stops a delivery waiting its turn in its lane, which never runs, an
     await runtime.close();
   }
 });
+
+test("ctx.queued says what waits its turn in a lane, in order, and nothing of another's", async () => {
+  const hold = Promise.withResolvers<void>();
+  const seen: unknown[] = [];
+  const runtime = await createRuntime({
+    store: memoryStore(),
+    features: [defineFeature({
+      name: "lane",
+      events: { asked: { schema: { type: "object" } } },
+      processors: {
+        "lane.work": {
+          on: "asked",
+          key: (event) => String(event.data.lane),
+          run: async (ctx, event) => {
+            if (event.id === "first") await hold.promise;
+            seen.push([event.id, await ctx.queued({ processor: "lane.work", key: "one" })]);
+          },
+        },
+      },
+    })],
+  });
+  try {
+    for (const id of ["first", "second", "third"]) {
+      await runtime.emit("asked", { lane: "one", id }, { id });
+    }
+    await runtime.emit("asked", { lane: "two" }, { id: "other" });
+    while (!seen.length) await new Promise((resolve) => setTimeout(resolve, 5));
+    hold.resolve();
+    await runtime.idle();
+    const waiting = (...ids: string[]) => ids.map((id) => ({ id, data: { lane: "one", id } }));
+    assertEquals(seen, [
+      ["other", waiting("second", "third")],
+      ["first", waiting("second", "third")],
+      ["second", waiting("third")],
+      ["third", []],
+    ]);
+  } finally {
+    await runtime.close();
+  }
+});

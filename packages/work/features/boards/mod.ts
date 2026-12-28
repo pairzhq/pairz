@@ -109,8 +109,7 @@ export const boards: Feature = defineFeature({
                     "maxLength": 60,
                     "minLength": 1,
                     "type": "string"
-                  },
-                  "maxItems": 50
+                  }
                 },
                 "required": {
                   "type": "boolean"
@@ -133,8 +132,7 @@ export const boards: Feature = defineFeature({
                 "type"
               ],
               "additionalProperties": false
-            },
-            "maxItems": 30
+            }
           },
           "in": {
             "type": "string",
@@ -248,8 +246,7 @@ export const boards: Feature = defineFeature({
                       "name"
                     ],
                     "additionalProperties": false
-                  },
-                  "maxItems": 50
+                  }
                 },
                 "required": {
                   "type": "boolean"
@@ -271,8 +268,7 @@ export const boards: Feature = defineFeature({
                 "name"
               ],
               "additionalProperties": false
-            },
-            "maxItems": 30
+            }
           },
           "into": {
             "type": "string"

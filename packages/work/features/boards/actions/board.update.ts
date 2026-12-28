@@ -57,14 +57,12 @@ export default defineAction({
     columns?: { id?: string; name: Infer<typeof COLUMN_NAME> }[];
     // Where a removed column's cards go: a column the board keeps.
     into?: string;
-    // What a field with an id doesn't say stays as it was. At most MOST_FIELDS and MOST_OPTIONS.
-    /** @maxItems 30 */
+    // What a field with an id doesn't say stays as it was.
     fields?: {
       id?: string;
       name: Infer<typeof FIELD_NAME>;
       type?: FieldType;
       required?: boolean;
-      /** @maxItems 50 */
       options?: { id?: string; name: Infer<typeof OPTION_NAME> }[];
     }[];
     // Yes to taking off what something uses.

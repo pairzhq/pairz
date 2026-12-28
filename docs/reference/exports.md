@@ -28,7 +28,7 @@ type ActionDef = {
   private?: string[];
   /** How long the record keeps what its calls were given and answered: a duration ("30d", "12h", "90m") or ms, an hour at least; `false`, for good. Without it, the app's (`createRuntime`'s `retain`), else for good. Past it, the owner's sweep drops `input` from each call's `action.started` and `result` from its `action.completed` (and a result kept whole apart), marking each `dropped: true`. The events stay, with the action, the input's hash, when, how long and any error. A call retried past it answers that it completed, with no result: keep it well over the time a retry can take. A large value (a blob) stays in the store: only the event's reference to it goes. */
   retain?: string | number | false;
-  /** Safe inside another's transaction: it does only what commits with it (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`, and calls of other atomic Actions), so a transaction's `tx.call` runs it there (see `TransactionScope.call`). Called so, its `ctx.transaction` joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers` and `ctx.cancel` throw, and `ctx.disconnect` waits for the commit. Called any other way, it runs as any Action does. */
+  /** Safe inside another's transaction: it does only what commits with it (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`, and calls of other atomic Actions), so a transaction's `tx.call` runs it there (see `TransactionScope.call`). Called so, its `ctx.transaction` joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers`, `ctx.cancel` and `ctx.queued` throw, and `ctx.disconnect` waits for the commit. Called any other way, it runs as any Action does. */
   atomic?: boolean;
   /** Run as this named system grant after checking the caller. Writes record the grant via the caller. */
   as?: string;
@@ -504,6 +504,8 @@ type Context = {
   unschedule(id: string): Promise<boolean>;
   /** Stops work: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on (it can still read), and has a second to end: what it said it used goes on record with that end (`use`). With `event`, it stops the delivery of that event, and of those whose id goes on from it (`<event>:...`), one waiting its turn too (it never runs); others' work there goes on. False when there was nothing to stop. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
+  /** What waits its turn behind the event a Processor is on for a key: those events' ids and data, in order, as the owner holds them (no read of the store). For work that takes in as it goes what would have been its next turn. Empty when nothing waits. */
+  queued(target: { processor: string; key: string }): Promise<Queued[]>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the transaction commits, and none if it rolls back: it answers 0 at once. */
   disconnect(actor: Actor): Promise<number>;
   /** Appends a document to a records collection, and returns its `_id`. It goes with this job's next write, or when the job ends (even failing), so it costs no round trip of its own and is kept whatever the job does next. */
@@ -1315,6 +1317,18 @@ type QueryFn<T = any> = (collection: ReadCollection<T>, params: any, ctx: ReadCo
 ```
 
 A named read: its collection, its params, and other reads.
+
+### Queued
+
+```ts
+import type { Queued } from "pairz";
+type Queued = {
+  id: string;
+  data: Record<string, unknown>;
+}
+```
+
+An event waiting its turn.
 
 ### Read
 
@@ -4181,35 +4195,33 @@ How a conversation moves:
   message sets again), answering them all at once. Turns run keyed by
   thread and agent, so different agents work in parallel and each agent's
   turns stay in order.
-- An agent answers once, when everything it asked other agents is back, and
-  its answer goes back to whoever addressed it, as a reply. So does what it
-  has to ask them, or whoever asked them: a message to an agent its work is
-  for would start another turn of it, which could ask again, without end.
-  It isn't sent, and the agent is told; word along the way (`notify`, said
-  where they are) is, and starts no turn.
+- An agent's final answer goes back to whoever addressed it, as a reply,
+  once: with no words when its model stopped by itself with nothing to say
+  (`silent`), and whoever asked is told so. Only a turn that couldn't
+  answer (its model out of room, refused, broken) failed.
 - What an agent's run sends (`chat.post`: send_message's messages, its
   tools' questions) is its run's, and everything that comes back of it is
   a reply, found by what it replies to, wherever it was written, and
   taken back to its run in the reply's own commit (`chat.replied`). Sent
-  in `await` mode, the run waits at the step that sent it; in `notify`
-  mode, it goes on, and waits once it has nothing left to do, what it
-  wrote said meanwhile, to nobody. The step it waits at keeps the replies
-  still owed (`awaits`): each checks itself off, a failed or stopped one
-  too, and the last resumes the run, once, with every reply in its
-  history. Waiting holds nothing open, for as long as it takes, and other
-  messages to the agent are answered meanwhile. One message to several
-  agents (send_message's `to`, a list) waits on each one's reply. A
-  person's reply to what wasn't waited on is a turn of its own. The hop
-  limit is checked as agents send, the one place: past it nothing goes to
-  an agent, and the agent is told.
-- A job an agent's run started on a computer ends when it ends, its run
-  over or not: a notice from the system at home, replying to the call that
-  started it (`chat.notice`), wakes the agent. So does a later answer to
-  what its run asked (after a job of whoever answered). That turn doesn't
-  run when a turn of that agent there read it already (`took`, on the
-  first message a turn writes), so what comes together is taken in
-  together, once; nor when its prompt wouldn't show it (older than its
-  window); nor when that work was stopped since.
+  in `await` mode, the step that sent it keeps the replies it waits for
+  (`awaits`) and the run stops: each reply checks itself off, and the
+  last one resumes it, once, with every reply in its history.
+  Waiting holds nothing open. One message to several agents (send_message's
+  `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
+  goes on, and a reply that comes while it works is read between its steps
+  and before it answers. One that comes later wakes its agent at home: a
+  notification, whose turn answers nobody (who asked has the answer, and
+  hears more only if the agent writes to them) and may end without a word.
+  It doesn't run when a turn of that agent there read the reply already
+  (`took`, on what a turn writes next), so replies that come together are
+  taken in together, once, nor when its prompt wouldn't show it (older
+  than its window). So what's sent comes back once, and nothing answers
+  what came back. A person's reply is always a turn of its own. The hop limit is checked as agents send, the
+  one place: past it nothing goes to an agent, and the agent is told.
+- A job an agent's run started on a computer comes back the same way: a
+  notice from the system at home, replying to the call that started it
+  (`chat.notice`). Its turn answers whoever the work was for. After a stop
+  of that work it's only said, and wakes nobody.
 - Agents read other conversations (`list_conversations`, `read_conversation`)
   and say something in one that's there already (send_message's `thread`):
   in their space, or, from their person's Personal space, in any space the
@@ -5062,7 +5074,6 @@ type Ran = {
   sent?: string;
   asked?: string;
   awaits?: string[];
-  owed?: string[];
   waiting?: true;
 }
 ```
@@ -5073,8 +5084,7 @@ for anyone (`public`); input that didn't fit (`unchecked`); a write refused
 as a share, where it would go (`share`, which its person is asked about);
 and what it sent through `chat.post`: its message (`send_message`'s,
 `sent`), its question (`asked`), the replies its step waits for
-(`awaits`) or its run is owed (`owed`), and that it waits for a yes, where
-no turn does (`waiting`).
+(`awaits`), and that it waits for a yes, where no turn does (`waiting`).
 
 ### RefusalView
 
@@ -5720,6 +5730,16 @@ function sourcedTools(ctx: Context, at: {
 
 What the app's `toolSources` offer an agent here, beyond its `tools`. A
 source that fails offers nothing this time: the turn goes on without it.
+
+### textTold
+
+```ts
+import { textTold } from "pairz/features/chat/contract";
+function textTold(m: Pick<Message, "held" | "via" | "silent" | "text">, name?: string): string | undefined
+```
+
+What a message says, as agents are told it: its text, or what stands for it, in English (where a
+reply went, for one held elsewhere; an answer with no words).
 
 ### textual
 
@@ -9743,9 +9763,7 @@ news on X"; "when a card is done, ask @writer for a summary").
   gets the whole document after it, marked as content. The run is the
   routine's and the event's: the same event never runs it twice.
 - **Loops stop.** Work carries every routine that led to it, however far
-  it goes: a routine never starts from its own work, five in a row is the
-  most, and events start each one 200 times an hour at most (the
-  `routines` resource's `runsPerHour`).
+  it goes, and a routine never starts from its own work.
 - **It runs as whoever made it,** reaching only what they reach: its timer
   (the runtime's, `routine:<id>`) is always set as its maker, whoever
   changes it, and time runs it as whoever set it. Each run calls
@@ -9953,17 +9971,6 @@ type RoutineRun = RoutineRunFields & {
   _id: string;
 }
 ```
-
-### RoutineSettings
-
-```ts
-import type { RoutineSettings } from "pairz/features/routines/contract";
-type RoutineSettings = {
-  runsPerHour?: number;
-}
-```
-
-The `routines` resource: the most times an hour events and other routines start each one.
 
 ### Schedule
 

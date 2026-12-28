@@ -3,7 +3,8 @@
  * when listed (`hints.n`). An agent's step shows the tools it called. A
  * question you're asked that an agent waits on says your next message
  * answers it, until it does: that wait is this part's own read. One
- * standing where a reply went elsewhere (`held`) says where, dimmed.
+ * standing where a reply went elsewhere (`held`) says where, dimmed; one
+ * that ended with no words (`silent`) says so.
  */
 import { Box, Text } from "ink";
 import type { ReactNode } from "react";
@@ -13,6 +14,7 @@ import type { Message } from "../../collections/message.ts";
 import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import { heldSaid } from "../held.ts";
 import { awaitOf } from "../awaits.ts";
+import { say } from "../web/words.ts";
 
 const size = (bytes: number) =>
   bytes < 1024
@@ -37,12 +39,14 @@ export const messageLine = (m: Message, ctx: ViewContext<ReactNode>) => {
   const held = m.held
     ? heldSaid(m, m.held.for ? nameOf(m.held.for, namesIn(ctx, [m.held.for])) : undefined)
     : undefined;
+  // What stands for its words, when it has none of its own.
+  const aside = held ?? (m.silent ? say("endedSilent") : undefined);
   return (
     <Box flexDirection="column">
       <Text>
         <Text dimColor>{n}</Text>
         {ctx.show("author", m, ctx.hints)}
-        {held ? <Text dimColor>{held}</Text> : m.text ?? ""}
+        {aside ? <Text dimColor>{aside}</Text> : m.text ?? ""}
         {m.subthread ? <Text dimColor>{` [subthread ${m.subthread.slice(0, 8)}]`}</Text> : null}
       </Text>
       {(m.files ?? []).map((f) => (

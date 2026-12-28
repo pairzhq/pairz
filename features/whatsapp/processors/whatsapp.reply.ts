@@ -64,7 +64,8 @@ const replyProcessor: ProcessorDef = {
     const instead = (cause?: unknown) =>
       fallback(ctx, { on, chat, said, own, phone, sending }, cause);
     // Past Meta's 24 hours since the phone last wrote: only a template reaches it.
-    if (closed(phone)) return void await instead();
+    // (One with nothing to send, its turn ended without a word, needs none.)
+    if (closed(phone)) return void (own.length && await instead());
     try {
       const additions = isAnswer(said) ? await additionsAfter(ctx, said, viewer, reader) : [];
       const mine: Out[] = own.map((part, i) => ({ ids: [`${said._id}:${i}`], part }));

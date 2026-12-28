@@ -8,6 +8,7 @@ import { emptyInput } from "./action-input.ts";
 import { missingSchema } from "./collection.ts";
 import type { Pipeline } from "./aggregate.ts";
 import type { Metrics } from "./metrics.ts";
+import type { Queued } from "./ops.ts";
 import type { Scheduled, ScheduleDef, ScheduleOptions, SchedulePatch } from "./schedules.ts";
 import type {
   Collection,
@@ -159,6 +160,12 @@ export type Context = {
   cancel(
     target: { call: string } | { processor: string; key: string; event?: string },
   ): Promise<boolean>;
+  /**
+   * What waits its turn behind the event a Processor is on for a key: those events' ids and data, in
+   * order, as the owner holds them (no read of the store). For work that takes in as it goes
+   * what would have been its next turn. Empty when nothing waits.
+   */
+  queued(target: { processor: string; key: string }): Promise<Queued[]>;
   /**
    * Ends an actor's browsers, when who they were ends (signed out, erased):
    * each connection closes, and comes back only with a new ticket. How many
@@ -581,9 +588,9 @@ export type ActionDef = {
    * (`db`, `graph`, `emit`, `schedule`, `unschedule`, its own `transaction`,
    * and calls of other atomic Actions), so a transaction's `tx.call` runs it
    * there (see `TransactionScope.call`). Called so, its `ctx.transaction`
-   * joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers` and
-   * `ctx.cancel` throw, and `ctx.disconnect` waits for the commit. Called any
-   * other way, it runs as any Action does.
+   * joins the one it's in, `ctx.stream`, `ctx.fetch`, `ctx.workers`,
+   * `ctx.cancel` and `ctx.queued` throw, and `ctx.disconnect` waits for the
+   * commit. Called any other way, it runs as any Action does.
    */
   atomic?: boolean;
   /** Run as this named system grant after checking the caller. Writes record the grant via the caller. */

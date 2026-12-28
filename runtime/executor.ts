@@ -13,7 +13,7 @@ import type {
   ReadContext,
   TransactionScope,
 } from "./define.ts";
-import { isRead, type Op, type Outcome, RESULTS, type TimerOp } from "./ops.ts";
+import { isRead, type Op, type Outcome, type Queued, RESULTS, type TimerOp } from "./ops.ts";
 import type { Scheduled, ScheduleOptions } from "./schedules.ts";
 import {
   canonical,
@@ -70,8 +70,8 @@ type HostCaller = Parameters<WorkerOptions["workloads"][string]>[0]["callHost"];
 /** Ops whose result the caller already knows, so a transaction can send them later. */
 const UNANSWERED = new Set<Op["op"]>(["emit", "insert", "link", "unlink"]);
 
-/** Ops that stop other work or end browsers: they write nothing, and nothing rides with them. */
-const ALONE = new Set<Op["op"]>(["cancel", "disconnect"]);
+/** Ops that stop other work, say what waits, or end browsers: they write nothing, and nothing rides with them. */
+const ALONE = new Set<Op["op"]>(["cancel", "queued", "disconnect"]);
 
 /** What work stopped where it was fails with (see `Owner.cancel`). */
 const cancelled = () => Object.assign(new Error("Cancelled"), { code: "cancelled" });
@@ -731,6 +731,7 @@ export function createExecutor(
       schedule: async (action, input, when) => tx.schedule(action, input, when),
       unschedule: async (timer) => Number(await run({ op: "unschedule", timer })) > 0,
       cancel: refused("ctx.cancel"),
+      queued: refused("ctx.queued"),
       // Browsers end once what ended who they were commits; none, if it rolls back.
       disconnect: (other) => {
         held.after(() => job.send({ ops: [ending(other)], ...who }));
@@ -818,6 +819,7 @@ export function createExecutor(
       },
       unschedule: async (timer) => Number(await run({ op: "unschedule", timer })) > 0,
       cancel: async (target) => Boolean(await run({ op: "cancel", ...target } as Op)),
+      queued: async (target) => await run({ op: "queued", ...target }) as Queued[],
       disconnect: async (actor) => Number(await run(ending(actor))),
       render: presenter(registry.views, () => reading(run, keeps, actor, runAs)),
       // Kept only in the owner, for its rules: here it's worked out each time.
