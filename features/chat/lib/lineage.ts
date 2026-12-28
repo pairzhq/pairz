@@ -72,7 +72,10 @@ export async function lineage(
   } else if (options.batched) {
     const total = await messages.countDocuments({ thread: id, ...visible });
     const start = windowStart(total);
-    level = (await latest(id, 2 * HISTORY)).slice(0, Math.max(1, total - start));
+    const recent = await latest(id, 2 * HISTORY);
+    // Whole while its window starts at its first message: one that came since the count would
+    // push that first one out, which may be what the agent is asked.
+    level = start ? recent.slice(0, total - start) : recent;
     left = start ? 0 : HISTORY;
   } else {
     const limit = options.limit ?? HISTORY;

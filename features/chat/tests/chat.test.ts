@@ -998,10 +998,12 @@ const until = async (ready: () => Promise<boolean>, what: string) => {
 each(
   "a reply, then a person's message: two turns, the reply's answering whoever asked, then theirs",
   async (make) => {
-    // The reply's turn is held until Ana has written: hers waits behind it, and is her own.
+    // The reply comes once the lead has answered. Its turn is held until Ana has written: hers
+    // waits behind it, and is her own.
     const holding = Promise.withResolvers<void>(), held = Promise.withResolvers<void>();
+    const asked = Promise.withResolvers<void>();
     let n = 0;
-    const { runtime, calls, history } = await start(make, {
+    const { runtime, calls, history, store } = await start(make, {
       lead: {
         tools: ["send_message"],
         hold: () => n++ === 2 ? (holding.resolve(), held.promise) : undefined,
@@ -1014,12 +1016,17 @@ each(
             ? "Noted the check."
             : "Hello, Ana.",
       },
-      helper: { script: () => "checked" },
+      helper: { hold: () => asked.promise, script: () => "checked" },
     });
     const { thread } = await runtime.call<{ thread: string }>("chat.send", {
       text: "go",
       from: "ana",
     });
+    await until(
+      async () => (await store.find("message", { text: "Asked." })).length > 0,
+      "the lead answered",
+    );
+    asked.resolve();
     await holding.promise;
     const { message } = await runtime.call<{ message: string }>("chat.send", {
       thread,
@@ -1043,10 +1050,12 @@ each(
 );
 
 each(
-  "a turn started by an answer to a notify send answers whoever asked, and so does a job it started",
+  "what an agent learns from an answer to a notify send it writes to who asked, and a job's end too",
   async (make) => {
-    // Lead notifies helper; helper notifies back; lead's answer starts helper's turn, which asks lead
-    // a question; then a job that turn started ends. Both reach lead, so lead isn't left waiting.
+    // Lead notifies helper; helper notifies back; lead's answer reaches helper, as it works or in a
+    // turn of its own. Its question, sent, wakes lead, and so does its word of a job that ends
+    // later: lead isn't left waiting.
+    let sent = false;
     const { runtime, send, history } = await start(make, {
       lead: {
         default: true,
@@ -1064,10 +1073,17 @@ each(
       helper: {
         tools: ["send_message"],
         delayMs: 20,
-        script: ({ turn, last }) => {
+        script: ({ turn, last, messages }) => {
           const l = text(last);
-          if (l.includes("Job job-1 ended")) return "JOB REPORT: the click went through.";
-          if (l.includes("Skip the rerun")) return "Decision for you: shall I close the dialog?";
+          const all = messages.map(text).join("\n");
+          const tell = (said: string) => ({ send: [{ to: "lead", text: said, mode: "notify" }] });
+          if (all.includes("Job job-1 ended") && !all.includes("JOB REPORT")) {
+            return tell("JOB REPORT: the click went through.");
+          }
+          if (all.includes("Skip the rerun") && !sent) {
+            sent = true;
+            return tell("Decision for you: shall I close the dialog?");
+          }
           if (turn === 0) {
             return {
               send: [{ to: "lead", text: "Interim: control inconclusive.", mode: "notify" }],

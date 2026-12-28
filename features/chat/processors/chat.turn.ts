@@ -25,7 +25,7 @@ import { envVar } from "../../../runtime/legacy-env.ts";
 import { CODE_LIMITS, codeMs } from "../lib/code-limits.ts";
 import { runCode } from "../lib/run-code.ts";
 import { early, type Home } from "../lib/awaits.ts";
-import { answer, stoppedSince } from "../lib/delivery.ts";
+import { answer, askedOver, stoppedSince } from "../lib/delivery.ts";
 import { type LiveWriter, liveWriter } from "../lib/live.ts";
 import { originOf, workingFor } from "../lib/origin.ts";
 import { previewOf, type Refused, shareAsk } from "../lib/share.ts";
@@ -59,6 +59,7 @@ import {
   type Prompt,
   settingsOf,
   type Step,
+  type Told,
   type ToolContext,
   type Turn,
 } from "../lib/types.ts";
@@ -275,6 +276,15 @@ async function coded(
   }
 }
 
+/** What an agent is told as what it sent comes back, once it has answered the agent that asked. */
+const WOKEN: Told = {
+  name: "woken",
+  text:
+    "[What you sent came back, and started this turn. Whoever asked you for this work has your " +
+    "answer, and doesn't read what you say here: if this changes it, or you need something of " +
+    "them, send them a message. With nothing left to do, end without a word.]",
+};
+
 /** Where an agent's turns wait on each other: its thread's, one at a time. */
 const laneOf = (t: Pick<Turn, "thread" | "agent">) => `${t.thread}:${t.agent}`;
 
@@ -350,14 +360,20 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   // A notification's turn whose reply its prompt doesn't show as new (older than the window it's
   // sent: many steps of a run came after it) would tell it nothing either.
   if (t.notified && !t.turn && !ctx.retry && !took.includes(t.trigger)) return;
+  // Told that who asked for that work doesn't read it here, it writes to them.
+  const messaging = (agent.tools ?? []).includes(SEND);
+  if (t.notified && step === 0 && messaging && await askedOver(ctx, t.trigger)) {
+    told = [...told, WOKEN];
+  }
   const conversation: LlmMessage[] = [
     ...history,
     ...(told.length ? [{ role: "user" as const, text: told.map((c) => c.text).join("\n\n") }] : []),
   ];
   // Those that come while it works, taken in as they do: between its steps, and before it answers.
+  // An agent that can't send is owed none.
   const known = new Set(took);
   const news = async (): Promise<LlmMessage[]> => {
-    const came = await cameWhile(ctx, t, known);
+    const came = messaging ? await cameWhile(ctx, t, known) : [];
     if (!came.length) return [];
     took = [...took, ...came.map((m) => m._id)];
     return await ctx.render("llm.news", { thread: current, messages: came }, {
@@ -392,7 +408,6 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   const offered = [...plan.offered];
   // Built once a run, as its tools are: the prompt's cache holds the whole turn.
   const instructions = [...composed.system, ...plan.told ?? []].join("\n\n");
-  const messaging = (agent.tools ?? []).includes(SEND);
 
   // What it writes shows as it comes: the turn's live document. Offered no tools (or only those
   // called beside an answer, `aside`), every step is an answer: a contact may read its words as

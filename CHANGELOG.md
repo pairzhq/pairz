@@ -10,8 +10,9 @@
   - An agent may ask whoever asked it, however far up, and is answered where it asked. Since rc.121
     such a question was refused, or read only with the answer, which left subthreads waiting.
   - An agent answers the agent that asked it once, as in rc.118. Since rc.119, what it said of a
-    later reply answered that question again, one agent after another up the chain. A person who
-    asked still reads it as theirs. An agent that learns something later sends a message.
+    later reply, or of a job that turn started, answered that question again, one agent after
+    another up the chain. A person who asked still reads it as theirs. The agent is told so as such
+    a turn starts, and sends a message to whoever should know.
 - **Replies are read as they come.** One to a `notify` message that comes while its sender works is
   read between its steps and before it answers, instead of in a turn of its own after it. Nothing is
   read from the store when nothing came.
@@ -32,6 +33,12 @@
 - **`ctx.queued({ processor, key })`:** the events waiting their turn behind the one a Processor is
   on for a key, from the owner's memory, for work that takes in as it goes what would have been its
   next turn.
+
+### Fixed
+
+- **An agent always reads the message it's asked to answer.** When another message came just as its
+  prompt was read, the oldest one in its thread could be left out: in a new subthread, the question
+  itself.
 
 **Upgrading.** A turn rc.123 left waiting for replies is kept as one that waits, as the owner first
 starts (`chat.upgradeWaits`), and answers when they come. A message may be `silent`: an answer with

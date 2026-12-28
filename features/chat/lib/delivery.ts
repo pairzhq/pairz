@@ -368,13 +368,32 @@ export const answer = async (
  * stopped. As the system: only it may say whom a run works for.
  */
 async function askedOf(ctx: Context, started: Message | null): Promise<Message | null> {
-  if (!started || (!started.hops && started.from !== "system")) return null;
+  const { asked, over } = await askOf(ctx, started);
+  return over ? null : asked;
+}
+
+/**
+ * Whether the notification `trigger` came back of work an agent asked for and has its answer to:
+ * it reads nothing of what the turn it wakes says.
+ */
+export async function askedOver(ctx: Context, trigger: string): Promise<boolean> {
+  const started = await ctx.as().db.collection<Message>("message").findOne({ _id: trigger });
+  return (await askOf(ctx, started)).over;
+}
+
+/** As `askedOf` says: what that work was asked, and whether its asker was an agent, now answered. */
+async function askOf(
+  ctx: Context,
+  started: Message | null,
+): Promise<{ asked: Message | null; over: boolean }> {
+  const none = { asked: null, over: false };
+  if (!started || (!started.hops && started.from !== "system")) return none;
   const { answer: done, waited } = await workOf(ctx, started);
-  if (!done?.replyTo || done.stopped) return null;
+  if (!done?.replyTo || done.stopped) return none;
   const asked = await ctx.as().db.collection<Message>("message").findOne({ _id: done.replyTo });
   // A notice (answered before notices said whose work they were) is nobody's question.
-  if (!asked || asked.from === "system") return null;
-  return waited || asked.hops === 0 ? asked : null;
+  if (!asked || asked.from === "system") return none;
+  return { asked, over: !waited && !!asked.hops };
 }
 
 /**
