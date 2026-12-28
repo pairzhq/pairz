@@ -11,8 +11,9 @@
     such a question was refused, or read only with the answer, which left subthreads waiting.
   - An agent answers the agent that asked it once, as in rc.118. Since rc.119, what it said of a
     later reply, or of a job that turn started, answered that question again, one agent after
-    another up the chain. A person who asked still reads it as theirs. The agent is told so as such
-    a turn starts, and sends a message to whoever should know.
+    another up the chain. A person who asked still reads it as theirs. As such a turn starts, the
+    agent is told that the agent who asked doesn't read it there, and to send them a message if it
+    changes the answer.
 - **Replies are read as they come.** One to a `notify` message that comes while its sender works is
   read between its steps and before it answers, instead of in a turn of its own after it. Nothing is
   read from the store when nothing came.

@@ -102,8 +102,9 @@ export * from "./contract.ts";
  *   (`took`, on what a turn writes next), so replies that come together are
  *   taken in together, once, nor when its prompt wouldn't show it (older
  *   than its window). So what's sent comes back once, and nothing answers
- *   what came back. A person's reply is always a turn of its own. The hop limit is checked as agents send, the
- *   one place: past it nothing goes to an agent, and the agent is told.
+ *   what came back. A person's reply is always a turn of its own. The hop
+ *   limit is checked as agents send, the one place: past it nothing goes to
+ *   an agent, and the agent is told.
  * - A job an agent's run started on a computer comes back the same way: a
  *   notice from the system at home, replying to the call that started it
  *   (`chat.notice`). Its turn answers whoever the work was for. After a stop

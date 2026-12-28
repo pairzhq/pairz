@@ -695,7 +695,8 @@ async function cameWhile(ctx: Context, t: Turn, known: Set<string>): Promise<Mes
 
 /**
  * Whether a turn of its agent here read the reply a notification's turn is for, since it came
- * (`took`, on what a turn writes after it reads one): then it has nothing left to tell. Found by thread and time, among the agent's messages here since the reply.
+ * (`took`, on what a turn writes after it reads one): then it has nothing left to tell. Found by
+ * thread and time, among the agent's messages here since the reply.
  */
 async function read(ctx: Context, t: Turn): Promise<boolean> {
   const [taken] = await ctx.db.collection<Message>("message").find(

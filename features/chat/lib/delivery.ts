@@ -60,12 +60,12 @@ type Done =
  *   chat.turn's take-in rule). A person's reply that wakes it is a turn of its own, answered as
  *   theirs. Nothing goes back to a stopped run, but a person's message is still a turn of its
  *   own.
- * - **Anything else** starts a turn for each agent it's to, in its thread (or the subthread
- *   hanging from it): `<message>:<agent>`, or, sent with `quiet`, once its sender has been
- *   quiet that long (`chat.quiet`). An agent doesn't start itself where it is; in a subthread,
- *   or handed between spaces, it's other work (`apart`). A stopped answer starts nothing. People get no turns. Nor does a
- *   step, a message to nobody, one with no hops (an imported conversation) or the system's (a
- *   job's end wakes its agent itself: `chat.notice`).
+ * - **Anything else** starts a turn for each agent it's to, in its thread (or the subthread hanging
+ *   from it): `<message>:<agent>`, or, sent with `quiet`, once its sender has been quiet that long
+ *   (`chat.quiet`). An agent doesn't start itself where it is; in a subthread, or handed between
+ *   spaces, it's other work (`apart`). A stopped answer starts nothing. People get no turns. Nor
+ *   does a step, a message to nobody, one with no hops (an imported conversation) or the system's
+ *   (a job's end wakes its agent itself: `chat.notice`).
  *
  * What it needs to know is read before the commit, as rc.105's delivery was. A reply that
  * lands before the step it checks off is written finds nothing to check off there: it checks
@@ -214,10 +214,10 @@ const replied = (m: Delivered, sent: Message, owed: string): {
  * answers too, so whoever waits on it resumes; a stopped one starts nothing
  * new. One that ended with no words answers so (`silent`): whoever asked is
  * told, once, and a turn that owes nobody an answer just ends (kept private,
- * for its agent's next turns). It keeps the step it was taking (`taking`, as its live document showed
- * it): what each call returned, or that it never did, for people and for its
- * later turns to see. What its tools still asked of people goes from their
- * cards: nothing runs again on a yes now.
+ * for its agent's next turns). It keeps the step it was taking (`taking`, as
+ * its live document showed it): what each call returned, or that it never did,
+ * for people and for its later turns to see. What its tools still asked of
+ * people goes from their cards: nothing runs again on a yes now.
  */
 export const answer = async (
   ctx: Context,
