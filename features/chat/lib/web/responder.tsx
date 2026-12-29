@@ -63,7 +63,7 @@ export const responderView = (
         label: say(above ? "responderAsAbove" : "responderAsSpace", {
           name: followed.length ? names(followed) : say("noAgent"),
         }),
-        icon: "restore",
+        icon: above ? "branch" : "home",
         run: choose(),
         ...chosen(!own),
       },

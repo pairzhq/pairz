@@ -40,4 +40,6 @@ export default {
   "chat.renameNote": "Everyone who sees this channel sees its new name.",
   "chat.renamePlaceholder": "Its new name",
   "spaces.addNamed": "Add channel",
+  "spaces.answersAbout":
+    "Answers in every channel and thread here that doesn't have its own. Anyone can still ask another agent with @name.",
 };

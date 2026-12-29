@@ -6176,7 +6176,8 @@
             "chat.searchChatsLabel": {},
             "chat.thisChat": {},
             "chat.thisChatGroup": {},
-            "spaces.addNamed": {}
+            "spaces.addNamed": {},
+            "spaces.answersAbout": {}
           }
         },
         "reads": []
@@ -6262,7 +6263,8 @@
             "chat.searchChatsLabel": {},
             "chat.thisChat": {},
             "chat.thisChatGroup": {},
-            "spaces.addNamed": {}
+            "spaces.addNamed": {},
+            "spaces.answersAbout": {}
           }
         },
         "reads": []

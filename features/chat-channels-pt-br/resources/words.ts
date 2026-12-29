@@ -40,4 +40,6 @@ export default {
   "chat.renameNote": "Todos que veem este canal veem o novo nome.",
   "chat.renamePlaceholder": "O novo nome",
   "spaces.addNamed": "Adicionar canal",
+  "spaces.answersAbout":
+    "Responde em todo canal e conversa daqui que não tenha o seu próprio. Qualquer pessoa ainda pode chamar outro agente com @nome.",
 };

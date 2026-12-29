@@ -61,7 +61,7 @@ It has no Views: it shows nowhere on its own.
   `chat.noChatsTitle`, `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`,
   `chat.otherThreadsNote`, `chat.renameNote`, `chat.renamePlaceholder`, `chat.renameThisChat`,
   `chat.responderThisChat`, `chat.restoreThisChat`, `chat.searchChats`, `chat.searchChatsLabel`,
-  `chat.thisChat`, `chat.thisChatGroup`, `spaces.addNamed`).
+  `chat.thisChat`, `chat.thisChatGroup`, `spaces.addNamed`, `spaces.answersAbout`).
 
 ## What it needs
 

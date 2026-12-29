@@ -166,8 +166,12 @@ const spaceOf = async (rt: Runtime, by: Actor, name = "Launch") =>
   (await rt.call<{ space: string }>("space.create", { name }, { actor: by })).space;
 const personal = async (rt: Runtime, by: Actor) =>
   (await rt.call<{ space: string }>("space.personal", {}, { actor: by })).space;
-const roster = (rt: Runtime, space: string) =>
-  rt.call<{ agents: string[]; default?: string }>("space.roster", { space });
+const roster = async (rt: Runtime, space: string) => {
+  const { people: _, ...agents } = await rt.call<
+    { agents: string[]; default?: string; people?: string[] }
+  >("space.roster", { space });
+  return agents;
+};
 const record = async (rt: Runtime) =>
   (await all(rt, "pluginInstall") as unknown as Install[]).map((
     { _id, state, team, space, by },
