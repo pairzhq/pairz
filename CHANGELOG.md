@@ -1,5 +1,22 @@
 ## Unreleased
 
+### Added
+
+- **Agents know what their space's boards are for, and what's under way on them** (`@pairz/work`). A
+  goal agreed in a long conversation left the prompt with its messages, and only an agent that
+  opened the board saw it again. Now, each turn, an agent is told each board in use of its space:
+  its name, its description, and its cards doing or blocked, with who has them. It's a turn context
+  (`boards`), so it's said only when it changes, after what was sent, so the model's cache still
+  holds that; in a subthread as it starts; and again once history summarizes what it was told. In a
+  space with many boards or cards it says some of each and that there are more, which `read_board`
+  has. `context: { boards: null }` turns it off.
+- **A column says what stage of work it stands for** (`@pairz/work`). Its name is the board's own,
+  "Lab work"; its `stage` is one of six: `backlog`, `todo`, `doing`, `blocked`, `review` or `done`.
+  It was guessed from the name each time, so "Not started" was doing and "Paused" to do. Now it's
+  kept on the column: agents say it as they make a board (`create_board`), an editor changes it in
+  the column's menu ("Stage: Doing…"), and a new column nobody says it for takes its name's, in
+  English or Portuguese. Renaming a column keeps it.
+
 ### Fixed
 
 - **A long conversation's summary keeps to its size after a summarizer's call failed.** Since rc.120
@@ -10,6 +27,15 @@
   is now made when it's due. Conversations already like this mend at their next cut, when what a
   prompt starts with changes anyway, with nothing to run; what was merged too early stays so in the
   outline, and `zoom` still opens it.
+
+**Upgrading.** As the owner first starts, `board.upgradeStages` says the stage of each column there
+already, once, from its name or what it was made as. Then:
+
+- `board.create` takes `columns` as `board.update` does, `[{ name, stage? }]`. It took names alone:
+  send `names.map((name) => ({ name }))`. A plugin's `plugin.json` still lists names.
+- Two columns whose names differ only in case, accents, spaces or dashes are refused as a board is
+  made, as they were already when it's changed.
+- A `Column` of the contract has its `stage`.
 
 ## 1.0.0-rc.125 — 2026-12-29
 

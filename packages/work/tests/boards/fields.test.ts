@@ -18,7 +18,11 @@ const everyStore = { ...stores, sqlite: () => sqliteStore({ path: tempFile(".sql
 
 const JOBS = {
   name: "Jobs",
-  columns: ["To do", "Doing", "Done"],
+  columns: [
+    { name: "To do", stage: "todo" },
+    { name: "Doing", stage: "doing" },
+    { name: "Done", stage: "done" },
+  ],
   fields: [
     { name: "Site", type: "link", required: true },
     { name: "Pages", type: "number" },
@@ -523,7 +527,7 @@ for (const [name, make] of Object.entries(everyStore)) {
   test(`${name}: only the space's editors change fields and values, and a board from before has none`, async () => {
     const rt = await start(make);
     try {
-      const at = await jobs(rt, { name: "Old", columns: ["To do", "Done"] });
+      const at = await jobs(rt, { name: "Old", columns: [{ name: "To do" }, { name: "Done" }] });
       const card = await at.add("As before");
       await at.move(card, "done");
       assert.equal("fields" in await at.read(), false);

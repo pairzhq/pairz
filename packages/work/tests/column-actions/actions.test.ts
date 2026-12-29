@@ -80,7 +80,7 @@ async function jobs(make: () => Store | Promise<Store>) {
   const { board } = await rt.call<{ board: string }>("board.create", {
     in: space,
     name: "Jobs",
-    columns: ["To do", "Checking", "Review", "Done"],
+    columns: ["To do", "Checking", "Review", "Done"].map((name) => ({ name })),
     fields: [{ name: "Site", type: "link" }, { name: "Pages", type: "number" }],
   }, { actor: ana });
   const settle = async () => {

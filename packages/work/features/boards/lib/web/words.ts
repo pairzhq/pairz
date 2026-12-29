@@ -54,6 +54,18 @@ export const PHRASES = {
   cancel: "Cancel",
   close: "Close",
 
+  // The stage of work a column stands for
+  stageMenu: "Stage: {stage}…",
+  stageOf: "What {column} stands for",
+  stageAbout: "Its name is yours. Its stage says what its cards are to boards and agents: they " +
+    "see what's doing or blocked without opening the board.",
+  stageBacklog: "Backlog",
+  stageTodo: "To do",
+  stageDoing: "Doing",
+  stageBlocked: "Blocked",
+  stageReview: "In review",
+  stageDone: "Done",
+
   // Taking off a column or a field that something uses
   inUse: "Take it off anyway?",
   inUseConfirm: "Take it off",

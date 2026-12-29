@@ -1242,11 +1242,24 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "backlog",
+                        "blocked",
+                        "doing",
+                        "done",
+                        "review",
+                        "todo"
+                      ],
+                      "description": "A stage of work."
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "stage"
                   ]
                 }
               },
@@ -1430,9 +1443,30 @@
               "columns": {
                 "type": "array",
                 "items": {
-                  "maxLength": 40,
-                  "minLength": 1,
-                  "type": "string"
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "maxLength": 40,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "backlog",
+                        "blocked",
+                        "doing",
+                        "done",
+                        "review",
+                        "todo"
+                      ],
+                      "description": "A stage of work."
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
                 },
                 "minItems": 1,
                 "maxItems": 20
@@ -1568,6 +1602,18 @@
                       "maxLength": 40,
                       "minLength": 1,
                       "type": "string"
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "backlog",
+                        "blocked",
+                        "doing",
+                        "done",
+                        "review",
+                        "todo"
+                      ],
+                      "description": "A stage of work."
                     }
                   },
                   "required": [
@@ -1675,6 +1721,18 @@
           },
           "helper": "people",
           "tool": "update_board"
+        },
+        {
+          "name": "board.upgradeStages",
+          "summary": "Says the stage of work each column from before stands for",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
         },
         {
           "name": "card.create",
@@ -1928,18 +1986,40 @@
       "tools": [
         {
           "name": "create_board",
-          "summary": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id).",
+          "summary": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
               "columns": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "stage": {
+                      "type": "string",
+                      "enum": [
+                        "backlog",
+                        "blocked",
+                        "doing",
+                        "done",
+                        "review",
+                        "todo"
+                      ],
+                      "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "stage"
+                  ],
+                  "additionalProperties": false
                 },
-                "description": "Its columns' names, left to right (only if the usual ones don't fit)."
+                "description": "Its columns, left to right (only if the usual ones don't fit)."
               },
               "description": {
                 "type": "string",
@@ -2312,6 +2392,10 @@
       ],
       "views": [
         {
+          "name": "context:boards",
+          "place": "prompt"
+        },
+        {
           "name": "tool:create_board",
           "place": "prompt"
         },
@@ -2359,13 +2443,16 @@
       ],
       "resources": {
         "provides": {
+          "context": {
+            "boards": {}
+          },
           "shared": {
             "board": {},
             "card": {}
           },
           "tools": {
             "create_board": {
-              "description": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id)."
+              "description": "Make a board in this space, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id)."
             },
             "create_card": {
               "description": "Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The board is the space's first unless you name one; the column, its first. read_board says which fields of its own the board has. In another space you can work in, give in (its id)."
@@ -33963,6 +34050,15 @@
             "boards.options": {},
             "boards.readingBoard": {},
             "boards.save": {},
+            "boards.stageAbout": {},
+            "boards.stageBacklog": {},
+            "boards.stageBlocked": {},
+            "boards.stageDoing": {},
+            "boards.stageDone": {},
+            "boards.stageMenu": {},
+            "boards.stageOf": {},
+            "boards.stageReview": {},
+            "boards.stageTodo": {},
             "boards.tab": {},
             "boards.takeOff": {},
             "boards.takenOff": {},

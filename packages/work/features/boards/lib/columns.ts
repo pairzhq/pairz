@@ -1,20 +1,20 @@
 /**
  * A board's columns: the ones a new board starts with, the ids new ones
  * take (from their names: `qa`, `qa-2`), finding one as people and agents
- * name it ("in review", `review`), and the stage of work a column stands
- * for, which its mark shows (Backlog's dashed ring, Done's check). Pure.
+ * name it ("in review", `review`), and the stage of work a new one starts
+ * with when nobody says it, from its name. Pure.
  */
-import type { Column } from "../contract.ts";
+import type { Column, Stage } from "../contract.ts";
 import { invalid } from "./errors.ts";
 
 /** What a new board starts with: the team's usual flow. */
 export const DEFAULT_COLUMNS: readonly Column[] = [
-  { id: "backlog", name: "Backlog" },
-  { id: "todo", name: "To do" },
-  { id: "doing", name: "Doing" },
-  { id: "blocked", name: "Blocked" },
-  { id: "review", name: "In review" },
-  { id: "done", name: "Done" },
+  { id: "backlog", name: "Backlog", stage: "backlog" },
+  { id: "todo", name: "To do", stage: "todo" },
+  { id: "doing", name: "Doing", stage: "doing" },
+  { id: "blocked", name: "Blocked", stage: "blocked" },
+  { id: "review", name: "In review", stage: "review" },
+  { id: "done", name: "Done", stage: "done" },
 ];
 
 /** At most this many columns on a board. */
@@ -42,32 +42,31 @@ export function idFrom(name: string, taken: Iterable<string>, otherwise: string)
 /** A new column's id. */
 export const columnId = (name: string, taken: Iterable<string>) => idFrom(name, taken, "column");
 
-/** Columns from their names alone (a new board's own), each with an id. */
-export function columnsNamed(names: string[]): Column[] {
-  const columns: Column[] = [];
-  for (const name of names) {
-    columns.push({ id: columnId(name, columns.map((c) => c.id)), name: name.trim() });
-  }
-  return columns;
-}
-
 /** The column `named` is: by its id, or its name in any case. */
 export const columnOf = (columns: readonly Column[], named: string): Column | undefined =>
   columns.find((c) => c.id === named) ??
     columns.find((c) => fold(c.name) === fold(named)) ??
     columns.find((c) => fold(c.id) === fold(named));
 
-/** A column's stage of work, as its mark shows it. */
-export type Stage = "backlog" | "todo" | "doing" | "blocked" | "review" | "done";
+/** What names say of a stage, in English and Portuguese, as `fold` writes them: the first that fits. */
+const SAID: readonly [Stage, RegExp][] = [
+  ["todo", /\b(not started|nao iniciad[oa]s?|a fazer)\b/],
+  [
+    "done",
+    /\b(done|shipped|completed?|closed|finished|live|feit[oa]s?|concluid[oa]s?|pront[oa]s?)\b/,
+  ],
+  ["blocked", /\b(blocked|stuck|waiting|hold|paused|bloquead[oa]s?|aguardando|pausad[oa]s?)\b/],
+  ["review", /\b(review|reviewing|qa|testing|test|verify|approval|revisao|testes?|aprovacao)\b/],
+  ["doing", /\b(doing|progress|active|started|working|wip|fazendo|andamento)\b/],
+  ["backlog", /\b(backlog|later|ideas?|someday|icebox|inbox|ideias?)\b/],
+];
 
-/** What a column stands for, from its id or its name: Doing is under way, Done is done. */
-export function stageOf(column: Column): Stage {
-  const said = `${fold(column.id)} ${fold(column.name)}`;
-  if (/\b(done|shipped|complete|completed|closed|finished|live)\b/.test(said)) return "done";
-  if (/\b(blocked|stuck|waiting|on hold|hold)\b/.test(said)) return "blocked";
-  if (/\b(review|reviewing|qa|testing|test|verify|approval)\b/.test(said)) return "review";
-  if (/\b(doing|progress|active|started|working|wip)\b/.test(said)) return "doing";
-  if (/\b(backlog|later|ideas?|someday|icebox|inbox)\b/.test(said)) return "backlog";
+/** The stage a column stands for when nobody has said, from the first of `names` that tells: To do, else. */
+export function stageFrom(...names: string[]): Stage {
+  for (const name of names.map(fold)) {
+    const stage = SAID.find(([, says]) => says.test(name))?.[0];
+    if (stage) return stage;
+  }
   return "todo";
 }
 
@@ -85,29 +84,32 @@ export function named(name: string, others: { name: string }[], what: string): s
 export type ColumnChange = { columns: Column[]; added: Column[]; removed: Column[] };
 
 /**
- * A board's columns as given (`[{ id?, name }]`, in their new order): known
- * ids are kept (renamed, moved), the rest are new and get ids; those left
- * out are removed. Throws, in words, on what can't be: no columns, too many,
- * an empty name, or two with one name.
+ * A board's columns as given (`[{ id?, name, stage? }]`, in their new order; a
+ * new board had none): known ids are kept (renamed, moved), with the stage
+ * they have; the rest are new and get ids, and the stage their names suggest.
+ * A stage that's given wins. Those left out are removed. Throws, in words, on
+ * what can't be: no columns, too many, an empty name, or two with one name.
  */
 export function changeColumns(
   was: readonly Column[],
-  given: { id?: string; name: string }[],
+  given: { id?: string; name: string; stage?: Stage }[],
 ): ColumnChange {
   if (!given.length) throw invalid("A board needs at least one column.");
   if (given.length > MOST_COLUMNS) throw invalid(`A board has at most ${MOST_COLUMNS} columns.`);
-  const known = new Set(was.map((c) => c.id));
+  const known = new Map(was.map((c) => [c.id, c]));
   const columns: Column[] = [];
   const added: Column[] = [];
-  for (const { id, name } of given) {
+  for (const { id, name, stage } of given) {
     const trimmed = named(name, columns, "column");
-    if (id && known.has(id) && !columns.some((c) => c.id === id)) {
-      columns.push({ id, name: trimmed });
+    const kept = id && !columns.some((c) => c.id === id) ? known.get(id) : undefined;
+    if (kept) {
+      columns.push({ id: kept.id, name: trimmed, stage: stage ?? kept.stage });
       continue;
     }
     const column = {
-      id: columnId(trimmed, [...known, ...columns.map((c) => c.id)]),
+      id: columnId(trimmed, [...known.keys(), ...columns.map((c) => c.id)]),
       name: trimmed,
+      stage: stage ?? stageFrom(trimmed),
     };
     columns.push(column);
     added.push(column);

@@ -6,7 +6,6 @@ import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import type { BoardField, Card } from "../../contract.ts";
 import { onBoard, valueSaid } from "../../lib/board-fields.ts";
-import { stageOf } from "../../lib/columns.ts";
 import { dueSaid, todayOf } from "../../lib/dates.ts";
 import { byOrder } from "../../lib/order.ts";
 import { assigneeSaid, peopleIn, type Someone } from "../../lib/people.ts";
@@ -73,7 +72,7 @@ export default tool({
     const fields = onBoard(board);
     const sections = board.columns.map((column) => {
       const here = byOrder(cards.filter((c) => c.column === column.id));
-      const done = stageOf(column) === "done";
+      const done = column.stage === "done";
       const starts = [...new Set(uses.filter((u) => u.starts && u.column === column.id))]
         .map((u) => u.name);
       return [

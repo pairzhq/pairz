@@ -5,9 +5,9 @@
  * own its cards hold.
  */
 import { defineAction, type Infer, people } from "pairz";
-import type { FieldType } from "../contract.ts";
+import type { FieldType, Stage } from "../contract.ts";
 import { changeFields, onBoard } from "../lib/board-fields.ts";
-import { columnsNamed, DEFAULT_COLUMNS } from "../lib/columns.ts";
+import { changeColumns, DEFAULT_COLUMNS } from "../lib/columns.ts";
 import { invalid, said } from "../lib/errors.ts";
 import {
   type COLUMN_NAME,
@@ -29,12 +29,13 @@ export default defineAction({
     in: string;
     name: Infer<typeof NAME>;
     description?: Infer<typeof DESCRIPTION>;
-    // Its columns' names, left to right: at most MOST_COLUMNS (tests/boards/limits.test.ts).
+    // Its columns, left to right, a stage unsaid going by the name: at most MOST_COLUMNS
+    // (tests/boards/limits.test.ts).
     /**
      * @minItems 1
      * @maxItems 20
      */
-    columns?: Infer<typeof COLUMN_NAME>[];
+    columns?: { name: Infer<typeof COLUMN_NAME>; stage?: Stage }[];
     // Its cards' own fields, in order, a choice with its options' names.
     fields?: {
       name: Infer<typeof FIELD_NAME>;
@@ -45,11 +46,9 @@ export default defineAction({
   }) => {
     const name = input.name.trim();
     if (!name) throw invalid("A board needs a name.");
-    const names = input.columns?.map((c) => c.trim()).filter(Boolean);
-    if (names && new Set(names.map((n) => n.toLowerCase())).size !== names.length) {
-      throw invalid("Each column needs a name of its own.");
-    }
-    const columns = names?.length ? columnsNamed(names) : DEFAULT_COLUMNS.map((c) => ({ ...c }));
+    const columns = input.columns
+      ? changeColumns([], input.columns).columns
+      : DEFAULT_COLUMNS.map((c) => ({ ...c }));
     const { fields } = changeFields(
       [],
       (input.fields ?? []).map(({ options, ...field }) => ({

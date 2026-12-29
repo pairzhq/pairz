@@ -29,7 +29,6 @@ import {
 import type { Board, Card, Column, FieldValue } from "../../contract.ts";
 import { boardPath } from "../../contract.ts";
 import { onBoard } from "../board-fields.ts";
-import { stageOf } from "../columns.ts";
 import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
@@ -332,7 +331,7 @@ export function CardSheet(
     ]
     : [];
 
-  const due = shown.due ? dueShown(shown.due, today, stageOf(column) === "done") : undefined;
+  const due = shown.due ? dueShown(shown.due, today, column.stage === "done") : undefined;
   const editable = can;
 
   return (
@@ -379,7 +378,7 @@ export function CardSheet(
         />
         <dl className="card-props" ref={props}>
           <dt>
-            <StageMark stage={stageOf(column)} size={14} />
+            <StageMark stage={column.stage} size={14} />
             Column
           </dt>
           <dd>

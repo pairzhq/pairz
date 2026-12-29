@@ -4,7 +4,8 @@
  * archived, its columns and its cards' own fields.
  *
  * - **Columns:** the whole list in its new order, each with the id it has
- *   (renamed, moved) or none (new). A column left out is removed when it's
+ *   (renamed, moved) or none (new), and the stage of work it stands for when
+ *   that changes. A column left out is removed when it's
  *   empty; one with cards only when `into` says which kept column they go to
  *   (at its bottom, in their order).
  * - **Fields:** the whole list too (lib/board-fields.ts). One left out goes
@@ -15,7 +16,7 @@
  * refused as `in_use`, naming what does, unless `confirm`. All in one commit.
  */
 import { defineAction, type Infer, people, type TransactionScope } from "pairz";
-import type { Board, Card, FieldType } from "../contract.ts";
+import type { Board, Card, FieldType, Stage } from "../contract.ts";
 import {
   changeFields,
   type FieldsChange,
@@ -54,7 +55,7 @@ export default defineAction({
      * @minItems 1
      * @maxItems 20
      */
-    columns?: { id?: string; name: Infer<typeof COLUMN_NAME> }[];
+    columns?: { id?: string; name: Infer<typeof COLUMN_NAME>; stage?: Stage }[];
     // Where a removed column's cards go: a column the board keeps.
     into?: string;
     // What a field with an id doesn't say stays as it was.

@@ -57,6 +57,15 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `boards.options` | Its options |
 | `boards.readingBoard` | Reading the board… |
 | `boards.save` | Save |
+| `boards.stageAbout` | Its name is yours. Its stage says what its cards are to boards and agents: they see what's doing or blocked without opening the board. |
+| `boards.stageBacklog` | Backlog |
+| `boards.stageBlocked` | Blocked |
+| `boards.stageDoing` | Doing |
+| `boards.stageDone` | Done |
+| `boards.stageMenu` | Stage: {stage}… |
+| `boards.stageOf` | What {column} stands for |
+| `boards.stageReview` | In review |
+| `boards.stageTodo` | To do |
 | `boards.tab` | Board |
 | `boards.takenOff` | Taken off |
 | `boards.takenOffAbout` | Cards keep their values, which show again if you bring it back. |

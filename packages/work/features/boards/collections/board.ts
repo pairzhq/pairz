@@ -5,6 +5,7 @@
  * `board.*`, agents with their tools.
  */
 import { defineCollection } from "pairz";
+import type { Stage } from "../contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
 // reads a board as the contract's `Board`.
@@ -12,8 +13,8 @@ interface BoardFields {
   in: string;
   name: string;
   description?: string;
-  // Its columns in order, left to right.
-  columns: { id: string; name: string; [field: string]: unknown }[];
+  // Its columns in order, left to right, each with the stage of work it stands for.
+  columns: { id: string; name: string; stage: Stage; [field: string]: unknown }[];
   // Its cards' own fields, in order, then the removed ones.
   fields?: { id: string; name: string; type: string; [field: string]: unknown }[];
   archived?: string;

@@ -3,15 +3,19 @@
  * fields of its own.
  */
 import { tool, workIn } from "pairz/features/chat/contract";
-import type { BoardField, Column, FieldType } from "../../contract.ts";
+import type { BoardField, Column, FieldType, Stage } from "../../contract.ts";
 import { named } from "../../lib/said.ts";
 import { ELSEWHERE, fieldsSaid, type In, inSpace } from "../../lib/tools.ts";
 
-/**
- * @minLength 1
- * @maxLength 40
- */
-type ColumnName = string;
+type NewColumn = {
+  /**
+   * @minLength 1
+   * @maxLength 40
+   */
+  name: string;
+  /** What its cards are, whatever its name: "Lab work" may be doing, "Paused" blocked. */
+  stage: Stage;
+};
 
 type NewField = {
   /**
@@ -31,7 +35,7 @@ export default tool({
   code: true,
   offer: inSpace,
   description: "Make a board in this space, for work that takes more than one step. It starts " +
-    "with Backlog, To do, Doing, Blocked, In review and Done, unless you name its columns. Give " +
+    "with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give " +
     "it fields for what every card should say (a link, a number, a choice…)." + ELSEWHERE,
   run: async ({ name, description, columns, fields, in: there }: {
     in?: In;
@@ -42,8 +46,8 @@ export default tool({
     name: string;
     /** What it's for, in a line or two. */
     description?: string;
-    /** Its columns' names, left to right (only if the usual ones don't fit). */
-    columns?: ColumnName[];
+    /** Its columns, left to right (only if the usual ones don't fit). */
+    columns?: NewColumn[];
     /** What each card holds besides its title, owner, labels and due date. */
     fields?: NewField[];
   }, ctx) => {

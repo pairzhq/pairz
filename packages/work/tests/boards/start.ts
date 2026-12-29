@@ -49,9 +49,13 @@ const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
 /** What the tools answered, in order. */
 export const outputs: string[] = [];
 
+/** What each call to the model was sent, in order. */
+export const prompts: LlmMessage[][] = [];
+
 /** "tool <name> <json>" calls that tool; then it says "done". */
 const script: LlmAdapter = {
   async *generate({ messages }) {
+    prompts.push(messages);
     const last = messages.at(-1)!;
     if (last.role === "tool") {
       outputs.push(text(last));
@@ -85,6 +89,7 @@ export async function start(
   more: Feature[] = [],
 ): Promise<Runtime> {
   outputs.length = 0;
+  prompts.length = 0;
   const agent = (name: string, isDefault: boolean) => ({
     name,
     icon: "🤖",

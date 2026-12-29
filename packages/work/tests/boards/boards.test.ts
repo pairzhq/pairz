@@ -59,12 +59,12 @@ for (const [name, make] of Object.entries(stores)) {
       const own = await rt.call<{ columns: Column[] }>("board.create", {
         in: space,
         name: "Hiring",
-        columns: ["Sourced", "Interview", "Offer"],
+        columns: [{ name: "Sourced" }, { name: "Interview", stage: "doing" }, { name: "Offer" }],
       }, { actor: ana });
       assert.deepEqual(own.columns, [
-        { id: "sourced", name: "Sourced" },
-        { id: "interview", name: "Interview" },
-        { id: "offer", name: "Offer" },
+        { id: "sourced", name: "Sourced", stage: "todo" },
+        { id: "interview", name: "Interview", stage: "doing" },
+        { id: "offer", name: "Offer", stage: "todo" },
       ]);
 
       // New cards go to the first column, at its bottom, unless told otherwise.
@@ -218,7 +218,11 @@ for (const [name, make] of Object.entries(stores)) {
       });
       const { board, columns } = await rt.call<{ board: string; columns: Column[] }>(
         "board.create",
-        { in: space, name: "Plan", columns: ["To do", "Doing", "Done"] },
+        {
+          in: space,
+          name: "Plan",
+          columns: [{ name: "To do" }, { name: "Doing" }, { name: "Done" }],
+        },
         { actor: ana },
       );
       const [todo, doing, done] = columns;
@@ -236,13 +240,15 @@ for (const [name, make] of Object.entries(stores)) {
         board,
         description: null,
         columns: [
-          { id: doing.id, name: "In progress" },
-          { id: todo.id, name: "To do" },
+          { id: doing.id, name: "Lab work" },
+          { id: todo.id, name: "To do", stage: "backlog" },
           { name: "QA" },
           { id: done.id, name: "Done" },
         ],
       }, { actor: ana });
-      assert.deepEqual(updated.columns.map((c) => c.name), ["In progress", "To do", "QA", "Done"]);
+      assert.deepEqual(updated.columns.map((c) => c.name), ["Lab work", "To do", "QA", "Done"]);
+      // A column keeps its stage when it's renamed, takes the one given, or starts with its name's.
+      assert.deepEqual(updated.columns.map((c) => c.stage), ["doing", "backlog", "review", "done"]);
       assert.equal(updated.columns[2].id, "qa");
       let seen = (await peekAs(rt, ana, space)).boards[0];
       assert.equal(seen.name, "Launch plan");
@@ -259,7 +265,7 @@ for (const [name, make] of Object.entries(stores)) {
         columns: [{ id: todo.id, name: "To do" }, { id: done.id, name: "Done" }],
       }, { actor: ana }));
       assert.equal(kept.code, "not_empty");
-      assert.match(kept.message, /“In progress” still has cards/);
+      assert.match(kept.message, /“Lab work” still has cards/);
       assert.equal((await peekAs(rt, ana, space)).boards[0].columns.length, 3);
       const emptied = await rt.call<{ moved: number }>("board.update", {
         board,

@@ -154,7 +154,11 @@ test("cards by column, in order, with a move on its way shown where it goes", ()
     _id: "b",
     in: "s",
     name: "Plan",
-    columns: [{ id: "todo", name: "To do" }, { id: "done", name: "Done" }],
+    columns: [{ id: "todo", name: "To do", stage: "todo" }, {
+      id: "done",
+      name: "Done",
+      stage: "done",
+    }],
     at: "2026-10-29T10:00:00Z",
   };
   const cards = [

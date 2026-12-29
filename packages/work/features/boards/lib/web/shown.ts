@@ -10,7 +10,7 @@ import { nameOf } from "pairz/features/spaces/contract";
 import { formatNumber } from "pairz/web/words";
 import type { Board, BoardField, Card, Column, FieldValue } from "../../contract.ts";
 import { optionOf } from "../board-fields.ts";
-import { fold, stageOf } from "../columns.ts";
+import { fold } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
 import { byOrder } from "../order.ts";
 import { say } from "./words.ts";
@@ -269,7 +269,7 @@ export function byColumn(board: Board, cards: Card[], pending: Pending = {}): Ma
 }
 
 /** Whether a column's cards are done: there, a past due date isn't overdue. */
-export const isDone = (column: Column) => stageOf(column) === "done";
+export const isDone = (column: Column) => column.stage === "done";
 
 /** A Markdown description, as a card's mark says it: whether it says anything. */
 export const says = (card: Pick<Card, "description">) => !!card.description?.trim();

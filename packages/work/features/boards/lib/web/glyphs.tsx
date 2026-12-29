@@ -6,7 +6,7 @@
  * grid, in the text's colour; decorative, so said beside them.
  */
 import type { ReactNode } from "react";
-import type { Stage } from "../columns.ts";
+import type { Stage } from "../../contract.ts";
 
 const PATHS = {
   board: "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16M15 4v16",
