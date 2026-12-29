@@ -29,8 +29,8 @@
   top of the sidebar, "Ana mentioned you", until she opens the conversation, and tells her devices
   when no page of hers is open (the push feature, where it's on). Once a message, and only if she
   can read it.
-  - `thread.people` lists whom `@` names in a space, `mention` holds what waits for each person, and
-    `chat.seen` takes a conversation's off.
+  - `thread.agents` lists whom `@` names in a space (`people`), `mention` holds what waits for each
+    person, and `chat.seen` takes a conversation's off.
 
 ### Fixed
 

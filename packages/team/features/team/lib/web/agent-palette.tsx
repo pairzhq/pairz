@@ -40,7 +40,7 @@ export const agentPaletteView = (
   const known = ctx.db.collection("agent").query<Record<string, Agent>>("known", {}).value;
   const roster = space
     ? ctx.db.collection("thread").query<Team>("agents", { in: space }).value
-    : { here: [], default: [], agents: {} };
+    : { here: [], default: [], people: [], agents: {} };
   const seats = open
     ? ctx.db.collection<Seat>("member").find({ member: `agent:${open}` }).value
     : [];

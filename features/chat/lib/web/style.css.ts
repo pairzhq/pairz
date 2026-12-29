@@ -317,8 +317,8 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .chat-home-hero { transition: transform .2s ease-out; }
 .chat-home-body:has(.chat-notes > :not(.pairz-loading)) .chat-home-hero { transform: translateY(-34px); }
 .chat-mention-handle { color: var(--muted-foreground); font: 500 12px var(--font-mono); }
-.chat-mention-nobody { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--muted);
-  color: var(--muted-foreground); }
+.chat-mention-nobody { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-full);
+  background: var(--muted); color: var(--muted-foreground); }
 .chat-attached { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 12px 0; }
 .chat-attached-file { display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 5px 4px 5px 5px;
   border: 1px solid var(--border); border-radius: var(--radius-lg);

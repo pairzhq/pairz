@@ -10,7 +10,7 @@
  * `{ in }`, such as invitations to join a space), nothing when they've
  * nothing to say. A space the person doesn't reach (a link someone else
  * shared) says so instead. `@` lists the agents answering there and its people
- * (`thread.agents`, `thread.people`); a message refused for a reason another front end
+ * (`thread.agents`); a message refused for a reason another front end
  * helps with shows its View (the `refusals` resource), and over where you
  * type, what they want known before sending (`composerNotes`); `?to=maya`
  * (an agent's page's "Ask") starts with `@maya ` typed.
@@ -29,7 +29,6 @@ import { channels, threadsOf, type ThreadsSettings } from "../threads.ts";
 import { lastIn, threadPath } from "./add.tsx";
 import type { Listed } from "./listed.ts";
 import type { Team } from "../agents.ts";
-import type { Named } from "../people.ts";
 import { picturesIn } from "../../../spaces/contract.ts";
 import type {
   ComposerControl,
@@ -56,10 +55,9 @@ const greeting = (hour: number, name: string) => {
 export const homeView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const space = here ? ctx.db.collection<Space>("space").findOne({ _id: here }).value : undefined;
-  // Who answers there, for `@`.
+  // Who answers there, and its people, for `@`.
   const team = ctx.db.collection("thread").query<Team>("agents", here ? { in: here } : {}).value;
-  const mates = ctx.db.collection("thread").query<Named[]>("people", here ? { in: here } : {})
-    .value ?? [];
+  const mates = team?.people ?? [];
   const faces = picturesIn(ctx, mates.map((one) => one.id));
   const to = String((ctx.hints.query as Record<string, unknown> | undefined)?.to ?? "");
   const suggestions = Object.values((ctx.resources.suggestions ?? {}) as Record<string, unknown>)

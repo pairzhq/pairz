@@ -10,7 +10,7 @@
  * to another space (the command palette's space picker), as the palette
  * does. Agents show as they're named (Maya, with her emoji), wherever they
  * wrote, are written to or work, and `@` lists those answering in the
- * chat's space (`thread.agents`) and its people (`thread.people`). A message refused for a reason another
+ * chat's space and its people (`thread.agents`). A message refused for a reason another
  * front end helps with (the `refusals` resource: `not_here`, spaces') shows
  * that front end's View over where you type, as does what they want known
  * before sending (`composerNotes`); what they want done first, before it
@@ -44,7 +44,6 @@ import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
 import { notesOf } from "../notes.ts";
-import type { Named } from "../people.ts";
 import type {
   ComposerControl,
   ComposerNote,
@@ -380,8 +379,7 @@ export function talk(
     thread: thread ? id : o.as ?? id,
   }).value;
   const usual = team?.default ?? [];
-  const mates = ctx.db.collection("thread").query<Named[]>("people", within ? { in: within } : {})
-    .value ?? [];
+  const mates = team?.people ?? [];
   // What people said to me here that waits for me: seen, now it's shown.
   const [waiting] = ctx.db.collection<Mention>("mention").find({ thread: id }, {
     sort: { at: -1 },

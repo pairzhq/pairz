@@ -195,7 +195,6 @@ Its named queries read for callers, as the rules let them:
 | `message.visible`      | the app's code                                                     |
 | `thread.agents`        | people, agents for a person, keys and routines                     |
 | `thread.moving`        | people, agents for a person, keys and routines                     |
-| `thread.people`        | people, agents for a person, keys and routines                     |
 | `thread.prompt`        | people, keys and routines; agents for a person, depending on input |
 | `thread.recent`        | people, agents for a person, keys and routines                     |
 | `welcome.seen`         | people, agents for a person, keys and routines                     |

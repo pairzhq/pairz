@@ -1,4 +1,5 @@
 /** Small things every part of chat uses: limits, time, agents and their models, tool checks. */
+import type { Named } from "./people.ts";
 import {
   type Context,
   type Event,
@@ -107,8 +108,11 @@ export type Roster = { here: string[]; default: string[]; people?: string[]; ope
  */
 export type RosterSource = { action: string };
 
-/** A roster, with what each agent in it (and any other name asked about) is: `thread.agents`. */
-export type Team = Roster & { agents: Record<string, Agent> };
+/** A roster, with what each agent in it (and any other name asked about) is. */
+export type Seated = Roster & { agents: Record<string, Agent> };
+
+/** What `thread.agents` tells a page: a roster, its people as `@` names them (but the asker). */
+export type Team = Omit<Seated, "people"> & { people: Named[] };
 
 export async function rosterOf(
   ctx: Pick<ReadContext, "resources" | "call">,
@@ -135,7 +139,7 @@ export async function teamOf(
   ctx: Pick<ReadContext, "resources" | "call">,
   space?: string,
   names: string[] = [],
-): Promise<Team> {
+): Promise<Seated> {
   const roster = await rosterOf(ctx, space);
   const agents = await agentsNamed(ctx, [...roster.here, ...names]);
   return { ...roster, here: roster.here.filter((name) => agents[name]), agents };

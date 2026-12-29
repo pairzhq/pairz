@@ -7,7 +7,7 @@ import type { LlmTool } from "../../models/contract.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { beyond, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
-import { agentsNamed, now, type Roster, rosterOf, SEND, type Team } from "./agents.ts";
+import { agentsNamed, now, type Roster, rosterOf, type Seated, SEND } from "./agents.ts";
 import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
 import { respondersIn } from "./responders.ts";
 import { previewOf, type Refused } from "./share.ts";
@@ -270,7 +270,7 @@ export const prepare = async (
   id: string,
   input: Record<string, unknown>,
   /** Who answers where the thread is: only they are messaged as agents (any, when it's open). */
-  here: () => Promise<Team>,
+  here: () => Promise<Seated>,
   known: () => Promise<Set<string>>,
   /** The space the turn's thread is in: what it writes goes there too. */
   where?: string,

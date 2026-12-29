@@ -5221,12 +5221,12 @@ A call as its step keeps it; `run_code`'s, with the calls its code made (`calls`
 
 ```ts
 import type { Team } from "pairz/features/chat/contract";
-type Team = Roster & {
-  agents: Record<string, Agent>;
+type Team = Omit<Seated, "people"> & {
+  people: Named[];
 }
 ```
 
-A roster, with what each agent in it (and any other name asked about) is: `thread.agents`.
+What `thread.agents` tells a page: a roster, its people as `@` names them (but the asker).
 
 ### Thread
 

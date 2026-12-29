@@ -3944,7 +3944,7 @@
           "queries": [
             {
               "name": "agents",
-              "summary": "Who answers in a space's conversations, with what each is",
+              "summary": "Who answers in a space's conversations, with what each is, and the people of it",
               "callers": {
                 "person": "yes",
                 "agent": "yes",
@@ -3959,20 +3959,6 @@
             {
               "name": "moving",
               "summary": "What moving a conversation to another space shows, before it's done",
-              "callers": {
-                "person": "yes",
-                "agent": "yes",
-                "contact": "no",
-                "anonymous": "no",
-                "key": "yes",
-                "routine": "yes",
-                "maintenance": "no"
-              },
-              "helper": "people"
-            },
-            {
-              "name": "people",
-              "summary": "The people who can be @named in a space's conversations",
               "callers": {
                 "person": "yes",
                 "agent": "yes",

@@ -10,7 +10,7 @@ import { test } from "../../../testing/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
 import { push, vapidKeys } from "../../push/mod.ts";
 import type { Mention } from "../collections/mention.ts";
-import type { Named } from "../lib/people.ts";
+import type { Team } from "../contract.ts";
 import { ana, archiveKit, bob, carla, eve, type Kit } from "./archive-kit.ts";
 
 type Who = { kind: "person"; id: string };
@@ -47,7 +47,7 @@ const shop = (
   }, { ...options, features: [page, ...(options.features ?? [])] });
 
 const people = (k: Kit, actor: Who | typeof carla) =>
-  k.runtime.query<Named[]>("thread.people", { in: k.shop }, { actor });
+  k.runtime.query<Team>("thread.agents", { in: k.shop }, { actor }).then((team) => team.people);
 
 test("a space's people, each by a word made from their name, but whoever asks", async () => {
   await shop(async (k) => {

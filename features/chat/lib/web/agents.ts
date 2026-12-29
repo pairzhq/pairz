@@ -53,7 +53,7 @@ export const mentionable = (
     ...(team.agents[id]?.description ? { description: team.agents[id].description } : {}),
   }));
 
-/** The people of a space (`thread.people`), as `@` lists them, each with their picture. */
+/** The people of a space (`thread.agents`), as `@` lists them, each with their picture. */
 export const mentionablePeople = (
   people: Named[],
   pictures: Record<string, string>,
