@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.125 — 2026-12-29
 
 ### Changed
 
