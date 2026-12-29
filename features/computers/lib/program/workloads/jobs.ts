@@ -425,9 +425,10 @@ export function createJobs(spaces: Spaces, shell: Shell, options: JobsOptions = 
       const entry = mine(input.scope, input.id);
       const tail = typeof input.tail === "number" && input.tail >= 0 ? input.tail : undefined;
       const cut = (text: string) => tail === undefined ? text : tail === 0 ? "" : text.slice(-tail);
+      const [job] = await withPorts([entry]);
+      // Read once its state is: a job said to have ended comes with all it wrote.
       const stdout = cut(entry.stdout);
       const stderr = cut(entry.stderr);
-      const [job] = await withPorts([entry]);
       return {
         job,
         stdout,
