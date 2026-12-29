@@ -86,7 +86,8 @@ default: true,
 
 - **Each names its own model alias.** `app.ts` has set `north`, `east`, `south` and `west` since
   chapter 1, so no setting changes. With a key, each thinks with its own model and effort.
-- **All four are `default`.** Each joins every new space, and North, the first, answers new chats.
+- **All four are `default`.** Each joins every new space, and North, the first, is its default
+  responder.
 - **Their tools are names.** Chat's `send_message`, `list_conversations` and `read_conversation`,
   and the board's six. No tool code is written here.
 - **Each says what it's for, in its `description`.** That's what a person reads when choosing whom
@@ -232,7 +233,7 @@ ana › /agents
 ● @north North — Ask North to set the goal, make a decision, or settle a disagreement …
   @south South — Ask South to check something the work depends on against reality: …
   @west West — Ask West when an important decision is tangled: …
-/agent <Name>: <what it does> makes one; /default <name> answers new chats.
+/agent <Name>: <what it does> makes one; /default <name> chooses the default responder.
 ana → east › @east what is left to build?
 east › You said: ana: @east what is left to build?
 ```

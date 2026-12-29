@@ -65,7 +65,7 @@ export type DeclaredNumber = {
    * another path to the feature's `hookRoute` (its `routes` field).
    */
   path?: string;
-  /** Who answers its customers: an agent of its space (else who answers new chats there). */
+  /** Who answers its customers: an agent of its space (else the space's default responder). */
   agent?: string;
   /** Hours of quiet after which a customer's next message starts a new chat (`GAP`, 12). */
   gap?: number;

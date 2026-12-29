@@ -2,12 +2,12 @@
  * What agents offer in the command palette (kind `agent.palette`, the web
  * shell's `palette` resource), for where the person is and what's typed:
  *
- * - **This agent**, on an agent's page: ask it, have it answer new chats
+ * - **This agent**, on an agent's page: ask it, make it the default responder
  *   where the person is, add it to another space they manage, change it
  *   or delete it (those who manage where it belongs).
  * - **This space:** add an agent to it (the invite surface's Agents, in a
  *   dialog), for those who manage it; while searching, have one of its
- *   agents answer its new chats.
+ *   agents its default responder.
  * - **Agents** to go to (their pages): those working where the person is;
  *   while searching, every agent they've met.
  * - **Create:** a new agent, where they are if they manage it, or in a
@@ -78,7 +78,7 @@ export const agentPaletteView = (
         key: "agent:answers",
         label: say("makeNamedAnswerIn", { name, place: placeName(here) }),
         icon: "chat",
-        keywords: [say("keywordDefault"), say("keywordAnswer"), say("keywordNewChats")],
+        keywords: [say("keywordDefault"), say("keywordAnswer"), say("keywordResponder")],
         run: () => call("space.agent", { space: here._id, agent: open }),
       });
     }
@@ -171,7 +171,7 @@ export const agentPaletteView = (
     groups.push({ title: say("paletteThisSpace"), order: 10, items });
   }
 
-  // Agents to go to: those here first (who answers new chats first), then, searching, all met.
+  // Agents to go to: those here first (the default responder first), then, searching, all met.
   const ids = [
     ...roster.here,
     ...(searching ? Object.keys(known).filter((id) => !roster.here.includes(id)) : []),
@@ -188,7 +188,7 @@ export const agentPaletteView = (
         label: name,
         leading: leading(id, agent),
         description: roster.default.includes(id)
-          ? say("answersNewChatsHere")
+          ? say("responderHere")
           : roster.here.includes(id)
           ? say("worksHere", { id })
           : `@${id}`,

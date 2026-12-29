@@ -2,7 +2,7 @@
  * Agents as members (with the chat feature): each one a member of its own,
  * `agent:<name>`, with a role (never manager): an editor answers there, a
  * viewer only reads it (for chats elsewhere). A new space starts with the
- * org's team, the first answering its new chats (the space's `agent`): the
+ * org's team, the first its default responder (the space's `agent`): the
  * app's default agents (its `agents` resource's), those something installed
  * for the whole org brings (the `orgTeams` resource: a plugin), but the ones
  * the org took off (its document of that name, `in: "*"`, `off`), then the
@@ -19,7 +19,7 @@ import {
 } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { PERSONAL } from "./personal.ts";
-import { ORG, rolesOf } from "./reach.ts";
+import { live, ORG, rolesOf } from "./reach.ts";
 import type { Shared } from "./rules.ts";
 
 type Declared = Record<string, { default?: boolean; outside?: boolean }>;
@@ -27,8 +27,8 @@ type Declared = Record<string, { default?: boolean; outside?: boolean }>;
 /**
  * An `orgTeams` resource: who else brings agents to the org's team, by name.
  * `collection` keeps a document for each thing that does, the whole org's
- * (`space: "*"`), whose `team` lists its agents, the one to answer new chats
- * first.
+ * (`space: "*"`), whose `team` lists its agents, the one to answer by
+ * default first.
  */
 export type OrgTeam = { collection: string };
 
@@ -102,7 +102,7 @@ export async function teamOf(
   return [...new Set([...brought, ...own])];
 }
 
-/** A new space's agents, as members (editors), and its `agent` field: who answers its new chats. */
+/** A new space's agents, as members (editors), and its `agent` field: its default responder. */
 export async function seat(tx: TransactionScope, ctx: Pick<Context, "resources">, space: string) {
   const agents = await teamOf(tx.db, ctx);
   for (const agent of agents) {
@@ -173,7 +173,7 @@ export async function mustFit(
 
 /**
  * After agent `id` left `spaces` (or answers there no more): where it
- * answered new chats, the next agent answering there does (the app's
+ * was the default responder, the next agent answering there is (the app's
  * defaults first), or none.
  */
 export async function unseat(system: Context, id: string, spaces: string[]) {
@@ -198,13 +198,22 @@ export async function unseat(system: Context, id: string, spaces: string[]) {
  * defaults first, then its others, then those people made; each by name.
  */
 export async function rosterIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
+  return (await peopledIn(ctx, space)).agents;
+}
+
+/** `rosterIn`, with the space's people (their ids), in the same read. */
+export async function peopledIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
   const roles = rolesOf(ctx);
   const starting = startingAgents(ctx);
   const declared = (ctx.resources.agents ?? {}) as Declared;
   const rank = (agent: string) => starting.includes(agent) ? 0 : declared[agent] ? 1 : 2;
   const members = await ctx.db.collection<Member>("member").find({ space });
-  return members
+  const agents = members
     .filter((m) => !m.on && m.member.startsWith("agent:") && roles[m.role]?.includes("write"))
     .map((m) => m.member.slice("agent:".length))
     .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  const people = members
+    .filter((m) => !m.on && m.member.startsWith("person:") && live(m))
+    .map((m) => m.member.slice("person:".length)).sort();
+  return { agents, people };
 }

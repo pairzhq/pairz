@@ -7,8 +7,9 @@ import type { LlmTool } from "../../models/contract.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { beyond, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
-import { agentsNamed, now, rosterOf, SEND, type Team } from "./agents.ts";
+import { agentsNamed, now, type Roster, rosterOf, SEND, type Team } from "./agents.ts";
 import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
+import { respondersIn } from "./responders.ts";
 import { previewOf, type Refused } from "./share.ts";
 import { gist } from "./conversations.ts";
 import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
@@ -117,8 +118,8 @@ async function handOver(
     .then((r) => r.can, () => false);
   if (!can) return fail(`the person you work for can't write in the space "${space}".`);
   const roster = await rosterOf(as, space);
-  const to = String(input.to ?? "") || roster.default[0] || roster.here[0];
-  if (!to) return fail("no agent answers in that space.");
+  const to = String(input.to ?? "") || roster.default[0];
+  if (!to) return fail(unnamed(roster));
   if (!roster.here.includes(to)) {
     return fail(`nobody called "${to}" answers there. You can message: ${roster.here.join(", ")}.`);
   }
@@ -194,9 +195,8 @@ async function toChat(
     if (!can) return fail("the person you work for can't write in that chat's space.");
   }
   const roster = await rosterOf(as, chat.in);
-  const own = (chat.agents ?? []).filter((name) => roster.open || roster.here.includes(name));
-  const to = String(input.to ?? "") || own[0] || roster.default[0] || roster.here[0];
-  if (!to) return fail("no agent answers in that chat.");
+  const to = String(input.to ?? "") || (await respondersIn(as, chat, roster))[0];
+  if (!to) return fail(unnamed(roster));
   if (to === t.agent && chat.in === where) return fail("you can't message yourself here.");
   if (!roster.open && !roster.here.includes(to)) {
     return fail(`nobody called "${to}" answers there. You can message: ${roster.here.join(", ")}.`);
@@ -230,6 +230,14 @@ async function toChat(
     },
   };
 }
+
+/** Why a message naming nobody has nobody to go to: no agent there, or none that answers unasked. */
+const unnamed = ({ here }: Roster) =>
+  here.length
+    ? `no agent answers there unless it's named: say who it's \`to\`. You can message: ${
+      here.join(", ")
+    }.`
+    : "no agent answers there.";
 
 /** What each end of a message sent elsewhere calls the other: a space's name, and the chat's path. */
 function ends(as: Context, t: Turn, where?: string) {
@@ -421,7 +429,7 @@ export const prepare = async (
         _id: fresh,
         title: text.slice(0, 80),
         parent: { thread: t.thread, message: step },
-        agents: agent ? to : [],
+        ...(agent ? { agents: to } : {}),
         ...inSpace,
         at,
       },

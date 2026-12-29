@@ -11,7 +11,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 
-/** A declared space: its name, and the agents working there (editors; the first answers new chats). */
+/** A declared space: its name, and the agents working there (editors; the first is its default responder). */
 export type DeclaredSpace = { name: string; agents?: string[] };
 
 /** The space `id`, as the app declares it, if it does. */

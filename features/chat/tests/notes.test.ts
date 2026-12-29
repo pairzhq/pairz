@@ -167,7 +167,7 @@ test("a contact's chat keeps its notes apart: one, made on first use, never the 
     });
     await runtime.call("chat.send", { thread: carlas, text: "hi" }, { actor: carla });
     await runtime.idle();
-    // Bob asks first: made, in the chat's space, answered by its agents.
+    // Bob asks first: made, in the chat's space, answered by whoever answers in it.
     const opened = await runtime.call<{ thread: string; about: string }>("chat.notes", {
       thread: carlas,
     }, { actor: bob });
@@ -176,7 +176,7 @@ test("a contact's chat keeps its notes apart: one, made on first use, never the 
     // Its title is the chat's, as it is: what they are (`about`) views say around it.
     assertEquals(
       [notes.about, notes.in, notes.title, notes.agents],
-      [carlas, shop, "Carla", ["lead"]],
+      [carlas, shop, "Carla", undefined],
     );
     // Asked again, or about the notes themselves: the same ones.
     for (const thread of [carlas, opened.thread]) {

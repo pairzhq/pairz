@@ -33,6 +33,7 @@ export const notesView = (chat: { _id?: string }, ctx: ViewContext<ReactNode>): 
   const { main } = talk(ctx, {
     id,
     thread: notes,
+    as: about,
     ...(parent.in ? { in: parent.in } : {}),
     placeholder: say("notesPlaceholder"),
     ...(outside ? { sendTo: outside } : {}),

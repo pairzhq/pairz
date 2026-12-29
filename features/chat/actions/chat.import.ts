@@ -19,8 +19,8 @@
  *   file people send.
  * - **Times** are ISO 8601 with their zone (`Z` or an offset), kept to the
  *   millisecond: conversations read oldest first by them.
- * - **Agents:** whom a new message there goes to, by default (`agents`),
- *   else who answers new chats in its space.
+ * - **Agents:** its own default responder (`agents`); without it, its
+ *   space's.
  *
  * The system's alone (a migration), and unrecorded: its input is the
  * conversation itself, and the documents it writes are their own record.
@@ -30,7 +30,6 @@
 import { type Context, defineAction, failure, invalid } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import { rosterOf } from "../lib/agents.ts";
 import { MEDIA_TYPE, MEDIA_TYPE_LENGTH, type MediaType, type VoiceGiven } from "../lib/file.ts";
 
 /** The most a file's content may be, as base64 (about 10 MB): as a person's file. */
@@ -86,7 +85,7 @@ type Imported = {
    * @maxLength 300
    */
   title?: string;
-  // Whom a new message there goes to; by default, who answers new chats in its space.
+  // Its own default responder; without it, its space's.
   /** @maxItems 20 */
   agents?: Name[];
   // When it last moved, as the other app had it; by default, when its latest message was said.
@@ -164,7 +163,6 @@ export default defineAction({
     }
     const where = existing?.in ?? input.in;
     const moved = input.at ? isoOf(input.at, "The thread's time") : undefined;
-    const agents = input.agents ?? existing?.agents ?? (await rosterOf(ctx, where)).default;
     const seen = new Set<string>();
     const messages: Message[] = [];
     const files: Record<string, unknown>[] = [];
@@ -215,7 +213,7 @@ export default defineAction({
         $set: {
           ...(where ? { in: where } : {}),
           ...(input.title ? { title: input.title } : {}),
-          agents,
+          ...(input.agents ? { agents: input.agents } : {}),
           at: existing?.at ?? moved ?? messages[0]?.at ?? new Date().toISOString(),
         },
       }, { upsert: true });

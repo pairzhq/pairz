@@ -199,7 +199,7 @@ each("@mentions choose who a message goes to", async (make) => {
 });
 
 each(
-  'people talk without an agent: @a person alone, "No agent", and a people-only thread',
+  'people talk without an agent: @a person alone, "No agent", and a thread where none answers',
   async (make) => {
     const ana = { actor: { kind: "person", id: "ana" } };
     const { runtime, calls, send, history } = await start(make, {
@@ -216,25 +216,23 @@ each(
     assertEquals(calls.map((c) => c.agent), ["a"]);
     const last = async () => (await history(thread)).filter((m) => !m.private).at(-1)!;
     assertEquals((await last()).to, ["bob"]);
-    // "No agent": naming nobody, it goes to nobody; naming bob, to him; nobody answers either.
-    await send({ thread, text: "just thinking aloud", agents: false });
+    // "No agent", for one message: it goes to nobody, and nobody answers.
+    await send({ thread, text: "just thinking aloud", to: [] });
     assertEquals((await last()).to, []);
-    await send({ thread, text: "@bob and @a, see this", agents: false });
-    assertEquals((await last()).to, ["bob"]);
     assertEquals(calls.map((c) => c.agent), ["a"]);
-    // A people-only thread: a message naming no agent goes to no agent; @b still answers.
-    await runtime.call("chat.answering", { thread, by: "people" }, ana);
+    // For the thread: a message naming no agent goes to no agent; @b still answers.
+    await runtime.call("chat.answering", { thread, agents: [] }, ana);
     await send({ thread, text: "anyone?" });
     assertEquals((await last()).to, []);
     await send({ thread, text: "@b your view?" });
     assertEquals(calls.map((c) => c.agent), ["a", "b"]);
-    // Back to agents: the thread's agent answers what names nobody again.
-    await runtime.call("chat.answering", { thread, by: "agents" }, ana);
+    // Following the app's default agent again, it answers what names nobody.
+    await runtime.call("chat.answering", { thread }, ana);
     await send({ thread, text: "and now?" });
     assertEquals(calls.map((c) => c.agent), ["a", "b", "a"]);
     // An agent doesn't set it.
     await assertRejects(() =>
-      runtime.call("chat.answering", { thread, by: "people" }, {
+      runtime.call("chat.answering", { thread, agents: [] }, {
         actor: { kind: "agent", id: "a" },
       })
     );

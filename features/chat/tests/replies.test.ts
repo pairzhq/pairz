@@ -52,12 +52,12 @@ for (const [store, make] of Object.entries(stores)) {
     }, { store: make });
   });
 
-  test(`${store}: under a person's message, the thread's agents answer; with also, the channel reads it`, async () => {
+  test(`${store}: under a person's message, whoever answers in the thread does; with also, the channel reads it`, async () => {
     await archiveKit(async (k) => {
       const channel = await k.send({ in: k.shop, text: "plan" }, bob);
       const [said] = await k.messages(channel);
       const sub = await k.send({ under: said._id, text: "for all", also: true }, ana);
-      assertEquals((await k.thread(sub))?.agents, ["lead"]);
+      assertEquals((await k.thread(sub))?.agents, undefined);
       const here = await k.messages(channel);
       const copy = here.find((m) => m.also === sub)!;
       assertEquals([copy.from, copy.to, copy.text], [ana.id, [], "for all"]);

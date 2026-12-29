@@ -154,8 +154,8 @@
  *   that, each an unrecorded Action called as the asker, and cost nothing
  *   when absent: `agentSources` say what agents beyond the app's are (the
  *   team feature's, agents people make), the `roster` says who answers
- *   in a space (the spaces feature's): new conversations there go to its
- *   default, and only its agents are mentioned or messaged there, and
+ *   in a space (the spaces feature's): conversations there go to its
+ *   default (but one with its own: lib/responders.ts), and only its agents are mentioned or messaged there, and
  *   `agentModel` says which model an agent thinks with in a space (the
  *   tiers feature's), asked once each run of a turn; null, or none, is its
  *   own. Without a roster, every agent answers everywhere. `thread.agents`
@@ -169,7 +169,7 @@
  *   `"provider/model"`, an alias, or a list tried in order (see the models feature);
  * - `tools`:  { description, input?, run(input) };
  * - `agentSources`: { action }: `{ names }` in, the definitions of those the asker meets out;
- * - `roster`: { action }: `{ space }` in, `{ agents, default? }` out;
+ * - `roster`: { action }: `{ space }` in, `{ agents, default?, people? }` out;
  * - `agentModel`: { action }: `{ agent, space? }` in, a model or null out;
  * - `contactSend`: { action }: asked as a contact about to send, `{ thread?,
  *   files }` in (each file's name, type and size), and for each file it
@@ -194,20 +194,22 @@ const CHAT_RECORDS = [
   "approval",
   "grant",
   "welcome",
+  "mention",
 ];
-/** What a person reaches only their own of: what agents ask them, and what they let. */
-const OWNED = ["approval", "grant"];
+/** What a person reaches only their own of: what agents ask them, what they let, what waits for them. */
+const OWNED = ["approval", "grant", "mention"];
 
 export default {
   requires: ["models"],
   // What releases before rc.106 kept, kept as chat keeps it now, once per store, before anything
   // runs: a turn's uncommitted step (`intent`), then what its runs waited on (`call`). And the
-  // turns rc.123 left waiting for what they sent in `notify` mode.
+  // turns rc.123 left waiting for what they sent in `notify` mode, and who answered in each thread.
   upgrades: [
     "chat.upgradeIntents",
     "chat.upgradeCalls",
     "chat.upgradeFirstReplies",
     "chat.upgradeWaits",
+    "chat.upgradeResponders",
   ],
   // Every agent's model can be called as configured (the models feature says); a window by age
   // is in ms.
@@ -237,7 +239,7 @@ export default {
         public: true,
       });
     }
-    // What agents ask, and what's let them: each person's own (those they answer, those they gave).
+    // What agents ask, what's let them, and what people said to someone: each person's own.
     if (OWNED.includes(collection)) {
       const person = personOf(actor);
       return person ? { owner: person } : { owner: { $in: [] } };

@@ -72,7 +72,7 @@ test("open, its managers choose who answers and when a quiet chat is over", () =
   const shown = text(html);
   assertStringIncludes(shown, "Open to customers");
   assertStringIncludes(shown, "Answered by");
-  assertStringIncludes(shown, "Lead, who answers new chats here");
+  assertStringIncludes(shown, "Lead, the default responder here");
   assertStringIncludes(html, '<option value="desk" selected="">Front desk</option>');
   assertStringIncludes(html, '<option value="24" selected="">1 day of quiet</option>');
   assertStringIncludes(shown, "12 hours of quiet (default)");

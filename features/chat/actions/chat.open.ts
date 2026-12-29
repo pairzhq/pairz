@@ -2,8 +2,9 @@
  * `chat.open`: an empty chat in a space, before anything is said in it: a
  * chat to share on its own (a contact's, on a customer line), or one a page
  * opens. With `thread`, that's its id, and opening it again changes nothing
- * (a retry opens the same one). Its messages go to `agents`, who must answer
- * in the space (`not_here` otherwise), else to who answers new chats there.
+ * (a retry opens the same one). `agents` is its own default responder, who must
+ * answer in the space (`not_here` otherwise; `[]`, no agent); without it, the
+ * space's.
  * With `channel`, it's named as one of the space's channels (a title, then,
  * is a must); with `starter`, it's the space's starter, its id
  * `starterOf(space)`: made once, whoever opens it first, and kept (never
@@ -11,7 +12,8 @@
  */
 import { defineAction, failure, people } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
-import { agentsNamed, now, rosterOf } from "../lib/agents.ts";
+import { now, rosterOf } from "../lib/agents.ts";
+import { mustAnswer } from "../lib/responders.ts";
 import { starterOf } from "../lib/threads.ts";
 
 export default defineAction({
@@ -52,22 +54,11 @@ export default defineAction({
     if ((input.thread || input.starter) && await threads.findOne({ _id: id })) {
       return { thread: id };
     }
-    const roster = await rosterOf(ctx, input.in);
-    const asked = input.agents ?? roster.default;
-    const agents = await agentsNamed(ctx, asked);
-    const away = asked.filter((name) =>
-      !agents[name] || (!roster.open && !roster.here.includes(name))
-    );
-    if (away.length) {
-      throw failure(
-        "not_here",
-        `${away.join(", ")} ${away.length === 1 ? "doesn't" : "don't"} answer in that space.`,
-      );
-    }
+    if (input.agents) await mustAnswer(ctx, input.agents, await rosterOf(ctx, input.in));
     try {
       await threads.insertOne({
         _id: id,
-        agents: asked,
+        ...(input.agents ? { agents: input.agents } : {}),
         in: input.in,
         ...(title ? { title } : {}),
         ...(input.renamable ? { renamable: true } : {}),

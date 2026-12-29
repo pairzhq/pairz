@@ -29,8 +29,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.allProviders` | All providers |
 | `team.allWorkHere` | Every agent you know works in {place} already. |
 | `team.anotherEmoji` | Another emoji |
-| `team.answersNewChats` | Answers new chats |
-| `team.answersNewChatsHere` | Answers new chats here |
 | `team.apiKeyLabel` | Your {provider} API key |
 | `team.appAgentNotice` | Part of the app: it's set up in code, so it isn't changed here. To have one of your own like it, start a new agent from it. |
 | `team.archivedSpace` | {place} is archived: restore it to add agents. |
@@ -55,9 +53,9 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.deleteChatsBold` | Chats it was in stay as they are, |
 | `team.deleteGone` | {bold} and it can't be brought back. |
 | `team.deleteGoneBold` | Nobody can ask it anything again, |
-| `team.deleteLeaves` | {bold}. Where it answered new chats, another agent there does. |
+| `team.deleteLeaves` | {bold}. Where it was the default responder, another agent there is. |
 | `team.deleteLeavesBold` | It leaves every space it works in |
-| `team.deleteLeavesNamed` | {bold}, {spaces} among them. Where it answered new chats, another agent there does. |
+| `team.deleteLeavesNamed` | {bold}, {spaces} among them. Where it was the default responder, another agent there is. |
 | `team.deleteMenu` | Delete {name}… |
 | `team.deleteStepKeep` | Keep it |
 | `team.deleteStepNote` | It leaves every space it works in, and nobody can ask it anything again. Chats it was in stay as they are. |
@@ -101,9 +99,9 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.keywordLike` | like |
 | `team.keywordMake` | make |
 | `team.keywordMember` | member |
-| `team.keywordNewChats` | new chats |
 | `team.keywordPersonal` | personal |
 | `team.keywordRename` | rename |
+| `team.keywordResponder` | responder |
 | `team.keywordWork` | work |
 | `team.kindHint` | Its model comes from the tier each chat runs on, for this kind of work. |
 | `team.kindLabel` | Kind of work |
@@ -115,10 +113,10 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.madeIn` | Made in {place} |
 | `team.madeInOther` | Made in another space |
 | `team.makeAnother` | Make another |
-| `team.makeAnswer` | Make it answer new chats |
-| `team.makeAnswerIn` | Make it answer new chats in {place} |
-| `team.makeNamedAnswer` | Make {name} answer new chats |
-| `team.makeNamedAnswerIn` | Make {name} answer new chats in {place} |
+| `team.makeAnswer` | Make it the default responder |
+| `team.makeAnswerIn` | Make it the default responder in {place} |
+| `team.makeNamedAnswer` | Make {name} the default responder |
+| `team.makeNamedAnswerIn` | Make {name} the default responder in {place} |
 | `team.managersAdd` | Those who manage {place} add agents to it. |
 | `team.managersChangeIt` | Those who manage {place} change it. |
 | `team.managersChangeItElsewhere` | Those who manage the space it belongs to change it. |
@@ -184,6 +182,8 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.removeFromTeamMenu` | Remove from the team… |
 | `team.removeTeamTitle` | Remove {name} from the team? |
 | `team.replace` | Replace |
+| `team.responder` | Default responder |
+| `team.responderHere` | Default responder here |
 | `team.rewriteForMe` | Rewrite them for me |
 | `team.roleEditor` | Editor |
 | `team.roleViewer` | Viewer |

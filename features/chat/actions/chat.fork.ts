@@ -29,7 +29,7 @@ export default defineAction({
         ...(parent.title ? { title: parent.title } : {}),
         parent: { thread: input.thread, message: input.message },
         fork: true,
-        agents: parent.agents ?? [],
+        ...(parent.agents ? { agents: parent.agents } : {}),
         ...(parent.in ? { in: parent.in } : {}),
         at: now(),
       });

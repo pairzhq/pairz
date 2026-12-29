@@ -19,7 +19,7 @@ export type DeclaredVoiceNumber = {
    * the signatures cover it, and the socket's address is made from it.
    */
   origin: string;
-  /** Who answers its callers: an agent of its space (else who answers new chats there). */
+  /** Who answers its callers: an agent of its space (else the space's default responder). */
   agent?: string;
   /** What callers speak and hear: a BCP-47 tag (`pt-BR`; `en-US` by default). */
   language?: string;

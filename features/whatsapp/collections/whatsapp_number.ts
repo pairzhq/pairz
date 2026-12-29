@@ -27,7 +27,7 @@ interface WhatsAppNumberFields {
   problem?: string;
   // Open to anyone: a customer line. Strangers who write are contacts, each in a chat.
   open?: boolean;
-  // Who answers its customers: an agent of its space (else who answers new chats there).
+  // Who answers its customers: an agent of its space (else the space's default responder).
   agent?: string;
   // Hours of quiet after which a customer's next message starts a new chat (`GAP`, lib/times.ts).
   gap?: number;

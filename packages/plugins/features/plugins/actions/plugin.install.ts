@@ -5,7 +5,7 @@
  * before anything is made, and all of it is there or nothing. Run again, one
  * that's installed stays as it is. Its routines arrive paused,
  * unless it says `running`. With `answers`, the agent it says to talk to
- * first answers the space's new chats from now on.
+ * first is the space's default responder from now on.
  *
  * In `*`, it's installed for the whole org, by its owners and admins: its
  * skills and integrations kept once, its agents, and the app's it uses, in
@@ -28,7 +28,7 @@ export default defineAction({
     space: string;
     // Its routines run from now on; paused, unless said.
     running?: boolean;
-    // The agent to talk to first answers the space's new chats.
+    // The agent to talk to first is the space's default responder.
     answers?: boolean;
   }) => {
     await mayChange(ctx, input.space);

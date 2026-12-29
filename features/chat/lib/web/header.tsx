@@ -2,7 +2,8 @@
  * A chat's header: what it's about, the space it's in (a link to its page),
  * and who's in it (agents as they're named, with their emoji); what the
  * chat offers beside it (`tools`: its staff notes' button); its menu, to
- * rename it, move it to another space (the command palette's space picker,
+ * rename it, choose who answers there by default (responder.tsx), list its
+ * threads beside it (threads-lane.tsx), move it to another space (the command palette's space picker,
  * then who'll see it there), archive or restore it (given `archive`), or
  * start another chat there; a thread under a message (`hangs`) goes where
  * its chat goes, so it's neither renamed nor moved alone, and with nothing
@@ -26,6 +27,8 @@ import {
 import { archiveItem, type Archiving } from "./archive.tsx";
 import { moveStep } from "./move.tsx";
 import { renameStep } from "./rename.tsx";
+import { responderItem } from "./responder.tsx";
+import { type Threads, threadsItem } from "./threads-lane.tsx";
 import { say } from "./words.ts";
 
 /** Someone in a chat, as it shows: an agent by its name and emoji; a person, with their picture. */
@@ -47,7 +50,8 @@ export function Header(
     channel = false,
     starter = false,
     hangs = false,
-    peopleOnly,
+    responder,
+    threads,
   }: {
     title: string;
     thread: string;
@@ -63,11 +67,10 @@ export function Header(
     starter?: boolean;
     /** It's a thread under a message: it goes with its chat, neither renamed nor moved alone. */
     hangs?: boolean;
-    /**
-     * Whether people talk here (no agent answers what names none): its menu switches it
-     * (`chat.answering`). Without it, it doesn't.
-     */
-    peopleOnly?: boolean;
+    /** Who answers there by default, by name (none: no agent): its menu changes it. */
+    responder?: string[];
+    /** Its threads, listed beside it from its menu. Without it, they aren't. */
+    threads?: Threads;
     call: Call;
     /** Before its menu: what the chat offers beside it (its staff notes' button). */
     tools?: ReactNode;
@@ -88,20 +91,14 @@ export function Header(
         onSelect: () => openPalette(renameStep({ thread, title, call, channel: named })),
       },
     ]),
+    ...(responder ? [responderItem(thread, responder)] : []),
+    ...(threads ? [threadsItem(threads)] : []),
     ...(starter || hangs ? [] : [
       {
         label: say("moveToSpace"),
         icon: "move" as const,
         onSelect: () =>
           openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
-      },
-    ]),
-    ...(peopleOnly === undefined ? [] : [
-      {
-        label: peopleOnly ? say("agentsAnswerHere") : say("peopleOnlyChoose"),
-        icon: peopleOnly ? "sparkles" as const : "users" as const,
-        onSelect: () =>
-          void call("chat.answering", { thread, by: peopleOnly ? "agents" : "people" }),
       },
     ]),
     ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),

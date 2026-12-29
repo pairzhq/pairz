@@ -1,6 +1,6 @@
 /**
  * An agent people made is removed (`agent.deleted`, with the chat feature):
- * it leaves every space it worked in, and where it answered new chats,
+ * it leaves every space it worked in, and where it was the default responder,
  * the next agent there does. One the app declares isn't gone with the org's
  * version of it (`agent.reset`): it works where it did, as the app has it.
  */

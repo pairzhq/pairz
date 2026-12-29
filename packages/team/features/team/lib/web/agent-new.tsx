@@ -3,7 +3,7 @@
  * fields: `AgentFields`), what it may start from (one of the app's agents,
  * `from`: its words, model and tools filled in), and the role it works in
  * there. Made (`agent.create` there, then `member.set`), it says so, with
- * what's next: have it answer new chats, open its page, or make another.
+ * what's next: make it the default responder, open its page, or make another.
  */
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import { Avatar, Button, Field, Icon, message, Select } from "pairz/web";
@@ -273,7 +273,7 @@ function Done(
                   }
                 }}
               >
-                {answers ? say("answersNewChats") : say("makeAnswer")}
+                {answers ? say("responder") : say("makeAnswer")}
               </Button>
             )
             : null}

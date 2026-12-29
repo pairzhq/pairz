@@ -17,6 +17,8 @@ import viewChatMoving from "./views/web/chat.moving.ts";
 import viewChatNotes from "./views/web/chat.notes.ts";
 import viewChatPalette from "./views/web/chat.palette.ts";
 import viewChatReplies from "./views/web/chat.replies.ts";
+import viewChatResponder from "./views/web/chat.responder.ts";
+import viewChatThreadMenu from "./views/web/chat.thread-menu.ts";
 import viewChatThreads from "./views/web/chat.threads.ts";
 import viewChatWaitingRail from "./views/web/chat.waiting.rail.ts";
 import viewChatWaiting from "./views/web/chat.waiting.ts";
@@ -127,6 +129,8 @@ export const chatWeb: Feature = defineFeature({
     "chat.notes": viewChatNotes,
     "chat.palette": viewChatPalette,
     "chat.replies": viewChatReplies,
+    "chat.responder": viewChatResponder,
+    "chat.thread-menu": viewChatThreadMenu,
     "chat.threads": viewChatThreads,
     "chat.waiting.rail": viewChatWaitingRail,
     "chat.waiting": viewChatWaiting,

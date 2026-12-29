@@ -1,11 +1,13 @@
 /** Threads: conversations, which may fork from another at a message. */
 import type { Message } from "./message.ts";
-import { teamOf } from "../lib/agents.ts";
+import { rosterOf, teamOf } from "../lib/agents.ts";
 import { isSubthread } from "../lib/chat-of.ts";
+import { type Named, peopleNamed } from "../lib/people.ts";
+import { respondersOf } from "../lib/responders.ts";
 import { conversationOf } from "../lib/notes.ts";
 import { said } from "../lib/summary.ts";
 import type { Integer } from "../lib/types.ts";
-import { type Collection, defineCollection, people } from "../../../runtime/mod.ts";
+import { type Collection, defineCollection, people, personOf } from "../../../runtime/mod.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface ThreadFields {
@@ -19,11 +21,10 @@ interface ThreadFields {
   // Its space's starter (`starterOf(space)`, its id): the channel it opens on when nothing else
   // is there. It stays: never archived, nor moved.
   starter?: boolean;
-  // Who a message nobody is mentioned in goes to.
+  // Its own default responder (`chat.answering`, or whom it was started with): who a message that
+  // names nobody goes to. Empty, no agent: people talk there, and agents answer when @named (or a
+  // question one of them asked). Without it, it follows what it's in (lib/responders.ts).
   agents?: string[];
-  // People talk here: a message that names no agent goes to the people it names (else nobody),
-  // and no agent answers it. Agents still answer when @named, and a question one asks.
-  peopleOnly?: boolean;
   // Where it came from: a thread, and the message there it started at.
   parent?: { thread: string; message: string; [field: string]: unknown };
   // Its history starts with the parent's, up to and including that message: a fork (a subthread
@@ -63,14 +64,29 @@ export default defineCollection<ThreadFields>({
      * Who answers in a space's conversations (`here`, `default`; every agent,
      * `open`, without a roster), with what each is, and what any of `names`
      * that's an agent is: for front ends (who `@` offers, how an author shows).
+     * With `thread`, `default` is who answers there by default.
      */
     agents: {
       description: "Who answers in a space's conversations, with what each is",
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
-      run: (_, asked, ctx) => {
-        const params = asked as { in?: string; names?: string[] };
-        return teamOf(ctx, params.in, params.names ?? []);
+      run: async (_, asked, ctx) => {
+        const params = asked as { in?: string; names?: string[]; thread?: string };
+        const team = await teamOf(ctx, params.in, params.names ?? []);
+        if (!params.thread) return team;
+        return { ...team, default: await respondersOf(ctx, params.thread, team) };
+      },
+    },
+    /** The people `@` names in a space's conversations (its members), but the asker. */
+    people: {
+      description: "The people who can be @named in a space's conversations",
+      allow: people,
+      // Its params untyped, as `agents`'s.
+      run: async (_, asked, ctx): Promise<Named[]> => {
+        const { in: space } = (asked ?? {}) as { in?: string };
+        const roster = await rosterOf(ctx, space);
+        const me = personOf(ctx.actor);
+        return (await peopleNamed(ctx, roster)).filter((one) => one.id !== me);
       },
     },
     /**

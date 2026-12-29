@@ -127,7 +127,12 @@ type Listed = { messages: number; first?: string; last?: string };
 
 export async function archiveKit(
   fn: (k: Kit) => Promise<void>,
-  options: { store?: () => Store | Promise<Store>; features?: Feature[] } = {},
+  options: {
+    store?: () => Store | Promise<Store>;
+    features?: Feature[];
+    /** What leaves the app (a push to a device). */
+    fetch?: typeof fetch;
+  } = {},
 ) {
   const holds: Holds = {};
   const calls: Record<string, number> = {};
@@ -213,6 +218,7 @@ export async function archiveKit(
   const runtime = await createRuntime({
     store: await (options.store ?? memoryStore)(),
     features: [models, chat, spaces, identity, contacts, app, ...(options.features ?? [])],
+    fetch: options.fetch,
   });
   const events: Event[] = [];
   const stop = runtime.subscribe((item) => {

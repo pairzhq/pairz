@@ -48,7 +48,7 @@ test("a stranger to an open number is a contact, in a chat of its own, answered 
     });
     // A chat in the number's space, by their name, answered there and on their phone.
     const [chat] = await threadsOf(runtime, launch);
-    assertEquals([chat.title, chat.agents], ["Carla", ["lead"]]);
+    assertEquals([chat.title, chat.agents], ["Carla", undefined]);
     const [mine, answer] = await said(runtime, chat._id);
     assert(String(mine[0]).startsWith("contact:c-"), mine[0]);
     assertEquals(mine[1], "a ticket to Santos, please");

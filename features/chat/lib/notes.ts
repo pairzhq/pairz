@@ -17,14 +17,13 @@ export const notesOf = (thread: string): string => `${thread}:notes`;
 
 /**
  * Notes about `chat`, as they're first written: in its space, answered by
- * its agents, with its title as it is (views call them staff notes around
+ * whoever answers the chat (lib/responders.ts), with its title as it is (views call them staff notes around
  * it, in the reader's words: `about` says what they are).
  */
 export const notesFor = (chat: Thread, at: string): Thread => ({
   _id: notesOf(chat._id),
   about: chat._id,
   ...(chat.title ? { title: chat.title } : {}),
-  agents: chat.agents ?? [],
   ...(chat.in ? { in: chat.in } : {}),
   messages: 0,
   at,

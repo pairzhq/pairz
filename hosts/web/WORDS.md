@@ -65,7 +65,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.addNamedPlaceholder` | Name it: what it's for |
 | `chat.addNamedTitle` | A new chat in {space} |
 | `chat.addNamedTo` | Add “{title}” |
-| `chat.agentsAnswerHere` | Agents answer here again |
 | `chat.agentsHere` | Agents here |
 | `chat.agentsIn` | Agents in {space} |
 | `chat.allChats` | All chats |
@@ -132,6 +131,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.downloadFile` | Download {name}, {size} |
 | `chat.earlier` | Earlier |
 | `chat.endedSilent` | Ended without a reply |
+| `chat.everyoneHere` | Agents and people here |
+| `chat.everyoneIn` | Agents and people in {space} |
 | `chat.files` | Files |
 | `chat.filesAbout` | Files sent in this space's conversations, by people or agents. Each opens the message it came with. |
 | `chat.filesAnyone` | Anyone |
@@ -187,11 +188,14 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.letsOrigin` | {agent} may {doing} without asking again, whenever “{name}” runs, until it's changed. It won't cover anything you ask it yourself. |
 | `chat.letsThread` | {agent} may {doing} without asking again, in this conversation. |
 | `chat.megabytes` | {n} MB |
+| `chat.mentionedYou` | {name} mentioned you |
+| `chat.mentionsCount` | one: {count} message to you / other: {count} messages to you |
 | `chat.message` | Message |
 | `chat.messageAgents` | Message {names} |
 | `chat.messageByTo` | {author} to {to} |
 | `chat.messageCount` | one: {count} message / other: {count} messages |
 | `chat.messaged` | Messaged {names} |
+| `chat.messageNobody` | No agent will answer this: @name asks one |
 | `chat.messages` | Messages |
 | `chat.messageTheAgents` | Message the agents |
 | `chat.messaging` | Messaging {names} |
@@ -222,8 +226,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.newChatIn` | New chat in… |
 | `chat.newMessages` | New messages |
 | `chat.noAgent` | No agent |
-| `chat.noAgentChoose` | No agent: send this to the people here |
-| `chat.noAgentOn` | No agent answers this: tap to let one answer |
+| `chat.noAgentAbout` | Everyone here can read it, and no agent answers |
 | `chat.noChatsBody` | Start one: its agents work with what's in this space, and whoever's in it can follow along. |
 | `chat.noChatsMatch` | No chats match “{search}”. |
 | `chat.noChatsTitle` | No chats here yet |
@@ -258,8 +261,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.otherThreadsNote` | Routine runs, side work agents started, and chats from before. |
 | `chat.overLimit` | Over 10 MB |
 | `chat.pastedFile` | pasted file |
-| `chat.peopleOnlyChoose` | People only: agents answer when @named |
-| `chat.peopleOnlyHere` | People talk here: no agent answers unless you @name one |
 | `chat.personal` | Personal |
 | `chat.reading` | Reading… |
 | `chat.reconnecting` | reconnecting |
@@ -281,6 +282,14 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.repliesCount` | one: {count} reply / other: {count} replies |
 | `chat.replyInThread` | Reply in thread |
 | `chat.replyPlaceholder` | Reply… |
+| `chat.responder` | Default responder |
+| `chat.responderAbout` | Who answers here when a message names nobody. Anyone can still ask another agent with @name. |
+| `chat.responderAsAbove` | Same as where it is ({name}) |
+| `chat.responderAsSpace` | Same as the space ({name}) |
+| `chat.responderChosen` | Now |
+| `chat.responderNone` | Agents answer only when @named |
+| `chat.responderNow` | Default responder: {name}… |
+| `chat.responderThisChat` | Default responder of this chat… |
 | `chat.restore` | Restore |
 | `chat.restoreThisChat` | Restore this chat |
 | `chat.result` | Result |
@@ -325,6 +334,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.thisWeek` | This week |
 | `chat.threadAsPage` | Open the thread as a page |
 | `chat.threadClose` | Close thread |
+| `chat.threadMore` | This thread: more |
 | `chat.threadsClose` | Close threads |
 | `chat.threadsNoneBody` | Reply in a thread under any message, or let an agent take something aside: every thread shows here, nested ones too. |
 | `chat.threadsNoneTitle` | No threads yet |
@@ -337,6 +347,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.toAsked` | Answers {name}'s question: tap to mention someone else |
 | `chat.today` | Today |
 | `chat.toMany` | {name} +{count} |
+| `chat.toNoAgent` | No agent answers this: tap to choose one |
 | `chat.tooShort` | That was too short to send. Hold on a moment longer. |
 | `chat.toWho` | Goes to {names}: tap to mention someone else |
 | `chat.transcribingAudio` | Transcribing the audio… |
@@ -1040,17 +1051,17 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.addSend` | one: Add {who} and send / other: Add them and send |
 | `spaces.agentEditorLets` | Answers chats here, and adds notes, memories and files |
 | `spaces.agents` | Agents |
-| `spaces.agentsAboutPersonal` | They work here for you. One answers new chats; @name asks another. |
-| `spaces.agentsAboutShared` | They work for whoever asks them, and reach only what that person can. One answers new chats; @name asks another. |
+| `spaces.agentsAboutPersonal` | They work here for you. The default responder answers; @name asks another. |
+| `spaces.agentsAboutShared` | They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another. |
 | `spaces.agentsCount` | one: {count} agent / other: {count} agents |
 | `spaces.agentViewerLets` | Reads what's here for chats elsewhere; doesn't answer here |
 | `spaces.anAgent` | An agent |
 | `spaces.anRole` | an {role} |
-| `spaces.answersAbout` | Who answers a chat started here. Anyone can still ask another agent with @name. |
-| `spaces.answersLabel` | The agent that answers new chats |
-| `spaces.answersNew` | Answers new chats |
+| `spaces.answersAbout` | Answers in every chat here that doesn't have its own. Anyone can still ask another agent with @name. |
+| `spaces.answersLabel` | The space's default responder |
 | `spaces.answersNone` | No agent works here: chats here have no one to answer them. |
-| `spaces.answersNow` | {name} answers new chats here now. |
+| `spaces.answersNow` | {name} is the default responder here now. |
+| `spaces.answersNowNone` | No agent answers here now, unless one is asked with @name. |
 | `spaces.answersViewersOnly` | Its agents only read here (viewers): make one an editor, in Members, to answer chats. |
 | `spaces.appAgent` | One of the app's agents |
 | `spaces.archiveAbout` | When the work here is done: everything stays as it was, and readable, and the space is listed apart, under Archived. Restore it any time. |
@@ -1148,7 +1159,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.listPair` | {first} and {second} |
 | `spaces.madeElsewhere` | Made in another space |
 | `spaces.madeIn` | Made in {space} |
-| `spaces.makeAnswer` | Make it answer new chats |
+| `spaces.makeAnswer` | Make it the default responder |
 | `spaces.makeEditorsSend` | one: Make {who} an editor and send / other: Make them editors and send |
 | `spaces.makeSpace` | Make the space |
 | `spaces.managersAdd` | Those who manage {name} add people to it. |
@@ -1173,6 +1184,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.newSpaceMore` | New space… |
 | `spaces.newSpaceNamed` | New space “{name}” |
 | `spaces.newSpaceNote` | A shared space, to work in with others: you'll manage it, and invite them. |
+| `spaces.noAgent` | No agent |
 | `spaces.noAgents` | No agent works here yet: chats here have no one to answer them. |
 | `spaces.nothingHere` | Nothing here yet |
 | `spaces.nothingHereAbout` | This app adds nothing to a space's page. |
@@ -1218,6 +1230,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.renameSpace` | Rename the space |
 | `spaces.renameTitle` | Rename {name} |
 | `spaces.renameTo` | Rename to “{name}” |
+| `spaces.responder` | Default responder |
 | `spaces.restore` | Restore |
 | `spaces.restoreNamed` | Restore {name} |
 | `spaces.roleEditor` | Editor |

@@ -1,7 +1,7 @@
 /**
  * `space.keep`: a space the app declares (see lib/declared.ts), made, or
  * kept, as declared: its name, and its agents as editors (the first
- * answering its new chats). Nothing changes when it's as declared already;
+ * its default responder, unless its people chose). Nothing changes when it's as declared already;
  * a space the app doesn't declare is left alone. Trusted code calls it when
  * it needs the space (a line the app declares, before its first chat).
  *
@@ -38,7 +38,9 @@ export default defineAction({
     }
     const seated = (agent: string) =>
       members.some((m) => m.member === `agent:${agent}` && m.role === "editor");
-    const answers = space?.agent && agents.includes(space.agent) ? space.agent : agents[0];
+    const answers = space?.agent === null || (space?.agent && agents.includes(space.agent))
+      ? space.agent
+      : agents[0];
     if (
       space?.declared && space.name === declared.name && space.agent === answers &&
       agents.every(seated)
@@ -49,7 +51,7 @@ export default defineAction({
           name: declared.name,
           kind: "shared",
           declared: true,
-          ...(answers ? { agent: answers } : {}),
+          ...(answers !== undefined ? { agent: answers } : {}),
         },
       }, { upsert: true });
       for (const agent of agents.filter((a) => !seated(a))) {

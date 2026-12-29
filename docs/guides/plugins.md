@@ -293,8 +293,8 @@ One that was archived is brought back, and one that was deleted is made again. I
 ids they had, so cards that were charged for aren't charged again.
 
 **A new space may start with one.** Once it's named, its page asks "Start with a plugin", when the
-app offers any that space could have. The one picked is installed there, and its `answers` agent
-answers the space's new chats (`answers: true` in `plugin.install`); "Start without one" is one
+app offers any that space could have. The one picked is installed there, and its `answers` agent is
+the space's default responder (`answers: true` in `plugin.install`); "Start without one" is one
 press.
 
 ## For the whole org
@@ -315,8 +315,8 @@ rest:
 | its agents, and the app's it `uses`, which work in every space in use and each new one | its routines                                  |
 | its integrations, added to the org                                                     | its prices                                    |
 
-Its `answers` agent answers new chats where nobody was chosen to. Someone from outside, in a chat
-shared with them, reads none of its skills.
+Its `answers` agent is the default responder where nobody was chosen (nor no agent). Someone from
+outside, in a chat shared with them, reads none of its skills.
 
 A plugin with boards, routines or prices waits in each space to be turned on, by those who manage
 it, with the same Action. On its page the button says "Turn on here":
@@ -547,7 +547,7 @@ An app whose agents are fixed in code can make them its default plugin, so a new
 something else, or without them. The agents stay where they are, with their ids, prompts and models:
 
 1. Write a plugin with only a `plugin.json`: `"where": ["org", "space"]`, `"uses"` naming the
-   agents, `"answers"` the one that answers new chats.
+   agents, `"answers"` the default responder.
 2. Say `default: false` on each of those agents, so nothing but the plugin brings them.
 3. Offer the plugin and make it the default (`plugins`, `pluginDefaults`).
 4. Name `plugin.adopt` in the app's `upgrades`:

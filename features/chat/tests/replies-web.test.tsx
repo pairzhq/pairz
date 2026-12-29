@@ -48,7 +48,7 @@ import {
   repliesView,
   rootOf,
 } from "../lib/web/replies.tsx";
-import { ThreadsLane, ThreadsToggle, threadsView } from "../lib/web/threads-lane.tsx";
+import { threadsItem, ThreadsLane, threadsView } from "../lib/web/threads-lane.tsx";
 import { threadsOf } from "../lib/threads.ts";
 import { merge } from "../../../runtime/registry.ts";
 
@@ -410,10 +410,12 @@ test("the address's thread opens in one lane, headed by the way down to it, each
   assertStringIncludes(drawn, '<span aria-current="page">Which ones? The budget or the…</span>');
   // Opened as a page, still.
   assertStringIncludes(drawn, 'href="/thread/r1%3Asub?in=s1"');
-  // The lane shows the thread open, sending "also" to the thread it's in.
+  // The lane has the thread's menu, and the thread, sending "also" to the thread it's in.
   const lane = RepliesLane({ ...aside, space: aside.in } as never);
-  assertEquals(elements(lane, LazyView)[0].props.item, { _id: "r1" });
-  assertEquals(elements(lane, LazyView)[0].props.hints, {
+  const [menu, there] = elements(lane, LazyView);
+  assertEquals([menu.props.kind, menu.props.item], ["chat.thread-menu", { _id: "r1:sub" }]);
+  assertEquals(there.props.item, { _id: "r1" });
+  assertEquals(there.props.hints, {
     in: "s1",
     name: "Can you check the numbers for the…",
     nested: true,
@@ -476,8 +478,10 @@ test("a thread's page: called by its name, the way down, its channel archived; n
   const beside = html(conversationView({ _id: "c1" }, lane.ctx));
   assertStringIncludes(beside, 'class="notes-lane thread-lane"');
   assertStringIncludes(beside, "This chat is archived");
-  // No menu: nothing to rename or move.
-  assert(!drawn.includes("This chat: more"), drawn);
+  // Its menu has who answers there, its channel's threads, and nothing to rename or move.
+  const [page] = elements(conversationView({ _id: "r1:sub" }, world({}, {}, QUIET).ctx), Header);
+  const inMenu = elements(Header(page.props as never), Menu)[0].props.items as MenuItem[];
+  assertEquals(inMenu.map((i) => i.label), ["Default responder: Maya…", "Threads"]);
   assert(
     !html(conversationView({ _id: "m1:sub" }, world({}, {}, QUIET).ctx)).includes("is archived"),
   );
@@ -588,8 +592,7 @@ test("Threads lists every thread in a channel, nested ones with the way down, la
 
 test("a channel's Threads opens the list in the lane, its rows opening threads there by the address", async () => {
   const page = conversationView({ _id: "c1" }, world({}, { in: "s1" }, QUIET).ctx);
-  const tools = elements(page, Header)[0].props.tools;
-  assertEquals(elements(tools, ThreadsToggle)[0].props, { chat: "c1", who: "ana" });
+  assertEquals(elements(page, Header)[0].props.threads, { chat: "c1", who: "ana" });
   const listing = { chat: "c1", in: "s1", beside: PAGE, name: "#launch" };
   assertEquals(elements(page, WithNotes)[0].props.threads, listing);
   // The list, shown in the lane, reads only there: the channel's threads, opening beside it.
@@ -603,13 +606,10 @@ test("a channel's Threads opens the list in the lane, its rows opening threads t
     world({}, { in: "s1", query: { thread: "r1:sub" } }, QUIET).ctx,
   );
   assertEquals((elements(over, WithNotes)[0].props.aside as { open?: string }).open, "r1:sub");
-  assertEquals(elements(elements(over, Header)[0].props.tools, ThreadsToggle)[0].props.leave, PAGE);
+  assertEquals((elements(over, Header)[0].props.threads as { leave?: string }).leave, PAGE);
   // On a thread's page, its channel's threads, opening as pages; in a chat, no list.
   const thread = conversationView({ _id: "r1:sub" }, world({}, {}, QUIET).ctx);
-  assertEquals(elements(elements(thread, Header)[0].props.tools, ThreadsToggle)[0].props, {
-    chat: "c1",
-    who: "ana",
-  });
+  assertEquals(elements(thread, Header)[0].props.threads, { chat: "c1", who: "ana" });
   assertEquals(elements(thread, WithNotes)[0].props.threads, {
     chat: "c1",
     in: "s1",
@@ -619,34 +619,30 @@ test("a channel's Threads opens the list in the lane, its rows opening threads t
     { _id: "c1" },
     world({}, { in: "s1" }, { ...CHATS, conversation: {} }).ctx,
   );
-  assertEquals(elements(elements(chat, Header)[0].props.tools, ThreadsToggle), []);
-  // Clicked: the list opens in the lane, the staff notes making way, and closes; they take turns.
+  assertEquals(elements(chat, Header)[0].props.threads, undefined);
+  // Chosen in the header's menu: the list opens in the lane, the staff notes making way, and closes; they take turns.
   await dom(async (render) => {
-    const draw = (leave?: string) =>
-      render(
-        <>
-          <ThreadsToggle chat="c1" who="ana" {...(leave ? { leave } : {})} />
-          <WithNotes who="ana" threads={listing}>The channel</WithNotes>
-        </>,
-      );
-    const button = () => document.querySelector<HTMLElement>(".threads-toggle")!;
-    const shown = () => !!document.getElementById("chat-threads-lane");
+    const choose = (leave?: string) => threadsItem({ chat: "c1", who: "ana", leave }).onSelect!();
+    const shown = () => !!document.querySelector(".thread-lane");
     const click = (el: HTMLElement) => act(() => el.click());
     try {
       setNotesOpen("ana", true);
-      await draw();
-      assertEquals([shown(), button().getAttribute("aria-expanded")], [false, "false"]);
-      await click(button());
-      assertEquals([shown(), button().getAttribute("aria-expanded")], [true, "true"]);
-      assertEquals(notesOpen("ana"), false);
-      await click(document.querySelector<HTMLElement>("#chat-threads-lane .thread-close")!);
+      await render(<WithNotes who="ana" threads={listing}>The channel</WithNotes>);
       assertEquals(shown(), false);
-      await click(button());
+      await act(() => choose());
+      assertEquals(shown(), true);
+      assertEquals(notesOpen("ana"), false);
+      await click(document.querySelector<HTMLElement>(".thread-lane .thread-close")!);
+      assertEquals(shown(), false);
+      await act(() => choose());
+      assertEquals(shown(), true);
+      await act(() => choose());
+      assertEquals(shown(), false);
+      await act(() => choose());
       await act(() => setNotesOpen("ana", true));
       assertEquals(shown(), false);
       // With a thread open beside the channel, the list takes its place.
-      await draw(PAGE);
-      assertEquals(went(() => act(() => button().click())), [PAGE]);
+      assertEquals(went(() => act(() => choose(PAGE))), [PAGE]);
       assertEquals(shown(), true);
     } finally {
       await act(() => {

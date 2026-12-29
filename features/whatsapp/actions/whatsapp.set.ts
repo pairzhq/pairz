@@ -2,8 +2,8 @@
  * `whatsapp.set`: those who manage a number's space open it to anyone, or
  * close it again (`open`: a customer line, where a stranger who writes is a
  * contact, in a chat of their own, answered by its agent), choose who
- * answers there (`agent`: one that answers in the space; null, who answers
- * new chats there) and how long a chat stays quiet before a customer's next
+ * answers there (`agent`: one that answers in the space; null, the space's
+ * default responder) and how long a chat stays quiet before a customer's next
  * message starts a new one (`gap`, in hours: 12 unless set), how many
  * messages a customer may send a minute (`rate`: 20), how long they may
  * write on before the agent answers them all at once (`quiet`, seconds: 4),

@@ -22,12 +22,12 @@ show under it once unfolded (`spaceSidebar`: its latest chats), making a new one
 archived, apart and folded; over it, invitations to you, to join or decline (and on home, through
 chat's `home` resource). A space's page (`/space/<id>`): its header, then the tabs front ends add
 (`spaceTabs`), of which this one adds Members (who's in it, by kind: people, agents as chat shows
-them, spaces; inviting, and the invitations waiting; requests to join) and Settings (its name, which
-agent answers its new chats, archiving it, leaving it). Adding to a space is one surface
-(`space.invite`): People, then the kinds other front ends add (`spaceInvite`: team's Agents). And
-the side panel beside a chat (the web shell's `panel`): the chat's space, its tabs compact. A
-message refused for naming agents that don't answer in its space (chat's `refusals`, `not_here`):
-who, and adding them there to send it.
+them, spaces; inviting, and the invitations waiting; requests to join) and Settings (its name, its
+default responder, archiving it, leaving it). Adding to a space is one surface (`space.invite`):
+People, then the kinds other front ends add (`spaceInvite`: team's Agents). And the side panel
+beside a chat (the web shell's `panel`): the chat's space, its tabs compact. A message refused for
+naming agents that don't answer in its space (chat's `refusals`, `not_here`): who, and adding them
+there to send it.
 
 In the command palette (the web shell's `palette`): spaces to go to, what to do with the one you're
 in, a new one, and invitations; and the space picker every "Move to…" opens (`space.pick`, a step's

@@ -132,13 +132,13 @@ for (const [name, make] of Object.entries(stores)) {
         new TextDecoder().decode(await content!.read(0, content!.size)),
         b64("\x89PNG poster"),
       );
-      // Its thread: in the space, titled, to the space's default agent, with its summary.
+      // Its thread: in the space, titled, following its space's default responder, with its summary.
       const [thread] = await runtime.query<(Thread & { last?: string })[]>("thread.recent", {
         in: space,
       }, { actor: ana });
       assertEquals(
         [thread._id, thread.title, thread.in, thread.agents, thread.messages, thread.opened],
-        ["old-thread-1", "Launch plan", space, ["lead"], 4, "old-1"],
+        ["old-thread-1", "Launch plan", space, undefined, 4, "old-1"],
       );
       assertEquals([thread.latest, thread.at], ["old-4", "2025-03-01T12:02:00.000Z"]);
       // Nobody outside the space reads any of it.

@@ -5,6 +5,7 @@
  * typed at the caret, the agents it could be, and putting one there; and
  * which names a message mentioned that don't answer where it went.
  */
+import type { Named } from "../people.ts";
 import type { Agent } from "../types.ts";
 
 /** How an agent shows: its name, and its emoji if it has one. */
@@ -25,12 +26,20 @@ export const shownAll = (
     [...new Set(ids)].filter((id) => agents[id]).map((id) => [id, shownAs(id, agents[id])]),
   );
 
-/** An agent `@` lists: its id (what's typed), how it shows, and what it does. */
-export type Mentionable = { id: string; name: string; icon?: string; description?: string };
+/** Someone `@` lists: what's typed for them (`id`), how they show, and what an agent does. */
+export type Mentionable = {
+  id: string;
+  name: string;
+  icon?: string;
+  description?: string;
+  /** A person, with their picture; else an agent. */
+  person?: true;
+  picture?: string;
+};
 
 /**
  * The agents answering where `team` says (`thread.agents`), as `@` lists
- * them: who answers new chats first, each with how it shows and what it does.
+ * them: the default responder first, each with how it shows and what it does.
  */
 export const mentionable = (
   team: { here: string[]; default: string[]; agents: Record<string, Agent> },
@@ -42,6 +51,18 @@ export const mentionable = (
     id,
     ...shownAs(id, team.agents[id]),
     ...(team.agents[id]?.description ? { description: team.agents[id].description } : {}),
+  }));
+
+/** The people of a space (`thread.people`), as `@` lists them, each with their picture. */
+export const mentionablePeople = (
+  people: Named[],
+  pictures: Record<string, string>,
+): Mentionable[] =>
+  people.map(({ id, name, handle }) => ({
+    id: handle,
+    name,
+    person: true,
+    ...(pictures[id] ? { picture: pictures[id] } : {}),
   }));
 
 /** An agent's page (the address is `/agent/<id>`, whichever front end shows it). */
@@ -79,7 +100,7 @@ export function mention(text: string, at: Typing, id: string): { text: string; c
 }
 
 /**
- * The agents `query` could be (what's typed after `@`): those whose id or
+ * Those `query` could be (what's typed after `@`): those whose id or
  * name starts with it first, then those with a word that does, each in the
  * order given; all of them for nothing typed.
  */
@@ -99,9 +120,9 @@ export function matching<A extends { id: string; name: string }>(agents: A[], qu
 
 /**
  * Who what's typed goes to, as `chat.send` reads it, for the box to show:
- * the agents here it mentions (`named`); else the agent waiting on an
- * answer from you (`asked`); else the chat's own, a new chat's being who
- * answers new chats (`usual`).
+ * the agents and people here it mentions (`named`); else the agent waiting on
+ * an answer from you (`asked`); else the chat's default responder (`usual`:
+ * none, no agent).
  */
 export function addressed(
   text: string,
@@ -113,7 +134,12 @@ export function addressed(
   return { to: o.usual, why: "usual" };
 }
 
-/** `text` in pieces, each `@name` naming an agent `here` a piece of its own, marked. */
+/** `text` without the `@name`s naming any of `gone` (sent to no agent, say). */
+export const without = (text: string, gone: string[]): string =>
+  marked(text, gone).filter((piece) => !piece.mention).map((piece) => piece.text).join("")
+    .replace(/ {2,}/g, " ").trimStart();
+
+/** `text` in pieces, each `@name` naming someone `here` a piece of its own, marked. */
 export function marked(text: string, here: string[]): { text: string; mention?: true }[] {
   const pieces: { text: string; mention?: true }[] = [];
   let from = 0;
@@ -129,7 +155,7 @@ export function marked(text: string, here: string[]): { text: string; mention?: 
 }
 
 /**
- * Backspace right after a whole `@name` naming an agent `here`: the text
+ * Backspace right after a whole `@name` naming someone `here`: the text
  * without it, and the caret where it began (as a mention goes in Slack);
  * anywhere else, nothing.
  */

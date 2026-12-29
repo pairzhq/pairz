@@ -1,3 +1,60 @@
+## Unreleased
+
+### Changed
+
+- **A space has a default responder, and every conversation in it follows it.** A channel kept the
+  agent that answered new chats when it was made, so choosing another in a space's settings changed
+  only the chats started after. Now, in a space's settings, "Answers new chats" is "Default
+  responder": it answers in every channel, thread and chat there, those already open too, unless one
+  has its own.
+  - **A channel or a thread chooses its own from its menu** ("Default responder: Maya…"): an agent
+    of the space, no agent, or the same as the space. A thread under a message follows its channel.
+    One under an agent's message is still with that agent, and a chat started with `@maya` with
+    Maya, until someone chooses.
+  - **It can be no agent,** for the space, a channel or a thread: people talk there, and agents
+    answer when @named. This was "People only" (rc.103), for a thread alone.
+  - An agent chosen that no longer works there is passed over: whoever answers in the space does.
+  - It covers contacts' chats too: a line that names no agent has its space's default responder, or
+    nobody, when that's no agent.
+- **Threads is in the channel's menu,** beside its other actions, not a button in the header.
+- **"No agent" is in the list beside `@`,** its last choice, for one message. The button beside whom
+  the message goes to is gone.
+- An agent that writes to a space or a chat where no agent answers by default says whom it's to. It
+  went to the first agent there.
+
+### Added
+
+- **People can be tagged.** `@` lists the people of the space after its agents, and `@maria-santos`
+  sends the message to Maria: no agent answers it, unless one is named too. It waits for her at the
+  top of the sidebar, "Ana mentioned you", until she opens the conversation, and tells her devices
+  when no page of hers is open (the push feature, where it's on). Once a message, and only if she
+  can read it.
+  - `thread.people` lists whom `@` names in a space, `mention` holds what waits for each person, and
+    `chat.seen` takes a conversation's off.
+
+### Fixed
+
+- A message sent by code to someone who can't read it no longer notifies their devices.
+
+**Upgrading.** As the owner first starts, `chat.upgradeResponders` leaves on each thread only its
+own choice: a people-only one has no agent; channels, staff notes, threads under a person's message,
+and chats a person started naming nobody follow their space; any other keeps its agent. It runs
+once, and logs what each thread it changed said before (`was`), to put back by hand. Then:
+
+- A channel whose space's default was changed since it was made answers with the new one from now
+  on. To keep the old one there, choose it in the channel's menu.
+- `chat.answering` takes `agents`: a list, `[]` for no agent, or nothing to follow the space. It
+  took `by`. `chat.send` no longer takes `agents: false`: send it `to: []`. A thread's `peopleOnly`
+  is gone: `agents: []`.
+- `thread.agents` with `thread` says who answers there (`default`). Read it, not the thread's
+  `agents`, which is only its own choice.
+- `space.agent` takes null, and a space's `agent` may be null: no agent. A `roster` of your own may
+  say the space's `people` (their ids), for `@` to name them.
+- Words changed: `spaces.answersNew` is `spaces.responder`, `team.answersNewChats` is
+  `team.responder`, `team.answersNewChatsHere` is `team.responderHere`, and `team.keywordNewChats`
+  is `team.keywordResponder`. `chat.peopleOnlyChoose`, `chat.peopleOnlyHere`,
+  `chat.agentsAnswerHere`, `chat.noAgentChoose` and `chat.noAgentOn` are gone.
+
 ## 1.0.0-rc.124 — 2026-12-28
 
 ### Changed

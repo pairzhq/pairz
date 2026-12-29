@@ -23,6 +23,7 @@ import actionChatQuiet from "./actions/chat.quiet.ts";
 import actionChatRename from "./actions/chat.rename.ts";
 import actionChatReplied from "./actions/chat.replied.ts";
 import actionChatSay from "./actions/chat.say.ts";
+import actionChatSeen from "./actions/chat.seen.ts";
 import actionChatSend from "./actions/chat.send.ts";
 import actionChatShown from "./actions/chat.shown.ts";
 import actionChatStep from "./actions/chat.step.ts";
@@ -33,6 +34,7 @@ import actionChatUnmark from "./actions/chat.unmark.ts";
 import actionChatUpgradeCalls from "./actions/chat.upgradeCalls.ts";
 import actionChatUpgradeFirstReplies from "./actions/chat.upgradeFirstReplies.ts";
 import actionChatUpgradeIntents from "./actions/chat.upgradeIntents.ts";
+import actionChatUpgradeResponders from "./actions/chat.upgradeResponders.ts";
 import actionChatUpgradeWaits from "./actions/chat.upgradeWaits.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
@@ -41,6 +43,7 @@ import collectionFile from "./collections/file.ts";
 import collectionGrant from "./collections/grant.ts";
 import collectionIntent from "./collections/intent.ts";
 import collectionLive from "./collections/live.ts";
+import collectionMention from "./collections/mention.ts";
 import collectionMessage from "./collections/message.ts";
 import collectionShown from "./collections/shown.ts";
 import collectionThread from "./collections/thread.ts";
@@ -48,6 +51,7 @@ import collectionWelcome from "./collections/welcome.ts";
 import eventApprovalAnswered from "./events/approval.answered.ts";
 import eventTurnRequested from "./events/turn.requested.ts";
 import processorChatFailed from "./processors/chat.failed.ts";
+import processorChatMentioned from "./processors/chat.mentioned.ts";
 import processorChatStarter from "./processors/chat.starter.ts";
 import processorChatTurn from "./processors/chat.turn.ts";
 import resourceShared from "./resources/shared.ts";
@@ -223,8 +227,8 @@ export * from "./contract.ts";
  *   that, each an unrecorded Action called as the asker, and cost nothing
  *   when absent: `agentSources` say what agents beyond the app's are (the
  *   team feature's, agents people make), the `roster` says who answers
- *   in a space (the spaces feature's): new conversations there go to its
- *   default, and only its agents are mentioned or messaged there, and
+ *   in a space (the spaces feature's): conversations there go to its
+ *   default (but one with its own: lib/responders.ts), and only its agents are mentioned or messaged there, and
  *   `agentModel` says which model an agent thinks with in a space (the
  *   tiers feature's), asked once each run of a turn; null, or none, is its
  *   own. Without a roster, every agent answers everywhere. `thread.agents`
@@ -238,7 +242,7 @@ export * from "./contract.ts";
  *   `"provider/model"`, an alias, or a list tried in order (see the models feature);
  * - `tools`:  { description, input?, run(input) };
  * - `agentSources`: { action }: `{ names }` in, the definitions of those the asker meets out;
- * - `roster`: { action }: `{ space }` in, `{ agents, default? }` out;
+ * - `roster`: { action }: `{ space }` in, `{ agents, default?, people? }` out;
  * - `agentModel`: { action }: `{ agent, space? }` in, a model or null out;
  * - `contactSend`: { action }: asked as a contact about to send, `{ thread?,
  *   files }` in (each file's name, type and size), and for each file it
@@ -256,12 +260,12 @@ export const chat: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
-          "by": {
-            "type": "string",
-            "enum": [
-              "agents",
-              "people"
-            ]
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10
           },
           "thread": {
             "type": "string",
@@ -269,7 +273,6 @@ export const chat: Feature = defineFeature({
           }
         },
         "required": [
-          "by",
           "thread"
         ],
         "additionalProperties": false
@@ -1039,14 +1042,27 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.seen": {
+      ...actionChatSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "thread": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "thread"
+        ],
+        "additionalProperties": false
+      },
+    },
     "chat.send": {
       ...actionChatSend,
       input: {
         "type": "object",
         "properties": {
-          "agents": {
-            "const": false
-          },
           "also": {
             "type": "boolean"
           },
@@ -1387,6 +1403,7 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.upgradeResponders": actionChatUpgradeResponders,
     "chat.upgradeWaits": {
       ...actionChatUpgradeWaits,
       input: {
@@ -1978,6 +1995,36 @@ export const chat: Feature = defineFeature({
         ]
       },
     },
+    "mention": {
+      ...collectionMention,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "thread": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "from",
+          "message",
+          "owner",
+          "thread"
+        ]
+      },
+    },
     "message": {
       ...collectionMessage,
       schema: {
@@ -2349,9 +2396,6 @@ export const chat: Feature = defineFeature({
               "thread"
             ]
           },
-          "peopleOnly": {
-            "type": "boolean"
-          },
           "renamable": {
             "type": "boolean"
           },
@@ -2434,6 +2478,7 @@ export const chat: Feature = defineFeature({
   },
   processors: {
     "chat.failed": processorChatFailed,
+    "chat.mentioned": processorChatMentioned,
     "chat.starter": processorChatStarter,
     "chat.turn": processorChatTurn,
   },

@@ -290,7 +290,7 @@ test("with every word replaced, team shows no English of its own", () => {
 test("with none replaced, the English reads as before", () => {
   const page = html(agentView({ _id: "maya" }, context({ in: "s1" })));
   assertStringIncludes(page, "Made in Acme");
-  assertStringIncludes(page, "Answers new chats here");
+  assertStringIncludes(page, "Default responder here");
   assertStringIncludes(page, "Model and tools");
   assertStringIncludes(page, "Show all 10");
   assertStringIncludes(page, "Ask Nora");

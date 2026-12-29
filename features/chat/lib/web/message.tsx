@@ -1,6 +1,6 @@
 /**
  * A message on the web. Yours sit on the right (to whom, when it isn't the
- * conversation's agents, `hints.usual`); others' on the left, under who
+ * conversation's default responder, `hints.usual`: no agent, too); others' on the left, under who
  * wrote it and to whom; an agent's reads as a document (markdown), a
  * person's as a bubble. A message after another from the same author goes
  * under the same name (`hints.follows`). An agent's step shows the tools it
@@ -95,6 +95,8 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
   );
   const usual = Array.isArray(ctx.hints.usual) ? ctx.hints.usual as string[] : [];
   const addressed = mine ? m.to.some((name) => !usual.includes(name)) : to.length > 0;
+  // Yours to nobody, where an agent would have answered: it says so.
+  const nobody = mine && !m.to.length && !m.also && usual.length > 0;
   const kind = mine ? "mine" : agent ? "agent" : "person";
   // Words that may go on to the chat these notes are about, as the person's own.
   const sendTo = ctx.hints.sendTo as SendTo | undefined;
@@ -140,11 +142,11 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
   // Said in a thread first, and here too: the way to that thread.
   const from = folded && m.also && m.thread === channel ? rootOf(m.also) : undefined;
 
-  const addressees = addressed
+  const addressees = addressed || nobody
     ? (
       <span className="msg-to">
         <span aria-hidden="true">→</span>
-        <span className="pairz-sr">{say("to")}</span> {to.join(", ")}
+        <span className="pairz-sr">{say("to")}</span> {nobody ? say("noAgent") : to.join(", ")}
       </span>
     )
     : null;
