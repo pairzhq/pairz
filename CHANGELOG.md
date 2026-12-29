@@ -1,3 +1,16 @@
+## Unreleased
+
+### Fixed
+
+- **A long conversation's summary keeps to its size after a summarizer's call failed.** Since rc.120
+  the next run goes on from the lines a failed one wrote, but never made the merges those lines
+  complete. Lines without their merge could never get coarser, so they filled the outline past its
+  maximum (`history.outline`), and each cut merged everything else as far as it could, the newest
+  messages too: agents soon had a hundred recent messages in a line or two. A merge that's missing
+  is now made when it's due. Conversations already like this mend at their next cut, when what a
+  prompt starts with changes anyway, with nothing to run; what was merged too early stays so in the
+  outline, and `zoom` still opens it.
+
 ## 1.0.0-rc.125 — 2026-12-29
 
 ### Changed

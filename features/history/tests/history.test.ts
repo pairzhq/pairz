@@ -103,6 +103,23 @@ async function start(make: () => Store | Promise<Store>, purse?: Purse) {
             ? { ok: true }
             : { ok: false, why: "credits", message: "Out of credits." },
       }),
+      // As failed runs left a thread until rc.125: every line a message's own, and no merge made.
+      "test.unmerge": defineAction({
+        input: { type: "object", properties: { thread: { type: "string" } }, required: ["thread"] },
+        run: async (ctx, { thread }) => {
+          const { db } = ctx.as();
+          await db.collection("summary").deleteMany({ thread, level: { $gt: 0 } });
+          const own = await db.collection<Summary>("summary").find({ thread, level: 0 }, {
+            sort: { index: 1 },
+          });
+          await db.collection("outline").updateOne({ _id: thread }, {
+            $set: {
+              lines: own.map((l) => [0, l.index, l.bytes]),
+              bytes: own.reduce((sum, l) => sum + l.bytes + 1, 0),
+            },
+          });
+        },
+      }),
     },
     processors: {
       failures: {
@@ -338,3 +355,55 @@ each("credit that runs out halfway: the lines it paid for aren't asked for again
     await runtime.close();
   }
 });
+
+each(
+  "a merge a failed run never got to is made when it's due, so the outline still fits",
+  async (make) => {
+    const purse = { calls: 0 };
+    const { runtime, summarizer, say, prompt, failed } = await start(make, purse);
+    try {
+      // Each message's credit covers one call: its line, but rarely the merge that line completes.
+      for (let n = 0; n < 24; n++) {
+        purse.calls = 1;
+        await say(long(n));
+      }
+      purse.calls = Infinity;
+      for (let n = 24; n < 30; n++) await say(long(n));
+      const lines = text((await prompt()).history[0]).split("\n").filter((l) =>
+        /^\d+\+\d+\|/.test(l)
+      );
+      const spans = lines.map((line) => Number(line.split("+")[1].split("|")[0]));
+      const bytes = lines.reduce((sum, line) => sum + line.length - line.indexOf("|"), 0);
+      assert(bytes <= 120 + 40, `${bytes} bytes: ${lines.join(" / ")}`);
+      assert(spans[0] >= 16, `the oldest is the coarsest: ${lines.join(" / ")}`);
+      assertEquals(spans.at(-1), 1, "the newest is still a message's own");
+      assertEquals(new Set(summarizer).size, summarizer.length, "no line asked for twice");
+      assertEquals(failed, []);
+    } finally {
+      await runtime.close();
+    }
+  },
+);
+
+each(
+  "an outline left past its maximum mends as the next cut does, not between two",
+  async (make) => {
+    const { runtime, say, prompt, thread } = await start(make);
+    try {
+      for (let n = 0; n < 12; n++) await say(long(n));
+      await runtime.call("test.unmerge", { thread: thread() });
+      const outline = async () => text((await prompt()).history[0]);
+      const before = await outline();
+      assert(before.length > 200, before);
+      // A few tokens: within the tail, what a prompt starts with stays as it was sent.
+      await say("hm");
+      assertEquals(await outline(), before);
+      for (let n = 12; n < 15; n++) await say(long(n));
+      const now = await outline();
+      assert(now.length < before.length, now);
+      assert(/\n0\+([4-9]|\d\d)\|/.test(now), `the oldest got coarser: ${now}`);
+    } finally {
+      await runtime.close();
+    }
+  },
+);

@@ -172,6 +172,40 @@ async function summarizeStep(
   tree.put(0, index, own, m._id);
 }
 
+/**
+ * The line two adjacent ones merge into, at `level`, `i`: as it is, or written from both (none
+ * while one of them is missing).
+ */
+async function parentOf(
+  ctx: Context,
+  config: Required<HistorySettings>,
+  tree: Tree,
+  level: number,
+  i: number,
+  m: Message,
+): Promise<Summary | undefined> {
+  const [made, left, right] = await Promise.all([
+    tree.get(level, i),
+    tree.get(level - 1, i * 2),
+    tree.get(level - 1, i * 2 + 1),
+  ]);
+  if (made) return made;
+  if (!left || !right) return undefined;
+  const joined = `${left.text}\n${right.text}`;
+  const s = tree.agent ? "s" : "";
+  const n = 2 ** (level - 1);
+  const line = size(joined) <= config.line ? joined : await write(
+    ctx,
+    config,
+    `Compaction: merge lines ${s}${left.index * n}+${n} and ${s}${right.index * n}+${n}, ` +
+      `adjacent, into one line of at most ${config.line} bytes (about ` +
+      `${Math.round(config.line / 7)} words), the length of this ruler:\n{ruler}\n` +
+      `<input>\n${left.text}\n${right.text}\n</input>`,
+    tagsOf(m),
+  );
+  return tree.put(level, i, line);
+}
+
 /** Each pair a line completes merges into its parent, up its tree. */
 async function merge(
   ctx: Context,
@@ -180,39 +214,25 @@ async function merge(
   index: number,
   m: Message,
 ) {
-  const s = tree.agent ? "s" : "";
-  for (let [level, i] = [0, index]; i % 2 === 1; [level, i] = [level + 1, (i - 1) / 2]) {
-    const [left, right, done] = await Promise.all([
-      tree.get(level, i - 1),
-      tree.get(level, i),
-      tree.get(level + 1, (i - 1) / 2),
-    ]);
-    if (!left || !right) break;
-    if (done) continue; // Merged by a run that didn't get to its end.
-    const joined = `${left.text}\n${right.text}`;
-    const n = 2 ** level;
-    const line = size(joined) <= config.line ? joined : await write(
-      ctx,
-      config,
-      `Compaction: merge lines ${s}${(i - 1) * n}+${n} and ${s}${i * n}+${n}, adjacent, into one ` +
-        `line of at most ${config.line} bytes (about ${Math.round(config.line / 7)} words), the ` +
-        `length of this ruler:\n{ruler}\n<input>\n${left.text}\n${right.text}\n</input>`,
-      tagsOf(m),
-    );
-    tree.put(level + 1, (i - 1) / 2, line);
+  for (let [level, i] = [1, index]; i % 2 === 1; level++) {
+    i = (i - 1) / 2;
+    if (!await parentOf(ctx, config, tree, level, i, m)) break;
   }
 }
 
 /**
  * Lines shown, within the outline's budget: past its maximum, the most due
- * pairs (whose parent is built) merge until it's back under its minimum, so
- * older parts get coarser. `count`: the tree's messages so far.
+ * pairs merge until it's back under its minimum, so older parts get coarser.
+ * A pair whose merge a failed run never got to is merged here, so no line
+ * stays for want of it. `count`: the tree's messages so far.
  */
 async function squeeze(
+  ctx: Context,
   config: Required<HistorySettings>,
   shown: { lines: Line[]; bytes: number },
   count: number,
   tree: Tree,
+  m: Message,
 ): Promise<{ lines: Line[]; bytes: number }> {
   if (shown.bytes <= config.outline[1]) return shown;
   const lines = [...shown.lines];
@@ -226,12 +246,13 @@ async function squeeze(
       if (level !== other || a % 2 || b !== a + 1) continue;
       const last = (b + 1) * 2 ** level - 1;
       const d = (count - last) / 2 ** level;
-      if (d > due && await tree.get(level + 1, a / 2)) [best, due] = [k, d];
+      if (d > due) [best, due] = [k, d];
     }
     if (best < 0) break;
     const [level, a, left] = lines[best];
     const [, , right, until] = lines[best + 1];
-    const parent = (await tree.get(level + 1, a / 2))!;
+    const parent = await parentOf(ctx, config, tree, level + 1, a / 2, m);
+    if (!parent) break;
     // As new as its newer half.
     const merged: Line = until
       ? [level + 1, a / 2, parent.bytes, until]
@@ -411,6 +432,8 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
   let bytes = state.bytes;
   let boundary = state.boundary;
   const shares = async () => {
+    // Its outline changes only as a cut does, when what a prompt starts with changes anyway.
+    if (!left.length) return;
     for (const out of left.filter((l) => !l.step)) {
       if (!await shared.get(0, boundary)) {
         const message = await messages.findOne({ _id: out.id });
@@ -424,7 +447,7 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
       }
       boundary++;
     }
-    ({ lines, bytes } = await squeeze(config, { lines, bytes }, count, shared));
+    ({ lines, bytes } = await squeeze(ctx, config, { lines, bytes }, count, shared, m));
   };
   // Steps that left, by agent: each its line in its agent's tree, numbered as it leaves.
   const ids = left.filter((l) => l.step).map((l) => l.id);
@@ -452,7 +475,7 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
       }
     }
     const total = before.count + list.length;
-    steps[agent] = { count: total, ...await squeeze(config, own, total, tree) };
+    steps[agent] = { count: total, ...await squeeze(ctx, config, own, total, tree, m) };
   });
   const w0 = { writeConcern: { w: 0 } } as const;
   const keepLines = async (tx: Pick<Context, "db">) => {
