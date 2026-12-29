@@ -173,7 +173,7 @@ are secrets, kept out of your code.
 | `whatsapp.<name>.secret`            | `string`       | yes      | Secret. The Meta app's secret: what signs its webhook's calls.                                                                                                                                                                                                                                     |
 | `whatsapp.<name>.verify`            | `string`       | yes      | What Meta shows to check its webhook, the app's own.                                                                                                                                                                                                                                               |
 | `whatsapp.<name>.path`              | `string`       | no       | Where its webhook is: `/hooks/whatsapp/<name>` unless the app routes another path to the feature's `hookRoute` (its `routes` field).                                                                                                                                                               |
-| `whatsapp.<name>.agent`             | `string`       | no       | Who answers its customers: an agent of its space (else who answers new chats there).                                                                                                                                                                                                               |
+| `whatsapp.<name>.agent`             | `string`       | no       | Who answers its customers: an agent of its space (else the space's default responder).                                                                                                                                                                                                             |
 | `whatsapp.<name>.gap`               | `number`       | no       | Hours of quiet after which a customer's next message starts a new chat (`GAP`, 12).                                                                                                                                                                                                                |
 | `whatsapp.<name>.rate`              | `number`       | no       | Messages a customer may send a minute (20): more go unanswered.                                                                                                                                                                                                                                    |
 | `whatsapp.<name>.quiet`             | `number`       | no       | Seconds a customer may write on before the agent answers them all at once (`QUIET`, 4).                                                                                                                                                                                                            |
@@ -192,7 +192,7 @@ It also reads `additions`, `links` and `spaces`, resource kinds the app and othe
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md) and
 [`contacts`](contacts.md): add them too.
 
-It ships with `pairz@1.0.0-rc.124`.
+It ships with `pairz@1.0.0-rc.125`.
 
 ## What it does on its own
 

@@ -72,8 +72,8 @@ test("in a terminal, a manager makes an agent where they work, and has it answer
     assertStringIncludes(out, "Maya works here now: @maya.");
     assertStringIncludes(out, "@maya Maya — writes launch copy");
     assertStringIncludes(out, "maya › ok: ana: @maya hello");
-    assertStringIncludes(out, "@maya answers new chats here.");
-    assert(out.trimEnd().endsWith("/default <name> answers new chats."), out);
+    assertStringIncludes(out, "@maya is the default responder here.");
+    assert(out.trimEnd().endsWith("/default <name> chooses the default responder."), out);
     assertStringIncludes(out.slice(out.lastIndexOf("/agents")), "● @maya");
   } finally {
     await runtime.close();

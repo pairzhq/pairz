@@ -75,19 +75,19 @@ export const say = defineWords("spaces", {
   // A space's agents (agents.tsx)
   agents: "Agents",
   addAgent: "Add an agent",
-  agentsAboutPersonal: "They work here for you. One answers new chats; @name asks another.",
+  agentsAboutPersonal: "They work here for you. The default responder answers; @name asks another.",
   agentsAboutShared:
-    "They work for whoever asks them, and reach only what that person can. One answers new chats; @name asks another.",
+    "They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another.",
   noAgents: "No agent works here yet: chats here have no one to answer them.",
   madeIn: "Made in {space}",
   madeElsewhere: "Made in another space",
   appAgent: "One of the app's agents",
   anAgent: "An agent",
-  makeAnswer: "Make it answer new chats",
+  makeAnswer: "Make it the default responder",
   edit: "Edit {name}",
   view: "View {name}",
   removeFromSpace: "Remove from this space",
-  answersNew: "Answers new chats",
+  responder: "Default responder",
   roleOf: "{name}'s role",
 
   // An invitation to the person (invitation.tsx, invitations.tsx)
@@ -312,12 +312,15 @@ export const say = defineWords("spaces", {
   archiveBackLead: "It comes back as it was:",
   archiveBackRest: "anyone who manages it can restore it, any time.",
   saved: "Saved.",
-  answersAbout: "Who answers a chat started here. Anyone can still ask another agent with @name.",
+  answersAbout:
+    "Answers in every chat here that doesn't have its own. Anyone can still ask another agent with @name.",
   answersViewersOnly:
     "Its agents only read here (viewers): make one an editor, in Members, to answer chats.",
   answersNone: "No agent works here: chats here have no one to answer them.",
-  answersLabel: "The agent that answers new chats",
-  answersNow: "{name} answers new chats here now.",
+  answersLabel: "The space's default responder",
+  noAgent: "No agent",
+  answersNow: "{name} is the default responder here now.",
+  answersNowNone: "No agent answers here now, unless one is asked with @name.",
 
   // The sidebar tree (tree.tsx)
   acrossOrg: "Across the org",

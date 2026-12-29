@@ -201,6 +201,7 @@ export function RepliesLane(
             steps={steps.map((step) => ({ ...step, href: besideOf(page, step.thread) }))}
           />
         </div>
+        <LazyView kind="chat.thread-menu" item={{ _id: open }} hints={{}} fallback={null} />
         <IconButton
           icon="external"
           size="sm"

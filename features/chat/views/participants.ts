@@ -13,14 +13,23 @@ const named = (ids: string[], ctx: ViewContext) => {
 /**
  * Who is in the conversation, and how its messages read. `here`: the agents
  * answering where it is; one that spoke in it and works there no more isn't
- * named as someone to ask.
+ * named as someone to ask. `answers`: its space's default responder, there too
+ * unless the conversation has its own.
  */
 export default function participants(
-  { thread, history, here }: { thread: Thread; history: Message[]; here?: string[] },
+  { thread, history, here, answers }: {
+    thread: Thread;
+    history: Message[];
+    here?: string[];
+    answers?: string[];
+  },
   ctx: ViewContext,
 ): string {
   const me = ctx.viewer?.name ?? "";
-  const present = new Set([...(thread.agents ?? []), ...history.flatMap((m) => [m.from, ...m.to])]);
+  const present = new Set([
+    ...(thread.agents ?? answers ?? []),
+    ...history.flatMap((m) => [m.from, ...m.to]),
+  ]);
   const agents = agentsShown(ctx, [me, ...present]) ?? {};
   const others = [...present].filter((name) =>
     agents[name] && name !== me && (!here || here.includes(name))

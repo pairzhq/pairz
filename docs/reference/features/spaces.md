@@ -25,7 +25,7 @@ import { spaces } from "pairz/features/spaces";
   with (`invitation.send`, `invitation.accept`, `invitation.decline`); sending one never says if the
   address has an account. A request someone makes to join is granted (`request.grant`).
 - **Agents are members:** each one on its own (`agent:maya`), a viewer or an editor. A new space
-  starts with the app's default agents, the first answering its new chats (`space.agent` changes
+  starts with the app's default agents, the first its default responder (`space.agent` changes
   which); a manager adds any agent they've met. Chat asks who works in a space through its `roster`
   resource (`space.roster`): only they answer there.
 - **Reach:** an actor reaches the spaces they're a member of, and the spaces those draw on, with
@@ -133,7 +133,7 @@ none.
 | `org.uninvite`       | yes    | no    | no      | no     | no  | no      | Takes back an invitation to the org.                                                                                       |
 | `request.deny`       | yes    | no    | no      | no     | no  | no      | Turns a request down.                                                                                                      |
 | `request.grant`      | yes    | no    | no      | no     | no  | no      | Lets in whoever a request is for, with a role (viewer by default).                                                         |
-| `space.agent`        | yes    | yes   | no      | no     | yes | yes     | Chooses the agent that answers a space's new chats: one working there.                                                     |
+| `space.agent`        | yes    | yes   | no      | no     | yes | yes     | Sets a space's default responder: an agent working there, or none.                                                         |
 | `space.archive`      | yes    | yes   | no      | no     | yes | yes     | Archives a space you manage, or brings it back.                                                                            |
 | `space.can`          | yes    | yes   | no      | no     | yes | yes     | Whether you may read, write in or manage a space.                                                                          |
 | `space.create`       | yes    | no    | no      | no     | no  | no      | Makes a space (a shared one, an org…); its maker manages it.                                                               |
@@ -154,7 +154,7 @@ and `space.roster`: its features, its schedules and the system.
 | `org.seats`          | How many people count as the org's seats: everyone but its guests.                     |
 | `org.summary`        | How big the org is: its people and spaces, for the platform console.                   |
 | `space.keep`         | Makes or keeps a space the app declares, as declared.                                  |
-| `space.roster`       | Who works in a space: its agents, and the one answering its new chats.                 |
+| `space.roster`       | Who's in a space: its agents, its default responder, and its people.                   |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -219,7 +219,7 @@ Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `or
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships with `pairz@1.0.0-rc.124`.
+It ships with `pairz@1.0.0-rc.125`.
 
 ## What it does on its own
 

@@ -22,10 +22,11 @@ spaces, what it's told; changed in place and deleted by those who manage where i
 own read only (a manager starts a new one from it). Adding an agent to a space (`agent.add`: one the
 person has met, or a new one made there, its instructions written for them if they like) is the
 Agents tab of spaces' invite surface (spaces' `spaceInvite` resource, named here; Personal spaces
-too). In the command palette (`agent.palette`): agents to go to, adding one, making one, having one
-answer new chats, and what to do with the one open. Chat's front end shows agents in chats; spaces'
-adds them. Other front ends choose a model with the same picker (`model.pick`: item `{ value }`,
-hints `{ action, input, look? }`, calling `action` with what's chosen). Add it beside them:
+too). In the command palette (`agent.palette`): agents to go to, adding one, making one, making one
+the default responder, and what to do with the one open. Chat's front end shows agents in chats;
+spaces' adds them. Other front ends choose a model with the same picker (`model.pick`: item
+`{ value }`, hints `{ action, input, look? }`, calling `action` with what's chosen). Add it beside
+them:
 
 ```ts
 await web({ features: [webShell, chatWeb, spacesWeb, teamWeb], root });
@@ -55,7 +56,7 @@ fill.
 
 The runtime doesn't start without [`team`](team.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.124`, for `pairz` `1.0.0-rc.124`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.125`, for `pairz` `1.0.0-rc.125`: install it
 beside `pairz`.
 
 ## Listing

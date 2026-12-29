@@ -1,6 +1,6 @@
 /**
  * `chat.erase`: a chat, gone with everything chat keeps of it (its messages,
- * files, waits, what's being written, the steps in flight, turns waiting for
+ * files, mentions, waits, what's being written, the steps in flight, turns waiting for
  * a quiet moment, the subthreads hanging from it, and its notes), for erasing someone's personal
  * data (LGPD, GDPR). Other features erase what they keep of it on `thread.deleted` (the
  * history feature, its summaries). Ledgers (records: what was `shown` after
@@ -10,7 +10,6 @@
  */
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
-import type { Thread } from "../collections/thread.ts";
 import { quietId } from "../lib/delivery.ts";
 import { conversationOf } from "../lib/notes.ts";
 
@@ -20,20 +19,12 @@ export default defineAction({
     const messages = ctx.db.collection<Message>("message");
     // The chat, the subthreads hanging from it all the way down, and its notes: about them too.
     const all = await conversationOf(ctx, input.thread);
-    // Who wrote there, and who answers there: their quiet windows (`chat.send`'s `quiet`) end too.
-    const [senders, threads] = await Promise.all([
-      messages.find({ thread: { $in: all } }),
-      ctx.db.collection<Thread>("thread").find({ _id: { $in: all } }),
-    ]);
-    const from = [...new Set(senders.map((m) => m.from))];
-    const agents = [...new Set(threads.flatMap((t) => t.agents ?? []))];
+    // The quiet windows of what was sent there (`chat.send`'s `quiet`) end too.
+    const waits = await messages.find({ thread: { $in: all }, quiet: { $exists: true } });
+    const windows = new Set(waits.flatMap((m) => m.to.map((to) => quietId(m.thread, m.from, to))));
     await ctx.transaction(async (tx) => {
-      for (const thread of all) {
-        for (const sender of from) {
-          for (const agent of agents) tx.unschedule(quietId(thread, sender, agent));
-        }
-      }
-      for (const collection of ["message", "file", "live"]) {
+      for (const window of windows) tx.unschedule(window);
+      for (const collection of ["message", "file", "live", "mention"]) {
         await tx.db.collection(collection).deleteMany({ thread: { $in: all } });
       }
       await tx.db.collection("thread").deleteMany({ _id: { $in: all } });

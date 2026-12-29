@@ -10,7 +10,7 @@
  * to another space (the command palette's space picker), as the palette
  * does. Agents show as they're named (Maya, with her emoji), wherever they
  * wrote, are written to or work, and `@` lists those answering in the
- * chat's space: `thread.agents`. A message refused for a reason another
+ * chat's space and its people (`thread.agents`). A message refused for a reason another
  * front end helps with (the `refusals` resource: `not_here`, spaces') shows
  * that front end's View over where you type, as does what they want known
  * before sending (`composerNotes`); what they want done first, before it
@@ -39,6 +39,7 @@ import { type ReactNode, useEffect } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Icon } from "../../../../hosts/web/mod.ts";
 import type { Live } from "../../collections/live.ts";
+import type { Mention } from "../../collections/mention.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
@@ -50,7 +51,7 @@ import type {
   RefusalView,
   Sending,
 } from "../types.ts";
-import { mentionable, shownAll } from "./agents.ts";
+import { mentionable, mentionablePeople, shownAll } from "./agents.ts";
 import { beforeSend } from "./before-send.ts";
 import { Composer, type Mentioned } from "./composer.tsx";
 import { drawnLatest } from "./archive.tsx";
@@ -82,7 +83,7 @@ import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
 import { DELEGATED } from "../types.ts";
 import { channels, threadsOf } from "../threads.ts";
 import { rememberLast } from "./add.tsx";
-import { ThreadsToggle } from "./threads-lane.tsx";
+import { Seen } from "./seen.tsx";
 import {
   hangs,
   openIn,
@@ -155,7 +156,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
   const asked = folded ? openIn(ctx.hints.query) : undefined;
   const trail = asked ? trailOf(ctx, asked) : undefined;
   const open = asked && (!trail || trail.chat === t._id) ? asked : undefined;
-  const { main, title, people, space } = talk(ctx, {
+  const { main, title, people, space, responder } = talk(ctx, {
     id: t._id,
     thread,
     ...(folded ? { folded: true, beside: page, ...(open ? { open } : {}) } : {}),
@@ -198,18 +199,10 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         channel={!!thread.channel}
         starter={!!thread.starter}
         hangs={hangs(thread)}
-        peopleOnly={!!thread.peopleOnly}
+        {...(responder ? { responder } : {})}
+        {...(folded ? { threads: { chat: t._id, who: me, ...(open ? { leave: page } : {}) } } : {})}
         call={ctx.call}
-        tools={folded || lane
-          ? (
-            <>
-              {folded
-                ? <ThreadsToggle chat={t._id} who={me} {...(open ? { leave: page } : {})} />
-                : null}
-              {lane ? <NotesToggle who={me} count={notes?.messages} /> : null}
-            </>
-          )
-          : undefined}
+        tools={lane ? <NotesToggle who={me} count={notes?.messages} /> : undefined}
         archive={{
           archived,
           // With a notes' lane, which may open after it's drawn: asked as it's archived.
@@ -289,6 +282,8 @@ export type Talk = {
   thread: Thread | null;
   /** Its space, until there's a document to say (the chat's, for its notes). */
   in?: string;
+  /** Until there's a document, the conversation it will answer as (notes': their chat). */
+  as?: string;
   placeholder?: string;
   /** Where its messages' words may go on to (notes': the chat, for its contact). */
   sendTo?: SendTo;
@@ -329,7 +324,14 @@ export type Talk = {
 export function talk(
   ctx: ViewContext<ReactNode>,
   o: Talk,
-): { main: ReactNode; title: string; people: Someone[]; space?: Space } {
+): {
+  main: ReactNode;
+  title: string;
+  people: Someone[];
+  space?: Space;
+  /** Who answers there by default, by name; undefined while it's read. */
+  responder?: string[];
+} {
   const me = ctx.viewer?.name ?? "";
   const { id, thread } = o;
   const within = thread?.in ?? o.in;
@@ -371,18 +373,26 @@ export function talk(
   const space = within
     ? ctx.db.collection<Space>("space").findOne({ _id: within }).value ?? undefined
     : undefined;
-  // Who answers in its space, and what each is.
-  const team = ctx.db.collection("thread").query<Team>("agents", within ? { in: within } : {})
-    .value;
+  // Who answers in its space, and here by default, and what each is; and its people, for `@`.
+  const team = ctx.db.collection("thread").query<Team>("agents", {
+    ...(within ? { in: within } : {}),
+    thread: thread ? id : o.as ?? id,
+  }).value;
+  const usual = team?.default ?? [];
+  const mates = team?.people ?? [];
+  // What people said to me here that waits for me: seen, now it's shown.
+  const [waiting] = ctx.db.collection<Mention>("mention").find({ thread: id }, {
+    sort: { at: -1 },
+    limit: 1,
+  }).value ?? [];
 
   const working = [...new Set(live.map((l) => l.agent))];
   // Who works here or in a thread hanging from it: what they'll ask waits for their turn's end.
   const busy = [...new Set(lively.map((l) => l.agent))];
-  const everyone = [...thread?.agents ?? [], ...said.flatMap((m) => [m.from, ...m.to])];
+  const everyone = [...usual, ...said.flatMap((m) => [m.from, ...m.to])];
   // What agents not answering there are, asked for only when there are some (one gone, one asked).
   const others = [
     ...new Set([
-      ...thread?.agents ?? [],
       ...said.filter(byAgent).map((m) => m.from),
       ...said.flatMap((m) => m.to),
       ...working,
@@ -395,14 +405,14 @@ export function talk(
   // How each agent here shows: its name and emoji.
   const who = shownAll([...everyone, ...working], met);
   const agents = new Set([
-    ...thread?.agents ?? [],
+    ...usual,
     ...said.filter(byAgent).map((m) => m.from),
     ...Object.keys(who),
   ]);
   // People by name (agents are by theirs): every message shows them so.
   const humans = [...new Set(everyone)].filter((name) => !agents.has(name));
   const known = namesIn(ctx, humans);
-  const faces = picturesIn(ctx, humans);
+  const faces = picturesIn(ctx, [...humans, ...mates.map((one) => one.id)]);
   const shown = {
     ...Object.fromEntries(humans.map((name) => [name, { name: nameOf(name, known) }])),
     ...who,
@@ -424,8 +434,9 @@ export function talk(
   const last = said[said.length - 1];
   // The agent waiting on an answer from me here: what I send naming nobody answers it.
   const asking = [...said].reverse().find((m) => m.thread === id && asked.has(m._id))?.from;
-  const addressed = thread?.agents?.length
-    ? say("messageAgents", { names: names(thread.agents.map((name) => who[name]?.name ?? name)) })
+  const responder = usual.map((name) => who[name]?.name ?? name);
+  const addressed = responder.length
+    ? say("messageAgents", { names: names(responder) })
     : say("messageTheAgents");
   // What other front ends add where you type: Views over it, and what they do before it sends.
   const added = Object.values(
@@ -443,6 +454,7 @@ export function talk(
   const { shown: rows, work } = foldWork(said, lively);
   const main = (
     <>
+      {waiting ? <Seen thread={id} latest={waiting._id} call={ctx.call} /> : null}
       {thread || o.first || o.empty === undefined
         ? (
           <Transcript last={last?._id} mine={last?.from === me}>
@@ -468,7 +480,7 @@ export function talk(
                   : {}),
                 ...(m._id === o.root || m.subthread === id ? { hung: true } : {}),
                 who: shown,
-                usual: thread?.agents ?? [],
+                usual,
                 ...(work[m._id] ? { work: work[m._id] } : {}),
                 ...(follows ? { follows: true } : {}),
                 ...(asked.has(m._id) ? { asked: true } : {}),
@@ -509,9 +521,9 @@ export function talk(
         stop={() => ctx.call("chat.stop", { thread: id })}
         placeholder={o.placeholder ?? addressed}
         agents={team ? mentionable(team) : undefined}
-        usual={thread?.agents?.length ? thread.agents : team?.default ?? []}
+        people={mentionablePeople(mates, faces)}
+        usual={usual}
         {...(asking ? { asking } : {})}
-        {...(thread?.peopleOnly ? { peopleOnly: true } : {})}
         where={space ? space.kind === "personal" ? say("personal") : space.name : undefined}
         refusals={ctx.resources.refusals as Record<string, RefusalView | null> | undefined}
         notes={ctx.resources.composerNotes as Record<string, ComposerNote | null> | undefined}
@@ -535,7 +547,7 @@ export function talk(
       />
     </>
   );
-  return { main, title, people, ...(space ? { space } : {}) };
+  return { main, title, people, ...(space ? { space } : {}), ...(team ? { responder } : {}) };
 }
 
 /**
@@ -594,7 +606,7 @@ function threadPage(
   const chat = top ? ctx.db.collection<Thread>("thread").findOne({ _id: top }).value : undefined;
   const name = chat ? hashed(threadTitle(chat) ?? say("thisChat"), chat) : say("thisChat");
   const within = thread?.in ?? message?.in ?? chat?.in;
-  const { main, people, space } = threadTalk(ctx, {
+  const { main, people, space, responder } = threadTalk(ctx, {
     root,
     thread,
     ...(within ? { in: within } : {}),
@@ -611,7 +623,8 @@ function threadPage(
         people={people}
         hangs
         call={ctx.call}
-        {...(top ? { tools: <ThreadsToggle chat={top} who={ctx.viewer?.name ?? ""} /> } : {})}
+        {...(thread && responder ? { responder } : {})}
+        {...(top ? { threads: { chat: top, who: ctx.viewer?.name ?? "" } } : {})}
       />
       <ThreadBanner
         chat={{ name, href: top ? pathOf(top, within) : "/" }}

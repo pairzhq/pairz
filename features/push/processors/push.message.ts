@@ -1,7 +1,7 @@
 /**
  * When a message is to a person (in its `to`), and no tab of theirs shows the
  * app: an agent's reply in a chat they left (its answer is to whoever wrote
- * last), a person writing to them, a mention. Never their own, an agent's
+ * last), a person writing to them, a mention. Never what they may not read, their own, an agent's
  * private step, or what stands where a reply went elsewhere (it says
  * nothing). Tapping it opens its chat; another from the same chat replaces
  * it on the device (its tag). Added to an app, it starts at the log's end,
@@ -36,6 +36,9 @@ const messageProcessor: ProcessorDef = {
     const sender = await nameOf(ctx, m.from);
     for (const person of new Set(m.to)) {
       if (person === m.from || await looking(ctx, person)) continue;
+      // Written to someone who can't read it (`to`, as code sends it): not told.
+      const theirs = ctx.as({ kind: "person", id: person }).db.collection("message");
+      if (!await theirs.findOne({ _id: event.data._id })) continue;
       await deliver(ctx, person, {
         title: sender,
         body: words,

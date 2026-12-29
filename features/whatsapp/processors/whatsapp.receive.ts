@@ -318,7 +318,7 @@ async function chatFor(
   try {
     await open(on.number.agent);
   } catch (error) {
-    // Its agent no longer answers in the space: who answers new chats there does.
+    // Its agent no longer answers in the space: the space's default responder does.
     if ((error as { code?: string }).code !== "not_here") throw error;
     await open();
   }

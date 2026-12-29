@@ -86,7 +86,12 @@ const shown = (
   shows: [string, unknown, unknown][] = [],
 ) => {
   const ctx = {
-    db: { collection: () => ({ query: () => ({ status: "ready", value: pending }) }) },
+    db: {
+      collection: () => ({
+        query: () => ({ status: "ready", value: pending }),
+        find: () => ({ status: "ready", value: [] }),
+      }),
+    },
     resources: {
       agents: {
         east: { name: "East", instructions: "" },
@@ -234,7 +239,12 @@ test("each answer has its key, for the keyboard, and the card says what's asked"
 test("in the sidebar: what waits on you in other chats, each a link to its chat", () => {
   const ctx = (pending: Approval[], path = "/") =>
     ({
-      db: { collection: () => ({ query: () => ({ status: "ready", value: pending }) }) },
+      db: {
+        collection: () => ({
+          query: () => ({ status: "ready", value: pending }),
+          find: () => ({ status: "ready", value: [] }),
+        }),
+      },
       resources: { agents: { scout: { name: "Scout", instructions: "" } } },
       name: "chat.waiting",
       hints: { path },
@@ -250,7 +260,12 @@ test("in the sidebar: what waits on you in other chats, each a link to its chat"
 test("on the rail: one mark, counting the chats waiting, that goes to the oldest", () => {
   const ctx = (pending: Approval[], path = "/") =>
     ({
-      db: { collection: () => ({ query: () => ({ status: "ready", value: pending }) }) },
+      db: {
+        collection: () => ({
+          query: () => ({ status: "ready", value: pending }),
+          find: () => ({ status: "ready", value: [] }),
+        }),
+      },
       resources: { agents: { scout: { name: "Scout", instructions: "" } } },
       name: "chat.waiting.rail",
       hints: { path },
@@ -286,7 +301,12 @@ const routine = { kind: "routine", id: "r1", name: "Weekly", rev: 2 };
 /** The sidebar, with what waits on Ana in other chats; and the rail, the sidebar folded. */
 const sidebar = (pending: Approval[]) => {
   const ctx = {
-    db: { collection: () => ({ query: () => ({ status: "ready", value: pending }) }) },
+    db: {
+      collection: () => ({
+        query: () => ({ status: "ready", value: pending }),
+        find: () => ({ status: "ready", value: [] }),
+      }),
+    },
     resources: { agents: { scout: { name: "Scout", instructions: "" } } },
     name: "chat.waiting",
     hints: { path: "/" },

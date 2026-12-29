@@ -1,7 +1,7 @@
 /**
  * Every thread in a conversation where threads fold under their messages
- * (channels'), at any depth, in one list beside it: its header's "Threads"
- * opens it, in the lane where a thread opens (the staff notes' lane's
+ * (channels'), at any depth, in one list beside it: "Threads" in its header's
+ * menu opens it, in the lane where a thread opens (the staff notes' lane's
  * place). Latest first, each row says the thread's name (its title, else the
  * first words of the message it hangs from), for one inside another the
  * threads it's in (`First words › Nested`), how many replies it has, and
@@ -15,16 +15,16 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
-  Button,
   EmptyState,
   go,
   Icon,
   IconButton,
   LazyView,
+  type MenuItem,
   Time,
 } from "../../../../hosts/web/mod.ts";
 import type { Listed } from "../../collections/thread.ts";
-import { setThreadsOpen, useThreadsOpen } from "./lane.ts";
+import { setThreadsOpen, threadsOpen } from "./lane.ts";
 import { NotesLoading } from "./notes-lane.tsx";
 import { calledBy, repliesPath } from "./replies.tsx";
 import STYLE from "./style.css.ts";
@@ -33,34 +33,22 @@ import { say } from "./words.ts";
 /** The most threads the list shows, latest first. */
 const MOST = 100;
 
-/** The lane, for the button that opens it to name. */
-const LANE = "chat-threads-lane";
-
 /**
- * The header's way to the list, `who`'s (their staff notes make way). With
- * a thread open beside the conversation (`leave`: its address without it),
- * the list takes the thread's place.
+ * A conversation's threads, for `who` (their staff notes make way). With a
+ * thread open beside it (`leave`: its address without it), the list takes the
+ * thread's place.
  */
-export function ThreadsToggle(
-  { chat, who, leave }: { chat: string; who: string; leave?: string },
-): ReactNode {
-  const shown = useThreadsOpen(chat) && !leave;
-  return (
-    <Button
-      size="sm"
-      icon="branch"
-      className="threads-toggle"
-      aria-expanded={shown}
-      aria-controls={LANE}
-      onClick={() => {
-        setThreadsOpen(chat, !shown, who);
-        if (leave) go(leave);
-      }}
-    >
-      <span className="threads-word">{say("threadsTitle")}</span>
-    </Button>
-  );
-}
+export type Threads = { chat: string; who: string; leave?: string };
+
+/** The menu's item that lists them, or, with the list open, puts it away. */
+export const threadsItem = ({ chat, who, leave }: Threads): MenuItem => ({
+  label: say("threadsTitle"),
+  icon: "branch",
+  onSelect: () => {
+    setThreadsOpen(chat, !!leave || !threadsOpen(chat), who);
+    if (leave) go(leave);
+  },
+});
 
 /** The list beside the conversation: its head, then the threads (read only while it's shown). */
 export function ThreadsLane(
@@ -75,7 +63,7 @@ export function ThreadsLane(
 ): ReactNode {
   const close = () => setThreadsOpen(chat, false);
   return (
-    <aside id={LANE} className="notes-lane thread-lane" aria-label={say("threadsTitle")}>
+    <aside className="notes-lane thread-lane" aria-label={say("threadsTitle")}>
       <header className="notes-head">
         <IconButton
           icon="chevron-left"

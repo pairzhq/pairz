@@ -4337,8 +4337,8 @@ How a conversation moves:
   that, each an unrecorded Action called as the asker, and cost nothing
   when absent: `agentSources` say what agents beyond the app's are (the
   team feature's, agents people make), the `roster` says who answers
-  in a space (the spaces feature's): new conversations there go to its
-  default, and only its agents are mentioned or messaged there, and
+  in a space (the spaces feature's): conversations there go to its
+  default (but one with its own: lib/responders.ts), and only its agents are mentioned or messaged there, and
   `agentModel` says which model an agent thinks with in a space (the
   tiers feature's), asked once each run of a turn; null, or none, is its
   own. Without a roster, every agent answers everywhere. `thread.agents`
@@ -4352,7 +4352,7 @@ Declares resource kinds the app (or another feature) fills in, plain objects:
   `"provider/model"`, an alias, or a list tried in order (see the models feature);
 - `tools`:  { description, input?, run(input) };
 - `agentSources`: { action }: `{ names }` in, the definitions of those the asker meets out;
-- `roster`: { action }: `{ space }` in, `{ agents, default? }` out;
+- `roster`: { action }: `{ space }` in, `{ agents, default?, people? }` out;
 - `agentModel`: { action }: `{ agent, space? }` in, a model or null out;
 - `contactSend`: { action }: asked as a contact about to send, `{ thread?,
   files }` in (each file's name, type and size), and for each file it
@@ -4570,7 +4570,7 @@ type Agent = {
   outside?: boolean;
   /** What it does, for other agents deciding whom to message. */
   description?: string;
-  /** Joins new conversations; with the access feature, joins new spaces (the first answering their new chats). When no agent does, the first declared does, but one that says `false`: it joins the spaces something else brings it to (a plugin that `uses` it), or a manager adds it to. */
+  /** Joins new conversations; with the access feature, joins new spaces (the first their default responder). When no agent does, the first declared does, but one that says `false`: it joins the spaces something else brings it to (a plugin that `uses` it), or a manager adds it to. */
   default?: boolean;
   /** What it's shown as, when not its name (one people made: "Maya", called `maya`). */
   name?: string;
@@ -5112,15 +5112,17 @@ import type { Roster } from "pairz/features/chat/contract";
 type Roster = {
   here: string[];
   default: string[];
+  people?: string[];
   open?: true;
 }
 ```
 
-Who answers in a space: the agents there (`here`), and who answers its
-new conversations (`default`). The `roster` resource names an Action that
+Who is in a space, for its conversations: the agents there (`here`), its
+default responder (`default`: none, no agent), and its people (`people`,
+their ids). The `roster` resource names an Action that
 says (the spaces feature's, from its members), called as the asker.
 Without one, or without a space, every agent answers everywhere (`open`):
-`here` is the app's, and new conversations go to its defaults; it reads
+`here` is the app's, and conversations go to its defaults; it reads
 nothing.
 
 ### RosterSource
@@ -5132,7 +5134,8 @@ type RosterSource = {
 }
 ```
 
-A `roster` resource: the Action saying who answers in a space, `{ space }` in, `{ agents, default? }` out.
+A `roster` resource: the Action saying who answers in a space, `{ space }` in,
+`{ agents, default?, people? }` out.
 
 ### SAID
 
@@ -5218,12 +5221,12 @@ A call as its step keeps it; `run_code`'s, with the calls its code made (`calls`
 
 ```ts
 import type { Team } from "pairz/features/chat/contract";
-type Team = Roster & {
-  agents: Record<string, Agent>;
+type Team = Omit<Seated, "people"> & {
+  people: Named[];
 }
 ```
 
-A roster, with what each agent in it (and any other name asked about) is: `thread.agents`.
+What `thread.agents` tells a page: a roster, its people as `@` names them (but the asker).
 
 ### Thread
 
@@ -5516,7 +5519,7 @@ import { defaults } from "pairz/features/chat/contract";
 function defaults(agents: Record<string, Agent>): string[]
 ```
 
-Who a new conversation's messages go to when nobody is mentioned.
+Who a conversation's messages go to when nobody is mentioned.
 
 ### handDraft
 
@@ -10251,7 +10254,7 @@ Spaces: who reaches what, for every collection that shares its documents.
   account. A request someone makes to join is granted (`request.grant`).
 - **Agents are members:** each one on its own (`agent:maya`), a viewer
   or an editor. A new space starts with the app's default agents, the
-  first answering its new chats (`space.agent` changes which); a manager
+  first its default responder (`space.agent` changes which); a manager
   adds any agent they've met. Chat asks who works in a space through its
   `roster` resource (`space.roster`): only they answer there.
 - **Reach:** an actor reaches the spaces they're a member of, and the
@@ -10343,7 +10346,7 @@ decline (and on home, through chat's `home` resource). A space's page
 (`/space/<id>`): its header, then the tabs front ends add (`spaceTabs`),
 of which this one adds Members (who's in it, by kind: people, agents as
 chat shows them, spaces; inviting, and the invitations waiting; requests
-to join) and Settings (its name, which agent answers its new chats,
+to join) and Settings (its name, its default responder,
 archiving it, leaving it). Adding to a space is one surface
 (`space.invite`): People, then the kinds other front ends add
 (`spaceInvite`: team's Agents). And the side panel beside a chat (the
@@ -10428,7 +10431,7 @@ type DeclaredSpace = {
 }
 ```
 
-A declared space: its name, and the agents working there (editors; the first answers new chats).
+A declared space: its name, and the agents working there (editors; the first is its default responder).
 
 ### DirectoryPort
 
@@ -10529,8 +10532,8 @@ type OrgTeam = {
 
 An `orgTeams` resource: who else brings agents to the org's team, by name.
 `collection` keeps a document for each thing that does, the whole org's
-(`space: "*"`), whose `team` lists its agents, the one to answer new chats
-first.
+(`space: "*"`), whose `team` lists its agents, the one to answer by
+default first.
 
 ### Outside
 
@@ -11715,7 +11718,7 @@ type DeclaredVoiceNumber = {
   token: string;
   /** The app's public address, as Twilio reaches it (`https://calls.example.com`): the signatures cover it, and the socket's address is made from it. */
   origin: string;
-  /** Who answers its callers: an agent of its space (else who answers new chats there). */
+  /** Who answers its callers: an agent of its space (else the space's default responder). */
   agent?: string;
   /** What callers speak and hear: a BCP-47 tag (`pt-BR`; `en-US` by default). */
   language?: string;
@@ -11935,7 +11938,7 @@ import type { DeclaredSite } from "pairz/features/web-lines/contract";
 type DeclaredSite = {
   /** The space its visitors' chats live in: one the app declares too (the spaces feature's `spaces` resource) is made and kept with the site. */
   in: string;
-  /** Who answers its visitors (an agent's name); else whoever answers new chats in the space. */
+  /** Who answers its visitors (an agent's name); else the space's default responder. */
   agent?: string;
   /** What its visitors' chats are called, as the space's people see them (the site's name). */
   title?: string;
@@ -12699,7 +12702,7 @@ type DeclaredNumber = {
   verify: string;
   /** Where its webhook is: `/hooks/whatsapp/<name>` unless the app routes another path to the feature's `hookRoute` (its `routes` field). */
   path?: string;
-  /** Who answers its customers: an agent of its space (else who answers new chats there). */
+  /** Who answers its customers: an agent of its space (else the space's default responder). */
   agent?: string;
   /** Hours of quiet after which a customer's next message starts a new chat (`GAP`, 12). */
   gap?: number;

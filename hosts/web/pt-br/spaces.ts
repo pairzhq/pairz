@@ -22,11 +22,12 @@ export const spaces: Words = {
   "spaces.anAgent": "Um agente",
   "spaces.anRole": "{role}",
   "spaces.answersAbout":
-    "Quem responde a uma conversa iniciada aqui. Qualquer pessoa ainda pode chamar outro agente com @nome.",
-  "spaces.answersLabel": "O agente que responde às novas conversas",
-  "spaces.answersNew": "Responde às novas conversas",
+    "Responde em toda conversa daqui que não tenha o seu próprio. Qualquer pessoa ainda pode chamar outro agente com @nome.",
+  "spaces.answersLabel": "O agente que responde por padrão no espaço",
   "spaces.answersNone": "Nenhum agente trabalha aqui: as conversas daqui não têm quem responda.",
-  "spaces.answersNow": "{name} agora responde às novas conversas daqui.",
+  "spaces.answersNow": "{name} agora responde por padrão aqui.",
+  "spaces.answersNowNone":
+    "Agora nenhum agente responde aqui, a não ser que alguém chame um com @nome.",
   "spaces.answersViewersOnly":
     "Os agentes daqui só leem (leitores): torne um deles editor, em Membros, para responder às conversas.",
   "spaces.appAgent": "Um dos agentes do app",
@@ -148,7 +149,7 @@ export const spaces: Words = {
   "spaces.listPair": "{first} e {second}",
   "spaces.madeElsewhere": "Criado em outro espaço",
   "spaces.madeIn": "Criado em {space}",
-  "spaces.makeAnswer": "Fazer responder às novas conversas",
+  "spaces.makeAnswer": "Fazer responder por padrão",
   "spaces.makeEditorsSend": {
     one: "Tornar {who} editor e enviar",
     other: "Torná-los editores e enviar",
@@ -179,6 +180,7 @@ export const spaces: Words = {
   "spaces.newSpaceNamed": "Novo espaço “{name}”",
   "spaces.newSpaceNote":
     "Um espaço compartilhado, para trabalhar com outras pessoas: você o gerencia e as convida.",
+  "spaces.noAgent": "Nenhum agente",
   "spaces.noAgents": "Nenhum agente trabalha aqui ainda: as conversas daqui não têm quem responda.",
   "spaces.nothingHere": "Nada por aqui ainda",
   "spaces.nothingHereAbout": "Este app não acrescenta nada à página de um espaço.",
@@ -243,6 +245,7 @@ export const spaces: Words = {
   "spaces.renameSpace": "Renomear o espaço",
   "spaces.renameTitle": "Renomear {name}",
   "spaces.renameTo": "Renomear para “{name}”",
+  "spaces.responder": "Responde por padrão",
   "spaces.restore": "Restaurar",
   "spaces.restoreNamed": "Restaurar {name}",
   "spaces.roleEditor": "Editor",

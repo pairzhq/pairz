@@ -2,7 +2,8 @@
  * What chat offers in the command palette (kind `chat.palette`, the web
  * shell's `palette` resource), for where the person is and what's typed:
  *
- * - **This chat**, the one open: renaming it, moving it to another space
+ * - **This chat**, the one open: renaming it, who answers there by default
+ *   (responder.tsx), moving it to another space
  *   (spaces' picker), with everything in it, and archiving it, or restoring
  *   it (for staff notes, their chat). A thread under a message goes where
  *   its chat goes: it's neither renamed nor moved alone.
@@ -24,6 +25,7 @@ import { notesOpen } from "./lane.ts";
 import { type Listed, threadTitle, titleOf } from "./listed.ts";
 import { moveStep } from "./move.tsx";
 import { renameStep } from "./rename.tsx";
+import { responderStep } from "./responder.tsx";
 import { plain } from "./plain.ts";
 import { hangs } from "./replies.tsx";
 import { say } from "./words.ts";
@@ -89,6 +91,13 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
           keywords: [say("keywordTitle")],
           step: renameStep({ thread: open, title, call: ctx.call, channel: named_ }),
         }]),
+        {
+          key: "chat:responder",
+          label: say("responderThisChat"),
+          icon: "sparkles" as const,
+          keywords: [say("noAgent")],
+          step: responderStep(open),
+        },
         ...(thread.starter || under ? [] : [{
           key: "chat:move",
           label: say("moveThisChat"),

@@ -29,7 +29,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import type { VoiceCall } from "../collections/voice_call.ts";
-import type { Thread } from "../../chat/contract.ts";
+import type { Team } from "../../chat/contract.ts";
 import type { VoiceNumber } from "./settings.ts";
 import { sha256 } from "./ring.ts";
 
@@ -74,8 +74,8 @@ export async function whom(
   thread: string,
 ): Promise<{ agent: string }> {
   if (line.agent) return { agent: line.agent };
-  const chat = await ctx.as().db.collection<Thread>("thread").findOne({ _id: thread });
-  const agent = chat?.agents?.[0];
+  const { default: [agent] } = await ctx.as().db.collection("thread")
+    .query<Team>("agents", { in: line.in, thread });
   if (!agent) throw Object.assign(new Error("Nobody answers this chat"), { code: "not_here" });
   return { agent };
 }
@@ -98,7 +98,7 @@ export async function chatOf(
 
 /**
  * A new chat for a caller, in the line's space, opened by the line's agent
- * (else by whoever answers new chats there), with an id from the call. When
+ * (else by the space's default responder), with an id from the call. When
  * the line's agent doesn't answer in the space, the call fails: no other
  * agent takes it.
  */

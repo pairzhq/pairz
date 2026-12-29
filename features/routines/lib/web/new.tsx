@@ -1,6 +1,6 @@
 /**
  * A new routine in a space: the form, starting from what's usual (every
- * weekday at nine, where the person is; the agent that answers new chats
+ * weekday at nine, where the person is; the default responder
  * there), or from an example. In a dialog of the tab's own, or the command
  * palette's (kind `routine.new`, item `{ _id }`, the space). And the form for
  * another feature's page, which says what starts it (kind `routine.form`,
@@ -29,7 +29,7 @@ export const pickable = (team: Team): Pickable[] =>
     ...(team.agents[id]?.icon ? { icon: team.agents[id].icon } : {}),
   }));
 
-/** What a new routine starts from: the agent that answers new chats there, asked nothing yet. */
+/** What a new routine starts from: the default responder there, asked nothing yet. */
 const blank = (team: Team, more: Partial<Draft> = {}): Draft => ({
   name: "",
   does: "ask",

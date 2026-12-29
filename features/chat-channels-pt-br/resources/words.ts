@@ -36,7 +36,10 @@ export default {
   "chat.moveThisChat": "Mover este canal para outro espaço…",
   "chat.archiveThisChat": "Arquivar este canal",
   "chat.restoreThisChat": "Restaurar este canal",
+  "chat.responderThisChat": "Quem responde por padrão neste canal…",
   "chat.renameNote": "Todos que veem este canal veem o novo nome.",
   "chat.renamePlaceholder": "O novo nome",
   "spaces.addNamed": "Adicionar canal",
+  "spaces.answersAbout":
+    "Responde em todo canal e conversa daqui que não tenha o seu próprio. Qualquer pessoa ainda pode chamar outro agente com @nome.",
 };

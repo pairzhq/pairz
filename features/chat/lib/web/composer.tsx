@@ -9,8 +9,11 @@
  * who, with Stop. After sending, you type on.
  *
  * Typing `@` lists the agents here (`agents`: each with its emoji, name and
- * what it does), narrowed as you type; ↑ ↓ move, Enter or Tab puts the one
- * chosen in (`@maya `), Escape closes it. A message refused for a reason
+ * what it does) and the people (`people`), narrowed as you type; ↑ ↓ move,
+ * Enter or Tab puts the one chosen in (`@maya `), Escape closes it. Beside the
+ * clip, a chip says who what's typed goes to, or that no agent answers it, and
+ * a tap there opens the same list; its last choice sends the message to no
+ * agent. A message refused for a reason
  * another front end can help with (`refusals`, by its code: `not_here`, it
  * named agents that don't answer here) shows that front end's View over the
  * box, with what was typed and a way to send it again: nothing went, and
@@ -64,6 +67,7 @@ import {
   typingAt,
   unanswered,
   unmention,
+  without,
 } from "./agents.ts";
 import { type Attached, chosen, FILES, read, size } from "./attach.ts";
 import { handedTo, onHanded, takeDraft } from "./handed.ts";
@@ -87,18 +91,33 @@ export type Sent = { id: string };
 /** How it's sent: `transcribe: false` sends audio without a transcript. */
 export type SendOptions = {
   transcribe?: boolean;
-  /** False: no agent answers it ("No agent"): it goes to the people it names, else nobody. */
-  agents?: false;
+  /** Nobody ("No agent"): said for everyone here to read, and no agent answers it. */
+  to?: [];
 };
 
-/** How many agents `@` lists at most. */
-const LISTED = 8;
+/** How many `@` lists at most. */
+const LISTED = 20;
+
+/** The key of the list's last choice: no agent (nobody's name is empty). */
+const NOBODY = "";
 
 /** A send refused for a reason another front end's View helps with: that View, and what for. */
 type Refused = { view: string; names: string[]; text: string; message: string };
 
 /** What's typed that names agents here: the text, those agents, and a way to take the text out. */
 export type Mentioned = { text: string; agents: Mentionable[]; clear(): void };
+
+/** Someone `@` lists, by their face: an agent's emoji, a person's picture. */
+const faceOf = (a: Mentionable, size: number): ReactNode => (
+  <Avatar
+    key={a.id}
+    name={a.name}
+    kind={a.person ? "person" : "agent"}
+    icon={a.icon}
+    picture={a.picture}
+    size={size}
+  />
+);
 
 const silent = () => () => {};
 const none = () => undefined;
@@ -151,21 +170,18 @@ export function Composer(props: {
    * chat's notes take it only when someone just opened them.
    */
   autoFocus?: boolean | (() => boolean);
-  /** The agents here, for `@` to list: who answers new chats first. */
+  /** The agents here, for `@` to list: the default responder first. */
   agents?: Mentionable[];
+  /** The people here `@` lists after them (but the one typing). */
+  people?: Mentionable[];
   /**
-   * Who a message goes to when it mentions none: the chat's agents (a new
-   * chat's, who answers new chats). With `agents`, the box says who what's
+   * Who a message goes to when it mentions nobody: the chat's default
+   * responder; empty, no agent. With `agents`, the box says who what's
    * typed goes to, and a tap there starts an `@name`.
    */
   usual?: string[];
   /** The agent waiting on an answer from you here: what you send without a mention answers it. */
   asking?: string;
-  /**
-   * People talk here (the thread's `peopleOnly`): what names no agent goes to no agent. Else
-   * `No agent` beside who it goes to takes the next message from the agents.
-   */
-  peopleOnly?: boolean;
   /** Where they work, as the list's heading says it ("Launch"). */
   where?: string;
   /** By the code a send is refused with, the View to show over the box (`refusals`). */
@@ -198,7 +214,7 @@ export function Composer(props: {
     recorder?.get ?? none,
   );
   const [sending, setSending] = useState<false | "sending" | "transcribing">(false);
-  // "No agent", for the next message: chosen beside who it goes to, off once it's sent.
+  // "No agent", for the next message: chosen from the list, off once it's sent.
   const [nobody, setNobody] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string>();
@@ -339,10 +355,30 @@ export function Composer(props: {
   const blocked = !!sending || uploading || files.some((f) => f.error);
   const ready = !blocked && !live && (!!text.trim() || files.length > 0 || !!take);
 
-  // The `@name` being typed, and the agents it could be.
-  const typing = props.agents?.length && !live && !sending ? typingAt(text, caret) : undefined;
-  const found = typing ? matching(props.agents ?? [], typing.query).slice(0, LISTED) : [];
-  const listing = !!typing && typing.start !== closed && found.length > 0;
+  // Who `@` lists: the agents here, then the people.
+  const everyone = [...props.agents ?? [], ...props.people ?? []];
+  const here = everyone.map((a) => a.id);
+  // Who what's typed goes to, as sending reads it: shown beside the clip. None: no agent answers
+  // it, by the chat's default or for this message (`nobody`), unless it names one.
+  const goes = props.agents?.length && props.usual
+    ? addressed(text, {
+      here,
+      usual: nobody ? [] : props.usual,
+      ...(props.asking && !nobody ? { asking: props.asking } : {}),
+    })
+    : undefined;
+  const going = (goes?.to ?? []).map((name) =>
+    everyone.find((a) => a.id === name) ?? { id: name, name }
+  );
+  const toNoAgent = !!goes && !going.length;
+  // The `@name` being typed, and whom it could be; while an agent would answer, no agent last.
+  const typing = everyone.length && !live && !sending ? typingAt(text, caret) : undefined;
+  const found = typing ? matching(everyone, typing.query).slice(0, LISTED) : [];
+  const choices = [
+    ...found.map((a) => a.id),
+    ...(typing && !typing.query && goes && !toNoAgent ? [NOBODY] : []),
+  ];
+  const listing = !!typing && typing.start !== closed && choices.length > 0;
   const list = `${id}-agents`;
   useEffect(() => setActive(0), [typing?.query, typing?.start]);
   // Out of the `@name` Escape closed the list for, it opens again for the next.
@@ -353,32 +389,32 @@ export function Composer(props: {
   const named = props.mentionNote && !listing && !live
     ? mentions(text).flatMap((id) => props.agents?.find((a) => a.id === id) ?? [])
     : [];
-  // Who what's typed goes to, as sending reads it: shown beside the clip.
-  const here = (props.agents ?? []).map((a) => a.id);
-  const goes = props.agents?.length && props.usual
-    ? addressed(text, {
-      here,
-      usual: props.usual,
-      ...(props.asking ? { asking: props.asking } : {}),
-    })
-    : undefined;
-  // No agent answers what's typed: chosen, or where people talk; naming an agent (or answering
-  // one's question, where people talk) still goes to it.
-  const toNoAgent = !!goes && goes.why !== "named" &&
-    (nobody || (!!props.peopleOnly && goes.why !== "asked"));
-  const going = (toNoAgent ? [] : goes?.to ?? []).map((name) =>
-    props.agents?.find((a) => a.id === name) ?? { id: name, name }
-  );
-  const pieces = props.agents?.length ? marked(text, here) : [];
+  const pieces = everyone.length ? marked(text, here) : [];
   const mirror = useRef<HTMLDivElement>(null);
+  // What the list is called: who's in it.
+  const listed = props.people?.length
+    ? props.where ? say("everyoneIn", { space: props.where }) : say("everyoneHere")
+    : props.where
+    ? say("agentsIn", { space: props.where })
+    : say("agentsHere");
   const clear = () => {
     setText("");
     setCaret(0);
     setRefused(undefined);
   };
-  const pick = (agent: string) => {
+  const pick = (who: string) => {
     if (!typing) return;
-    const next = mention(text, typing, agent);
+    // To no agent: the `@` typed goes, and the agents already named.
+    const rest = who === NOBODY
+      ? without(
+        text.slice(0, typing.start) + text.slice(typing.end),
+        (props.agents ?? []).map((a) => a.id),
+      )
+      : undefined;
+    const next = rest === undefined
+      ? mention(text, typing, who)
+      : { text: rest, caret: rest.length };
+    setNobody(who === NOBODY);
     setText(next.text);
     setCaret(next.caret);
     setRefused(undefined);
@@ -425,7 +461,7 @@ export function Composer(props: {
       if (voice) sent.unshift({ id: await upload(voice) });
       await props.send(text.trim(), sent, {
         ...options,
-        ...(toNoAgent && nobody ? { agents: false as const } : {}),
+        ...(nobody && toNoAgent ? { to: [] } : {}),
       });
       setNobody(false);
       for (const f of files) if (f.preview) URL.revokeObjectURL(f.preview);
@@ -439,7 +475,7 @@ export function Composer(props: {
       else if (view) {
         // The names it mentioned that don't answer here (as the refusal says, if it does).
         const named = (e as { agents?: string[] }).agents ??
-          unanswered(text, (props.agents ?? []).map((a) => a.id));
+          unanswered(text, here);
         setRefused({ view, names: named, text: text.trim(), message: message(e) });
       } else setError(message(e));
     } finally {
@@ -505,11 +541,11 @@ export function Composer(props: {
       const move = { ArrowDown: 1, ArrowUp: -1 }[event.key as "ArrowDown" | "ArrowUp"];
       if (move) {
         event.preventDefault();
-        return setActive((at) => (at + move + found.length) % found.length);
+        return setActive((at) => (at + move + choices.length) % choices.length);
       }
       if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
         event.preventDefault();
-        return pick(found[Math.min(active, found.length - 1)].id);
+        return pick(choices[Math.min(active, choices.length - 1)]);
       }
       if (event.key === "Escape") {
         event.preventDefault();
@@ -724,11 +760,15 @@ export function Composer(props: {
                 autoGrow
                 className="chat-input"
                 value={text}
-                placeholder={take ? say("addMessage") : props.placeholder ?? say("message")}
+                placeholder={take
+                  ? say("addMessage")
+                  : toNoAgent
+                  ? say("messageNobody")
+                  : props.placeholder ?? say("message")}
                 enterKeyHint={fine ? "send" : "enter"}
                 readOnly={!!sending}
-                aria-autocomplete={props.agents?.length ? "list" : undefined}
-                aria-controls={props.agents?.length ? list : undefined}
+                aria-autocomplete={everyone.length ? "list" : undefined}
+                aria-controls={everyone.length ? list : undefined}
                 aria-activedescendant={listing ? optionId(list, active) : undefined}
                 onChange={(event) => {
                   setText(event.target.value);
@@ -743,27 +783,42 @@ export function Composer(props: {
                 }}
               />
             </div>
-            {props.agents?.length
+            {everyone.length
               ? (
                 <Autocomplete
                   id={list}
                   target={box}
                   open={listing}
-                  label={props.where ? say("agentsIn", { space: props.where }) : say("agentsHere")}
-                  title={props.where ? say("agentsIn", { space: props.where }) : say("agentsHere")}
+                  label={listed}
+                  title={listed}
                   active={active}
                   onActive={setActive}
                   onPick={(option) => pick(option.key)}
-                  options={found.map((a) => ({
-                    key: a.id,
-                    leading: <Avatar name={a.name} kind="agent" icon={a.icon} size={28} />,
-                    label: (
-                      <>
-                        {a.name} <span className="chat-mention-handle">@{a.id}</span>
-                      </>
-                    ),
-                    ...(a.description ? { description: a.description } : {}),
-                  }))}
+                  options={choices.map((key) => {
+                    const a = found.find((one) => one.id === key);
+                    if (!a) {
+                      return {
+                        key,
+                        leading: (
+                          <span className="chat-mention-nobody">
+                            <Icon name="users" size={16} />
+                          </span>
+                        ),
+                        label: say("noAgent"),
+                        description: say("noAgentAbout"),
+                      };
+                    }
+                    return {
+                      key,
+                      leading: faceOf(a, 28),
+                      label: (
+                        <>
+                          {a.name} <span className="chat-mention-handle">@{a.id}</span>
+                        </>
+                      ),
+                      ...(a.description ? { description: a.description } : {}),
+                    };
+                  })}
                 />
               )
               : null}
@@ -786,31 +841,18 @@ export function Composer(props: {
               />
               {toNoAgent
                 ? (
-                  <Tooltip text={nobody ? say("noAgentOn") : say("peopleOnlyHere")}>
+                  <Tooltip text={say("toNoAgent")}>
                     <button
                       type="button"
                       className="chat-to chat-to-nobody"
-                      aria-pressed={nobody || undefined}
-                      aria-label={nobody ? say("noAgentOn") : say("peopleOnlyHere")}
+                      aria-label={say("toNoAgent")}
                       disabled={!!sending}
-                      onClick={nobody ? () => setNobody(false) : address}
+                      onClick={address}
                     >
                       <Icon name="users" size={16} />
                       <span className="chat-to-name">{say("noAgent")}</span>
                     </button>
                   </Tooltip>
-                )
-                : null}
-              {going.length && goes!.why !== "named" && !props.peopleOnly
-                ? (
-                  <IconButton
-                    icon="users"
-                    size="sm"
-                    label={say("noAgentChoose")}
-                    className="chat-to-off"
-                    disabled={!!sending}
-                    onClick={() => setNobody(true)}
-                  />
                 )
                 : null}
               {going.length
@@ -830,9 +872,7 @@ export function Composer(props: {
                       onClick={address}
                     >
                       <span className="chat-to-faces">
-                        {going.slice(0, 3).map((a) => (
-                          <Avatar key={a.id} name={a.name} kind="agent" icon={a.icon} size={20} />
-                        ))}
+                        {going.slice(0, 3).map((a) => faceOf(a, 20))}
                       </span>
                       {goes!.why === "asked"
                         ? <span className="chat-to-reply" aria-hidden="true">↩</span>

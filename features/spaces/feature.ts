@@ -12,7 +12,7 @@
  *   account. A request someone makes to join is granted (`request.grant`).
  * - **Agents are members:** each one on its own (`agent:maya`), a viewer
  *   or an editor. A new space starts with the app's default agents, the
- *   first answering its new chats (`space.agent` changes which); a manager
+ *   first its default responder (`space.agent` changes which); a manager
  *   adds any agent they've met. Chat asks who works in a space through its
  *   `roster` resource (`space.roster`): only they answer there.
  * - **Reach:** an actor reaches the spaces they're a member of, and the

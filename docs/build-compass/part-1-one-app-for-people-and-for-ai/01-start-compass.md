@@ -43,7 +43,7 @@ Give your coding agent this:
 Run `npx pairz@next init compass`, then read compass/node_modules/pairz/AGENTS.md, the-compiler.md
 ("Start an app", "The files and their names"), reference.md ("Who, for whom, where") and the
 feature pages chat, models, spaces, dev-sign-in, chat-web, spaces-web and terminal-shell.
-Remove the orders example. Add a `compass` feature whose resources/agents.ts declares North (model alias `north`, answers new chats). app.ts: models, chat, ...access,
+Remove the orders example. Add a `compass` feature whose resources/agents.ts declares North (model alias `north`, the default responder). app.ts: models, chat, ...access,
 devSignIn, compass, then a settings feature that sets the aliases north, east, south, west and
 cheap (`fake/echo` without a key). Serve it on the web (webShell, chatWeb, spacesWeb) and in the
 terminal, and give the project its own AGENTS.md. Test: Ana's message gets North's reply, on the

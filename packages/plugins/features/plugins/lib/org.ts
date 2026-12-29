@@ -8,7 +8,7 @@
  * The agents it brings work in every space, and join new ones. Its record's
  * `team` says which of the app's, in order; spaces reads it as it makes a space (its `orgTeams` resource), so an
  * install only brings the spaces there are up to it (kinds/uses.ts). And,
- * wherever a plugin is, who answers new chats.
+ * wherever a plugin is, the default responder.
  */
 import type { Context } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
@@ -17,7 +17,7 @@ import { KINDS } from "./kinds.ts";
 import type { Plugin } from "./plugin.ts";
 import { installsIn } from "./record.ts";
 
-type Space = { _id: string; agent?: string; archived?: string };
+type Space = { _id: string; agent?: string | null; archived?: string };
 
 /** Who's installing, as records keep it: `person:ana`, or `system`, an org's first plugin. */
 export const byOf = ({ actor }: Pick<Context, "actor">): string =>
@@ -47,9 +47,9 @@ export const teamFrom = ({ manifest: { uses = [], answers } }: Plugin): string[]
   [...uses].sort((a, b) => Number(b === answers) - Number(a === answers));
 
 /**
- * The agent the plugin says to talk to first (`answers`) answers new chats
- * where nobody was chosen to and it's one of the plugin's that would, and,
- * with `always`, whoever did before.
+ * The agent the plugin says to talk to first (`answers`) is the default
+ * responder where nobody was chosen (an agent, or none) and it's one of the
+ * plugin's that would be, and, with `always`, whoever was before.
  */
 export async function answersIn(
   ctx: Context,
@@ -64,7 +64,7 @@ export async function answersIn(
     space === ORG ? { archived: { $exists: false } } : { _id: space },
   );
   for (const { _id, agent } of spaces) {
-    if (agent === first || agent && !always) continue;
+    if (agent === first || agent !== undefined && !always) continue;
     const roster = await ctx.call<{ agents: string[]; default?: string }>("space.roster", {
       space: _id,
     });

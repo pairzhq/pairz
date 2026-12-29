@@ -127,7 +127,7 @@ You set it in `resources.memory`.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.124`.
+It ships with `pairz@1.0.0-rc.125`.
 
 ## Listing
 

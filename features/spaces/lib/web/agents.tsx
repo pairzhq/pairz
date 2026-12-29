@@ -1,9 +1,9 @@
 /**
  * A space's agents, in its Members tab: each by its emoji (or initial), the
  * name it's shown as and the one it's called by (`@maya`), what it does or
- * where it belongs, and its role; the one answering new chats says so,
+ * where it belongs, and its role; the default responder says so,
  * first. Each links to its page (`/agent/<id>`). Those who manage the space
- * change an agent's role, have it answer new chats, open it to edit (when
+ * change an agent's role, make it the default responder, open it to edit (when
  * they manage where it belongs; otherwise to view), take it out, and add
  * one (the invite surface, at Agents). What agents are, said in a line.
  * Other front ends add to it (`spaceAgents`): above the agents, and a line
@@ -196,7 +196,7 @@ function AgentRow(
         <p className="space-row-name">
           <a className="space-row-link" href={pageOf(id)}>{name}</a>
           <span className="space-row-handle">@{id}</span>
-          {answers ? <Badge tone="primary">{say("answersNew")}</Badge> : null}
+          {answers ? <Badge tone="primary">{say("responder")}</Badge> : null}
         </p>
         <p className="space-row-what">
           {error ? <span className="space-invite-error">{error}</span> : what}

@@ -26,7 +26,7 @@ export function CustomerLine(
     /** The agents answering in the space, and what each is. */
     here: string[];
     agents: Record<string, Agent>;
-    /** Who answers the space's new chats, when the number names nobody. */
+    /** The space's default responder, when the number names nobody. */
     fallback?: string;
     call: Call;
   },
@@ -117,7 +117,7 @@ export function CustomerLine(
             onChange={(event) => void set("agent", { agent: event.target.value || null })}
           >
             <option value="">
-              {fallback ? `${named(fallback)}, who answers new chats here` : "Who answers here"}
+              {fallback ? `${named(fallback)}, the default responder here` : "Who answers here"}
             </option>
             {here.map((name) => <option key={name} value={name}>{named(name)}</option>)}
           </Select>

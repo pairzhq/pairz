@@ -1,4 +1,5 @@
 /** Small things every part of chat uses: limits, time, agents and their models, tool checks. */
+import type { Named } from "./people.ts";
 import {
   type Context,
   type Event,
@@ -91,20 +92,27 @@ export function agentsShown(
 }
 
 /**
- * Who answers in a space: the agents there (`here`), and who answers its
- * new conversations (`default`). The `roster` resource names an Action that
+ * Who is in a space, for its conversations: the agents there (`here`), its
+ * default responder (`default`: none, no agent), and its people (`people`,
+ * their ids). The `roster` resource names an Action that
  * says (the spaces feature's, from its members), called as the asker.
  * Without one, or without a space, every agent answers everywhere (`open`):
- * `here` is the app's, and new conversations go to its defaults; it reads
+ * `here` is the app's, and conversations go to its defaults; it reads
  * nothing.
  */
-export type Roster = { here: string[]; default: string[]; open?: true };
+export type Roster = { here: string[]; default: string[]; people?: string[]; open?: true };
 
-/** A `roster` resource: the Action saying who answers in a space, `{ space }` in, `{ agents, default? }` out. */
+/**
+ * A `roster` resource: the Action saying who answers in a space, `{ space }` in,
+ * `{ agents, default?, people? }` out.
+ */
 export type RosterSource = { action: string };
 
-/** A roster, with what each agent in it (and any other name asked about) is: `thread.agents`. */
-export type Team = Roster & { agents: Record<string, Agent> };
+/** A roster, with what each agent in it (and any other name asked about) is. */
+export type Seated = Roster & { agents: Record<string, Agent> };
+
+/** What `thread.agents` tells a page: a roster, its people as `@` names them (but the asker). */
+export type Team = Omit<Seated, "people"> & { people: Named[] };
 
 export async function rosterOf(
   ctx: Pick<ReadContext, "resources" | "call">,
@@ -112,8 +120,15 @@ export async function rosterOf(
 ): Promise<Roster> {
   const [source] = Object.values((ctx.resources.roster ?? {}) as Record<string, RosterSource>);
   if (source && space) {
-    const said = await ctx.call<{ agents: string[]; default?: string }>(source.action, { space });
-    return { here: said.agents, default: said.default ? [said.default] : [] };
+    const said = await ctx.call<{ agents: string[]; default?: string; people?: string[] }>(
+      source.action,
+      { space },
+    );
+    return {
+      here: said.agents,
+      default: said.default ? [said.default] : [],
+      ...(said.people ? { people: said.people } : {}),
+    };
   }
   const declared = agentsOf(ctx);
   return { here: Object.keys(declared), default: defaults(declared), open: true };
@@ -124,7 +139,7 @@ export async function teamOf(
   ctx: Pick<ReadContext, "resources" | "call">,
   space?: string,
   names: string[] = [],
-): Promise<Team> {
+): Promise<Seated> {
   const roster = await rosterOf(ctx, space);
   const agents = await agentsNamed(ctx, [...roster.here, ...names]);
   return { ...roster, here: roster.here.filter((name) => agents[name]), agents };
@@ -147,7 +162,7 @@ export const modelOf = ({ model, effort, maxTokens, temperature }: Agent): Model
   ...(temperature !== undefined ? { temperature } : {}),
 });
 
-/** Who a new conversation's messages go to when nobody is mentioned. */
+/** Who a conversation's messages go to when nobody is mentioned. */
 export const defaults = (agents: Record<string, Agent>): string[] => {
   const chosen = Object.keys(agents).filter((name) => agents[name].default);
   return chosen.length ? chosen : Object.keys(agents).slice(0, 1);

@@ -103,7 +103,7 @@ async function noneOfTheirOwn(ctx: Context, { manifest: { name, title } }: Plugi
 
 /**
  * Installs `plugin` in `space` (or `*`, the whole org), as the caller.
- * `answers`: the agent it says to talk to first answers the space's new chats.
+ * `answers`: the agent it says to talk to first is the space's default responder.
  */
 export async function install(
   ctx: Context,

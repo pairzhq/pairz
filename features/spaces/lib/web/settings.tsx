@@ -1,6 +1,6 @@
 /**
  * A space's settings (kind `space.settings`, its Settings tab): its name,
- * which of its agents answers its new chats (`space.agent`, among those that
+ * its default responder (`space.agent`, among those that
  * answer there: its editors), archiving it (which says what it means first,
  * and is undone by Restore), leaving it, and what it is. Those who manage it
  * change them; everyone else reads them. A Personal space keeps its name,
@@ -329,8 +329,9 @@ function Rename(
 }
 
 /**
- * Which agent answers chats started here (`space.agent`): one of the agents
- * that answer here (its editors), by name; chosen by those who manage it.
+ * The space's default responder (`space.agent`): one of the agents that answer
+ * here (its editors), by name, or no agent; chosen by those who manage it. Every
+ * chat here goes by it, except those with one of their own (`chat.answering`).
  * Without any, they add one here (the invite surface, at Agents).
  */
 function Answers(
@@ -349,14 +350,14 @@ function Answers(
   const [saved, setSaved] = useState(false);
   const agents = byKind(members).agents;
   const answering = agents.filter((m) => m.role === "editor").map((m) => whoOf(m.member).id);
-  const current = roster?.default[0] ?? space.agent;
+  const current = (roster ? roster.default[0] : space.agent) ?? "";
   const name = (id: string) => roster?.agents[id]?.name || id;
   const label = (id: string) =>
     `${roster?.agents[id]?.icon ? `${roster.agents[id].icon}  ` : ""}${name(id)}`;
   const choices = current && !answering.includes(current) ? [current, ...answering] : answering;
   return (
     <Setting
-      title={say("answersNew")}
+      title={say("responder")}
       text={error ??
         (answering.length
           ? say("answersAbout")
@@ -368,7 +369,7 @@ function Answers(
         ? (
           <div className="space-setting-form">
             <Select
-              value={current ?? ""}
+              value={current}
               disabled={!manage || busy}
               aria-label={say("answersLabel")}
               onChange={async (event) => {
@@ -376,7 +377,10 @@ function Answers(
                 setError(undefined);
                 setSaved(false);
                 try {
-                  await call("space.agent", { space: space._id, agent: event.target.value });
+                  await call("space.agent", {
+                    space: space._id,
+                    agent: event.target.value || null,
+                  });
                   setSaved(true);
                 } catch (e) {
                   setError(message(e));
@@ -386,11 +390,12 @@ function Answers(
               }}
             >
               {choices.map((id) => <option key={id} value={id}>{label(id)}</option>)}
+              <option value="">{say("noAgent")}</option>
             </Select>
             {saved
               ? (
                 <p role="status" className="space-setting-note space-invite-done">
-                  {say("answersNow", { name: name(current ?? "") })}
+                  {current ? say("answersNow", { name: name(current) }) : say("answersNowNone")}
                 </p>
               )
               : null}

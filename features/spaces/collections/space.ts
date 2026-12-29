@@ -17,8 +17,9 @@ interface SpaceFields {
   owner?: string;
   // When it was archived (`space.archive`): listed apart, until it's brought back.
   archived?: string;
-  // The agent that answers its new chats (`space.agent`): one working here.
-  agent?: string;
+  // Its default responder (`space.agent`): an agent working here, or null, no agent. Unsaid (nobody
+  // chose, or worked here yet), the first agent here.
+  agent?: string | null;
   // The app's own (its `spaces` resource): its name and agents are as the app declares.
   declared?: boolean;
   // Open: a document may hold other fields.

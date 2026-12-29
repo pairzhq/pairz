@@ -62,7 +62,7 @@ export type DeclaredSite = {
    * spaces feature's `spaces` resource) is made and kept with the site.
    */
   in: string;
-  /** Who answers its visitors (an agent's name); else whoever answers new chats in the space. */
+  /** Who answers its visitors (an agent's name); else the space's default responder. */
   agent?: string;
   /** What its visitors' chats are called, as the space's people see them (the site's name). */
   title?: string;

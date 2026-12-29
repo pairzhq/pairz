@@ -1,6 +1,6 @@
 /**
  * `contact.chat`: a chat for a contact, in the line's space: chat opens it
- * (`chat.open`, answered by `agent`, else by who answers new chats there),
+ * (`chat.open`, answered by `agent`, else by the space's default responder),
  * and it's shared with the contact on its own (`member.set`, `on` the
  * thread). They reach it, what's said in it and its files, and nothing else
  * in the space; its members reach it as any chat there. With `thread`, that

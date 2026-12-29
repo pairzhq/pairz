@@ -1,8 +1,8 @@
 /**
  * An agent's page (kind `agent`, at `/agent/<id>`): who it is (its emoji,
  * its name and what it's called by, what it does, where it belongs), where
- * it works among the person's spaces (its role there, and where it answers
- * new chats), and what it's told: its instructions, model and tools. "Ask"
+ * it works among the person's spaces (its role there, and where it's
+ * the default responder), and what it's told: its instructions, model and tools. "Ask"
  * starts a chat where it works, `@name` ready. Those who manage where it
  * belongs change it in place (`?edit=1` opens it so) and delete it, after
  * a question that says it leaves every space it works in. The org's team
@@ -10,7 +10,7 @@
  * admins': they change one in place (one of the app's becomes the org's
  * version of it, its model still the tier's) and take it off the team;
  * anyone else reads it, and a space's manager starts a new agent from one.
- * Its menu adds it to another space they manage, and has it answer new chats
+ * Its menu adds it to another space they manage, and makes it the default responder
  * where the person is. Other front ends show more of it under what it's told
  * (`agentPanels`: the integrations it may use).
  */
@@ -145,7 +145,7 @@ function AgentPage(
     agent: Agent;
     /** The space the person is in. */
     here?: Place;
-    /** Whether it answers new chats there. */
+    /** Whether it's the default responder there. */
     answers: boolean;
     places: Place[];
     /** Where it works, among the spaces the person reaches. */
@@ -279,7 +279,7 @@ function AgentPage(
               </Badge>
             )}
           {agent.outside ? <Badge tone="warning">{say("fromOutside")}</Badge> : null}
-          {answers && here ? <Badge tone="success">{say("answersNewChatsHere")}</Badge> : null}
+          {answers && here ? <Badge tone="success">{say("responderHere")}</Badge> : null}
         </>
       }
       description={agent.description && sayText(agent.description)}
@@ -395,7 +395,7 @@ function AgentPage(
                             : <Avatar name={place.name} kind="space" size={28} />}
                           <span className="agent-seat-name">{placeName(place)}</span>
                           {place.agent === id
-                            ? <Badge tone="primary">{say("answersNewChats")}</Badge>
+                            ? <Badge tone="primary">{say("responder")}</Badge>
                             : null}
                           <Badge variant="outline">
                             {seat.role === "viewer" ? say("roleViewer") : say("roleEditor")}

@@ -9,7 +9,7 @@
  * other front ends put there (the `home` resource: a View each, with hints
  * `{ in }`, such as invitations to join a space), nothing when they've
  * nothing to say. A space the person doesn't reach (a link someone else
- * shared) says so instead. `@` lists the agents answering there
+ * shared) says so instead. `@` lists the agents answering there and its people
  * (`thread.agents`); a message refused for a reason another front end
  * helps with shows its View (the `refusals` resource), and over where you
  * type, what they want known before sending (`composerNotes`); `?to=maya`
@@ -29,6 +29,7 @@ import { channels, threadsOf, type ThreadsSettings } from "../threads.ts";
 import { lastIn, threadPath } from "./add.tsx";
 import type { Listed } from "./listed.ts";
 import type { Team } from "../agents.ts";
+import { picturesIn } from "../../../spaces/contract.ts";
 import type {
   ComposerControl,
   ComposerNote,
@@ -36,7 +37,7 @@ import type {
   RefusalView,
   WelcomeStep,
 } from "../types.ts";
-import { mentionable } from "./agents.ts";
+import { mentionable, mentionablePeople } from "./agents.ts";
 import { Composer } from "./composer.tsx";
 import STYLE from "./style.css.ts";
 import { greeted } from "./who.ts";
@@ -54,8 +55,10 @@ const greeting = (hour: number, name: string) => {
 export const homeView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const space = here ? ctx.db.collection<Space>("space").findOne({ _id: here }).value : undefined;
-  // Who answers there, for `@`.
+  // Who answers there, and its people, for `@`.
   const team = ctx.db.collection("thread").query<Team>("agents", here ? { in: here } : {}).value;
+  const mates = team?.people ?? [];
+  const faces = picturesIn(ctx, mates.map((one) => one.id));
   const to = String((ctx.hints.query as Record<string, unknown> | undefined)?.to ?? "");
   const suggestions = Object.values((ctx.resources.suggestions ?? {}) as Record<string, unknown>)
     .filter((s): s is string => typeof s === "string");
@@ -152,6 +155,7 @@ export const homeView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => 
           key={to}
           initial={to && team?.here.includes(to) ? `@${to} ` : undefined}
           agents={team ? mentionable(team) : undefined}
+          people={mentionablePeople(mates, faces)}
           usual={team?.default ?? []}
           where={space ? space.kind === "personal" ? say("personal") : space.name : undefined}
           refusals={ctx.resources.refusals as Record<string, RefusalView | null> | undefined}

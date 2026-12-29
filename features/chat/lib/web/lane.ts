@@ -45,9 +45,12 @@ export function setThreadsOpen(chat: string, open: boolean, who?: string): void 
   for (const listener of listeners) listener();
 }
 
+/** Whether `chat`'s threads are listed beside it. */
+export const threadsOpen = (chat: string): boolean => listing === chat;
+
 /** Whether `chat`'s threads are listed beside it, for a component. */
 export function useThreadsOpen(chat: string): boolean {
-  const get = () => listing === chat;
+  const get = () => threadsOpen(chat);
   return useSyncExternalStore(subscribe, get, get);
 }
 

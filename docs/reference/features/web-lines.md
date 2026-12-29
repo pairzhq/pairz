@@ -107,7 +107,7 @@ You set it in `resources.web`: 1 setting is required.
 | Setting                 | Type                 | Required | What it is                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------- | -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `web.<name>.in`         | `string`             | yes      | The space its visitors' chats live in: one the app declares too (the spaces feature's `spaces` resource) is made and kept with the site.                                                                                                                                                                                                    |
-| `web.<name>.agent`      | `string`             | no       | Who answers its visitors (an agent's name); else whoever answers new chats in the space.                                                                                                                                                                                                                                                    |
+| `web.<name>.agent`      | `string`             | no       | Who answers its visitors (an agent's name); else the space's default responder.                                                                                                                                                                                                                                                             |
 | `web.<name>.title`      | `string`             | no       | What its visitors' chats are called, as the space's people see them (the site's name).                                                                                                                                                                                                                                                      |
 | `web.<name>.days`       | `number`             | no       | How long a visitor stays the same one (their browser's cookie), in days: 30.                                                                                                                                                                                                                                                                |
 | `web.<name>.limits`     | `Partial<WebLimits>` | no       | What it takes before it says no, over the defaults (`WEB_LIMITS`): see `WebLimits`.                                                                                                                                                                                                                                                         |
@@ -122,7 +122,7 @@ It also reads `agents`, `caller` and `org`, resource kinds the app and other fea
 
 The runtime doesn't start without [`contacts`](contacts.md): add it too.
 
-It ships with `pairz@1.0.0-rc.124`.
+It ships with `pairz@1.0.0-rc.125`.
 
 ## What it does on its own
 

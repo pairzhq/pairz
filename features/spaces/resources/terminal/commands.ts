@@ -5,7 +5,7 @@
  * at once: `/invite agent:north editor`), `/remove agent:north` takes one
  * out. `/invitations` lists those to you, to `/accept <n>` or `/decline <n>`.
  * Agents (with the chat feature): `/agents` lists who works here, `/agent
- * Maya: what it does` makes one here, `/default maya` has it answer new chats.
+ * Maya: what it does` makes one here, `/default maya` makes it the default responder.
  */
 import { command, type Commands, dim, type Terminal } from "../../../../hosts/terminal/mod.ts";
 import type { Invitation } from "../../collections/invitation.ts";
@@ -136,7 +136,7 @@ const commands: Commands = {
     },
   }),
   "/agents": command({
-    description: "The agents working where you work (● answers new chats)",
+    description: "The agents working where you work (● the default responder)",
     async run(_, term) {
       const { space } = await term.state();
       const team = await term.runtime.query<Here>("thread.agents", space ? { in: space } : {});
@@ -152,7 +152,11 @@ const commands: Commands = {
             a.description ? dim(` — ${a.description}`) : ""
           }`;
         }).join("\n") +
-          `\n${dim("/agent <Name>: <what it does> makes one; /default <name> answers new chats.")}`,
+          `\n${
+            dim(
+              "/agent <Name>: <what it does> makes one; /default <name> chooses the default responder.",
+            )
+          }`,
       );
     },
   }),
@@ -181,14 +185,19 @@ const commands: Commands = {
     },
   }),
   "/default": command({
-    description: "Have an agent working here answer new chats",
-    usage: "<name>",
+    description: "Choose the default responder where you work: an agent, or none",
+    usage: "<name|none>",
     async run(rest, term) {
       const { space } = await term.state();
-      const agent = rest.trim().replace(/^@/, "");
-      if (!agent || !space) return await term.print(dim("Usage: /default <name>, in a space."));
+      const name = rest.trim().replace(/^@/, "");
+      if (!name || !space) return await term.print(dim("Usage: /default <name|none>, in a space."));
+      const agent = name === "none" ? null : name;
       await term.runtime.call("space.agent", { space, agent });
-      await term.print(dim(`@${agent} answers new chats here.`));
+      await term.print(
+        dim(
+          agent ? `@${agent} is the default responder here.` : "No agent answers here by default.",
+        ),
+      );
     },
   }),
   "/invitations": command({

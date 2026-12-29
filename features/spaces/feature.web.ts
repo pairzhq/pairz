@@ -7,7 +7,7 @@
  * (`/space/<id>`): its header, then the tabs front ends add (`spaceTabs`),
  * of which this one adds Members (who's in it, by kind: people, agents as
  * chat shows them, spaces; inviting, and the invitations waiting; requests
- * to join) and Settings (its name, which agent answers its new chats,
+ * to join) and Settings (its name, its default responder,
  * archiving it, leaving it). Adding to a space is one surface
  * (`space.invite`): People, then the kinds other front ends add
  * (`spaceInvite`: team's Agents). And the side panel beside a chat (the

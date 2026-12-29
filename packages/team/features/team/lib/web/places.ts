@@ -13,8 +13,8 @@ export type Place = {
   name: string;
   kind: string;
   can?: string[];
-  /** The agent that answers its new chats. */
-  agent?: string;
+  /** Its default responder: null for no agent. */
+  agent?: string | null;
   archived?: string;
 };
 
