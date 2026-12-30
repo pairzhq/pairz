@@ -16,13 +16,6 @@ import type { Step } from "./types.ts";
 /** The entry a step keeps for a reply it waits for: to `message`, from `from`. */
 export const awaitOf = (message: string, from: string): string => `${message}\n${from}`;
 
-/** Whose reply an entry waits for. */
-export const owedBy = (entry: string): string => entry.slice(entry.indexOf("\n") + 1);
-
-/** Only an addressee can check off the reply that they owe. */
-export const owedOf = (sent: Pick<Message, "to">, reply: Pick<Message, "from">) =>
-  sent.to.includes(reply.from) ? reply.from : undefined;
-
 /** Where what comes back to a run goes: its thread, what it answers, its hops, whom it works for. */
 export type Home = NonNullable<Message["home"]>;
 
@@ -99,10 +92,9 @@ export async function early(
   const sent = [...new Set(awaits.map((entry) => entry.slice(0, entry.indexOf("\n"))))];
   const replies = await system.db.collection<Message>("message").find({ replyTo: { $in: sent } });
   const came = replies.flatMap((reply) => {
-    if (reply.private || !reply.to.includes(agent)) return [];
-    const to = awaits.filter((entry) => entry.startsWith(`${reply.replyTo}\n`)).map(owedBy);
-    const owed = owedOf({ to }, reply);
-    return owed ? [awaitOf(reply.replyTo!, owed)] : [];
+    if (!reply.to.includes(agent)) return [];
+    const entry = awaitOf(reply.replyTo!, reply.from);
+    return awaits.includes(entry) ? [entry] : [];
   });
   if (came.length) await checkOff(system, step, [...new Set(came)], home);
 }

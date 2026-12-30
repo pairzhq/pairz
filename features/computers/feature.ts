@@ -67,8 +67,8 @@ const PLACED = new Set(["desk", "preview", "envVar", "domain"]);
 export default {
   requires: ["chat", "spaces"],
   // The jobs agents are told of, as releases before rc.106 kept them, kept as jobs, once per
-  // store, before anything runs.
-  upgrades: ["computer.upgradeJobs"],
+  // store, before anything runs. Then what each job going was started for.
+  upgrades: ["computer.upgradeJobs", "computer.upgradeJobAsks"],
   workers: {
     computer: {
       admit: "computer.admit",

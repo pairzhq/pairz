@@ -7,8 +7,7 @@ import { isAnswer, textTold } from "../lib/message.ts";
 import type { AdditionShown } from "../collections/shown.ts";
 import { filesShown, toolFiles } from "../lib/kept.ts";
 import { DELEGATED, type Step, type Told } from "../lib/types.ts";
-import { type Kin, type Placed, STARTS, type Written } from "../lib/places.ts";
-import { rootOf } from "../lib/chat-of.ts";
+import { type Placed, STARTS } from "../lib/places.ts";
 import { nameOf, namesIn } from "../../spaces/contract.ts";
 
 /** Files a model may be shown as they are: images and PDFs (the models feature decides, by model). */
@@ -64,36 +63,6 @@ function shownAfter(m: Message, ctx: ViewContext): string {
     .map((s) => `\n[then shown: ${s.note}${s.fallback ? " (as text)" : ""}]`).join("");
 }
 
-/** Where a message written elsewhere than the run's place was, before it (lib/places.ts). */
-function labelOf(written: Written | undefined): string {
-  if (!written) return "";
-  if ("subthread" in written) {
-    return written.subthread
-      ? `[in subthread ${written.id} "${written.subthread}"] `
-      : `[in subthread ${written.id}] `;
-  }
-  if ("main" in written) return "[in the main conversation] ";
-  return written.other
-    ? `[in another conversation "${written.other}"] `
-    : "[in another conversation] ";
-}
-
-/**
- * How a message between two runs of the viewing agent (`me`) starts, as the run reading it
- * stands to the other: its lead's (`asks`, when sent waiting on an answer), its copy's (as
- * `<agent> · <subthread>`, where it's working), or a record of what it handed a copy itself.
- */
-function kinHead(kin: Kin, me: string, asks: boolean): string {
-  if ("lead" in kin) return `Your lead (you, in ${kin.lead}) ${asks ? "asks" : "says"}: `;
-  if ("handed" in kin) {
-    return `You handed this to your copy in subthread "${kin.name}" ${kin.handed}; it's working ` +
-      "there and its answer comes back here. What you handed it: ";
-  }
-  if (!kin.copy) return "Your copy (another run of you): ";
-  const where = rootOf(kin.copy) ? `[in subthread ${kin.copy}] ` : "[in another conversation] ";
-  return `${where}${me}${kin.name ? ` · ${kin.name}` : ""} (your copy): `;
-}
-
 /**
  * A message as the viewing agent sees it: its own as its turns (after what it
  * was told then), others' as labelled input. So is what it handed between
@@ -101,14 +70,11 @@ function kinHead(kin: Kin, me: string, asks: boolean): string {
  * choice tapped says what it was (`[tapped: trip:123]`); an answer, what went
  * out after it, and its own message the files it sent (`[sent: logo.png, id …]`).
  * One standing where a reply went elsewhere (`held`) says where, in English.
- * As the prompt hands it on (`Placed`): one written elsewhere than the run's
- * place says where first (`[in subthread <id> "…"]`), and the one the run's
- * subthread starts with comes after the marker that says so. One a subthread
- * was opened with says which, after it (`[subthread <id>]`). What it sent
- * itself from another run of its own (`self`) it reads as that run stands to
- * it (`kin`): `Your lead (you, in …) asks: …` in a copy's subthread, `[in
- * subthread <id>] <agent> · <name> (your copy): …` where its lead is, and a
- * brief it handed on, shown without its step, as a record of that.
+ * The one the run's subthread starts with (`Placed`) comes after the marker
+ * that says so. One a subthread was opened with says which, after it
+ * (`[subthread <id>]`), and one sent here from a subthread, before it
+ * (`[from subthread <id>]`), as one sent from this one (`[sent up]`). What it sent itself from another thread (`self`)
+ * it reads as sent to it.
  */
 export default function messageView(m: Placed, ctx: ViewContext): LlmMessage[] {
   const shown = rendered(m, ctx);
@@ -122,7 +88,11 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   // said there stays there (staff's, under a chat shared with a contact, too).
   if (m.opened) {
     const who = nameOf(m.from, namesIn(ctx, [m.from]));
-    return [{ role: "user", text: `${labelOf(m.written)}${who} started this subthread.` }];
+    return [{
+      role: "user",
+      text: `[in subthread ${m.thread}${m.under ? ` "${m.under}"` : ""}] ${who} started this ` +
+        "subthread.",
+    }];
   }
   const handed = m.via?.kind === DELEGATED;
   const then = shownAfter(m, ctx);
@@ -130,23 +100,21 @@ function rendered(m: Placed, ctx: ViewContext): LlmMessage[] {
   const held = m.held?.for ? [m.held.for] : [];
   const text = (names: Record<string, string>) =>
     textTold(m, held.length ? nameOf(held[0], names) : undefined);
-  if (m.from !== me || handed || m.self || m.kin) {
+  if (m.from !== me || handed || m.self) {
     // People by name (an agent's own name is as it is).
     const names = namesIn(ctx, [m.from, ...m.to, ...held]);
     const to = !me || m.to.includes(me) || !m.to.length
       ? ""
       : ` → ${m.to.map((who) => nameOf(who, names)).join(", ")}`;
     // The subthread it opened: by its id, to say something there or read it.
-    const hangs = m.hangs && !(m.kin && "handed" in m.kin) ? ` [subthread ${m.hangs}]` : "";
+    const hangs = m.hangs ? ` [subthread ${m.hangs}]` : "";
     const { text: notes, files } = attached(m, ctx);
     // Sent for them, not typed now: they may not be there to answer.
     const via = m.via ? ` (via ${m.via.kind} "${m.via.name}")` : "";
     const tapped = m.tap ? ` [tapped: ${m.tap.id}]` : "";
-    // Another run of its own: as it stands to this one (a lead's ask, a copy's word, a record of
-    // what this run handed on), never as a task it set itself.
-    const head = m.kin
-      ? kinHead(m.kin, me!, m.mode !== undefined)
-      : `${labelOf(m.written)}${m.from === me ? "You" : nameOf(m.from, names)}${via}${to}: `;
+    const from = m.also ? `[from subthread ${m.also}] ` : m.up ? "[sent up] " : "";
+    const who = m.from !== me ? nameOf(m.from, names) : via ? "You" : "You, to yourself";
+    const head = `${from}${who}${via}${to}: `;
     return [{
       role: "user",
       text: `${head}${text(names) ?? ""}${hangs}${tapped}${notes}${then}`,

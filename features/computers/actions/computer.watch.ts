@@ -72,6 +72,7 @@ export default defineAction({
         agent: job.agent,
         thread: job.thread,
         in: job.in,
+        ...(job.trigger ? { trigger: job.trigger } : {}),
         hops: job.hops,
         ...(job.by ? { by: job.by } : {}),
         text,

@@ -77,11 +77,9 @@ export async function land(
   if (where === "notes") return await say(c.notes, ana);
   if (where === "subthread") return await say(c.first, ana);
   if (where === "deeper") return await say(c.second, ana);
-  // Lead opens a subthread to Bob, from the notes, and waits on him: no answer follows.
+  // Lead opens a subthread to Bob, from the notes, and says so there.
   await k.send({ thread: c.notes, text: "aside bob" }, bob);
-  const opening = (await k.messages(c.notes)).filter((m) => m.subthread && m.to.includes("bob"))
-    .at(-1)!;
-  return opening._id;
+  return (await newest(k, [c.notes]))._id;
 }
 
 /** The newest message said in these threads (no private step), as kept. */

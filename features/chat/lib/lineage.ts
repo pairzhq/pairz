@@ -34,8 +34,8 @@ export function ageStart(newest: string, maxAge: number): string {
 /**
  * A thread's messages, oldest first. A fork continues with its parent's, up
  * to the message it started at, and so on up the lineage; nothing is copied.
- * `agent` limits them to what that agent sees: the shared ones and its own
- * private steps. Which of its own:
+ * `agent` limits them to what that agent sees: the shared ones, its own
+ * private steps, and what's to it alone. Which of its own:
  *
  * - `since` (where a summarized history turns whole, `""` before it does):
  *   every one from then on, and the latest HISTORY of what it inherited;
@@ -56,7 +56,9 @@ export async function lineage(
   const { agent, since } = options;
   const threads = db.collection<Thread>("thread");
   const messages = db.collection<Message>("message");
-  const visible = agent ? { $or: [{ private: { $ne: true } }, { from: agent }] } : {};
+  const visible = agent
+    ? { $or: [{ private: { $ne: true } }, { from: agent }, { to: agent }] }
+    : {};
   /** The latest `n` messages it sees in a thread, newest first. */
   const latest = (thread: string, n: number) =>
     messages.find({ thread, ...visible }).sort({ at: -1 }).limit(n);

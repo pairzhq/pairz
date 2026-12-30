@@ -25,7 +25,7 @@ import { envVar } from "../../../runtime/legacy-env.ts";
 import { CODE_LIMITS, codeMs } from "../lib/code-limits.ts";
 import { runCode } from "../lib/run-code.ts";
 import { early, type Home } from "../lib/awaits.ts";
-import { answer, askedOver, stoppedSince } from "../lib/delivery.ts";
+import { answer, stoppedSince } from "../lib/delivery.ts";
 import { type LiveWriter, liveWriter } from "../lib/live.ts";
 import { originOf, workingFor } from "../lib/origin.ts";
 import { previewOf, type Refused, shareAsk } from "../lib/share.ts";
@@ -59,7 +59,6 @@ import {
   type Prompt,
   settingsOf,
   type Step,
-  type Told,
   type ToolContext,
   type Turn,
 } from "../lib/types.ts";
@@ -276,15 +275,6 @@ async function coded(
   }
 }
 
-/** What an agent is told as what it sent comes back, once it has answered the agent that asked. */
-const WOKEN: Told = {
-  name: "woken",
-  text:
-    "[What you sent came back, and started this turn. Whoever asked you for this work has your " +
-    "answer, and doesn't read what you say here: if this changes it, or you need something of " +
-    "them, send them a message. With nothing left to do, end without a word.]",
-};
-
 /** Where an agent's turns wait on each other: its thread's, one at a time. */
 const laneOf = (t: Pick<Turn, "thread" | "agent">) => `${t.thread}:${t.agent}`;
 
@@ -297,13 +287,10 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   // Over already: answered (a Stop wrote "(stopped)" for it, queued, parked or resuming). Nothing
   // it would do now is wanted.
   if (await messages.findOne({ _id: `${run}:reply` })) return;
-  // A notification's turn (what its run sent came back while it didn't wait, or its job ended):
-  // nothing left to tell when a turn of its agent here read it since it came, nor (below) when its
-  // prompt doesn't show it; and nothing to do once that work was stopped.
-  if (
-    t.notified && !t.turn && !ctx.retry &&
-    (await read(ctx, t) || await stoppedSince(ctx, t.trigger))
-  ) return;
+  // Woken by what came back of its work (a reply, a job's end): nothing left to tell when a turn of
+  // its agent here read it since it came, nor (below) when its prompt doesn't show it; and nothing
+  // to do once that work was stopped.
+  if (t.woke && !t.turn && !ctx.retry && (await read(ctx, t) || await stoppedSince(ctx, t))) return;
 
   // A retried or resumed run continues after the steps it committed. Resumed once the questions
   // its step asked were answered, that step's calls that asked run again first (unless a retry
@@ -328,7 +315,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   // A person's messages in a row are answered together, by the turn that read
   // them: a later one's own turn, with nothing of it written yet, has nothing to add.
   if (
-    event.type === "turn.requested" && t.hops === 0 && step === 0 &&
+    event.type === "turn.requested" && t.hops === 0 && !t.woke && step === 0 &&
     current.latest !== t.trigger && await answered(ctx, t)
   ) return;
   // The agent as the turn found it (its sources asked here, as trusted code: the org's version
@@ -357,14 +344,10 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   let told = composed.turn;
   // The replies to it it read since it last wrote, kept on what it writes next (see `read`).
   let took = composed.took ?? [];
-  // A notification's turn whose reply its prompt doesn't show as new (older than the window it's
-  // sent: many steps of a run came after it) would tell it nothing either.
-  if (t.notified && !t.turn && !ctx.retry && !took.includes(t.trigger)) return;
-  // Told that who asked for that work doesn't read it here, it writes to them.
+  // One whose prompt doesn't show what woke it as new (older than the window it's sent: many steps
+  // of a run came after it) would tell it nothing either.
+  if (t.woke && !t.turn && !ctx.retry && !took.includes(t.woke)) return;
   const messaging = (agent.tools ?? []).includes(SEND);
-  if (t.notified && step === 0 && messaging && await askedOver(ctx, t.trigger)) {
-    told = [...told, WOKEN];
-  }
   const conversation: LlmMessage[] = [
     ...history,
     ...(told.length ? [{ role: "user" as const, text: told.map((c) => c.text).join("\n\n") }] : []),
@@ -376,9 +359,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
     const came = messaging ? await cameWhile(ctx, t, known) : [];
     if (!came.length) return [];
     took = [...took, ...came.map((m) => m._id)];
-    return await ctx.render("llm.news", { thread: current, messages: came }, {
-      viewer,
-    }) as LlmMessage[];
+    return await ctx.render("llm.news", came, { viewer }) as LlmMessage[];
   };
   // Whether it called tools.
   let acted = false;
@@ -666,41 +647,38 @@ async function answered(ctx: Context, t: Turn): Promise<boolean> {
 }
 
 /**
- * The replies to what its agent sent without waiting (`notify`) that came while its run works,
- * but those it knows of (`known`, which these join): each wakes a turn of its agent, which waits
- * its turn behind the run (asked of the owner, so nothing is read when nothing came). Read by the
- * run (`took`), that turn has nothing left to tell. Not one a turn before this read; nor a job's
- * end, nor a later answer to what a run waited on: their turns answer whoever that work was for
- * (lib/delivery.ts `askedOf`).
+ * What came back to its agent while its run works, but what it knows of (`known`, which these
+ * join): each wakes a turn of its agent, which waits its turn behind the run (asked of the owner,
+ * so nothing is read when nothing came). Read by the run (`took`), that turn has nothing left to
+ * tell. Not one a turn before this read, nor one that answers something else than this run does.
  */
 async function cameWhile(ctx: Context, t: Turn, known: Set<string>): Promise<Message[]> {
   const waiting = await ctx.queued({ processor: "chat.turn", key: laneOf(t) });
-  const replies = (waiting.map((w) => w.data) as unknown as Turn[])
-    .filter((w) => w.notified && !w.turn && !known.has(w.trigger)).map((w) => w.trigger);
-  if (!replies.length) return [];
-  for (const reply of replies) known.add(reply);
-  const messages = ctx.db.collection<Message>("message");
-  const [came, before] = await Promise.all([
-    messages.find({ _id: { $in: replies } }, { sort: { at: 1 } }),
-    messages.find({ thread: t.thread, from: t.agent, took: { $in: replies } }),
-  ]);
-  const sent = await messages.find(
-    { _id: { $in: came.flatMap((m) => m.replyTo ?? []) }, mode: "notify" },
-    { projection: { _id: 1 } },
+  const came = (waiting.map((w) => w.data) as unknown as Turn[]).flatMap((w) =>
+    w.woke && !w.turn && !known.has(w.woke) && [w.woke, t.trigger].includes(w.trigger)
+      ? [w.woke]
+      : []
   );
-  const asked = new Set(sent.map((m) => m._id));
+  if (!came.length) return [];
+  for (const id of came) known.add(id);
+  const messages = ctx.db.collection<Message>("message");
+  const [replies, before] = await Promise.all([
+    messages.find({ _id: { $in: came } }, { sort: { at: 1 } }),
+    messages.find({ thread: t.thread, from: t.agent, took: { $in: came } }),
+  ]);
   const read = new Set(before.flatMap((m) => m.took ?? []));
-  return came.filter((m) => asked.has(m.replyTo!) && !read.has(m._id));
+  return replies.filter((m) => !read.has(m._id));
 }
 
 /**
- * Whether a turn of its agent here read the reply a notification's turn is for, since it came
- * (`took`, on what a turn writes after it reads one): then it has nothing left to tell. Found by
- * thread and time, among the agent's messages here since the reply.
+ * Whether a turn of its agent here read what woke this one, since it came (`took`, on what a turn
+ * writes after it reads one): then it has nothing left to tell.
  */
 async function read(ctx: Context, t: Turn): Promise<boolean> {
-  const [taken] = await ctx.db.collection<Message>("message").find(
-    { thread: t.thread, at: { $gte: t.notified! }, from: t.agent, took: t.trigger },
+  const messages = ctx.db.collection<Message>("message");
+  const came = await messages.findOne({ _id: t.woke! });
+  const [taken] = await messages.find(
+    { thread: t.thread, at: { $gte: came?.at ?? "" }, from: t.agent, took: t.woke! },
     { limit: 1 },
   );
   return !!taken;

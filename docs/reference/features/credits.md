@@ -156,7 +156,7 @@ It also reads `directory` and `org`, resource kinds the app and other features f
 
 The runtime doesn't start without [`usage`](usage.md): add it too.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.126`, for `pairz` `1.0.0-rc.126`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.127`, for `pairz` `1.0.0-rc.127`: install
 it beside `pairz`.
 
 ## What it does on its own

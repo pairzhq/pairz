@@ -2,10 +2,8 @@
  * `chat.notice`: word, from the system, to an agent at home (its run's
  * thread), of how something its run started ended (a job on a computer): a
  * reply to the tool call that started it, which wakes the agent there, for
- * whom its run worked. Its turn is a notification's (it doesn't run if a turn
- * of that agent there read the notice already), but the work was someone's:
- * its answer goes where the answer of the run that started the job went, to
- * whoever that run answered (lib/delivery.ts `answer`). Said
+ * whom its run worked. Its turn goes on with what that run was asked
+ * (`trigger`), so its answer goes to whoever asked. Said
  * once, however often it's called (`<of>:ended`); never to a run that was
  * stopped, and after a stop of the chat's work it's only said: it wakes
  * nobody (lib/delivery.ts `stoppedSince`). Trusted code's (the feature that
@@ -26,9 +24,11 @@ type Notice = {
   of: string;
   replyTo?: string;
   run?: string;
-  // The agent, at home: its run's thread (in space `in`), its hops, whom it worked for.
+  // The agent, at home: its run's thread (in space `in`), what it answers (none: nobody asked),
+  // its hops, whom it worked for.
   agent: string;
   thread: string;
+  trigger?: string;
   in?: string;
   hops: Integer;
   by?: { kind: string; id: string; [field: string]: unknown };
@@ -52,8 +52,6 @@ export default defineAction({
       to: [input.agent],
       text: input.text,
       ...(input.replyTo ? { replyTo: input.replyTo } : {}),
-      // Whose work it was: the answer to it goes where that run's answer went (lib/delivery.ts).
-      ...(input.run ? { run: input.run } : {}),
       via: input.via,
       hops: input.hops,
       at: now(),
@@ -66,11 +64,11 @@ export default defineAction({
         tx.emit("turn.requested", {
           thread: input.thread,
           agent: input.agent,
-          trigger: notice._id,
+          trigger: input.trigger ?? notice._id,
           hops: input.hops,
-          notified: notice.at,
+          woke: notice._id,
           ...(input.by ? { by: input.by } : {}),
-        }, { id: `${notice._id}:${input.agent}:notified` });
+        }, { id: `${notice._id}:${input.agent}` });
       });
     } catch (error) {
       // Said already, by a call before this one.

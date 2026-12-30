@@ -6,7 +6,9 @@
  * anything runs. A call whose job ended wakes its agent, if `chat.call`
  * never did; one settled otherwise is only deleted. A dry run writes
  * nothing; running it again changes nothing. A job kept so is told as any
- * is: at home, from the system, replying to its call.
+ * is: at home, from the system, replying to its call. And jobs still going
+ * that don't say what they were started for (`computer.upgradeJobAsks`) are
+ * told so: their end is answered to whoever asked.
  */
 import { assertEquals } from "@std/assert";
 import {
@@ -266,6 +268,75 @@ async function upgrades(open: () => Store | Promise<Store>) {
       "call-open",
       thread,
     ]);
+  } finally {
+    await runtime.close();
+  }
+}
+
+for (const [kind, place] of Object.entries(stores)) {
+  test(`${kind}: a job going since before jobs said what they're for is answered to whoever asked`, () =>
+    asks(place()));
+}
+
+async function asks(open: () => Store | Promise<Store>) {
+  const first = await createRuntime({ store: await open(), features: before });
+  const records = <T>(runtime: typeof first, collection: string) =>
+    runtime.call<T[]>("test.records", { collection });
+  try {
+    const job = { computer: "c1", name: "build", scope, in: "s1", agent: "assistant", hops: 0, at };
+    const { thread, message } = await first.call<{ thread: string; message: string }>("chat.send", {
+      text: "build it",
+      from: "ana",
+      to: ["assistant"],
+    });
+    await first.idle();
+    await first.call("test.seed", {
+      docs: {
+        job: [
+          // Its run answered, saying what it answered.
+          {
+            ...job,
+            _id: "answered",
+            id: "1",
+            thread,
+            run: `${message}:assistant`,
+            call: "answered",
+          },
+          // Its run is still going, or waits.
+          { ...job, _id: "going", id: "2", thread, run: "m2:assistant" },
+          { ...job, _id: "woken", id: "3", thread, run: "m3:assistant:notified" },
+          // No run's, and one that ended.
+          { ...job, _id: "watched", id: "4", thread },
+          { ...job, _id: "ended", id: "5", thread, run: "m5:assistant", ended: "succeeded" },
+        ],
+      },
+    });
+  } finally {
+    await first.close();
+  }
+  const runtime = await createRuntime({ store: await open(), features });
+  try {
+    await runtime.idle();
+    const [asked] = (await records<Message>(runtime, "message")).filter((m) => m.from === "ana");
+    const jobs = await records<{ _id: string; trigger?: string }>(runtime, "job");
+    assertEquals(Object.fromEntries(jobs.map((j) => [j._id, j.trigger])), {
+      answered: asked._id,
+      going: "m2",
+      woken: "m3",
+      watched: undefined,
+      ended: undefined,
+    });
+    assertEquals(
+      await runtime.call("computer.upgradeJobAsks", { dryRun: true }, { actor: maintainer }),
+      { jobs: 0 },
+    );
+    // Their computer is gone, so it's told as unknown, and what the agent says of it is Ana's.
+    await runtime.call("computer.watch", { job: "answered" });
+    await runtime.idle();
+    const said = (await records<Message>(runtime, "message")).find((m) =>
+      m._id === "answered:ended:assistant:reply"
+    )!;
+    assertEquals([said.to, said.replyTo], [["ana"], asked._id]);
   } finally {
     await runtime.close();
   }

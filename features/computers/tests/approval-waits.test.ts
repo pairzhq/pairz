@@ -34,10 +34,10 @@ type Move = { text?: string; send?: Record<string, unknown>[]; run?: string[]; h
 const scripts: Record<string, (messages: LlmMessage[]) => Move> = {
   north: (messages) => {
     const last = messages.at(-1)!;
-    // "…twice…": two messages at once; "…here": in the conversation, else a side thread.
-    const asked = text(last).match(/ask east (twice )?to (.+?)( here)?$/);
+    // "…twice…": two messages at once.
+    const asked = text(last).match(/ask east (twice )?to (.+)$/);
     if (asked) {
-      const one = { to: "east", text: asked[2], in: asked[3] ? "thread" : "subthread" };
+      const one = { to: "east", text: asked[2] };
       return { send: asked[1] ? [one, one] : [one] };
     }
     return { text: `north heard: ${text(last)}` };
@@ -62,7 +62,7 @@ const scripts: Record<string, (messages: LlmMessage[]) => Move> = {
       : messages.map(text).find((t) => said.test(t))?.match(said);
     if (asked) {
       return {
-        send: [{ to: "east", text: `run ${asked[2]}`, in: "subthread" }],
+        send: [{ to: "east", text: `run ${asked[2]}` }],
         run: [asked[1]],
       };
     }
@@ -195,7 +195,7 @@ test("north asks east, east waits for ana's yes, and east's answer goes back to 
   await setup(async (s) => {
     const thread = await ask(s, "ask east to run df");
 
-    // East asked in the side thread, and both wait: nothing ran, nobody answered.
+    // East asked in the conversation, and both wait: nothing ran, nobody answered.
     const [asked] = await s.pending();
     assertEquals([asked.agent, asked.detail], ["east", "df"]);
     // A computer's answers, as ever: once, this conversation, always, or no; a yes beyond once
@@ -232,8 +232,7 @@ test("north asks east, east waits for ana's yes, and east's answer goes back to 
     const main = await s.history(thread);
     const last = main.at(-1)!;
     assertEquals([last.from, last.to], ["north", ["ana"]]);
-    // East answered in its subthread, and north is told so.
-    assertMatch(last.text!, /north heard: \[in subthread \S+:sub "run df"\] east/);
+    assertMatch(last.text!, /^north heard: east: tool said: /);
     // One model call each to start, one each to go on: the yes started no turn of its own.
     assertEquals([s.calls.north, s.calls.east], [2, 2]);
   });
@@ -285,7 +284,7 @@ test("a yes in this conversation answers the asks it covers: one answer, and the
 
 test("two of east's turns asking the same thing: each its own ask, one yes for both", async () => {
   await setup(async (s) => {
-    await ask(s, "ask east twice to run df here");
+    await ask(s, "ask east twice to run df");
     const asked = await s.pending();
     assertEquals(asked.map((a) => a.detail), ["df", "df"]);
     assert(asked[0].call !== asked[1].call, "each call its own");

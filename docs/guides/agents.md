@@ -241,13 +241,11 @@ call. It's `{ tools, system, history, turn }`, in the order providers cache them
 - **`turn`**: `turn` contexts that say something new.
 
 An agent always knows where it works. `send_message` goes in the conversation unless the agent asks
-for a subthread (`in: "subthread"`), and from a subthread `in: "parent"` posts in the thread it
-hangs from. In a subthread, `system` says so, with the thread it hangs from and the message that
-opened it, and `history` marks where it starts (`[subthread starts here]`). In the main
-conversation, an agent with `send_message` is told its answers stay there, unread by agents working
-in a subthread or another conversation, and that it reaches one by sending there (`thread`, its id):
-the same line every turn, so the cache keeps it. A reply written elsewhere says where:
-`[in subthread <id> "…"]`, `[in the main conversation]` or `[in another conversation "…"]`.
+for a subthread (`in: "subthread"`). In a subthread, `system` says so, with the thread it hangs from
+and the message that opened it, and `history` marks where it starts (`[subthread starts here]`). In
+the main conversation, an agent with `send_message` is told that its subthreads go on apart, and
+that it says something in one by sending there (`thread`, its id). It's the same line every turn, so
+the cache keeps it.
 
 Agents see the subthreads they can go back to. A message an agent opened one with says which, after
 it (`[subthread <id>]`), and the send's result does too. One a person opened later, by replying
@@ -256,27 +254,49 @@ agent was sent it, so `history` still only grows. `list_conversations` lists the
 subthreads first. `send_message` with a subthread's id as `thread` says something there, as
 `in: "subthread"` would, to anyone.
 
+### A subthread stands alone
+
+A subthread is a thread like any other. The same agents work there, the same way, from the
+conversation as it stood when it opened. What's said there is read, answered and waited for there.
+Opening one waits for nothing, and nothing leaves it by itself.
+
+To get something out, an agent sends it with `also: true`, as a person ticks "Also send to". The
+message shows in both threads, and wakes whom it's to in the one above, only there. Its agent reads
+it as `[from subthread <id>] west: …`, and those in the subthread as `[sent up] west: …`. It's a
+choice: agents are told to send up only what someone there needs, once, several results in one
+message, and that the rest stays.
+
+For example, Ana asks North for three numbers. North opens a subthread to itself, asks East and
+South there, and waits for both there. Then it sends Ana one message with the three numbers, with
+`also: true`. The channel shows Ana's question, North's opening, "On it", and the numbers.
+
+- **An answer wakes whoever asked for it, in the subthread.** So when East answers there and forgets
+  to send the result up, North reads it, sees no `[sent up]`, and sends it up if someone is waiting.
+- **What an answer needs is asked in its own thread.** An agent that opens a subthread goes on to
+  its answer. So for work handed over from another space, it asks where it was handed the work, and
+  waits: asked in a subthread, the reply comes after its answer has gone back.
+- **A new thread is the same,** and has no thread above to send to.
+
 ### What agents send each other comes back once
 
-A message an agent sends another starts a turn of that agent, and comes back to its sender once:
-with the answer, with why it failed, or, when its model stopped by itself with no words, as
-`(ended with nothing to say)` (`silent` on the message). In `await` mode the sender's turn waits for
-it. In `notify` mode the turn goes on: what comes back while it works is read between its steps and
-before it answers, and what comes later starts a turn of the sender's, where it worked.
+A message an agent sends another starts a turn of that agent, and comes back to its sender once, in
+the thread it was said in: with the answer, with why it failed, or, when its model stopped by itself
+with no words, as `(ended with nothing to say)` (`silent` on the message; a person sees it only when
+they asked). In `await` mode, in the thread where the sender works, its turn waits for it. In
+`notify` mode the turn goes on: what comes back while it works is read between its steps and before
+it answers, and what comes later starts a turn of the sender's, where it worked.
 
 What came back asks nothing. A turn started by a reply answers no agent, and may end with no words:
-nothing is posted, and nobody is woken. So agents write to whoever they need, whoever asked them
-included, for as long as there's work, and it ends when they've nothing more to do. An agent that
-learns something after it answered sends a message to whoever asked it; a person who asked reads it
-in their chat.
+nothing is posted, and nobody is woken. One that goes on with what a person asked answers them. So
+agents write to whoever they need, whoever asked them included, for as long as there's work, and it
+ends when they've nothing more to do. An agent that learns something after it answered sends a
+message to whoever asked it; a person who asked reads it in their chat.
 
 An agent may send itself work in another thread of its conversation: a subthread, new or there
-already, or a thread its subthread hangs from (`in: "parent"`, or its id). Runs are by thread and
-agent, and one waiting on replies holds none, so another run of it takes the work on there, beside
-this one, with the conversation so far; several sent in one step run in parallel, and each answer
-comes back to it. The run there reads the task as sent to it (`You → yourself: …`), and so does the
-run back home with each answer. Where it runs already, it can't message itself: it would only answer
-itself.
+already, or, with `also`, the thread it hangs from. Runs are by thread and agent, so another run of
+it takes the work on there, beside this one, with the conversation so far, and several opened in one
+step run in parallel. It reads what it sent itself as sent to it (`You, to yourself: …`). Where it
+runs already, it can't message itself: it would only answer itself.
 
 ## Contexts
 

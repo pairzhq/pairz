@@ -115,6 +115,7 @@ async function register(
     thread: ctx.thread,
     run: ctx.turn,
     call: ctx.callId,
+    trigger: ctx.trigger,
     hops: ctx.hops ?? 0,
     ...(by ? { by: by as Kept["by"] } : {}),
     at: new Date().toISOString(),

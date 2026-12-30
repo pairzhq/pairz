@@ -12,8 +12,7 @@
  * may say something to nobody (`to: []`).
  * It replies to the message it names (`replyTo`), one of the
  * same conversation that its sender reads; naming none, to the question an agent still waits
- * on its sender for (`awaited`: asked here, else asked elsewhere by an agent whose turn waits
- * here), so a page need not say what its next message answers; never when sent for the person
+ * on its sender for (`awaited`), so a page need not say what its next message answers; never when sent for the person
  * (`via`), nor to an agent it doesn't go to. Only agents answering in
  * its space answer there: naming one that doesn't fails (`not_here`). Its
  * files are the sender's own uploads (`chat.attach`), named by id: a call
@@ -174,13 +173,9 @@ async function mentionsIn(
 
 /**
  * The question a message naming none answers: the newest one an agent still
- * waits on its sender for, asked in this conversation; else asked of them
- * elsewhere by an agent whose turn waits here (what they tell it here is their
- * answer, and resumes that turn, not a second one). Only an agent the message
- * goes to, when it names any (`to`, `@mentions`). Questions here are read as
- * the sender, as they read them; what runs here asked elsewhere (only its id
- * is used), and whether a run still waits, as the system: they're the agents'
- * own.
+ * waits on its sender for, asked in this conversation. Only an agent the
+ * message goes to, when it names any (`to`, `@mentions`). Read as the sender,
+ * as they read them; whether a run still waits, as the system.
  */
 async function awaited(
   ctx: Context,
@@ -188,20 +183,11 @@ async function awaited(
   sender: string,
   named?: string[],
 ): Promise<Message | null> {
-  const system = ctx.as();
-  const ours = (m: Message) => !named || named.includes(m.from);
   const asked = (await ctx.db.collection<Message>("message").find(
     { thread, to: sender, replyTo: { $exists: false }, expectReply: { $ne: false } },
     { sort: { at: -1 }, limit: 5 },
-  )).filter(ours);
-  const [here] = await awaitedOf(system.db, asked, sender);
-  if (here) return here;
-  const elsewhere = (await system.db.collection<Message>("message").find(
-    { "home.thread": thread, to: sender, mode: "await" },
-    { sort: { at: -1 }, limit: 5 },
-  )).filter(ours);
-  const [open] = await awaitedOf(system.db, elsewhere, sender);
-  return open ?? null;
+  )).filter((m) => !named || named.includes(m.from));
+  return (await awaitedOf(ctx.as().db, asked, sender))[0] ?? null;
 }
 
 /**

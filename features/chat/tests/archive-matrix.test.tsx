@@ -73,7 +73,8 @@ async function land(k: Kit, p: Place, where: Landing, n: number, author: Author)
   else if (where === "notes") await say(p.notes!, by);
   else if (where === "subthread") await say(p.first, by);
   else if (where === "deeper") await say(p.second, by);
-  // Lead opens a subthread to Bob, where its subthreads hang from, and waits on him.
+  // Lead opens a subthread to Bob, where its subthreads hang from, and says so there: a row that
+  // shows what was said there last shows what came after the opening.
   else await k.send({ thread: p.from, text: "aside bob" }, bob);
 }
 
@@ -355,8 +356,8 @@ test("a contact's chat: archived only over what the place it's archived from sho
       ...page("notes page", (p) => p.notes!, false, ["notes", "subthread", "opening"]),
       ...page("subthread page", (p) => p.first, false, ["subthread", "deeper"]),
       // Its notes row is drawn beside it, in the same list.
-      row("chat row", (p) => p.chat, ["chat", "notes"]),
-      row("notes row", (p) => p.notes!, ["notes"]),
+      row("chat row", (p) => p.chat, ["chat", "notes", "opening"]),
+      row("notes row", (p) => p.notes!, ["notes", "opening"]),
       { ...terminalOpen, shows: ["chat"] },
       terminalListed,
     ];
@@ -381,9 +382,9 @@ test("a team's chat: archived only over what the place it's archived from showed
     const sources: Source[] = [
       ...page("chat page", (p) => p.chat, false, ["chat", "subthread", "opening"]),
       ...page("subthread page", (p) => p.first, false, ["subthread", "deeper"]),
-      row("chat row", (p) => p.chat, ["chat"]),
+      row("chat row", (p) => p.chat, ["chat", "opening"]),
       { ...terminalOpen, shows: ["chat", "subthread", "opening"] },
-      terminalListed,
+      { ...terminalListed, shows: ["chat", "opening"] },
     ];
     const { got, expected } = await matrix(k, p, sources, [
       "chat",

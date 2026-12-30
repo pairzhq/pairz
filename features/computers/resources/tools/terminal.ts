@@ -105,6 +105,7 @@ async function running(
     thread: ctx.thread,
     run: ctx.turn,
     call: ctx.callId,
+    trigger: ctx.trigger,
     hops: ctx.hops ?? 0,
     ...(by ? { by: by as Job["by"] } : {}),
     at: new Date().toISOString(),
