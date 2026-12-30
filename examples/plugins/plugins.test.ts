@@ -398,13 +398,13 @@ test("one no longer offered is still listed where it is; a new version doesn't r
 
 test("the ids a plugin's prices name are those a board gives its columns", async () => {
   const long = "Ready to ship to the customer";
-  const names = ["To do", "In review", "in-review", "Revisão final", "2 Days!", "✓", long];
+  const names = ["To do", "In review", "In review!", "Revisão final", "2 Days!", "✓", long];
   const rt = await start(memoryStore(), [reading]);
   try {
     const { board } = await rt.call<{ board: string }>("board.create", {
       in: await spaceOf(rt, ana),
       name: "Jobs",
-      columns: names,
+      columns: names.map((name) => ({ name })),
     }, { actor: ana });
     const [{ columns }] = (await everything(rt, "board")).filter(({ _id }) =>
       _id === board

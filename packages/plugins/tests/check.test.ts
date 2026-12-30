@@ -57,7 +57,10 @@ const app: App = {
         in: text,
         name: text,
         description: text,
-        columns: { type: "array", items: { type: "string", maxLength: 40 } },
+        columns: {
+          type: "array",
+          items: closed({ name: { type: "string", maxLength: 40 } }, ["name"]),
+        },
         fields: {
           type: "array",
           items: closed({
@@ -267,7 +270,7 @@ test("everything wrong is told together, each thing once, with where it is", () 
       "agents/reader.md: name: it is too short (0 < 1)",
       'plugin.json: answers: the plugin has no agent "ghost": it\'s one of agents or uses',
       'plugin.json: boards[0].columns: two are called "to  do"',
-      "plugin.json: boards[0].columns[2]: it is too long (41 > 40)",
+      "plugin.json: boards[0].columns[2].name: it is too long (41 > 40)",
       'plugin.json: boards[0].fields: two are called "size"',
       "plugin.json: boards[0].fields[0]: a choice has options, and only a choice",
       "plugin.json: boards[0].fields[1].type: it's one of " +
@@ -422,7 +425,13 @@ test("prices that can't work are told: events, filters, what ties them, formulas
 
 test("what the app can't make yet is said, kind by kind: nothing is left out in silence", () => {
   const { "mcp.add": _, "agent.create": __, ...actions } = app.actions;
-  const board = { input: closed({ in: text, name: text, columns: texts }, ["in", "name"]) };
+  const board = {
+    input: closed({
+      in: text,
+      name: text,
+      columns: { type: "array", items: closed({ name: text }, ["name"]) },
+    }, ["in", "name"]),
+  };
   const routine = {
     input: closed({
       in: text,

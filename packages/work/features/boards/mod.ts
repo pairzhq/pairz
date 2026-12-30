@@ -6,12 +6,14 @@ import feature from "./feature.ts";
 import actionBoardCreate from "./actions/board.create.ts";
 import actionBoardDelete from "./actions/board.delete.ts";
 import actionBoardUpdate from "./actions/board.update.ts";
+import actionBoardUpgradeStages from "./actions/board.upgradeStages.ts";
 import actionCardCreate from "./actions/card.create.ts";
 import actionCardDelete from "./actions/card.delete.ts";
 import actionCardMove from "./actions/card.move.ts";
 import actionCardUpdate from "./actions/card.update.ts";
 import collectionBoard from "./collections/board.ts";
 import collectionCard from "./collections/card.ts";
+import resourceContext from "./resources/context.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceToolsCreateBoard from "./resources/tools/create_board.ts";
 import resourceToolsCreateCard from "./resources/tools/create_card.ts";
@@ -20,6 +22,7 @@ import resourceToolsMoveCard from "./resources/tools/move_card.ts";
 import resourceToolsReadBoard from "./resources/tools/read_board.ts";
 import resourceToolsUpdateBoard from "./resources/tools/update_board.ts";
 import resourceToolsUpdateCard from "./resources/tools/update_card.ts";
+import viewContextBoards from "./views/context/boards.ts";
 import viewToolCreateBoard from "./views/tool/create_board.ts";
 import viewToolCreateCard from "./views/tool/create_card.ts";
 import viewToolListBoards from "./views/tool/list_boards.ts";
@@ -36,7 +39,9 @@ export * from "./contract.ts";
  * what done looks like, an honest column, and any blocker.
  *
  * - **Boards** (`board`) live in a space, with their columns in order (a new
- *   one starts with Backlog, To do, Doing, Blocked, In review and Done);
+ *   one starts with Backlog, To do, Doing, Blocked, In review and Done),
+ *   each under a name of its own and standing for one of six stages of work
+ *   (`STAGES`), so what's under way is known whatever a column is called;
  *   **cards** (`card`) are on a board, in a column, at an order there. A
  *   board may have fields of its own (text, a number, a date, a choice, a
  *   checkbox, a link), which its cards hold values for: a price, a page
@@ -58,7 +63,9 @@ export * from "./contract.ts";
  * - **Agents** get tools wherever their conversation is in a space:
  *   `list_boards`, `read_board`, `create_board`, `update_board`,
  *   `create_card`, `update_card`, `move_card`, naming people, agents and
- *   fields as people do.
+ *   fields as people do. Each turn they know that space's boards, what each
+ *   is for, and its cards under way or blocked (the `boards` context), so
+ *   long work keeps to its goal however much is said since.
  * - **Other features** may use a board's columns and fields (a routine that
  *   starts when a card enters one): each says so in `boardUses`, so taking
  *   one off asks first, and adds its settings to a column's menu on the web
@@ -82,9 +89,30 @@ export const boards: Feature = defineFeature({
           "columns": {
             "type": "array",
             "items": {
-              "maxLength": 40,
-              "minLength": 1,
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "blocked",
+                    "doing",
+                    "done",
+                    "review",
+                    "todo"
+                  ],
+                  "description": "A stage of work."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
             },
             "minItems": 1,
             "maxItems": 20
@@ -191,6 +219,18 @@ export const boards: Feature = defineFeature({
                   "maxLength": 40,
                   "minLength": 1,
                   "type": "string"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "blocked",
+                    "doing",
+                    "done",
+                    "review",
+                    "todo"
+                  ],
+                  "description": "A stage of work."
                 }
               },
               "required": [
@@ -285,6 +325,7 @@ export const boards: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "board.upgradeStages": actionBoardUpgradeStages,
     "card.create": {
       ...actionCardCreate,
       input: {
@@ -504,11 +545,24 @@ export const boards: Feature = defineFeature({
                 },
                 "name": {
                   "type": "string"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "blocked",
+                    "doing",
+                    "done",
+                    "review",
+                    "todo"
+                  ],
+                  "description": "A stage of work."
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "stage"
               ]
             }
           },
@@ -628,6 +682,7 @@ export const boards: Feature = defineFeature({
     },
   },
   resources: {
+    "context": resourceContext,
     "shared": resourceShared,
     "tools": {
       "create_board": {
@@ -638,11 +693,33 @@ export const boards: Feature = defineFeature({
             "columns": {
               "type": "array",
               "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 40
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "backlog",
+                      "blocked",
+                      "doing",
+                      "done",
+                      "review",
+                      "todo"
+                    ],
+                    "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                  }
+                },
+                "required": [
+                  "name",
+                  "stage"
+                ],
+                "additionalProperties": false
               },
-              "description": "Its columns' names, left to right (only if the usual ones don't fit)."
+              "description": "Its columns, left to right (only if the usual ones don't fit)."
             },
             "description": {
               "type": "string",
@@ -1002,6 +1079,7 @@ export const boards: Feature = defineFeature({
     },
   },
   views: {
+    "context:boards": viewContextBoards,
     "tool:create_board": viewToolCreateBoard,
     "tool:create_card": viewToolCreateCard,
     "tool:list_boards": viewToolListBoards,

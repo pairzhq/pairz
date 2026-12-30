@@ -4,7 +4,9 @@
  * what done looks like, an honest column, and any blocker.
  *
  * - **Boards** (`board`) live in a space, with their columns in order (a new
- *   one starts with Backlog, To do, Doing, Blocked, In review and Done);
+ *   one starts with Backlog, To do, Doing, Blocked, In review and Done),
+ *   each under a name of its own and standing for one of six stages of work
+ *   (`STAGES`), so what's under way is known whatever a column is called;
  *   **cards** (`card`) are on a board, in a column, at an order there. A
  *   board may have fields of its own (text, a number, a date, a choice, a
  *   checkbox, a link), which its cards hold values for: a price, a page
@@ -26,7 +28,9 @@
  * - **Agents** get tools wherever their conversation is in a space:
  *   `list_boards`, `read_board`, `create_board`, `update_board`,
  *   `create_card`, `update_card`, `move_card`, naming people, agents and
- *   fields as people do.
+ *   fields as people do. Each turn they know that space's boards, what each
+ *   is for, and its cards under way or blocked (the `boards` context), so
+ *   long work keeps to its goal however much is said since.
  * - **Other features** may use a board's columns and fields (a routine that
  *   starts when a card enters one): each says so in `boardUses`, so taking
  *   one off asks first, and adds its settings to a column's menu on the web
@@ -42,6 +46,7 @@ import { failure, type Feature } from "pairz";
 
 export default {
   requires: ["chat", "spaces"],
+  upgrades: ["board.upgradeStages"],
   // Only the Actions change them: a write from outside (`direct`) could leave a card in a column
   // its board doesn't have, or two at one place.
   guard: (_actor, { collection, access, direct }) => {

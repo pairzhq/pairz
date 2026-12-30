@@ -8,7 +8,12 @@
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
-import type { BoardField } from "../../features/boards/contract.ts";
+import {
+  type BoardField,
+  type Column,
+  type Stage,
+  STAGES,
+} from "../../features/boards/contract.ts";
 import {
   changeFields,
   fieldSaid,
@@ -20,7 +25,7 @@ import {
   columnId,
   columnOf,
   DEFAULT_COLUMNS,
-  stageOf,
+  stageFrom,
 } from "../../features/boards/lib/columns.ts";
 import { daysUntil, dueSaid } from "../../features/boards/lib/dates.ts";
 import { between, byOrder, indexOf, orderAt, STEP } from "../../features/boards/lib/order.ts";
@@ -74,7 +79,7 @@ test("columns: ids from names, found as people name them, and their stage of wor
   assert.equal(columnOf(DEFAULT_COLUMNS, "to-do")?.id, "todo");
   assert.equal(columnOf(DEFAULT_COLUMNS, "in review")?.id, "review");
   assert.equal(columnOf(DEFAULT_COLUMNS, "Later"), undefined);
-  assert.deepEqual(DEFAULT_COLUMNS.map(stageOf), [
+  assert.deepEqual(DEFAULT_COLUMNS.map((c) => stageFrom(c.name)), [
     "backlog",
     "todo",
     "doing",
@@ -82,24 +87,41 @@ test("columns: ids from names, found as people name them, and their stage of wor
     "review",
     "done",
   ]);
-  assert.equal(stageOf({ id: "x", name: "In progress" }), "doing");
-  assert.equal(stageOf({ id: "x", name: "Shipped" }), "done");
-  assert.equal(stageOf({ id: "x", name: "Waiting on legal" }), "blocked");
-  assert.equal(stageOf({ id: "x", name: "Ideas" }), "backlog");
-  assert.equal(stageOf({ id: "x", name: "This week" }), "todo");
+  assert.deepEqual(DEFAULT_COLUMNS.map((c) => c.stage), [...STAGES]);
+  const said: Record<string, Stage> = {
+    "In progress": "doing",
+    "Shipped": "done",
+    "Waiting on legal": "blocked",
+    "Paused": "blocked",
+    "Ideas": "backlog",
+    "Not started": "todo",
+    "This week": "todo",
+    "Em andamento": "doing",
+    "Concluído": "done",
+    "Não iniciado": "todo",
+    "Em revisão": "review",
+  };
+  for (const [name, stage] of Object.entries(said)) assert.equal(stageFrom(name), stage, name);
+  // Its name says nothing: what it was made as does.
+  assert.equal(stageFrom("Lab work", "doing"), "doing");
 
-  const was = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
-  const change = changeColumns(was, [{ id: "c", name: "C!" }, { name: "New" }, {
-    id: "a",
-    name: "A",
-  }]);
-  assert.deepEqual(change.columns, [
-    { id: "c", name: "C!" },
-    { id: "new", name: "New" },
-    { id: "a", name: "A" },
+  const was: Column[] = [
+    { id: "a", name: "A", stage: "doing" },
+    { id: "b", name: "B", stage: "todo" },
+    { id: "c", name: "C", stage: "todo" },
+  ];
+  const change = changeColumns(was, [
+    { id: "c", name: "C!", stage: "blocked" },
+    { name: "New" },
+    { id: "a", name: "Done?" },
   ]);
-  assert.deepEqual(change.added, [{ id: "new", name: "New" }]);
-  assert.deepEqual(change.removed, [{ id: "b", name: "B" }]);
+  assert.deepEqual(change.columns, [
+    { id: "c", name: "C!", stage: "blocked" },
+    { id: "new", name: "New", stage: "todo" },
+    { id: "a", name: "Done?", stage: "doing" },
+  ]);
+  assert.deepEqual(change.added, [{ id: "new", name: "New", stage: "todo" }]);
+  assert.deepEqual(change.removed, [{ id: "b", name: "B", stage: "todo" }]);
   // An id given twice is a new column the second time; an unknown id too.
   assert.deepEqual(
     changeColumns(was, [{ id: "a", name: "A" }, { id: "a", name: "A2" }, { id: "zz", name: "Z" }])

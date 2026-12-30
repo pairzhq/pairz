@@ -48,6 +48,18 @@ export default {
   "boards.cancel": "Cancelar",
   "boards.close": "Fechar",
 
+  "boards.stageMenu": "Etapa: {stage}…",
+  "boards.stageOf": "O que {column} representa",
+  "boards.stageAbout":
+    "O nome é seu. A etapa diz aos quadros e aos agentes o que são os cartões daqui: eles " +
+    "veem o que está em andamento ou bloqueado sem abrir o quadro.",
+  "boards.stageBacklog": "Backlog",
+  "boards.stageTodo": "A fazer",
+  "boards.stageDoing": "Em andamento",
+  "boards.stageBlocked": "Bloqueado",
+  "boards.stageReview": "Em revisão",
+  "boards.stageDone": "Concluído",
+
   "boards.inUse": "Tirar mesmo assim?",
   "boards.inUseConfirm": "Tirar",
   "boards.inUseKeep": "Manter",

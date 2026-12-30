@@ -11,7 +11,7 @@ import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
 import type { Board, Card } from "../../contract.ts";
 import { boardPath } from "../../contract.ts";
-import { DEFAULT_COLUMNS, stageOf } from "../columns.ts";
+import { DEFAULT_COLUMNS } from "../columns.ts";
 import { NewBoard } from "./board-head.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { type Place, placeName, placesOf } from "./load.ts";
@@ -188,7 +188,7 @@ function BoardItem(
     column: c,
     n: mine.filter((card) => card.column === c.id).length,
   })).filter((s) => s.n);
-  const done = stages.filter((s) => stageOf(s.column) === "done").reduce((n, s) => n + s.n, 0);
+  const done = stages.filter((s) => s.column.stage === "done").reduce((n, s) => n + s.n, 0);
   return (
     <li>
       <a className="boards-item" href={boardPath(board._id, space)}>
@@ -205,7 +205,7 @@ function BoardItem(
               aria-label={stages.map((s) => `${s.column.name} ${s.n}`).join(", ")}
             >
               {stages.map((s) => (
-                <span key={s.column.id} data-stage={stageOf(s.column)} style={{ flex: s.n }} />
+                <span key={s.column.id} data-stage={s.column.stage} style={{ flex: s.n }} />
               ))}
             </span>
           )
@@ -284,7 +284,7 @@ function Empty(
             {DEFAULT_COLUMNS.map((c, i) => (
               <div key={c.id} className="boards-preview-column">
                 <b>
-                  <StageMark stage={stageOf(c)} size={12} />
+                  <StageMark stage={c.stage} size={12} />
                   {c.name}
                 </b>
                 {Array.from(

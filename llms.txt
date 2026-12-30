@@ -84,7 +84,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [accounts-web](docs/reference/features/accounts-web.md) (2 kB): Connected accounts' web front end, for the browser.
 - [api](docs/reference/features/api.md) (5 kB): Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`.
 - [api-web](docs/reference/features/api-web.md) (2 kB): The developer API's web front end, for the browser.
-- [boards](docs/reference/features/boards.md) (11 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
+- [boards](docs/reference/features/boards.md) (12 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
 - [boards-web](docs/reference/features/boards-web.md) (3 kB): Boards' web front end, for the browser.
 - [chat](docs/reference/features/chat.md) (44 kB): Chat: threads where people and agents talk.
 - [chat-channels](docs/reference/features/chat-channels.md) (3 kB): Channels, ready made: a feature for the page that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like).

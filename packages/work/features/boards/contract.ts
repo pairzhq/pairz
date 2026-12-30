@@ -16,8 +16,17 @@
 import type { Context, ViewContext } from "pairz";
 import type { IconName } from "pairz/web";
 
-/** A column of a board: its id (kept when it's renamed) and its name. */
-export type Column = { id: string; name: string };
+/** The stages of work there are, first to last: what any board's columns stand for. */
+export const STAGES = ["backlog", "todo", "doing", "blocked", "review", "done"] as const;
+
+/** A stage of work. */
+export type Stage = typeof STAGES[number];
+
+/**
+ * A column of a board: its id (kept when it's renamed), its name, which is the board's own, and
+ * the stage of work it stands for (“Lab work” may be `doing`), kept when it's renamed too.
+ */
+export type Column = { id: string; name: string; stage: Stage };
 
 /** What a board's own field holds. */
 export type FieldType = "text" | "number" | "date" | "choice" | "checkbox" | "link";

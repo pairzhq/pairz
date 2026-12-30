@@ -64,6 +64,13 @@ change only through their Actions, and give agents tools wherever a conversation
   `read_board`, `create_board`, `update_board`, `create_card`, `update_card` and `move_card`. The
   app words the one line about agents on an empty Board tab (`boardsText: { agentHint: "…" }`, a
   resource).
+  - **A column's name is the board's own; its stage is one of six** (`STAGES`: `backlog`, `todo`,
+    `doing`, `blocked`, `review`, `done`), so code and agents know what "Lab work" stands for. Say
+    it (`columns: [{ name: "Lab work", stage: "doing" }]`), or a new column takes the one its name
+    suggests. Renaming a column keeps its stage; its menu changes it.
+  - **Agents know their space's boards each turn** (the `boards` context): each one's name and
+    description, and its cards in `doing` or `blocked`. So write a board's goal in its description.
+    Turn it off with `context: { boards: null }`, a resource.
 - **Documents** are Markdown where every save is a version (who, what, when), a save that started
   from an old version is merged line by line or refused as a `conflict` for the person to settle, an
   old version comes back as a new one, and who has one open is live. Its collections are `document`,
@@ -78,7 +85,7 @@ A board can say what each of its cards holds besides a title, an owner, labels a
 const { board } = await ctx.call("board.create", {
   in: space,
   name: "Reviews",
-  columns: ["To do", "Reading", "Done"],
+  columns: [{ name: "To do" }, { name: "Reading", stage: "doing" }, { name: "Done" }],
   fields: [
     { name: "Site", type: "link", required: true },
     { name: "Pages", type: "number" },

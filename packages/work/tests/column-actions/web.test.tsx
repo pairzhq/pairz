@@ -23,7 +23,11 @@ const BOARD: Board = {
   _id: "b1",
   in: "s1",
   name: "Jobs",
-  columns: [{ id: "todo", name: "To do" }, { id: "done", name: "Done" }],
+  columns: [{ id: "todo", name: "To do", stage: "todo" }, {
+    id: "done",
+    name: "Done",
+    stage: "done",
+  }],
   at,
   fields: [
     { id: "site", name: "Site", type: "link" },

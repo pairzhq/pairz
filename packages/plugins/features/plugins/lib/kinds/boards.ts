@@ -25,9 +25,10 @@ type Board = {
 };
 type Its = Part & { said: BoardSaid };
 
-const input = ({ said: { key: _, fields, ...said } }: Its, { space }: Place) => ({
+const input = ({ said: { key: _, columns, fields, ...said } }: Its, { space }: Place) => ({
   ...said,
   in: space,
+  columns: columns.map((name) => ({ name })),
   ...(fields?.length ? { fields } : {}),
 });
 

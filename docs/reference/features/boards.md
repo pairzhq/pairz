@@ -19,13 +19,14 @@ import { boards } from "@pairz/work";
 ## How it works
 
 - **Boards** (`board`) live in a space, with their columns in order (a new one starts with Backlog,
-  To do, Doing, Blocked, In review and Done); **cards** (`card`) are on a board, in a column, at an
-  order there. A board may have fields of its own (text, a number, a date, a choice, a checkbox, a
-  link), which its cards hold values for: a price, a page count, the site to look at. One marked
-  required is needed to leave the first column. One taken off leaves its values on the cards, and
-  shows them again once it's back. Both are shared in spaces, so the spaces feature's rules keep
-  every read and write to what the actor reaches: everyone there reads them, its editors change
-  them.
+  To do, Doing, Blocked, In review and Done), each under a name of its own and standing for one of
+  six stages of work (`STAGES`), so what's under way is known whatever a column is called; **cards**
+  (`card`) are on a board, in a column, at an order there. A board may have fields of its own (text,
+  a number, a date, a choice, a checkbox, a link), which its cards hold values for: a price, a page
+  count, the site to look at. One marked required is needed to leave the first column. One taken off
+  leaves its values on the cards, and shows them again once it's back. Both are shared in spaces, so
+  the spaces feature's rules keep every read and write to what the actor reaches: everyone there
+  reads them, its editors change them.
 - **People** use the Actions: `board.create`, `board.update` (its name, description and columns:
   added, renamed, reordered, removed when empty or with their cards moved elsewhere; and its
   fields), `board.delete` (with its cards), `card.create`, `card.update` (`null` clears a field),
@@ -34,7 +35,9 @@ import { boards } from "@pairz/work";
   API, a browser's socket): only these Actions keep a board's columns and its cards' order agreeing.
 - **Agents** get tools wherever their conversation is in a space: `list_boards`, `read_board`,
   `create_board`, `update_board`, `create_card`, `update_card`, `move_card`, naming people, agents
-  and fields as people do.
+  and fields as people do. Each turn they know that space's boards, what each is for, and its cards
+  under way or blocked (the `boards` context), so long work keeps to its goal however much is said
+  since.
 - **Other features** may use a board's columns and fields (a routine that starts when a card enters
   one): each says so in `boardUses`, so taking one off asks first, and adds its settings to a
   column's menu on the web in `boardColumnItems` (both in the contract).
@@ -59,7 +62,7 @@ space reach it.
 
 ## What it lets callers do
 
-Of its 7 Actions, people and agents may call all 7; contacts and someone signed out may call none.
+Of its 8 Actions, people and agents may call 7; contacts and someone signed out may call none.
 
 | Action         | Person | Agent | Contact | Anyone | Key | What it does                                                                                                               |
 | -------------- | ------ | ----- | ------- | ------ | --- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -73,17 +76,24 @@ Of its 7 Actions, people and agents may call all 7; contacts and someone signed 
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
+Only the app's own code calls `board.upgradeStages`: its features, its schedules and the system.
+
+| Action the app calls  | What it does                                               |
+| --------------------- | ---------------------------------------------------------- |
+| `board.upgradeStages` | Says the stage of work each column from before stands for. |
+
 What each Action takes (`features.json` has each whole schema):
 
-| Action         | Required         | Optional                                                                  |
-| -------------- | ---------------- | ------------------------------------------------------------------------- |
-| `board.create` | `in`, `name`     | `columns`, `description`, `fields`                                        |
-| `board.delete` | `board`          |                                                                           |
-| `board.update` | `board`          | `archived`, `columns`, `confirm`, `description`, `fields`, `into`, `name` |
-| `card.create`  | `board`, `title` | `assignee`, `at`, `column`, `description`, `due`, `fields`, `labels`      |
-| `card.delete`  | `card`           |                                                                           |
-| `card.move`    | `card`           | `after`, `at`, `before`, `column`                                         |
-| `card.update`  | `card`           | `assignee`, `description`, `due`, `fields`, `labels`, `title`             |
+| Action                | Required         | Optional                                                                  |
+| --------------------- | ---------------- | ------------------------------------------------------------------------- |
+| `board.create`        | `in`, `name`     | `columns`, `description`, `fields`                                        |
+| `board.delete`        | `board`          |                                                                           |
+| `board.update`        | `board`          | `archived`, `columns`, `confirm`, `description`, `fields`, `into`, `name` |
+| `board.upgradeStages` | nothing          |                                                                           |
+| `card.create`         | `board`, `title` | `assignee`, `at`, `column`, `description`, `due`, `fields`, `labels`      |
+| `card.delete`         | `card`           |                                                                           |
+| `card.move`           | `card`           | `after`, `at`, `before`, `column`                                         |
+| `card.update`         | `card`           | `assignee`, `description`, `due`, `fields`, `labels`, `title`             |
 
 Agents act through its 7 tools, as whoever they work for:
 
@@ -105,11 +115,12 @@ It also adds rules every read and write keeps to (`guard`).
 
 Its Views show to the model.
 
-- **To the model:** `tool:create_board`, `tool:create_card`, `tool:list_boards`, `tool:move_card`,
-  `tool:read_board`, `tool:update_board`, `tool:update_card`.
+- **To the model:** `context:boards`, `tool:create_board`, `tool:create_card`, `tool:list_boards`,
+  `tool:move_card`, `tool:read_board`, `tool:update_board`, `tool:update_card`.
 - **Agents' tools:** `create_board`, `create_card`, `list_boards`, `move_card`, `read_board`,
   `update_board`, `update_card`.
 - **Front ends:** [`boards-web`](boards-web.md).
+- **What it adds to resources:** `context` (`boards`).
 
 ## What it needs
 
@@ -119,7 +130,7 @@ Nothing to set. It reads `boardUses`, resource kinds the app and other features 
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.125`, for `pairz` `1.0.0-rc.125`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.126`, for `pairz` `1.0.0-rc.126`: install it
 beside `pairz`.
 
 ## Listing

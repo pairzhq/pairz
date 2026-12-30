@@ -11,7 +11,7 @@ import { act, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
-import type { Board, Card } from "../../features/boards/contract.ts";
+import { type Board, type Card, STAGES } from "../../features/boards/contract.ts";
 import { NewBoard } from "../../features/boards/lib/web/board-head.tsx";
 import { BoardView } from "../../features/boards/lib/web/board-view.tsx";
 import { CardSheet } from "../../features/boards/lib/web/card-sheet.tsx";
@@ -22,7 +22,11 @@ const BOARD: Board = {
   _id: "b1",
   in: "s1",
   name: "Jobs",
-  columns: [{ id: "todo", name: "To do" }, { id: "done", name: "Done" }],
+  columns: [{ id: "todo", name: "To do", stage: "todo" }, {
+    id: "done",
+    name: "Done",
+    stage: "done",
+  }],
   at: "2026-10-29T10:00:00Z",
   fields: [
     { id: "site", name: "Site", type: "link", required: true },
@@ -489,4 +493,23 @@ test("taking off a column in use asks first, too", () =>
       ["board.update", [BOARD.columns[0]], undefined],
       ["board.update", [BOARD.columns[0]], true],
     ]);
+  }));
+
+test("a column's stage is chosen from its menu, whatever its name", () =>
+  page(async (render) => {
+    const { made, call } = calls();
+    await render(view({ call }));
+    await click(button("To do: more"));
+    await click(
+      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+        .find((i) => i.textContent === "Stage: To do…")!,
+    );
+    const chosen = document.querySelector<HTMLSelectElement>("dialog[open] select")!;
+    assert.deepEqual([...chosen.options].map((o) => o.value), [...STAGES]);
+    await type(chosen, "doing");
+    await submit();
+    assert.deepEqual(made, [["board.update", {
+      board: "b1",
+      columns: [{ ...BOARD.columns[0], stage: "doing" }, BOARD.columns[1]],
+    }]]);
   }));

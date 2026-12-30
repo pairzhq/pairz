@@ -23,10 +23,16 @@ import {
   Select,
   Textarea,
 } from "pairz/web";
-import type { Board, BoardColumnItem, Column } from "../../contract.ts";
-import { stageOf } from "../columns.ts";
+import {
+  type Board,
+  type BoardColumnItem,
+  type Column,
+  type Stage,
+  STAGES,
+} from "../../contract.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
+import { say } from "./words.ts";
 
 /** What another feature adds to a column's menu, and what each column has of it (`marks`), by id. */
 export type ColumnItem = Omit<BoardColumnItem, "marks"> & { marks: Record<string, string> };
@@ -97,6 +103,7 @@ export function ColumnView(
   },
 ): ReactNode {
   const [renaming, setRenaming] = useState(false);
+  const [staging, setStaging] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [opened, setOpened] = useState<ColumnItem>();
   const [error, setError] = useState<string>();
@@ -110,6 +117,11 @@ export function ColumnView(
   const items: (MenuItem | "separator")[] = [
     { label: "Add a card", icon: "plus", onSelect: () => onAdding(true) },
     { label: "Rename", icon: "pencil", onSelect: () => setRenaming(true) },
+    {
+      label: say("stageMenu", { stage: stageSaid(column.stage) }),
+      icon: "check",
+      onSelect: () => setStaging(true),
+    },
     ...(index > 0
       ? [{
         label: compact ? "Move up" : "Move left",
@@ -168,7 +180,7 @@ export function ColumnView(
             </button>
           )
           : null}
-        <StageMark stage={stageOf(column)} />
+        <StageMark stage={column.stage} />
         {renaming
           ? (
             <InlineEdit
@@ -238,6 +250,16 @@ export function ColumnView(
           </div>
         )
         : null}
+      {staging
+        ? (
+          <ColumnStage
+            column={column}
+            onClose={() => setStaging(false)}
+            onSave={(stage) =>
+              onChange(columns.map((c) => c.id === column.id ? { ...c, stage } : c))}
+          />
+        )
+        : null}
       {removing
         ? (
           <RemoveColumn
@@ -258,7 +280,7 @@ export function ColumnView(
           >
             <div className="card-sheet">
               <SheetHead close={() => setOpened(undefined)}>
-                <StageMark stage={stageOf(column)} />
+                <StageMark stage={column.stage} />
                 {column.name} · {opened.title}
               </SheetHead>
               <div className="card-sheet-body">
@@ -360,6 +382,72 @@ function QuickAdd(
   );
 }
 
+/** A stage, in the app's words. */
+const stageSaid = (stage: Stage): string =>
+  ({
+    backlog: say("stageBacklog"),
+    todo: say("stageTodo"),
+    doing: say("stageDoing"),
+    blocked: say("stageBlocked"),
+    review: say("stageReview"),
+    done: say("stageDone"),
+  })[stage];
+
+/** The stage of work a column stands for, whatever its name: chosen, then saved. */
+function ColumnStage(
+  { column, onClose, onSave }: {
+    column: Column;
+    onClose(): void;
+    onSave(stage: Stage): Promise<unknown>;
+  },
+): ReactNode {
+  const [stage, setStage] = useState(column.stage);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const title = say("stageOf", { column: `“${column.name}”` });
+  return (
+    <Sheet open onClose={onClose} label={title}>
+      <form
+        className="card-sheet"
+        onSubmit={async (event: FormEvent) => {
+          event.preventDefault();
+          setBusy(true);
+          setError(undefined);
+          try {
+            await onSave(stage);
+            onClose();
+          } catch (e) {
+            setError(message(e));
+            setBusy(false);
+          }
+        }}
+      >
+        <SheetHead close={onClose}>
+          <StageMark stage={stage} />
+          {title}
+        </SheetHead>
+        <div className="card-sheet-body">
+          <p className="card-sheet-say">{say("stageAbout")}</p>
+          <Select
+            value={stage}
+            onChange={(event) => setStage(event.target.value as Stage)}
+            aria-label={title}
+          >
+            {STAGES.map((s) => <option key={s} value={s}>{stageSaid(s)}</option>)}
+          </Select>
+          {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
+        </div>
+        <footer className="card-sheet-foot">
+          <span className="card-sheet-end">
+            <Button variant="ghost" onClick={onClose}>{say("cancel")}</Button>
+            <Button type="submit" variant="primary" loading={busy}>{say("save")}</Button>
+          </span>
+        </footer>
+      </form>
+    </Sheet>
+  );
+}
+
 /** Removing a column that has cards: where they go first. */
 function RemoveColumn(
   { column, columns, total, onClose, onRemove }: {
@@ -392,7 +480,7 @@ function RemoveColumn(
         }}
       >
         <SheetHead close={onClose}>
-          <StageMark stage={stageOf(column)} />
+          <StageMark stage={column.stage} />
           Remove “{column.name}”
         </SheetHead>
         <div className="card-sheet-body">
