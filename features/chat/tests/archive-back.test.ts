@@ -185,6 +185,11 @@ test("a subthread's messages bring its chat back, two levels down too", async ()
     );
     const first = (await k.messages(far)).find((m) => m.subthread)!.subthread!;
     const second = (await k.messages(first)).find((m) => m.subthread)!.subthread!;
+    // Deep is held: what the others say of it, above, is said.
+    await until(
+      async () => (await k.messages(first)).some((m) => m.text === "lead heard: scout done"),
+      "Scout's answer, read",
+    );
     const waiting = gate();
     k.holds.scout = waiting.opened;
     await archive(k, far);

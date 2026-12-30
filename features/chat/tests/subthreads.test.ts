@@ -1,10 +1,9 @@
 /**
  * Subthreads by choice, and visible: `send_message` goes in the conversation
- * unless the agent asks for a subthread, channels too; from a subthread,
- * `in: "parent"` posts in the thread it hangs from, through the same send;
- * and an agent always knows where it is: a line in its prompt in a
- * subthread, a marker where the subthread starts, and a label on what was
- * written elsewhere. Agents run a scripted model.
+ * unless the agent asks for a subthread, channels too; and an agent always
+ * knows where it is: a line in its prompt in a subthread, a marker where the
+ * subthread starts, and a label on what was sent up from one (`also`, whose
+ * own tests are alone.test.ts). Agents run a scripted model.
  */
 import { assert, assertEquals, assertMatch } from "@std/assert";
 import { createRuntime, defineFeature, type Store } from "../../../runtime/mod.ts";
@@ -20,7 +19,7 @@ import {
   type Tool,
   tool,
 } from "../mod.ts";
-import { MAIN, STARTS } from "../lib/places.ts";
+import { MAIN, STARTS, UP } from "../lib/places.ts";
 import { sendTool } from "../lib/send.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
@@ -101,13 +100,12 @@ async function start(
 test("send_message says the conversation is the default, and a subthread only by choice", () => {
   const tool = sendTool([["east", { instructions: "", model: "m" }]], [], true);
   assert(!tool.description.includes("side work"), tool.description);
-  assertMatch(tool.description, /Left out, it's thread: here, in this conversation/);
-  assertMatch(tool.description, /subthread, only if you choose to/);
-  assertMatch(tool.description, /parent, from a subthread: the thread it hangs from/);
+  assertMatch(tool.description, /Left out, it's thread: here, for everyone in it/);
+  assertMatch(tool.description, /subthread: a thread of its own hanging from your message/);
   // Channels still keep new threads for when someone asks.
   assertMatch(tool.description, /start a new_thread only when someone asks for one/);
   const place = (tool.input as { properties: { in: { enum: string[] } } }).properties.in;
-  assertEquals(place.enum, ["thread", "subthread", "parent", "new_thread"]);
+  assertEquals(place.enum, ["thread", "subthread", "new_thread"]);
 });
 
 each("a message goes in the conversation by default, in channels too", async (make) => {
@@ -142,10 +140,10 @@ each(
     const { runtime, calls, send, history, turns } = await start(make, {
       lead: {
         tools: ["send_message"],
-        script: ({ turn, last }) =>
+        script: ({ turn }) =>
           turn === 0
             ? { send: [{ to: "helper", text: "Check the numbers.", in: "subthread" }] }
-            : `Done: ${text(last)}`,
+            : "Asked.",
       },
       helper: { tools: ["send_message"], script: ({ turn }) => `numbers ok (${turn})` },
     });
@@ -154,23 +152,20 @@ each(
     assert(asked.subthread);
     assertEquals(await turns("helper"), [asked.subthread]);
     const [first] = calls.filter((c) => c.agent === "helper");
-    // The line in its prompt: where it is, what opened it, and how to post up.
+    // The line in its prompt: where it is, what opened it, and how to send up.
     assertMatch(
       first.instructions!,
-      /You're in a subthread of "Launch", opened from lead's message "Check the numbers."\. Your answers stay in it\. Messages before "\[subthread starts here\]" are from the thread it hangs from\. To post in the thread it hangs from, send_message with in: "parent"\./,
+      /You're in a subthread of "Launch", opened from lead's message "Check the numbers."\. Messages before "\[subthread starts here\]" are from the thread it hangs from\. /,
     );
+    assert(first.instructions!.includes(UP));
     // What it inherited, then the marker, before the message that opened it.
     assertEquals(first.messages.map(text), ["ana → lead: go", STARTS, "lead: Check the numbers."]);
-    // The lead, back home, isn't in a subthread: it's told it's in the main conversation, where
-    // the helper doesn't read; the reply says where it was written. The helper isn't told so.
-    const lead = calls.filter((c) => c.agent === "lead");
-    assert(lead.every((c) => !c.instructions?.includes("You're in a subthread")));
-    assert(lead.every((c) => c.instructions?.includes(MAIN)));
+    // The lead, at home, isn't in a subthread: it's told it's in the main conversation. Woken by
+    // the answer, it's in the subthread too, as whoever opened it.
+    const lead = calls.filter((c) => c.agent === "lead").map((c) => c.instructions!);
+    assertEquals(lead.map((said) => said.includes(MAIN)), [true, true, false]);
+    assertMatch(lead[2], /You're in a subthread of "Launch", opened from your message/);
     assert(!first.instructions!.includes(MAIN));
-    assertEquals(
-      text(lead[1].messages.at(-1)!),
-      `[in subthread ${asked.subthread} "Check the numbers."] helper: numbers ok (0)`,
-    );
     // Later in the subthread the marker stays where it starts.
     await send({ thread: asked.subthread, text: "@helper and the tax?", from: "ana" });
     const again = calls.filter((c) => c.agent === "helper")[1].messages.map(text);
@@ -179,87 +174,12 @@ each(
       STARTS,
       "lead: Check the numbers.",
       "numbers ok (0)",
+      "lead: Asked.",
       "ana: @helper and the tax?",
     ]);
     await runtime.close();
   },
 );
-
-each(
-  'in: "parent" posts in the thread a subthread hangs from: who it\'s for runs there, and the reply comes back to the subthread',
-  async (make) => {
-    const { calls, runtime, send, history, turns } = await start(make, {
-      lead: {
-        tools: ["send_message"],
-        script: ({ turn, last }) =>
-          turn === 0
-            ? { send: [{ to: "helper", text: "Check the numbers.", in: "subthread" }] }
-            : `Done: ${text(last)}`,
-      },
-      helper: {
-        tools: ["send_message"],
-        script: ({ turn, last }) =>
-          turn === 0
-            ? { send: [{ to: "scout", text: "What's the total?", in: "parent" }] }
-            : `Total: ${text(last)}`,
-      },
-      scout: { script: () => "42" },
-    });
-    const { thread } = await send({ text: "go", from: "ana", to: ["lead"] });
-    const main = await history(thread);
-    const asked = main.find((m) => m.text === "Check the numbers.")!;
-    // Said in the main thread, by the helper working in the subthread; the scout answered there.
-    const up = main.find((m) => m.text === "What's the total?")!;
-    assertEquals([up.thread, up.from, up.to, up.subthread], [
-      thread,
-      "helper",
-      ["scout"],
-      undefined,
-    ]);
-    assertEquals(await turns("scout"), [thread]);
-    assertEquals(main.find((m) => m.replyTo === up._id)?.from, "scout");
-    // What the helper was told, and where its run resumed: in the subthread, with the reply
-    // labelled.
-    const step = (await history(asked.subthread!)).find((m) => m.from === "helper" && m.private)!;
-    assertMatch(
-      String((step.toolCalls as Step[])[0].output),
-      /^Sent to scout in the thread this subthread hangs from/,
-    );
-    assertEquals(new Set(await turns("helper")), new Set([asked.subthread]));
-    const resumed = calls.filter((c) => c.agent === "helper")[1];
-    assertEquals(text(resumed.messages.at(-1)!), "[in the main conversation] scout: 42");
-    // And the lead got the helper's answer, from the subthread.
-    assertEquals(
-      main.at(-1)!.text,
-      `Done: [in subthread ${asked.subthread} "Check the numbers."] helper: Total: ` +
-        "[in the main conversation] scout: 42",
-    );
-    await runtime.close();
-  },
-);
-
-each('in: "parent" outside a subthread is refused, and nothing is sent', async (make) => {
-  const { runtime, send, history, turns } = await start(make, {
-    lead: {
-      tools: ["send_message"],
-      script: ({ turn, last }) =>
-        turn === 0
-          ? { send: [{ to: "helper", text: "Check.", in: "parent" }] }
-          : `Told: ${text(last)}`,
-    },
-    helper: { script: () => "checked" },
-  });
-  const { thread } = await send({ text: "go", from: "ana", to: ["lead"] });
-  const said = await history(thread);
-  assertEquals(said.filter((m) => m.text === "Check.").length, 0);
-  assertEquals(await turns("helper"), []);
-  assertEquals(
-    said.at(-1)!.text,
-    "Told: Not sent: you're not in a subthread, and in: parent posts in the thread a " +
-      "subthread hangs from. To post here, leave in out.",
-  );
-  await runtime.close();
-});
 
 /** The id of the subthread a text names (`[subthread <id>]`, a send's result), if any. */
 const subIn = (said: string) => said.match(/subthread,? ([^\s;,"\]]+:sub)/)?.[1];
@@ -345,21 +265,21 @@ each(
 );
 
 each(
-  "send_message with a subthread's id says something there: who it's for answers there, and " +
-    "the reply comes back",
+  "send_message with a subthread's id says something there: who it's for answers there",
   async (make) => {
     const { runtime, calls, send, history, turns } = await start(make, {
       lead: {
         tools: ["send_message"],
-        script: ({ turn, messages, last }) => {
-          if (turn === 0) {
+        script: ({ messages, last }) => {
+          const said = text(last);
+          if (said === "ana: go") {
             return { send: [{ to: "helper", text: "Check the numbers.", in: "subthread" }] };
           }
-          if (turn === 2) {
+          if (said === "ana: @lead the tax too") {
             const sub = messages.map(text).map(subIn).find(Boolean)!;
             return { send: [{ to: "helper", text: "And the tax?", thread: sub }] };
           }
-          return `Done: ${text(last)}`;
+          return `Read: ${said}`;
         },
       },
       helper: { script: ({ turn }) => `helper ${turn}` },
@@ -368,28 +288,29 @@ each(
     const sub = (await history(thread)).find((m) => m.text === "Check the numbers.")!.subthread!;
     await send({ thread, text: "@lead the tax too", from: "ana" });
     const tax = (await history(sub)).find((m) => m.text === "And the tax?")!;
-    assertEquals([tax.thread, tax.from, tax.to, tax.mode], [sub, "lead", ["helper"], "await"]);
+    assertEquals([tax.thread, tax.from, tax.to], [sub, "lead", ["helper"]]);
     assertEquals(await turns("helper"), [sub, sub]);
-    // The helper read it there, after what it said before.
+    // The helper read it there, after what was said before.
     const helper = calls.filter((c) => c.agent === "helper");
-    assertEquals(helper[1].messages.slice(-2).map(text), ["helper 0", "lead: And the tax?"]);
-    // The lead's result said where; its answer has the reply, labelled.
-    const step = (await history(thread)).filter((m) => m.from === "lead" && m.private).at(-1)!;
-    assertEquals(
-      String((step.toolCalls as Step[])[0].output),
-      `Sent to helper in subthread ${sub}; you'll have the reply before you continue.`,
-    );
+    assertEquals(helper[1].messages.slice(-3).map(text), [
+      "helper 0",
+      "lead: Read: helper: helper 0",
+      "lead: And the tax?",
+    ]);
+    // The lead's result said where, and it answered at once. The reply is the subthread's.
     assertEquals(
       (await history(thread)).at(-1)!.text,
-      `Done: [in subthread ${sub} "Check the numbers."] helper: helper 1`,
+      `Read: Sent to helper in subthread ${sub}. It goes on there: you don't wait for it, and ` +
+        "nothing comes back here unless someone there sends it.",
     );
+    assertEquals((await history(sub)).at(-1)!.text, "Read: helper: helper 1");
     await runtime.close();
   },
 );
 
 each(
   "an agent sends itself work in subthreads: other runs of it take each on, beside each other, " +
-    "and their answers come back to it",
+    "and send it up to it",
   async (make) => {
     const { runtime, calls, send, history, turns } = await start(make, {
       lead: {
@@ -397,11 +318,10 @@ each(
         script: ({ messages, last }) => {
           const said = text(last);
           // A run of it given a task: it does it.
-          const task = said.match(
-            /^Your lead \(you, in the main conversation\) asks: Research (\w+)$/,
-          )?.[1];
-          if (task) return `${task} done`;
-          // Its first run, asked by ana: two tasks, in parallel.
+          const task = said.match(/^You, to yourself: Research (\w+)$/)?.[1];
+          if (task) return { send: [{ to: "lead", text: `${task} done`, also: true }] };
+          if (said.startsWith("Said here")) return "";
+          // Its first run, asked by ana: two tasks, beside each other.
           if (said === "ana: go") {
             return {
               send: [
@@ -410,44 +330,40 @@ each(
               ],
             };
           }
-          // Back with both answers.
-          return `Both: ${messages.slice(-2).map(text).join(" | ")}`;
+          const done = messages.map(text).filter((t) => /: \w done$/.test(t));
+          return done.length === 2 ? `Both: ${done.sort().join(" | ")}` : "";
         },
       },
     });
     const { thread } = await send({ text: "go", from: "ana", to: ["lead"] });
     const main = await history(thread);
     const [a, b] = ["Research A", "Research B"].map((t) => main.find((m) => m.text === t)!);
-    assertEquals([a.from, a.to, a.mode], ["lead", ["lead"], "await"]);
-    // A run of it in each subthread, and its first again here, once both answered.
+    assertEquals([a.from, a.to], ["lead", ["lead"]]);
+    // A run of it in each subthread, and here.
     assertEquals(new Set(await turns("lead")), new Set([thread, a.subthread, b.subthread]));
-    const copy = calls.find((c) =>
-      text(c.messages.at(-1)!) === "Your lead (you, in the main conversation) asks: Research A"
-    )!;
+    const copy = calls.find((c) => text(c.messages.at(-1)!) === "You, to yourself: Research A")!;
     // It reads the task as sent to it, after what it inherited and the marker; its line says
     // it's its own message.
     assertEquals(copy.messages.at(-2)!, { role: "user", text: STARTS });
     assertMatch(copy.instructions!, /opened from your message "Research A"/);
-    // The answers went to it, back home, labelled with where they were written.
-    const answers = (await history(a.subthread!)).filter((m) => m.replyTo === a._id);
-    assertEquals(answers.map((m) => [m.from, m.to, m.text]), [["lead", ["lead"], "A done"]]);
-    // Both came back, each labelled with where it was written, in the order they finished: the
-    // two runs go beside each other, so either may be first.
-    const both = String(
-      main.length < (await history(thread)).length
-        ? (await history(thread)).at(-1)!.text
-        : main.at(-1)!.text,
+    // Both were sent up to it here, each a reply to its task, and it read which subthread each
+    // is from.
+    const up = main.filter((m) => m.also);
+    assertEquals(
+      new Set(up.map((m) => [m.from, m.replyTo, m.also].join())),
+      new Set([a, b].map((m) => ["lead", m._id, m.subthread].join())),
     );
-    assertMatch(both, /^Both: /);
-    assertEquals(both.slice("Both: ".length).split(" | ").sort(), [
-      `[in subthread ${a.subthread}] lead · Research A (your copy): A done`,
-      `[in subthread ${b.subthread}] lead · Research B (your copy): B done`,
-    ]);
-    // Its first run's prompt only grew: what it had been sent stayed as it was.
-    const first = calls.filter((c) =>
-      c.agent === "lead" && c.instructions === calls[0].instructions
-    );
-    grewFrom(first[0].messages, first.at(-1)!.messages);
+    const both = main.filter((m) => m.text?.startsWith("Both: "));
+    assertEquals(both.map((m) => [m.to, m.text]), [[
+      ["ana"],
+      "Both: " +
+      [[a, "A"], [b, "B"]].map(([m, name]) =>
+        `[from subthread ${(m as Message).subthread}] You, to yourself: ${name} done`
+      ).sort().join(" | "),
+    ]]);
+    // Its prompts here only grew: what it had been sent stayed as it was.
+    const here = calls.filter((c) => c.instructions === calls[0].instructions);
+    for (const [i, c] of here.slice(1).entries()) grewFrom(here[i].messages, c.messages);
     await runtime.close();
   },
 );
@@ -483,13 +399,11 @@ each(
           script: ({ last, messages }) => {
             const said = text(last);
             // The run in the subthread asks a helper, and resumes with its reply.
-            if (said === "Your lead (you, in the main conversation) asks: Research A") {
+            if (said === "You, to yourself: Research A") {
               return { send: [{ to: "helper", text: "help me" }] };
             }
             if (
-              messages.some((m) =>
-                text(m) === "Your lead (you, in the main conversation) asks: Research A"
-              )
+              messages.some((m) => text(m) === "You, to yourself: Research A")
             ) return "A done";
             // Its first run sends it, beside a slow tool: its step commits once that's back.
             if (said === "ana: go") {
@@ -516,9 +430,7 @@ each(
     await send({ text: "go", from: "ana", to: ["lead"] });
     const there = calls.filter((c) =>
       c.agent === "lead" &&
-      c.messages.some((m) =>
-        text(m) === "Your lead (you, in the main conversation) asks: Research A"
-      )
+      c.messages.some((m) => text(m) === "You, to yourself: Research A")
     );
     assertEquals(there.length, 2);
     // Its second prompt starts as its first did, and neither has the step that sent it.
@@ -532,8 +444,7 @@ each(
 );
 
 each(
-  "an agent may send itself work in a thread its subthread hangs from, at any level: a run of " +
-    "it waiting there doesn't stop it",
+  "an agent may send itself work in any thread of the conversation, at any level",
   async (make) => {
     const { runtime, send, history } = await start(make, {
       lead: {
@@ -544,17 +455,15 @@ each(
           if (said.endsWith(": Outer")) {
             return { send: [{ to: "lead", text: "Inner", in: "subthread" }] };
           }
-          // In the inner one: back to the outer one, by its id, and to the top, by in: parent
-          // twice over (its own parent first).
+          // In the inner one: back to the outer one, by its id; from there, to the top.
           if (said.endsWith(": Inner")) {
-            const outer = JSON.stringify(messages).match(/in a new subthread, ([^\s;"]+:sub)/)?.[1];
+            const outer = JSON.stringify(messages).match(/in a new subthread, ([^\s.]+:sub)/)?.[1];
             return { send: [{ to: "lead", text: "Up there", thread: outer }] };
           }
           if (said.endsWith(": Up there")) {
-            return { send: [{ to: "lead", text: "Up top", in: "parent" }] };
+            return { send: [{ to: "lead", text: "Up top", also: true }] };
           }
-          if (said.endsWith(": Up top")) return "top done";
-          return `Back: ${said}`;
+          return said.endsWith(": Up top") ? "Top done" : "";
         },
       },
     });
@@ -562,16 +471,10 @@ each(
     const main = await history(thread);
     const outer = main.find((m) => m.text === "Outer")!.subthread!;
     const there = (await history(outer)).find((m) => m.text === "Up there")!;
-    assertEquals([there.from, there.to, there.mode], ["lead", ["lead"], "await"]);
+    assertEquals([there.from, there.to], ["lead", ["lead"]]);
     const top = main.find((m) => m.text === "Up top")!;
-    assertEquals([top.thread, top.from, top.to], [thread, "lead", ["lead"]]);
-    // Each was answered, and every run of it finished: the first one too, last.
-    assertEquals(main.find((m) => m.replyTo === top._id)!.text, "top done");
-    assert((await history(outer)).some((m) => m.replyTo === there._id), "Up there unanswered");
-    assertMatch(
-      main.at(-1)!.text!,
-      /^Back: \[in subthread \S+\] lead · Outer \(your copy\): Back:/,
-    );
+    assertEquals([top.thread, top.from, top.to, top.also], [thread, "lead", ["lead"], outer]);
+    assertEquals([main.at(-1)!.text, main.at(-1)!.to], ["Top done", ["ana"]]);
     await runtime.close();
   },
 );

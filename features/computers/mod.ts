@@ -37,6 +37,7 @@ import actionComputerUnpreview from "./actions/computer.unpreview.ts";
 import actionComputerUnpublish from "./actions/computer.unpublish.ts";
 import actionComputerUnshare from "./actions/computer.unshare.ts";
 import actionComputerUpgradeAsks from "./actions/computer.upgradeAsks.ts";
+import actionComputerUpgradeJobAsks from "./actions/computer.upgradeJobAsks.ts";
 import actionComputerUpgradeJobs from "./actions/computer.upgradeJobs.ts";
 import actionComputerUpload from "./actions/computer.upload.ts";
 import actionComputerView from "./actions/computer.view.ts";
@@ -862,6 +863,18 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "computer.upgradeJobAsks": {
+      ...actionComputerUpgradeJobAsks,
+      input: {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "computer.upgradeJobs": {
       ...actionComputerUpgradeJobs,
       input: {
@@ -1448,6 +1461,9 @@ export const computers: Feature = defineFeature({
             "type": "string"
           },
           "thread": {
+            "type": "string"
+          },
+          "trigger": {
             "type": "string"
           }
         },

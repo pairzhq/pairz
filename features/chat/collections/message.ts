@@ -1,10 +1,9 @@
 /** Messages: what people and agents said, and agents' private steps (their tool calls). */
 import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
-import { HISTORY } from "../lib/agents.ts";
 import { awaitedOf } from "../lib/awaits.ts";
 import { rootOf } from "../lib/chat-of.ts";
 import { lineage } from "../lib/lineage.ts";
-import { DELEGATED, type Integer, type Step } from "../lib/types.ts";
+import type { Integer, Step } from "../lib/types.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MessageFields {
@@ -15,7 +14,8 @@ interface MessageFields {
   text?: string;
   // An agent's step: the tools it called, with what each returned.
   toolCalls?: Json[];
-  // Seen only by its sender (an agent's steps).
+  // Seen only by its sender (an agent's steps), and by the agent it's to (that a turn ended with
+  // nothing to say).
   private?: boolean;
   // The message this one answers.
   replyTo?: string;
@@ -26,25 +26,22 @@ interface MessageFields {
   // The reply that opened it, when one did after this message was written (a person's, under
   // it): agents read the subthread there, where it came. Without it, it opened with this message.
   firstReply?: string;
-  // Said in a subthread first, this one ("Also send to the channel"): its copy here.
+  // Said in a subthread first, this one ("Also send to the channel"): its copy here, which wakes
+  // whom an agent sent it to, here alone.
   also?: string;
+  // Said here first, in a subthread, and sent to the thread it hangs from too (its copy there).
+  up?: boolean;
   // Agent messages since the last person's message.
   hops?: Integer;
   // The turn that wrote it: its steps, its answer, and what it sent.
   turn?: string;
-  // Sent by a run of an agent to itself elsewhere (its copy, or its lead): the thread that run
-  // works in, so each reads the other as it stands to it (lib/places.ts `Kin`).
-  sentFrom?: string;
-  // A notice's (the system's word that a job ended, `chat.notice`): the run that started the
-  // job. The answer to it goes where that run's answer went: the work was for its asker.
-  run?: string;
   // Sent by a run with a mode (send_message's, a tool's question): `await`, its run waits for
   // the reply (its step's `awaits`); `notify`, its run goes on, and a reply wakes its agent at
   // home. `step` is the step that sent it.
   mode?: string;
   step?: string;
-  // Where what comes back to it goes: its run's thread, what the run answers, how many agent
-  // messages in a row led to it, and whom it works for. Only trusted code reads it.
+  // Its run's: where it works, what it answers, how many agent messages in a row led to it, and
+  // whom it works for: what a reply there wakes goes on with. Only trusted code reads it.
   home?: {
     thread: string;
     trigger: string;
@@ -182,13 +179,12 @@ export default defineCollection<MessageFields>({
     },
     /**
      * What an agent sees in a thread, oldest first: the thread through its
-     * lineage (shared messages and its own steps), and the replies to what it
-     * sent elsewhere, in place of the messages it sent (its steps show them).
-     * A reply written in another thread says so (`elsewhere`: see `Visible`).
+     * lineage: shared messages, and its own steps, in place of the messages it
+     * sent (its steps show them).
      */
     visible: {
-      description: "What an agent sees in a thread, oldest first, with replies to what it sent",
-      run: async (messages, asked, ctx): Promise<Visible[]> => {
+      description: "What an agent sees in a thread, oldest first",
+      run: async (_, asked, ctx): Promise<Visible[]> => {
         const params = asked as { thread: string; agent: string; since?: string };
         // Summarized (another feature's), from where it says; else a window that moves in batches.
         const read = await lineage(ctx.db, params.thread, {
@@ -210,29 +206,18 @@ export default defineCollection<MessageFields>({
               : []
           ),
         );
-        // Replies to what it sent, wherever they were written: found by what they reply to.
-        const elsewhere = sent.size
-          ? (await messages.find({ replyTo: { $in: [...sent] }, to: params.agent })
-            .sort({ at: -1 })
-            .limit(HISTORY))
-            .filter((m) => m.thread !== params.thread)
-            .map((m) => ({ ...m, elsewhere: true as const }))
-          : [];
         const { hangs, opened } = await subthreadsIn(ctx.db, recent, params.thread);
-        const got = new Set(elsewhere.map((m) => m._id));
+        const itself = (m: Message) =>
+          m.from === params.agent && m.to.includes(params.agent) &&
+          (m.subthread ?? m.thread) === params.thread;
         return [
-          ...recent.map((m) => hangs.has(m._id) ? { ...m, hangs: hangs.get(m._id) } : m),
-          ...elsewhere,
-          ...opened.filter((m) => !got.has(m._id)).map((m) => ({
+          ...recent.filter((m) => !sent.has(m._id)).map((m): Visible => ({
             ...m,
-            elsewhere: true as const,
-            opened: true as const,
+            ...(hangs.has(m._id) ? { hangs: hangs.get(m._id) } : {}),
+            ...(itself(m) ? { self: true as const } : {}),
           })),
-        ]
-          .map((m): Visible => fromItself(m, params) ? { ...m, self: true } : m)
-          // What it sent, its steps show; what it sent itself from elsewhere, it reads as sent to it.
-          .filter((m) => m.self || !sent.has(m._id))
-          .sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+          ...opened.map((m): Visible => ({ ...m, opened: true })),
+        ].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
       },
     },
     /**
@@ -266,25 +251,13 @@ export default defineCollection<MessageFields>({
 export type Message = MessageFields & { _id: string };
 
 /**
- * A message as the `visible` query answers it: a reply it brings in from
- * another thread than the one asked about says so (`elsewhere`), so the
- * agent's prompt can say where it was written; one a subthread was opened
- * with says which (`hangs`), and so does the reply that opened one later
- * (`opened`), which the prompt shows only as that; one the agent sent itself
- * from elsewhere, which it reads as sent to it, says so (`self`). Never
+ * A message as the `visible` query answers it: one a subthread was opened with
+ * says which (`hangs`), and so does the reply that opened one later
+ * (`opened`), which the prompt shows only as that; one the agent sent itself,
+ * from another thread, which it reads as sent to it, says so (`self`). Never
  * stored.
  */
-export type Visible = Message & { elsewhere?: true; hangs?: string; self?: true; opened?: true };
-
-/**
- * Whether the agent sent `m` itself, from another run of its own, to the thread asked about: a
- * message a run sent with a mode, there (or opening the subthread that's there), or what it
- * answered there, brought in as a reply. Not what it handed to another space: that reads as
- * handed over (`via`).
- */
-export const fromItself = (m: Visible, asked: { thread: string; agent: string }) =>
-  m.from === asked.agent && m.to.includes(asked.agent) && m.via?.kind !== DELEGATED &&
-  (m.elsewhere === true || (m.mode !== undefined && (m.subthread ?? m.thread) === asked.thread));
+export type Visible = Message & { hangs?: string; self?: true; opened?: true };
 
 /**
  * The subthreads hanging from what an agent sees (`recent`), but the one it's in. One opened

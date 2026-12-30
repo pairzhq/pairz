@@ -120,6 +120,23 @@ test("folded: how many replies and who, opening them; Reply in thread on the cha
   );
 });
 
+test("what an agent sent up to itself is its own, once, with the way to its thread", () => {
+  const up = {
+    ...plain,
+    _id: "m4",
+    from: "scout",
+    to: ["scout"],
+    text: "Prices (from Lead): done.",
+    replyTo: "m1",
+    also: "m1:sub",
+    hops: 2,
+  } as Message;
+  const drawn = html(messageView(up, viewCtx({ thread: "c1", folded: true })));
+  assertStringIncludes(drawn, "Prices (from Lead): done.");
+  assertStringIncludes(drawn, "Replied in a thread");
+  assert(!drawn.includes("msg-to"), drawn);
+});
+
 test("a thread under a message is its subthread, nothing else", () => {
   assertEquals(rootOf("m1:sub"), "m1");
   assertEquals(rootOf("c1"), undefined);

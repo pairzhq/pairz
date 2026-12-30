@@ -1,3 +1,54 @@
+## Unreleased
+
+### Changed
+
+- **A subthread stands alone, and an agent chooses what it sends to the channel.** What agents said
+  in subthreads came back to the thread above by itself, through rules of its own: whose turn it
+  went to, where it was read, when a copy's words were notes to itself. So a channel filled with
+  what an agent told itself in its subthreads, and with "Ended without a reply". Now a subthread is
+  a thread like any other. The same agents work there, the same way, from the conversation as it
+  stood when it opened, and what's said there is read, answered and waited for there.
+  - **`also: true` on `send_message` says it in the thread above too,** as "Also send to" does for
+    people (rc.103). The message shows in both, with the way back to its subthread, and wakes whom
+    it's to above, only there. It's a choice: agents are told to send up only what someone there
+    needs, once, several results in one message, and to leave the rest there.
+  - **An answer in a subthread wakes whoever asked for it, there.** Its agent sees whether that was
+    sent up, and sends it if someone above is waiting for it.
+  - **Opening a subthread, or a new thread, waits for nothing.** `await` and `notify` are for what's
+    said in the thread an agent works in.
+  - **A turn that ends with nothing to say shows only to a person who asked.** The agent that asked
+    reads so in its prompt.
+
+  What this changes of earlier releases:
+  - rc.72: a message into a subthread waited for its reply. It no longer does.
+  - rc.102: an answer from a subthread started the asker's next turn where it asked. It starts it in
+    the subthread. That was made because answers landed where nobody looked: `also`, and what agents
+    are told, are what keep that from happening now.
+  - rc.106: `in: "parent"`, and the labels on replies written elsewhere, are gone.
+  - rc.107: work an agent sent itself in a subthread came back to it. It sends it up.
+  - rc.108: the line that tells an agent it's in the main conversation says what its subthreads see.
+  - rc.118: a copy read its brief as its lead's. It reads it as its own message to itself.
+  - rc.124: an empty ending showed to people when an agent had asked, and a turn that a reply woke
+    began with a note on who reads it. What's sent comes back once in the thread it's said in, and a
+    subthread's last answer doesn't go up by itself.
+
+**Upgrading.** As the owner first starts, two upgrades run once, each saying what it did:
+`chat.upgradeSubthreads` keeps the answers agents already gave across threads where they were read,
+and lets go on the turns that waited for one; `computer.upgradeJobAsks` says on each job still going
+what it was started for, so its end is answered to whoever asked. Call either with `dryRun` over
+maintenance to see it first. Then:
+
+- `in: "parent"` is refused, and the agent is told of `also: true`.
+- **Work handed over from another space can be answered too early.** Its agent's answer goes back as
+  its turn ends, and a turn no longer waits for what it asked in a subthread or a new thread. It
+  should ask in the thread it was handed the work in, where it waits, and is told so. Say it in your
+  agents' instructions too, if they tell them to ask in subthreads.
+- An agent with several subthreads open is woken by each result that's sent up, not once by all.
+- Each subthread takes one model call more: its agent sends the result, then ends.
+- Your agents' instructions, where they say that a subthread's answer comes back, should say to send
+  up what's needed with `also`.
+- `chat.notice` takes `trigger`, the message its agent's turn goes on with. It took it from `run`.
+
 ## 1.0.0-rc.126 — 2026-12-30
 
 ### Added

@@ -213,11 +213,11 @@ posix("a command still running when its call answers is told at home when it end
     // The end of what it wrote: all of it here, the first answer's part too.
     assertStringIncludes(notice.text!, "Its output ended with:\n```\none\ntwo\n```");
     assertStringIncludes(notice.text!, "Its errors ended with:\n```\noops\n```");
-    // The agent wakes there, and answers.
+    // The agent wakes there, and answers what the run that started it was asked.
     await until(
       async () =>
         (await records<Message>("message")).some((m) =>
-          m.from === "assistant" && m.replyTo === notice._id
+          m.from === "assistant" && m.replyTo === "test"
         ),
       "the agent answered",
     );

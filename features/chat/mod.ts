@@ -35,6 +35,7 @@ import actionChatUpgradeCalls from "./actions/chat.upgradeCalls.ts";
 import actionChatUpgradeFirstReplies from "./actions/chat.upgradeFirstReplies.ts";
 import actionChatUpgradeIntents from "./actions/chat.upgradeIntents.ts";
 import actionChatUpgradeResponders from "./actions/chat.upgradeResponders.ts";
+import actionChatUpgradeSubthreads from "./actions/chat.upgradeSubthreads.ts";
 import actionChatUpgradeWaits from "./actions/chat.upgradeWaits.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
@@ -75,7 +76,7 @@ export * from "./contract.ts";
  * Chat: threads where people and agents talk. Agents reply with an LLM and
  * tools; with the `send_message` tool they also message each other and
  * people: in the thread by default, in a subthread when they choose, from a
- * subthread in the thread it hangs from, or in a new thread.
+ * subthread in the thread it hangs from too (`also`), or in a new thread.
  *
  * How a conversation moves:
  * - A message addressed to agents starts one `turn.requested` per agent, in
@@ -87,21 +88,23 @@ export * from "./contract.ts";
  *   turns stay in order.
  * - An agent's final answer goes back to whoever addressed it, as a reply,
  *   once: with no words when its model stopped by itself with nothing to say
- *   (`silent`), and whoever asked is told so. Only a turn that couldn't
+ *   (`silent`): the agent that asked reads so in its prompt, a person who
+ *   asked sees it. Only a turn that couldn't
  *   answer (its model out of room, refused, broken) failed.
  * - What an agent's run sends (`chat.post`: send_message's messages, its
- *   tools' questions) is its run's, and everything that comes back of it is
- *   a reply, found by what it replies to, wherever it was written, and
- *   taken back to its run in the reply's own commit (`chat.replied`). Sent
+ *   tools' questions) is its run's, and what comes back of what it sent
+ *   where it works is a reply there, taken back to it in the reply's own
+ *   commit (`chat.replied`). Sent
  *   in `await` mode, the step that sent it keeps the replies it waits for
  *   (`awaits`) and the run stops: each reply checks itself off, and the
  *   last one resumes it, once, with every reply in its history.
  *   Waiting holds nothing open. One message to several agents (send_message's
  *   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
  *   goes on, and a reply that comes while it works is read between its steps
- *   and before it answers. One that comes later wakes its agent at home: a
- *   notification, whose turn answers nobody (who asked has the answer, and
- *   hears more only if the agent writes to them) and may end without a word.
+ *   and before it answers. One that comes later wakes its agent there
+ *   (`Turn.woke`): its turn goes on with what a person asked, and else
+ *   answers nobody (an agent that asked has its answer, and hears more only
+ *   if the agent writes to it). It may end without a word.
  *   It doesn't run when a turn of that agent there read the reply already
  *   (`took`, on what a turn writes next), so replies that come together are
  *   taken in together, once, nor when its prompt wouldn't show it (older
@@ -111,7 +114,8 @@ export * from "./contract.ts";
  *   an agent, and the agent is told.
  * - A job an agent's run started on a computer comes back the same way: a
  *   notice from the system at home, replying to the call that started it
- *   (`chat.notice`). Its turn answers whoever the work was for. After a stop
+ *   (`chat.notice`). Its turn goes on with what that run was asked, and
+ *   answers whoever asked it. After a stop
  *   of that work it's only said, and wakes nobody.
  * - Agents read other conversations (`list_conversations`, `read_conversation`)
  *   and say something in one that's there already (send_message's `thread`):
@@ -213,15 +217,17 @@ export * from "./contract.ts";
  * - Threads record where they came from (`parent`). A fork (a subthread) sees
  *   its parent's conversation up to the message it started at, through every
  *   level, without copying it; a new thread starts from its first message.
- * - Agents talk in the conversation: `send_message` goes there unless the
- *   agent asks for a subthread (`in: subthread`, side work hanging from its
- *   message). From a subthread, `in: parent` posts in the thread it hangs
- *   from, as any send (the hop limit, `await` or `notify`); elsewhere it's
- *   refused. An agent always knows where it is: working in a subthread, its
- *   prompt says so (the thread it hangs from, the message that opened it),
- *   and a marker shows where the subthread starts; a reply written elsewhere
- *   than where it works says where (`[in subthread "…"]`, `[in the main
- *   conversation]`). Runs still queue per thread or subthread, and agent.
+ * - A thread stands alone. Agents talk in the conversation: `send_message`
+ *   goes there unless the agent asks for a subthread (`in: subthread`, side
+ *   work hanging from its message) or a new thread. The same agents work
+ *   there, the same way, from the conversation up to that message. What's
+ *   said there is read, answered and waited for there, and opening it waits
+ *   for nothing. To say something in the thread it hangs from too, an agent
+ *   sends it with `also`, as a person does: a copy goes there, saying which
+ *   subthread it's from, and wakes whom it's to there, and only there. An
+ *   agent always knows where it is: its prompt says so, and what it's for
+ *   to send up; a marker shows where the subthread starts. Runs queue per
+ *   thread or subthread, and agent.
  *
  * - Agents are the app's (its `agents` resource). Three optional hooks widen
  *   that, each an unrecorded Action called as the asker, and cost nothing
@@ -697,6 +703,9 @@ export const chat: Feature = defineFeature({
           "thread": {
             "type": "string"
           },
+          "trigger": {
+            "type": "string"
+          },
           "via": {
             "type": "object",
             "properties": {
@@ -907,9 +916,6 @@ export const chat: Feature = defineFeature({
           "agent": {
             "type": "string"
           },
-          "at": {
-            "type": "string"
-          },
           "entry": {
             "type": "string"
           },
@@ -950,27 +956,22 @@ export const chat: Feature = defineFeature({
           "hops": {
             "type": "integer"
           },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "await",
-              "notify"
-            ]
-          },
           "reply": {
             "type": "string"
           },
           "step": {
             "type": "string"
+          },
+          "trigger": {
+            "type": "string"
           }
         },
         "required": [
           "agent",
-          "at",
           "home",
           "hops",
-          "mode",
-          "reply"
+          "reply",
+          "trigger"
         ],
         "additionalProperties": false
       },
@@ -1404,6 +1405,18 @@ export const chat: Feature = defineFeature({
       },
     },
     "chat.upgradeResponders": actionChatUpgradeResponders,
+    "chat.upgradeSubthreads": {
+      ...actionChatUpgradeSubthreads,
+      input: {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
     "chat.upgradeWaits": {
       ...actionChatUpgradeWaits,
       input: {
@@ -2186,12 +2199,6 @@ export const chat: Feature = defineFeature({
           "replyTo": {
             "type": "string"
           },
-          "run": {
-            "type": "string"
-          },
-          "sentFrom": {
-            "type": "string"
-          },
           "silent": {
             "type": "boolean"
           },
@@ -2265,6 +2272,9 @@ export const chat: Feature = defineFeature({
           },
           "turn": {
             "type": "string"
+          },
+          "up": {
+            "type": "boolean"
           },
           "via": {
             "type": "object",

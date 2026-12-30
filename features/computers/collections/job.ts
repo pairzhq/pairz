@@ -28,11 +28,13 @@ interface JobFields {
   // The space it was started for.
   in: string;
   // Who's told: the agent, at home (the thread its run works in), the run and the tool call that
-  // started it, its hops, and whom its run worked for (with what set that work going).
+  // started it, what that run answers, its hops, and whom it worked for (with what set that work
+  // going).
   agent: string;
   thread: string;
   run?: string;
   call?: string;
+  trigger?: string;
   hops: number;
   by?: { kind: string; id: string; [field: string]: unknown };
   // How it ended, once it did: succeeded, failed, stopped, unknown, or cancelled (its run was

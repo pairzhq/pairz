@@ -4,13 +4,13 @@
  * a chat with a subthread, a fork), what agents' `list_conversations` and
  * `read_conversation` say, and what a conversation records about its
  * threads as messages come (a person's, an agent's answer, in the notes, in
- * a subthread). Pinned before archiving was built.
+ * a subthread, which stands alone since rc.127). Pinned before archiving was built.
  */
 import { assertEquals } from "@std/assert";
 import type { Event } from "../../../runtime/mod.ts";
 import { test } from "../../../testing/mod.ts";
 import type { Message, Thread } from "../mod.ts";
-import { ana, archiveKit, bob, carla, eve, type Kit } from "./archive-kit.ts";
+import { ana, archiveKit, bob, carla, eve, gate, type Kit, until } from "./archive-kit.ts";
 
 /** What a list says a message says: its words (these have no files). */
 const words = (m?: Message | null) => m?.text?.trim() ? m.text : undefined;
@@ -38,7 +38,19 @@ async function seeded(k: Kit) {
     thread: k.carlas,
   }, { actor: bob });
   await k.send({ thread: notes, text: "she ordered on Monday" }, bob);
-  const side = await k.send({ in: k.shop, text: "sub prices" });
+  // Scout answers in the subthread once Lead has in the chat.
+  const { opened, open } = gate();
+  k.holds.scout = opened;
+  const { thread: side } = await k.runtime.call<{ thread: string }>("chat.send", {
+    in: k.shop,
+    text: "sub prices",
+  }, { actor: ana });
+  await until(
+    async () => (await k.messages(side)).some((m) => m.text === "lead done"),
+    "Lead's answer",
+  );
+  open();
+  await k.runtime.idle();
   const opening = (await k.messages(side)).find((m) => m.subthread)!;
   const [first] = await k.messages(plan);
   const { thread: fork } = await k.runtime.call<{ thread: string }>("chat.fork", {
@@ -88,7 +100,8 @@ test("agents list and read conversations as rc.64 did", async () => {
     const asking = await k.send({ in: k.shop, text: "list" });
     await k.send({ thread: asking, text: `read ${ids.plan}` });
     await k.send({ thread: asking, text: `read ${ids.notes}` });
-    const [listed, plan, notes] = k.outputs.map((o) => named(o, { ...ids, asking }));
+    // The first is what sending `sub` answered.
+    const [listed, plan, notes] = k.outputs.slice(1).map((o) => named(o, { ...ids, asking }));
     assertEquals(listed, LISTED);
     assertEquals(plan, PLAN);
     assertEquals(notes, NOTES);
@@ -98,7 +111,7 @@ test("agents list and read conversations as rc.64 did", async () => {
 const LISTED = [
   "- <side> · 2 messages · last T",
   "  opened: sub prices",
-  "  latest: lead heard: scout heard: prices",
+  "  latest: lead done",
   "- <notes> “Carla” (staff notes about <carlas>) · 2 messages · last T",
   "  opened: (nothing to read)",
   "  latest: lead heard: she ordered on Monday",
@@ -154,8 +167,9 @@ const RECORD = [
   "thread.updated notes at,latest,messages ",
   "thread.created side",
   "thread.created sub",
-  "thread.updated sub at,latest,messages ",
   "thread.updated side at,latest,messages ",
+  "thread.updated sub at,latest,messages ",
+  "thread.updated sub at,latest,messages ",
   "thread.created fork",
   "thread.created mine",
   "thread.updated mine at,latest,messages ",

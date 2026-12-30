@@ -1,6 +1,6 @@
 /**
  * Multi-agent chat: parallel turns, waiting for replies (from agents and
- * people, in the thread, a subthread or a new thread), failures that still
+ * people), subthreads and new threads, failures that still
  * answer, and the hop limit. Agents run a scripted model: each one's next
  * move is a function of what it sees.
  */
@@ -398,32 +398,31 @@ each(
         script: ({ turn, last }) =>
           turn === 0
             ? { send: [{ to: "researcher", text: "Look into it.", in: "subthread" }] }
-            : `Summary: ${text(last)}`,
+            : turn === 1
+            ? `Summary: ${text(last)}`
+            : "Noted.",
       },
-      researcher: { script: ({ messages }) => `saw ${saw(messages)}` },
+      researcher: { delayMs: 100, script: ({ messages }) => `saw ${saw(messages)}` },
     });
     const { thread } = await send({ text: "Investigate", from: "ana" });
     const main = await history(thread);
     const request = main.find((m) => m.subthread)!;
     assertEquals({ from: request.from, to: request.to }, { from: "lead", to: ["researcher"] });
     // The researcher worked in the subthread, seeing the conversation up to the request
-    // (not the lead's private step), and where the subthread starts: with the request.
+    // (not the lead's private step), and where the subthread starts: with the request. Its answer
+    // woke the lead there.
     const side = await history(request.subthread!);
     assertEquals(side.map((m) => [m.from, m.to, m.text]), [
       ["researcher", ["lead"], `saw ana → lead: Investigate | ${STARTS} | lead: Look into it.`],
+      ["lead", [], "Noted."],
     ]);
     const sub = (await runtime.query<{ _id: string; fork?: boolean }[]>("thread.recent", {}))
       .find((t) => t._id === request.subthread);
     assertEquals(sub, undefined, "forks list under their message, not as conversations");
-    // The lead resumed in the main thread with the reply, which says where it was written, and
-    // answered there.
-    assertEquals(
-      main.at(-1)!.text,
-      `Summary: [in subthread ${request.subthread} "Look into it."] researcher: saw ana → lead: ` +
-        `Investigate | ` +
-        `${STARTS} | lead: Look into it.`,
-    );
-    assertEquals(calls.map((c) => c.agent), ["lead", "researcher", "lead"]);
+    // The lead went on in the main thread, and answered there.
+    assertMatch(main.at(-1)!.text!, /^Summary: Sent to researcher in a new subthread, /);
+    assertEquals(calls.map((c) => c.agent), ["lead", "lead", "researcher", "lead"]);
+    assert(calls.at(-1)!.instructions?.includes("You're in a subthread"));
     await runtime.close();
   },
 );
@@ -568,13 +567,10 @@ each("a new thread starts from the message alone, and records where it came from
   assertEquals((await history(other._id)).map((m) => m.text), [
     "Plan the trip.",
     "trip planned (saw lead: Plan the trip.)",
+    "Got: helper: trip planned (saw lead: Plan the trip.)",
   ]);
-  // The reply says where it was written.
-  assertEquals(
-    (await history(thread)).at(-1)!.text,
-    'Got: [in another conversation "Plan the trip."] helper: trip planned (saw lead: Plan the ' +
-      "trip.)",
-  );
+  // It goes on there: nothing comes back here by itself.
+  assertMatch((await history(thread)).at(-1)!.text!, /^Got: Sent to helper in a new thread\. /);
   void calls;
   await runtime.close();
 });
@@ -650,14 +646,14 @@ each("word to nobody named goes to the one person in the chat", async (make) => 
   await runtime.close();
 });
 
-/** A lead that asks ana in a chat of its own, and says what it got once it has her answer. */
-const asksInNewChat = (to = "ana") => ({
+/** A lead that asks ana, waiting, and says what it got once it has her answer. */
+const asksAna = () => ({
   lead: {
     tools: ["send_message"],
     script:
       (({ turn, last }) =>
         turn === 0
-          ? { send: [{ to, text: "Which color?", in: "new_thread" }] }
+          ? { send: [{ to: "ana", text: "Which color?", mode: "await" }] }
           : `Got: ${text(last)}`) as Script,
   },
   helper: { script: (() => "helper here") as Script },
@@ -666,51 +662,26 @@ const asksInNewChat = (to = "ana") => ({
 each(
   "a person's next message answers the question waiting on them, as a page sends it",
   async (make) => {
-    const { runtime, calls, send, history } = await start(make, asksInNewChat());
+    const { runtime, calls, send, history } = await start(make, asksAna());
     const { thread, message } = await send({ text: "Paint the door", from: "ana" });
-    const asked = (await runtime.query<{ _id: string }[]>("thread.recent", {}))
-      .find((t) => t._id !== thread)!._id;
-    const [question] = await history(asked);
+    const question = (await history(thread)).at(-1)!;
     // What a page sends: the chat and the words, nothing about what they answer.
-    await send({ thread: asked, text: "Blue", from: "ana" });
-    const answer = (await history(asked)).at(-1)!;
+    await send({ thread, text: "Blue", from: "ana" });
+    const answer = (await history(thread)).at(-2)!;
     assertEquals({ to: answer.to, replyTo: answer.replyTo }, {
       to: ["lead"],
       replyTo: question._id,
     });
     // The lead's turn resumed, once, and answered what started it.
     const final = (await history(thread)).at(-1)!;
-    assertEquals([final.text, final.replyTo], [
-      'Got: [in another conversation "Which color?"] ana: Blue',
-      message,
-    ]);
+    assertEquals([final.text, final.replyTo], ["Got: ana: Blue", message]);
     assertEquals(calls.filter((c) => c.agent === "lead").length, 2);
-    await runtime.close();
-  },
-);
-
-each(
-  "where an agent waits on your answer to what it asked elsewhere, what you tell it there answers",
-  async (make) => {
-    const { runtime, calls, send, history } = await start(make, asksInNewChat());
-    const { thread, message } = await send({ text: "Paint the door", from: "ana" });
-    await send({ thread, text: "I answered in the other chat", from: "ana" });
-    // Not a second turn beside the paused one: that one resumes, and answers what started it.
-    const final = (await history(thread)).at(-1)!;
-    assertEquals([final.text, final.replyTo], ["Got: ana: I answered in the other chat", message]);
-    assertEquals(calls.filter((c) => c.agent === "lead").length, 2);
-    assertEquals(
-      await runtime.query("message.questions", { person: "ana" }, {
-        actor: { kind: "person", id: "ana" },
-      }),
-      [],
-    );
     await runtime.close();
   },
 );
 
 each("a message to someone else, or sent for the person, answers no question", async (make) => {
-  const { runtime, calls, send, history } = await start(make, asksInNewChat());
+  const { runtime, calls, send, history } = await start(make, asksAna());
   const { thread } = await send({ text: "Paint the door", from: "ana" });
   await send({ thread, text: "hi helper", from: "ana", to: ["helper"] });
   await send({ thread, text: "Weekly review", from: "ana", via: { kind: "routine", name: "Mon" } });
@@ -721,7 +692,7 @@ each("a message to someone else, or sent for the person, answers no question", a
   });
   assertEquals(open.map((m) => m.text), ["Which color?"]);
   // Asked by the threads it may be in: where it was asked, not elsewhere.
-  for (const [threads, expected] of [[[open[0].thread], ["Which color?"]], [[thread], []]]) {
+  for (const [threads, expected] of [[[thread], ["Which color?"]], [["another"], []]]) {
     const there = await runtime.query<Message[]>("message.questions", {
       person: "ana",
       threads,
@@ -967,9 +938,9 @@ each(
         delayMs: 100,
         script: ({ turn }) =>
           turn === 0
-            ? { send: [{ to: "helper", text: "Check A.", in: "subthread", mode: "notify" }] }
+            ? { send: [{ to: "helper", text: "Check A.", mode: "notify" }] }
             : turn === 1
-            ? { send: [{ to: "helper", text: "Check B.", in: "subthread", mode: "notify" }] }
+            ? { send: [{ to: "helper", text: "Check B.", mode: "notify" }] }
             : turn === 2
             ? "Both asked."
             : "Both checked.",
@@ -1007,7 +978,7 @@ each(
         hold: () => n++ === 2 ? (holding.resolve(), held.promise) : undefined,
         script: ({ turn }) =>
           turn === 0
-            ? { send: [{ to: "helper", text: "Check.", in: "subthread", mode: "notify" }] }
+            ? { send: [{ to: "helper", text: "Check.", mode: "notify" }] }
             : turn === 1
             ? "Asked."
             : turn === 2
@@ -1096,7 +1067,7 @@ each(
     await runtime.idle();
     const said = await history(thread);
     const decision = said.find((m) => m.text?.startsWith("Decision for you"));
-    // A job that notified turn started ends later: the notice wakes helper, whose report goes to lead.
+    // A job that turn started ends later: the notice wakes helper, whose report goes to lead.
     await runtime.call("chat.notice", {
       of: "job-1",
       replyTo: `${decision!.turn}:0:0`,
@@ -1135,7 +1106,7 @@ each(
         hold: () => n++ === 1 ? (holding.resolve(), held.promise) : undefined,
         script: ({ turn, messages }) =>
           turn === 0
-            ? { send: [{ to: "helper", text: "Check.", in: "subthread", mode: "notify" }] }
+            ? { send: [{ to: "helper", text: "Check.", mode: "notify" }] }
             : turn === 1
             ? "Asked."
             : `Hello, Ana (${
@@ -1173,7 +1144,7 @@ each(
     ]);
     // The reply's wake came, and went without a model call.
     const woke = (await store.events(0)).filter((e) =>
-      e.type === "turn.requested" && e.data.agent === "lead" && e.data.notified
+      e.type === "turn.requested" && e.data.agent === "lead" && e.data.woke
     );
     assertEquals(woke.length, 1);
     assertEquals(calls.filter((c) => c.agent === "lead").length, 4);
@@ -1184,7 +1155,7 @@ each(
 each(
   "a turn waiting on two replies resumes once, however close together they come",
   async (make) => {
-    // Each in its own subthread, so each reply is taken in by itself, at the same moment.
+    // Each reply is taken in by itself, at the same moment.
     const both = Promise.withResolvers<void>();
     let waiting = 0;
     const gate = () => (++waiting === 2 && both.resolve(), both.promise);
@@ -1195,8 +1166,8 @@ each(
           turn === 0
             ? {
               send: [
-                { to: "a", text: "A?", in: "subthread" },
-                { to: "b", text: "B?", in: "subthread" },
+                { to: "a", text: "A?" },
+                { to: "b", text: "B?" },
               ],
             }
             : `Both: ${messages.map(text).join(" | ")}`,
@@ -1226,8 +1197,8 @@ each("replies to a stopped run start nothing", async (make) => {
         tools: ["send_message"],
         script: () => ({
           send: [
-            { to: "helper", text: "Check.", in: "subthread" },
-            { to: "helper", text: "Tell me.", in: "subthread", mode: "notify" },
+            { to: "helper", text: "Check." },
+            { to: "helper", text: "Tell me.", mode: "notify" },
           ],
         }),
       },
@@ -1256,7 +1227,7 @@ each("replies to a stopped run start nothing", async (make) => {
       collection: "message",
       doc: {
         _id: `late-${i}`,
-        thread: m.subthread,
+        thread: m.thread,
         from: "helper",
         to: ["lead"],
         text: "late",
@@ -1276,53 +1247,6 @@ each("replies to a stopped run start nothing", async (make) => {
   assertEquals(step.awaits, []);
   await runtime.close();
 });
-
-each(
-  "a turn has a home: an answer from a subthread starts the asker's next turn where it asked",
-  async (make) => {
-    const { runtime, calls, send, history, store } = await start(make, {
-      lead: {
-        tools: ["send_message"],
-        script: ({ turn, last }) =>
-          turn === 0
-            ? {
-              send: [{
-                to: "helper",
-                text: "Check the numbers.",
-                in: "subthread",
-                waitForReply: false,
-              }],
-            }
-            : turn === 1
-            ? "Working on the rest meanwhile."
-            : `Got it: ${text(last)}`,
-      },
-      helper: { delayMs: 60, script: () => "numbers ok" },
-    });
-    const { thread } = await send({ text: "go", from: "ana" });
-    const said = await history(thread);
-    const ask = said.find((m) => m.text === "Check the numbers.")!;
-    assert(ask.subthread);
-    // The helper answers in the subthread, to the lead.
-    const sub = await history(ask.subthread!);
-    const answer = sub.find((m) => m.from === "helper" && m.replyTo === ask._id)!;
-    assertEquals([answer.thread, answer.to], [ask.subthread, ["lead"]]);
-    // The lead's next turn ran in its own thread, and its answer is there, not in the subthread.
-    const requested = (await store.events(0))
-      .filter((e) => e.type === "turn.requested" && e.data.agent === "lead")
-      .map((e) => e.data.thread);
-    assertEquals(requested, [thread, thread]);
-    const last = said.at(-1)!;
-    assertEquals([last.thread, last.from, last.text], [
-      thread,
-      "lead",
-      `Got it: [in subthread ${ask.subthread} "Check the numbers."] helper: numbers ok`,
-    ]);
-    assert(!sub.some((m) => m.from === "lead" && m.text?.startsWith("Got it")));
-    assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
-    await runtime.close();
-  },
-);
 
 // What comes back is a reply: every send_message is its run's message, with its mode and where its
 // result goes.
@@ -1357,7 +1281,7 @@ each(
         delayMs: 150,
         script: ({ turn, messages }) =>
           turn === 0
-            ? { send: [{ to: ["a", "b"], text: "Look.", in: "subthread", mode: "notify" }] }
+            ? { send: [{ to: ["a", "b"], text: "Look.", mode: "notify" }] }
             : turn === 1
             ? "Meanwhile."
             : `Both back: ${messages.map(text).join(" | ")}`,
@@ -1368,7 +1292,10 @@ each(
     const { thread } = await send({ text: "go", from: "ana" });
     const said = await history(thread);
     const step = said.find((m) => m.from === "lead" && m.private)!;
-    assertMatch(String((step.toolCalls as Step[])[0].output), /I'll tell you when it finishes/);
+    assertMatch(
+      String((step.toolCalls as Step[])[0].output),
+      /Your turn goes on: its reply comes while you work/,
+    );
     // What it was saying meanwhile isn't its answer: it gives one, with both.
     const lead = said.filter((m) => m.from === "lead" && m._id.endsWith(":reply"));
     assertEquals(lead.map((m) => m.to), [["ana"]]);
@@ -1378,7 +1305,7 @@ each(
       e.type === "turn.requested" && e.data.agent === "lead"
     );
     assertEquals(woke.map((e) => e.data.thread), [thread, thread, thread]);
-    assertEquals(woke.filter((e) => e.data.notified).length, 2);
+    assertEquals(woke.filter((e) => e.data.woke).length, 2);
     assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
     await runtime.close();
   },
@@ -1905,7 +1832,7 @@ for (const [kind, place] of Object.entries(places)) {
           messages.some((m) => text(m).includes("helper says"))
             ? `Back: ${messages.map(text).join(" | ")}`
             : turn === 0
-            ? { send: [{ to: "helper", text: "Look.", in: "subthread", mode: "notify" }] }
+            ? { send: [{ to: "helper", text: "Look.", mode: "notify" }] }
             : "Meanwhile.",
       },
       helper: { hold, script: () => "helper says" },
@@ -1930,8 +1857,7 @@ for (const [kind, place] of Object.entries(places)) {
     assertEquals(results.length, 1);
     assertMatch(String(results[0].text), /helper says/);
     const wakes = (await second.store.events(0)).filter((e) =>
-      e.type === "turn.requested" && e.data.agent === "lead" &&
-      String(e.id ?? "").endsWith(":notified")
+      e.type === "turn.requested" && e.data.agent === "lead" && e.data.woke
     );
     assertEquals(wakes.length, 1);
     await second.runtime.close();

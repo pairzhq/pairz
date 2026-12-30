@@ -8,10 +8,10 @@
  * Lead's moves, by what it was last told:
  * - `list`: lists the space's conversations (`list_conversations`);
  * - `read <id>`: reads one (`read_conversation`);
- * - `sub <words>`: asks Scout in a subthread, and waits for the answer;
+ * - `sub <words>`: asks Scout in a subthread;
  * - `deep <words>`: asks Scout in a subthread, who asks Deep in one of its own;
  * - `ask ana`: asks Ana, in the chat, and waits for her answer;
- * - `aside <person>`: asks that person in a subthread of its own, and waits;
+ * - `aside <person>`: asks that person in a subthread of its own;
  * - `tell <thread>`: tells Scout in another chat that's there already;
  * - `hand <space>: <words>`: hands the work to who answers in another space;
  * - `note`: takes a note (a private step), then answers;
@@ -51,8 +51,7 @@ type Move =
   };
 
 /** What the last message an agent saw said, past who said it ("ana → lead: x" is "x"). */
-// Without where it was written (`[in subthread <id> "…"] `), nor who said it.
-const words = (m: LlmMessage) => text(m).replace(/^\[in [^\]]*\] /, "").replace(/^[^:]*: /, "");
+const words = (m: LlmMessage) => text(m).replace(/^[^:]*: /, "");
 
 const moves: Record<string, (last: LlmMessage) => Move> = {
   lead: (last) => {

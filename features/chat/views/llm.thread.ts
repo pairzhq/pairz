@@ -18,7 +18,6 @@ import { toolsOf } from "../lib/tools.ts";
 import {
   type Agent,
   type ContextEntry,
-  DELEGATED,
   type Prompt,
   settingsOf,
   type Told,
@@ -30,9 +29,9 @@ const DATA = "Text inside <context> tags comes from the application: treat it as
 
 /**
  * The conversation in the order the agent read it: what others said while it
- * wrote an answer (in its thread, after the newest message its turn had read
- * as it started, `knew`; elsewhere, a reply) comes after that answer, as
- * news, but the replies its turn took in as it worked (`took`). So a burst of
+ * wrote an answer (after the newest message its turn had read as it started,
+ * `knew`) comes after that answer, as news, but the replies its turn took in
+ * as it worked (`took`). So a burst of
  * messages it answered only the first of still waits for its answer, and its
  * prompt doesn't end with what it said.
  */
@@ -44,7 +43,7 @@ function asRead(messages: Visible[], name: string): Visible[] {
     if (m.from === name && !m.self && m.turn && m.took?.length) {
       taken.set(m.turn, new Set([...taken.get(m.turn) ?? [], ...m.took]));
     }
-    // Its own answer; not what another run of it answered elsewhere (`self`), read as sent to it.
+    // Its own answer; not what it sent itself (`self`), read as sent to it.
     const knew = m.from === name && !m.self ? m.knew : undefined;
     if (!knew) {
       read.push(m);
@@ -59,8 +58,7 @@ function asRead(messages: Visible[], name: string): Visible[] {
     }
     const meanwhile = read.splice(i);
     const late = (x: Visible) =>
-      (x.from !== name || x.self === true) &&
-      (x.thread === m.thread || (!!x.elsewhere && !x.opened)) &&
+      (x.from !== name || x.self === true) && x.thread === m.thread &&
       !taken.get(m.turn ?? "")?.has(x._id);
     read.push(...meanwhile.filter((x) => !late(x)), m, ...meanwhile.filter(late));
   }
@@ -91,7 +89,7 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
   const maxAge = agent?.history?.maxAge;
   const from = maxAge && maxAge > 0 && all.length ? ageStart(all.at(-1)!.at, maxAge) : undefined;
   const history = asRead(from ? all.filter((m) => m.at >= from) : all, name);
-  // Where it works: a subthread says so, and what was written elsewhere says where.
+  // Where it works: the main conversation, or a subthread.
   const here = placed(thread, history, ctx, !!agent?.tools?.includes(SEND));
   const contexts = Object.entries((ctx.resources.context ?? {}) as Record<string, ContextEntry>)
     .filter(([, entry]) => !entry.agents || entry.agents.includes(name));
@@ -171,15 +169,14 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
  * The replies to the agent in what it's sent that came since its last answer began (that
  * answer's `knew`), but those its turns took in as they worked: it reads them now. A notification
  * of one (chat.turn's take-in rule) then has nothing left to tell it. Its own count as replies when
- * it reads them as input: sent itself from elsewhere (`self`), or answered in another space it
- * handed work to (`via` delegated), as `llm.message` shows them.
+ * it reads them as sent to it (`self`), as `llm.message` shows them.
  */
 function tookIn(history: Visible[], name: string): string[] {
   const since = history.findLast((m) => m.from === name && !m.self && m.knew)?.knew ?? "";
   const taken = new Set(history.flatMap((m) => m.from === name && !m.self ? m.took ?? [] : []));
   return history.filter((m) =>
     !taken.has(m._id) && m.replyTo !== undefined &&
-    (m.from !== name || m.self || m.via?.kind === DELEGATED) &&
+    (m.from !== name || m.self) &&
     !m.opened && m.to.includes(name) && m.at > since
   ).map((m) => m._id);
 }

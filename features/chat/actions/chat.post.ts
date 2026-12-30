@@ -1,7 +1,7 @@
 /**
  * `chat.post`: what an agent's run sends: a `send_message` call's message
- * (to agents or people; here, in a subthread, in the thread a subthread hangs
- * from, in a new thread, in another chat or space), or a question one of its
+ * (to agents or people; here, in a subthread, in a new thread, in another chat
+ * or space), or a question one of its
  * tools asks its person (`question`, naming the call that asks: `again`). It
  * checks the call, the hop limit too (the one place it's checked: past it,
  * nothing goes to an agent, and the agent is told), and writes the message,
@@ -95,20 +95,13 @@ export default defineAction({
     const message = {
       ...sent.message,
       turn: input.run,
-      // To itself elsewhere: where this run is, so the other run reads whose it is.
-      ...(sent.message.to.includes(input.agent) ? { sentFrom: input.thread } : {}),
-      ...(sent.mode
-        ? {
-          mode: sent.mode,
-          step: input.step,
-          home: {
-            thread: input.thread,
-            trigger: input.trigger,
-            hops: input.hops,
-            ...(by ? { by } : {}),
-          },
-        }
-        : {}),
+      ...(sent.mode ? { mode: sent.mode, step: input.step } : {}),
+      home: {
+        thread: input.thread,
+        trigger: input.trigger,
+        hops: input.hops,
+        ...(by ? { by } : {}),
+      },
     };
     try {
       await written(ctx, sent, message, input.thread, input.chat);
@@ -179,7 +172,9 @@ async function written(
   chat: string,
 ) {
   const writer = sent.across ? ctx.as(grant("chat.hand-over")) : ctx;
-  await deliver(writer, message, async (tx) => {
+  // Said in two threads, it's delivered in the one it's sent up to: there, it's answered.
+  const copy = sent.copy && { ...sent.copy, turn: message.turn, home: message.home };
+  await deliver(writer, copy ?? message, async (tx) => {
     // A new thread starts with its message's summary; an existing one moves.
     if (sent.thread) {
       await tx.db.collection("thread").insertOne({ ...sent.thread, ...startedWith(message) });
@@ -187,5 +182,8 @@ async function written(
       if (message.thread === thread) await revived(tx, chat);
     } else await noted(tx, message, sent.chat ?? chat);
     await tx.db.collection("message").insertOne(message);
+    if (!copy) return;
+    await noted(tx, copy, chat);
+    await tx.db.collection("message").insertOne(copy);
   });
 }

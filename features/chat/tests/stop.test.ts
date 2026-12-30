@@ -20,9 +20,12 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** "slow" writes slowly; "asker" asks the person who wrote, and waits. */
 const model: LlmAdapter = {
-  async *generate({ connection, signal, messages }) {
-    // "lead" asks slow in a subthread and waits; resumed with the reply, it answers.
+  async *generate({ connection, signal, messages, instructions }) {
+    // "lead" asks slow in a subthread, and answers; woken there by its reply, it has nothing to add.
     if (connection.model === "lead") {
+      if (instructions?.includes("You're in a subthread")) {
+        return yield { type: "stop", reason: "end" };
+      }
       if (messages.some((m) => m.role === "tool")) {
         yield { type: "text", text: "Done." };
         return;
@@ -43,7 +46,7 @@ const model: LlmAdapter = {
         call: {
           id: "q",
           name: "send_message",
-          input: { to: "ana", text: "Which city?", in: "subthread" },
+          input: { to: "ana", text: "Which city?", mode: "await" },
         },
       };
       return;
@@ -333,6 +336,7 @@ for (const [name, make] of Object.entries(stores)) {
             of,
             replyTo: `${answer.turn}:0:0`,
             run: answer.turn,
+            trigger: answer.replyTo,
             agent: "slow",
             thread: sub,
             hops: answer.hops,
@@ -343,7 +347,8 @@ for (const [name, make] of Object.entries(stores)) {
         );
         await runtime.idle();
         const now = await runtime.query<Message[]>("message.history", { thread: sub });
-        return now.slice(now.findIndex((m) => m.text === `Job ${of} ended.`) + 1).length;
+        return now.slice(now.findIndex((m) => m.text === `Job ${of} ended.`) + 1)
+          .filter((m) => m.from === "slow").length;
       };
       assertEquals(await ended("before"), 1, "nothing was stopped: its agent hears of it");
       // The stop is of the chat where the work came from, not of the subthread it was done in.

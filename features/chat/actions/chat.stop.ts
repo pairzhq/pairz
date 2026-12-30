@@ -90,32 +90,21 @@ async function sentOn(
 ) {
   const messages = ctx.db.collection<Message>("message");
   const met = new Set<string>();
-  let sent = await messages.find({
-    "home.thread": thread,
-    mode: { $exists: true },
-    ...(agent ? { from: agent } : {}),
-  });
+  let sent = await messages.find({ "home.thread": thread, ...(agent ? { from: agent } : {}) });
   while (sent.length) {
-    const by = new Map(sent.map((m) => [m._id, m]));
-    const replies = await messages.find({ replyTo: { $in: [...by.keys()] } });
-    const runs = new Map([
-      ...sent.flatMap((m) =>
-        m.to.map((agent) =>
-          [`${m._id}:${agent}`, { thread: m.subthread ?? m.thread, agent }] as const
-        )
+    // Each message starts, or wakes, one turn of each agent it's to, where it's said.
+    const runs = new Map(
+      sent.flatMap((m) =>
+        m.to.map((agent) => [`${m._id}:${agent}`, { thread: m.subthread ?? m.thread, agent }])
       ),
-      ...replies.flatMap((m) => {
-        const { from: agent, home } = by.get(m.replyTo!)!;
-        return [[`${m._id}:${agent}:notified`, { thread: home!.thread, agent }] as const];
-      }),
-    ]);
+    );
     const written = await messages.find({ turn: { $in: [...runs.keys()] } });
     const over = new Set(written.map((m) => m._id));
     for (const [run, where] of runs) {
       if (!over.has(`${run}:reply`)) await halt(ctx, run, where, seen, done);
     }
-    for (const id of by.keys()) met.add(id);
-    sent = written.filter((m) => m.mode && m.home && !met.has(m._id));
+    for (const m of sent) met.add(m._id);
+    sent = written.filter((m) => m.to.length && !met.has(m._id));
   }
 }
 

@@ -3,14 +3,13 @@
  * copy of itself in a subthread (22 Dec 2026).
  *
  * - A turn a job's end wakes answers whoever the run that started the job
- *   answered, not nobody (lib/delivery.ts `askedOf`).
+ *   answered, not nobody.
  * - Word an agent sends along the way, to a run waiting on its answer, doesn't
  *   start another run of the waiting agent: it reads it as it resumes.
  * - A later answer to what a run asked, waiting (it went on with an earlier
  *   one), still reaches it, and what it then says goes on up to whoever it was
  *   working for.
- * - A brief to a copy reads as its lead's ask in the subthread, and the copy's
- *   answer as the copy's, labelled `<agent> · <subthread>`, where the lead is.
+ * - A copy sends its result up, to its lead, once.
  *
  * Agents run a scripted model; a job is a tool whose end the system tells, as
  * the computers feature does (`chat.notice`, with the run that started it).
@@ -20,7 +19,7 @@ import { createRuntime, defineFeature, type Store } from "../../../runtime/mod.t
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
-import { type Agent, chat, type ChatSettings, type Message, type Step, tool } from "../mod.ts";
+import { type Agent, chat, type ChatSettings, type Message, tool } from "../mod.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
 type Move = string | {
@@ -43,7 +42,7 @@ const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
 
 /**
  * `job`: a job that ends a moment after its call, told as the computers feature tells one: a
- * notice from the system, at home, replying to the call, naming the run that started it.
+ * notice from the system, at home, replying to the call, for what the run that started it answers.
  */
 const job = tool({
   description: "Starts a job; you're told when it ends.",
@@ -52,6 +51,7 @@ const job = tool({
       of: `job:${ctx.callId}`,
       replyTo: ctx.callId,
       run: ctx.turn,
+      trigger: ctx.trigger,
       agent: ctx.agent,
       thread: ctx.thread,
       ...(ctx.in ? { in: ctx.in } : {}),
@@ -108,15 +108,11 @@ async function start(
     await runtime.idle();
     return sent;
   };
-  /** Each agent's runs: those its turns started, not resumed (`turn`), with where and why. */
+  /** Where each agent's runs were: those its turns started, not resumed (`turn`). */
   const runs = async (agent: string) =>
     (await store.events(0))
       .filter((e) => e.type === "turn.requested" && e.data.agent === agent && !e.data.turn)
-      .map((e) => ({
-        thread: e.data.thread as string,
-        trigger: e.data.trigger as string,
-        notified: !!e.data.notified,
-      }));
+      .map((e) => e.data.thread as string);
   /** Until `check` holds (a job's end comes on its timer), or fails after a while. */
   const until = async (check: () => Promise<boolean>, what: string) => {
     for (let i = 0; i < 300; i++) {
@@ -196,7 +192,7 @@ each(
   "a copy asks an agent who sends word, answers early, and finishes after a job: the lead gets " +
     "the result, the brief runs once, and nothing runs twice",
   async (make) => {
-    const BRIEF = "Your lead (you, in the main conversation) asks: Check the claim.";
+    const BRIEF = "You, to yourself: Check the claim.";
     const { runtime, calls, send, history, runs, until } = await start(make, {
       lead: {
         tools: ["send_message"],
@@ -205,11 +201,13 @@ each(
           if (said === "ana: go") {
             return { send: [{ to: "lead", text: "Check the claim.", in: "subthread" }] };
           }
-          // The copy, given the brief: it asks the helper.
+          // The copy, given the brief: it asks the helper, and sends the result up.
           if (said === BRIEF) return { send: [{ to: "helper", text: "Run the check." }] };
-          // The copy, with what the helper answered.
-          if (messages.some((m) => text(m) === BRIEF)) return `Copy: ${said}`;
-          // The lead, with what its copy answered.
+          if (messages.some((m) => text(m) === BRIEF)) {
+            return said === "helper: The claim held."
+              ? { send: [{ to: "lead", text: "The claim held.", also: true }] }
+              : "";
+          }
           return `Lead: ${said}`;
         },
       },
@@ -238,33 +236,26 @@ each(
     const said = await main();
     const brief = said.find((m) => m.text === "Check the claim.")!;
     const sub = brief.subthread!;
-    // The lead was told it handed the brief to its copy, by name.
-    const step = said.find((m) => m.from === "lead" && m.private)!;
-    assert(
-      String((step.toolCalls as Step[])[0].output).startsWith(
-        `Handed to your copy (lead · Check the claim.) in a new subthread, ${sub}: `,
-      ),
-    );
-    // The brief ran once: one run of the copy took it on, no run read it as its own task again,
-    // and the helper's word along the way started no run: the lead's runs are Ana's and the copy's.
+    // The brief ran once, and the helper's word along the way started no run: the lead's are
+    // Ana's, the copy's, the copy's again for the later answer, and the one the result woke.
     assertEquals(
       calls.filter((c) => c.agent === "lead" && text(c.messages.at(-1)!) === BRIEF).length,
       1,
     );
-    const fresh = (await runs("lead")).filter((r) => !r.notified);
-    assertEquals(fresh.map((r) => r.thread), [thread, sub]);
-    // The result went up: the helper answered the copy's ask, the copy its lead's brief, and the
-    // lead Ana; each is labelled as whose it is.
+    assertEquals(await runs("lead"), [thread, sub, sub, thread]);
+    // The helper answered the copy's ask, twice; the copy sent the result up, a reply to the
+    // brief; and the lead told Ana.
     const there = await history(sub);
-    const result = there.find((m) => m.text === "The claim held.")!;
     const ask = there.find((m) => m.text === "Run the check.")!;
-    assertEquals([result.to, result.replyTo], [["lead"], ask._id]);
-    const relayed = there.find((m) => m.from === "lead" && /claim held/.test(m.text ?? ""))!;
-    assertEquals([relayed.to, relayed.replyTo], [["lead"], brief._id]);
-    const last = said.filter((m) => m.to.includes("ana")).at(-1)!;
     assertEquals(
-      last.text,
-      `Lead: [in subthread ${sub}] lead · Check the claim. (your copy): Copy: helper: The claim held.`,
+      there.filter((m) => m.replyTo === ask._id).map((m) => [m.from, m.to, m.text]),
+      [["helper", ["lead"], "Started; results soon."], ["helper", ["lead"], "The claim held."]],
+    );
+    const up = said.filter((m) => m.also);
+    assertEquals(up.map((m) => [m.also, m.to, m.replyTo]), [[sub, ["lead"], brief._id]]);
+    assertEquals(
+      said.at(-1)!.text,
+      `Lead: [from subthread ${sub}] You, to yourself: The claim held.`,
     );
     await runtime.close();
   },

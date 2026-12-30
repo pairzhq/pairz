@@ -10,7 +10,14 @@ import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { chat, type Message } from "../mod.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 
-type Send = { to: string | string[]; text: string; mode?: string; in?: string; thread?: string };
+type Send = {
+  to: string | string[];
+  text: string;
+  mode?: string;
+  in?: string;
+  thread?: string;
+  also?: boolean;
+};
 /** An agent's next move, from what it's sent: what it answers ("": it ends with no words), or sends. */
 type Script = (
   seen: { last: string; all: string; system: string },
@@ -25,9 +32,6 @@ const each = (name: string, fn: (make: () => Store | Promise<Store>) => Promise<
   for (const [store, make] of Object.entries(stores)) test(`${store}: ${name}`, () => fn(make));
 };
 
-/** How what an agent's told starts, in a turn a reply woke, once it has answered who asked. */
-const WOKEN = "[What you sent came back";
-
 const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
 
 /** Ana's message to the first of the cast, and what came of it, once nothing's left to run. */
@@ -37,7 +41,7 @@ async function asked(store: Store, cast: Record<string, Script>) {
     async *generate({ connection, messages, instructions }) {
       // Far past what any of these takes: agents that would go on forever fail, not hang.
       const move = ++calls > 1_000 ? "Enough." : await cast[connection.model]({
-        last: text(messages.findLast((m) => !text(m).startsWith(WOKEN))!),
+        last: text(messages.at(-1)!),
         all: messages.map(text).join("\n"),
         system: instructions ?? "",
       });
@@ -104,50 +108,40 @@ function inOrder(...names: string[]) {
 }
 
 for (const mode of ["notify", "await"]) {
-  for (const place of ["here", "in a subthread, one a copy"]) {
-    for (const silent of [["west"], ["east", "south", "west"]]) {
-      each(
-        `${mode}, ${place}: whoever asked three hears of each, though ${
-          silent.length > 1 ? "all end" : "the last ends"
-        } with nothing to say`,
-        async (make) => {
-          const copy = place !== "here";
-          const say = inOrder("east", "south", "west");
-          const word = (name: string) =>
-            say(name, silent.includes(name) ? "" : `${name} found it.`);
-          const west = copy ? "north" : "west";
-          const { said } = await asked(await make(), {
-            north: ({ last, all, system }) => {
-              if (system.includes("You're in a subthread")) return word("west");
-              if (last.endsWith("ana: go")) {
-                const sub = copy ? { in: "subthread" } : {};
-                return [
-                  { to: ["east", "south"], text: "Look into it.", mode, ...sub },
-                  { to: west, text: "Look into it.", mode, ...sub },
-                ];
-              }
-              const back = all.split("\n").filter((l) =>
-                /found it\.|\(ended with nothing to say\)/.test(l) && !l.startsWith("Summary")
-              );
-              return back.length < 3 ? "" : `Summary of ${back.length}.`;
-            },
-            east: () => word("east"),
-            south: () => word("south"),
-            west: () => word("west"),
-          });
-          assertEquals(said.filter((m) => m.startsWith("north to ana: Summary")), [
-            "north to ana: Summary of 3.",
-          ]);
-          assertEquals(
-            said.filter((m) => m.endsWith("(silent)") && m.includes("to north")).length,
-            {
-              1: 1,
-              3: 3,
-            }[silent.length],
-          );
-        },
-      );
-    }
+  for (const silent of [["west"], ["east", "south", "west"]]) {
+    each(
+      `${mode}: whoever asked three hears of each, though ${
+        silent.length > 1 ? "all end" : "the last ends"
+      } with nothing to say`,
+      async (make) => {
+        const say = inOrder("east", "south", "west");
+        const word = (name: string) => () =>
+          say(name, silent.includes(name) ? "" : `${name} found it.`);
+        const { said, messages } = await asked(await make(), {
+          north: ({ last, all }) => {
+            if (last.endsWith("ana: go")) {
+              return [
+                { to: ["east", "south"], text: "Look into it.", mode },
+                { to: "west", text: "Look into it.", mode },
+              ];
+            }
+            const back = all.split("\n").filter((l) =>
+              /found it\.|\(ended with nothing to say\)/.test(l) && !l.startsWith("Summary")
+            );
+            return back.length < 3 ? "" : `Summary of ${back.length}.`;
+          },
+          east: word("east"),
+          south: word("south"),
+          west: word("west"),
+        });
+        assertEquals(said.filter((m) => m.startsWith("north to ana: Summary")), [
+          "north to ana: Summary of 3.",
+        ]);
+        // North alone reads that one had nothing to say.
+        const ended = messages.filter((m) => m.silent && m.to.includes("north"));
+        assertEquals(ended.map((m) => m.private), silent.map(() => true));
+      },
+    );
   }
 }
 
@@ -187,7 +181,7 @@ each(
   "agents who tell each other there's nothing more stop when they may say nothing",
   async (make) => {
     let thanks = 0;
-    const { said, turns } = await asked(await make(), {
+    const { messages, turns } = await asked(await make(), {
       north: ({ last }) =>
         last === "ana: go"
           ? [{ to: ["west", "south"], text: "Do your parts.", mode: "notify" }]
@@ -202,7 +196,7 @@ each(
     // Each word of North's comes back once, with nothing, and it ends there.
     assert(thanks >= 1);
     assert(turns.length < 30, turns.join());
-    assert(said.some((m) => m.endsWith("to north: (silent)")), said.join("\n"));
+    assert(messages.some((m) => m.silent && m.to.includes("north")));
   },
 );
 
@@ -212,7 +206,7 @@ each(
     const { said } = await asked(await make(), {
       north: ({ last, all }) =>
         last === "ana: go"
-          ? [{ to: ["west", "south"], text: "Plan it.", mode: "notify", in: "subthread" }]
+          ? [{ to: ["west", "south"], text: "Plan it.", in: "subthread" }]
           : last.startsWith("Sent")
           ? "They're on it."
           : all.includes("Which city?") && !all.includes("Lisbon.")
@@ -223,10 +217,17 @@ each(
       west: ({ last, all }) =>
         last.includes("Plan it.")
           ? [{ to: "north", text: "Which city?" }]
-          : `Plan for ${all.includes("Lisbon.") ? "Lisbon." : "nowhere"}`,
-      south: () => "Budget done.",
+          : last.startsWith("Said here")
+          ? ""
+          : [{
+            to: "north",
+            text: `Plan for ${all.includes("Lisbon.") ? "Lisbon." : "nowhere"}`,
+            also: true,
+          }],
+      south: ({ last }) =>
+        last.startsWith("Said here") ? "" : [{ to: "north", text: "Budget done.", also: true }],
     });
-    // North answers where it was asked, in the subthread; West's plan comes home; Ana hears of both.
+    // North answers where it was asked, in the subthread; West sends its plan up; Ana hears of both.
     assert(said.includes("west to north: Which city?"), said.join("\n"));
     assert(said.includes("north to west: Lisbon."), said.join("\n"));
     assert(said.includes("west to north: Plan for Lisbon."), said.join("\n"));
@@ -238,7 +239,7 @@ each(
   "an agent answers whoever asked it once: what comes back later is its own to act on",
   async (make) => {
     const scouted = Promise.withResolvers<void>();
-    const { said, turns, messages } = await asked(await make(), {
+    const { said, turns } = await asked(await make(), {
       lead: ({ last }) =>
         last === "ana: go"
           ? [{ to: "helper", text: "Check it." }]
@@ -264,15 +265,6 @@ each(
     ]);
     assertEquals(said.filter((m) => m.startsWith("lead to ana")), ["lead to ana: It holds."]);
     assertEquals(turns.slice(0, 5), ["lead", "helper", "scout", "helper", "lead"]);
-    // It was told that the lead reads nothing of such a turn; nobody else was.
-    assertEquals(
-      [
-        ...new Set(
-          messages.filter((m) => m.told?.some((t) => t.text.startsWith(WOKEN))).map((m) => m.from),
-        ),
-      ],
-      ["helper"],
-    );
   },
 );
 

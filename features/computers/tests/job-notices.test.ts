@@ -215,7 +215,7 @@ test({
       await until(
         async () =>
           (await records<Message>("message")).some((m) =>
-            m.from === "assistant" && m.replyTo === notice._id
+            m.from === "assistant" && m.replyTo === "test"
           ),
         "the agent answered",
       );

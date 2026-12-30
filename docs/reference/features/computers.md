@@ -89,16 +89,16 @@ The computer program is `lib/program/main.ts` (`deno task computer`). It connect
 
 It keeps 8 collections, 7 of them on the record.
 
-| Collection   | Kept as   | Fields                                                                                                                             |
-| ------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `computer`   | documents | `approve`, `at`, `engines`, `info`, `name`, `online`, `owner`, `pending`, `secret`, `seen`, `status`; private: `pending`, `secret` |
-| `desk`       | documents | `answers`, `approve`, `at`, `computer`, `default`, `folder`, `in`, `info`, `name`, `online`, `owner`, `seen`, `status`             |
-| `domain`     | documents | `at`, `by`, `certificate`, `name`, `space`, `token`, `verified`                                                                    |
-| `enrollment` | documents | `computer`, `expires`, `in`, `owner`                                                                                               |
-| `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `name`, `sealed`, `secret`, `space`, `value`; private: `sealed`                            |
-| `job`        | documents | `agent`, `at`, `by`, `call`, `computer`, `ended`, `hops`, `id`, `in`, `kind`, `name`, `run`, `scope`, `session`, `thread`          |
-| `jobWatch`   | documents | `agent`, `at`, `computer`, `in`, `job`, `name`, `origin`, `person`, `scope`, `thread`                                              |
-| `preview`    | documents | `at`, `by`, `computer`, `folder`, `job`, `name`, `port`, `published`, `space`, `title`, `visibility`, `who`                        |
+| Collection   | Kept as   | Fields                                                                                                                               |
+| ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `computer`   | documents | `approve`, `at`, `engines`, `info`, `name`, `online`, `owner`, `pending`, `secret`, `seen`, `status`; private: `pending`, `secret`   |
+| `desk`       | documents | `answers`, `approve`, `at`, `computer`, `default`, `folder`, `in`, `info`, `name`, `online`, `owner`, `seen`, `status`               |
+| `domain`     | documents | `at`, `by`, `certificate`, `name`, `space`, `token`, `verified`                                                                      |
+| `enrollment` | documents | `computer`, `expires`, `in`, `owner`                                                                                                 |
+| `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `name`, `sealed`, `secret`, `space`, `value`; private: `sealed`                              |
+| `job`        | documents | `agent`, `at`, `by`, `call`, `computer`, `ended`, `hops`, `id`, `in`, `kind`, `name`, `run`, `scope`, `session`, `thread`, `trigger` |
+| `jobWatch`   | documents | `agent`, `at`, `computer`, `in`, `job`, `name`, `origin`, `person`, `scope`, `thread`                                                |
+| `preview`    | documents | `at`, `by`, `computer`, `folder`, `job`, `name`, `port`, `published`, `space`, `title`, `visibility`, `who`                          |
 
 The access rules cover `desk`, `domain`, `envVar` and `preview`: each document is in a space, and
 only those who reach the space reach it.
@@ -120,7 +120,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 46 Actions, people may call 30; agents may call 22; contacts and someone signed out may call
+Of its 47 Actions, people may call 30; agents may call 22; contacts and someone signed out may call
 none.
 
 | Action                        | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                                                       |
@@ -147,6 +147,7 @@ none.
 | `computer.unpublish`          | yes    | yes   | no      | no     | yes | yes     | no          | Unpublishes a preview: its name goes, with its custom domains.                                                     |
 | `computer.unshare`            | yes    | yes   | no      | no     | yes | yes     | no          | Takes a computer out of a space.                                                                                   |
 | `computer.upgradeAsks`        | no     | no    | no      | no     | no  | no      | yes         | Keeps computers' old asks and yeses as chat keeps them.                                                            |
+| `computer.upgradeJobAsks`     | no     | no    | no      | no     | no  | no      | yes         | Says on each job still going what it was started for.                                                              |
 | `computer.upgradeJobs`        | no     | no    | no      | no     | no  | no      | yes         | Keeps the jobs agents are told of, kept the old ways, as jobs.                                                     |
 | `computer.upload`             | yes    | no    | no      | no     | no  | no      | no          | Puts a file on a space's computer, in its folder there: where its bytes go.                                        |
 | `computer.view`               | yes    | yes   | no      | no     | yes | yes     | no          | Says you have a space's computer open, so it stays awake while you do.                                             |
@@ -221,6 +222,7 @@ What each Action takes (`features.json` has each whole schema):
 | `computer.unpublish`          | `label`                                                    |                                                       |
 | `computer.unshare`            | `desk`                                                     |                                                       |
 | `computer.upgradeAsks`        |                                                            | `dryRun`                                              |
+| `computer.upgradeJobAsks`     |                                                            | `dryRun`                                              |
 | `computer.upgradeJobs`        |                                                            | `dryRun`                                              |
 | `computer.upload`             | `desk`, `path`                                             |                                                       |
 | `computer.view`               | `desk`                                                     |                                                       |

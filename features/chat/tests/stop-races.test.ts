@@ -115,7 +115,7 @@ function makeReplyRaceApp() {
           call: {
             id: "q0",
             name: "send_message",
-            input: { to: "ana", text: "Which city?", in: "subthread" },
+            input: { to: "ana", text: "Which city?", mode: "await" },
           },
         };
         return;
@@ -418,9 +418,14 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
         const asked = (await runtime.query<Message[]>("message.questions", { person: "ana" }))
           .find((m) => m.thread === thread)!;
 
-        // Fire stop and reply concurrently with zero hooks.
+        // Fire stop and reply concurrently with zero hooks. The reply may win, and the run resume
+        // before Stop reaches it, which then stops it there: nothing of it runs once Stop returned.
+        let callsAtStop = 0;
         const [stopRes] = await Promise.all([
-          runtime.call<{ stopped: number }>("chat.stop", { thread }),
+          runtime.call<{ stopped: number }>("chat.stop", { thread }).then((stopped) => {
+            callsAtStop = llmCallsByTurn.get(turnId) ?? 0;
+            return stopped;
+          }),
           runtime.call("chat.send", {
             thread,
             from: "ana",
@@ -437,7 +442,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
 
         if (!ownReply) {
           badOutcomes.push(`trial ${i}: STUCK (no ${turnId}:reply, stopped=${stopRes.stopped})`);
-        } else if (ownReply.stopped && callsForTurn > 1) {
+        } else if (ownReply.stopped && callsForTurn > callsAtStop) {
           badOutcomes.push(
             `trial ${i}: STOPPED AND RESUMED (llmCalls=${callsForTurn}, errs=${
               JSON.stringify(newErrs)
@@ -473,7 +478,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
             call: {
               id: `q${i}`,
               name: "send_message",
-              input: { to, text: `${to}?`, in: "subthread" },
+              input: { to, text: `${to}?`, mode: "await" },
             },
           };
         }
@@ -612,7 +617,7 @@ function makeRecursiveStopApp() {
           call: {
             id: "p0",
             name: "send_message",
-            input: { to: "ana", text: "Parker question?", in: "subthread" },
+            input: { to: "ana", text: "Parker question?", mode: "await" },
           },
         };
         return;

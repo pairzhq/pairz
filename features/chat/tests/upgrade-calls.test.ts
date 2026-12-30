@@ -305,11 +305,11 @@ for (const [kind, place] of Object.entries(stores)) {
       await runtime.idle();
       const events = await store.events(0);
       const lead = events.filter((e) => e.type === "turn.requested" && e.data.agent === "lead");
-      // Waiting resumed, once; told woke at home, a notification.
+      // Waiting resumed, once; told woke at home.
       assertEquals(lead.map((e) => e.id).sort(), [
         "due:due:0:resumed",
         "early:early:0:resumed",
-        "late-1:lead:notified",
+        "late-1:lead",
         "wait:wait:0:resumed",
         "woke:0:0:settled",
       ]);
