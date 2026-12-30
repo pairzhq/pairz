@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.127 — 2026-12-30
 
 ### Changed
 
@@ -36,7 +36,7 @@
 `chat.upgradeSubthreads` keeps the answers agents already gave across threads where they were read,
 and lets go on the turns that waited for one; `computer.upgradeJobAsks` says on each job still going
 what it was started for, so its end is answered to whoever asked. Call either with `dryRun` over
-maintenance to see it first. Then:
+maintenance to see it first. Going back to rc.126 needs nothing put back. Then:
 
 - `in: "parent"` is refused, and the agent is told of `also: true`.
 - **Work handed over from another space can be answered too early.** Its agent's answer goes back as
