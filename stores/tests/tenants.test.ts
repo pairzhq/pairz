@@ -434,10 +434,43 @@ for (const [name, url] of Object.entries(databases)) {
       for (const other of pools) await other.close();
     }
     const { rows: made } = await pool.reads.query(
-      `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND indexname LIKE 'ix\\_%'`,
+      `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = 'nodes' ` +
+        `AND indexname LIKE 'ix\\_%'`,
       [schema],
     );
     assertEquals(made.length, name === "postgres" ? 2 : 1);
+    await dropSchemas(pool, schema);
+    await pool.close();
+  });
+
+  test(`${name}: an index over documents already there is made while others write`, async () => {
+    const pool = await postgresPool({ url });
+    const schema = schemaName();
+    const asked: string[] = [];
+    const store = await postgresStore({ pool, schema, trace: (sql) => asked.push(sql) });
+    const { epoch } = await store.open();
+    const made = () => asked.splice(0).filter((sql) => sql.startsWith("CREATE INDEX"));
+    const on = (...paths: string[]) => ({
+      things: paths.map((path) => ({ fields: [{ path, type: "number" as const }] })),
+    });
+    await store.index(on("n"));
+    assertEquals(made().filter((sql) => sql.includes("CONCURRENTLY")).length, 0);
+    await store.transaction(epoch, (tx) => tx.insert("things", [{ _id: "a", n: 1, m: 1 }]));
+    await store.index(on("n", "m"));
+    assertEquals(made().map((sql) => sql.includes("CONCURRENTLY")), [true]);
+    // Processes at once: one makes it, and the others find it.
+    if (name === "postgres") {
+      const pools = await Promise.all([1, 2, 3].map(() => postgresPool({ url })));
+      const racing = await Promise.all(pools.map((pool) => postgresStore({ pool, schema })));
+      await Promise.all(racing.map((store) => store.index(on("n", "m", "k"))));
+      for (const other of pools) await other.close();
+    }
+    const { rows } = await pool.reads.query(
+      `SELECT x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid ` +
+        `WHERE x.indrelid = '"${schema}".nodes'::regclass AND c.relname LIKE 'ix\\_%'`,
+    );
+    assertEquals(rows.map((row) => row.valid), rows.map(() => true));
+    assertEquals(rows.length, name === "postgres" ? 3 : 2);
     await dropSchemas(pool, schema);
     await pool.close();
   });

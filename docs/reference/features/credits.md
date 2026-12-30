@@ -164,6 +164,7 @@ it beside `pairz`.
 Some of its work starts without a caller: an event, or the time.
 
 - `billing.charged` runs on `*`.
+- `billing.uncounted` runs on `processor.failed`.
 - `billing.settle` calls `billing.settle`, cron 20 0 * * * (UTC). Writes what's come due: the trial,
   this period's credits, a waiver that ended.
 

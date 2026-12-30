@@ -103,8 +103,8 @@ export const sqlite: Dialect = {
       element(path, bind, `type ${type} AND value ${SQL_OPS[op]} ${bind(value)}`)
     }, 0)`;
   },
-  exists: (path, present, bind) =>
-    `(json_type(doc, ${bind(path)}) IS ${present ? "NOT " : ""}NULL)`,
+  exists: (field, present) =>
+    `(json_type(doc, '${jsonPath(field).replaceAll("'", "''")}') IS ${present ? "NOT " : ""}NULL)`,
   regex(path, pattern, bind) {
     const matched = (text: string) =>
       `${PATTERN_FUNCTION}(${text}, ${bind(pattern.source)}, ${bind(pattern.options)})`;

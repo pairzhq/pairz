@@ -30,7 +30,7 @@ import { use } from "pairz/features/usage/contract";
 import { credits } from "../mod.ts";
 import type { Left } from "../collections/billingRoom.ts";
 import { leftOf } from "../lib/standing.ts";
-import { walk } from "../lib/walk.ts";
+import { monthOf, periodOf, walk } from "../lib/walk.ts";
 import { env, tempFile, test } from "pairz/testing";
 
 const ana: Actor = { kind: "person", id: "ana" };
@@ -99,6 +99,13 @@ const app = (settings: Record<string, unknown> = {}, resources: Record<string, u
       }),
       // What memory says is left, as every check reads it.
       "test.left": defineAction({ record: false, run: async (ctx) => await leftOf(ctx) ?? null }),
+      // As if its date had come.
+      "test.due": defineAction({
+        run: (ctx) =>
+          ctx.as().db.collection("billingRoom").updateOne({ _id: "room" }, {
+            $set: { "left.until": new Date(0).toISOString() },
+          }),
+      }),
       "test.all": defineAction({
         input: { type: "object", properties: { collection: { type: "string" } } },
         run: (ctx, input) => ctx.as().db.collection(input.collection!).find({}),
@@ -120,7 +127,13 @@ type Rt = Awaited<ReturnType<typeof createRuntime>>;
 async function started(
   store: Store,
   settings: Record<string, unknown> = {},
-  more: { executors?: number; features?: Feature[]; resources?: Record<string, unknown> } = {},
+  more: {
+    executors?: number;
+    features?: Feature[];
+    resources?: Record<string, unknown>;
+    /** The feature itself, with a part of it replaced. */
+    credits?: Feature;
+  } = {},
 ) {
   const rt = await createRuntime({
     store,
@@ -132,7 +145,7 @@ async function started(
       identity,
       contacts,
       usage,
-      credits,
+      more.credits ?? credits,
       app(settings, more.resources),
       ...(more.features ?? []),
     ],
@@ -806,6 +819,136 @@ test("with no limit set, what nobody is charged for has none; before billing beg
     assertEquals((await ask(rt, "free")).text, "done");
     assertEquals((await stateOf<Shown>(rt, staff)).uncharged, undefined);
   });
+});
+
+/** A store that says how many times something was added up in it. */
+async function adding() {
+  const store = await sqliteStore({ path: tempFile() });
+  const added = { times: 0 };
+  const counting = new Proxy(store, {
+    get: (target, key) => {
+      if (key === "aggregate") added.times++;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { store: counting, added };
+}
+
+const million = { type: "llm", subject: "script/m", quantities: { input: 1_000_000 } };
+
+test("what was used is added up once: what's used after comes off what's left", async () => {
+  const { store, added } = await adding();
+  const rt = await started(store);
+  try {
+    await rt.call("billing.grant", { amount: 6, reason: "x" }, { actor: staff });
+    assertEquals(await rt.call("billing.check", {}), { ok: true });
+    await rt.idle();
+    const once = added.times;
+    assert(once > 0);
+    for (let i = 0; i < 7; i++) {
+      await rt.call("test.use", million);
+      await rt.idle();
+      assertEquals(await rt.call("billing.check", {}), { ok: true });
+    }
+    assertEquals(added.times, once);
+    // With nothing left, it's worked out before anyone's stopped; then many ask, and it isn't
+    // added up again while nothing more is used.
+    await rt.call("test.use", million);
+    await rt.idle();
+    const ask = () => rt.call<{ ok: boolean }>("billing.check", {});
+    assertEquals((await ask()).ok, false);
+    const stopped = added.times;
+    const asked = await Promise.all(Array.from({ length: 30 }, ask));
+    assertEquals(asked.filter((a) => a.ok).length, 0);
+    assertEquals(added.times, stopped);
+  } finally {
+    await rt.close();
+  }
+});
+
+test("a date that changes what's left has it worked out again then: whichever comes first", async () => {
+  await setup(async (rt) => {
+    const day = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const midnight = (day: string) => `${day}T00:00:00.000Z`;
+    const month = monthOf(new Date().toISOString()).end;
+    const until = async () => {
+      assertEquals(await rt.call("billing.check", {}), { ok: true });
+      return (await rt.call<Left>("test.left")).until;
+    };
+    const first = (...dates: string[]) => dates.sort()[0];
+    assertEquals(await until(), midnight(month), "the month's end");
+    // The plan's next period: from the day it began.
+    await rt.call("billing.setPlan", { name: "team" }, { actor: staff });
+    const { anchor } = (await rt.call<{ anchor: string }[]>("test.all", {
+      collection: "billingPlan",
+    }))[0];
+    const period = periodOf(anchor, new Date().toISOString()).end;
+    assertEquals(await until(), midnight(first(month, period)), "the period's end");
+    // Credits that lapse tomorrow, or as the month ends.
+    await rt.call("billing.grant", { amount: 5, reason: "x", expires: day(1) }, { actor: staff });
+    assertEquals(await until(), midnight(first(month, period, day(1))), "credits that lapse");
+    // A waiver that ends before any of them.
+    const ends = new Date(Date.now() + 1_500).toISOString();
+    await rt.call("billing.waive", { what: "usage", until: ends, reason: "x" }, { actor: staff });
+    assertEquals(await until(), first(ends, midnight(month)), "a waiver's end");
+    await rt.call("test.use", million);
+    await rt.idle();
+    // Once it has ended, the next check says so.
+    const waived = (await rt.call<Left>("test.left")).credits;
+    await new Promise((resolve) => setTimeout(resolve, 1_600));
+    assert(await until() > ends);
+    assert((await rt.call<Left>("test.left")).credits < waived);
+    // And once the date it says has come, whatever it was.
+    await rt.call("test.due", {});
+    assert(await until() > ends);
+  });
+});
+
+test("a charge that can't be taken off, however often it's tried, isn't left out", async () => {
+  const charged = credits.processors!["billing.charged"];
+  let broken = false;
+  let tried = 0;
+  await setup(
+    async (rt) => {
+      await rt.call("billing.grant", { amount: 10, reason: "x" }, { actor: staff });
+      assertEquals(await rt.call("billing.check", {}), { ok: true });
+      broken = true;
+      await rt.call("test.use", million);
+      await rt.idle();
+      assertEquals(tried, 3);
+      // Not with its credit still there: worked out again.
+      assertEquals(await rt.call("test.left"), null);
+      assertEquals(await rt.call("billing.check", {}), { ok: true });
+      assertAlmostEquals((await rt.call<Left>("test.left")).credits, 11);
+      // One that goes through when it's tried again comes off once.
+      tried = 1;
+      await rt.call("test.use", million);
+      await rt.idle();
+      assertAlmostEquals((await rt.call<Left>("test.left")).credits, 10);
+      assertAlmostEquals((await stateOf(rt)).balance, 10);
+    },
+    {},
+    {
+      credits: {
+        ...credits,
+        processors: {
+          ...credits.processors,
+          "billing.charged": {
+            ...charged,
+            run: (ctx, event) => {
+              if (broken && ++tried < 4) {
+                if (tried === 3) broken = false;
+                throw new Error("no");
+              }
+              return charged.run(ctx, event);
+            },
+          },
+        },
+      },
+    },
+  );
 });
 
 test("a restart loses nothing: the number comes back from what's kept", async () => {

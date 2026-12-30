@@ -109,7 +109,9 @@ import {
   asksPattern,
   type Bind,
   page,
+  partial,
   type Scalars,
+  scalarsOf,
   where,
   withoutPatterns,
 } from "../shared/filter.ts";
@@ -466,10 +468,10 @@ export async function sqliteStore(options: {
   const scalars = new Map<string, Scalars>();
   const named = (collection: string, bind: Bind) =>
     scalars.has(collection) ? `'${collection.replaceAll("'", "''")}'` : bind(collection);
-  /** An index's name: short, and the same for the same collection and fields. */
-  const indexName = (collection: string, fields: string[]) => {
+  /** An index's name: short, and the same for the same collection, fields and documents. */
+  const indexName = (collection: string, fields: string[], some = "") => {
     let h = 2166136261;
-    for (const c of `${collection}\u0000${fields.join("\u0000")}`) {
+    for (const c of [collection, ...fields, ...some ? [some] : []].join("\u0000")) {
       h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
     }
     return `ix_${h.toString(36)}`;
@@ -992,17 +994,18 @@ export async function sqliteStore(options: {
     index(collections) {
       const wanted = new Set<string>();
       for (const [collection, specs] of Object.entries(collections)) {
-        scalars.set(
-          collection,
-          new Map(specs.flatMap((spec) => spec.fields.map((f) => [f.path, f.type] as const))),
-        );
+        const types = scalarsOf(specs);
+        scalars.set(collection, types);
         for (const spec of specs) {
-          const name = indexName(collection, spec.fields.map((f) => f.path));
+          const some = spec.where && partial(spec.where.filter, sqlite, types);
+          const name = indexName(collection, spec.fields.map((f) => f.path), some);
           wanted.add(name);
           writer.exec(
             `CREATE INDEX IF NOT EXISTS main.${quote(name)} ON nodes ` +
               `(${spec.fields.map((f) => scalar(f.path)).join(", ")}) ` +
-              `WHERE collection = '${collection.replaceAll("'", "''")}'`,
+              `WHERE collection = '${collection.replaceAll("'", "''")}'${
+                some ? ` AND ${some}` : ""
+              }`,
           );
         }
       }

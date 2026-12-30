@@ -45,13 +45,15 @@ import {
   type Store,
   type Transaction,
 } from "../../../runtime/store.ts";
-import { type Bind, page, type Scalars, where } from "../shared/filter.ts";
-import { postgres, postgresAggregates, scalar } from "./dialect.ts";
+import { type Bind, page, partial, type Scalars, scalarsOf, where } from "../shared/filter.ts";
+import { held, postgres, postgresAggregates, scalar } from "./dialect.ts";
 import { grouped } from "../shared/aggregate.ts";
 import { asksOwn, USAGE_SCALARS, usageDoc } from "../shared/usage.ts";
 import { expression } from "./update.ts";
 import {
   constant,
+  countedFields,
+  countFields,
   FIRST_USE,
   forget,
   ident,
@@ -471,10 +473,12 @@ export async function postgresStore(options: {
   const scalars = new Map<string, Scalars>();
   const named = (collection: string, bind: Bind) =>
     scalars.has(collection) ? literal(collection) : bind(collection);
-  /** An index's name: short, and the same for the same collection and fields. */
-  const indexName = (collection: string, fields: string[]) =>
+  /** An index's name: short, and the same for the same collection, fields and documents. */
+  const indexName = (collection: string, fields: string[], some?: string) =>
     // Indexes lead with the tenant, and hold NULL first (see the dialect's `sorted`).
-    `ix_${hash(`${collection}\u0000${fields.join("\u0000")}\u0000nulls first\u0000tenant`)}`;
+    `ix_${
+      hash([collection, ...fields, "nulls first", "tenant", ...some ? [some] : []].join("\u0000"))
+    }`;
 
   /**
    * Where a collection's documents are read: FROM and what keeps to it, the
@@ -1733,68 +1737,128 @@ export async function postgresStore(options: {
       return indexPayloads(pool, schema);
     },
     async index(collections) {
+      /** Each index, by name: what it's on. */
       const wanted = new Map<string, string>();
+      // What a read keeps to before an index's order: the fields before its last, and those that
+      // are there in all it holds.
+      const pinned = new Map<string, string>();
+      const used = new Map([[`st_${hash(FIRST_USE)}`, FIRST_USE]]);
+      // What was used up to a time (a plan's first day, long ago), whatever came since: beside
+      // `events_usage`, which goes by when events came.
+      const until = `ix_${hash(FIRST_USE)}`;
+      wanted.set(
+        until,
+        `${t("events")} (tenant, (${FIRST_USE})) ` +
+          `WHERE usage IS NOT NULL`,
+      );
       for (const [collection, specs] of Object.entries(collections)) {
-        scalars.set(
-          collection,
-          new Map(specs.flatMap((spec) => spec.fields.map((f) => [f.path, f.type] as const))),
-        );
+        const types = scalarsOf(specs);
+        scalars.set(collection, types);
         for (const spec of specs) {
-          const name = indexName(collection, spec.fields.map((f) => f.path));
+          const some = spec.where && partial(spec.where.filter, postgres, types);
+          const name = indexName(collection, spec.fields.map((f) => f.path), some);
           wanted.set(
             name,
-            `CREATE INDEX IF NOT EXISTS ${ident(name)} ON ${t("nodes")} (tenant, ` +
+            `${t("nodes")} (tenant, ` +
               `${spec.fields.map((f) => `${scalar(f.path, f.type)} NULLS FIRST`).join(", ")}) ` +
-              `WHERE collection = ${literal(collection)}`,
+              `WHERE collection = ${literal(collection)}${some ? ` AND ${some}` : ""}`,
           );
+          const kept = [
+            ...spec.fields.slice(0, -1).map(({ path, type }) => scalar(path, type)),
+            ...Object.entries(spec.where?.filter ?? {}).flatMap(([field, is]) =>
+              Object.hasOwn(Object(is), "$exists") ? [held(field)] : []
+            ),
+          ];
+          for (const of of kept) pinned.set(`st_${hash(of)}`, of);
         }
       }
       // A schema's indexes serve all its tenants: this process makes them once, and stores of
       // it starting together (a runtime per tenant) wait on the one making them.
       const known = remembered(pool);
       const key = `${schema}\u0000indexes`;
-      const signature = [...wanted.keys()].sort().join(",");
+      const signature = [...wanted.keys(), ...pinned.keys()].sort().join(",");
       if (known.get(key) === signature) return;
       const flights = making(pool);
       const flight = `${key}\u0000${signature}`;
       const already = flights.get(flight);
       if (already) return await already;
-      /** The schema's indexes on its nodes, each with whether it's valid. */
+      /** The schema's indexes on its nodes and events, each with whether it's valid. */
       const indexesOf = () =>
         run(
           writer,
           `SELECT c.relname AS name, x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON ` +
             `c.oid = x.indexrelid JOIN pg_class r ON r.oid = x.indrelid JOIN pg_namespace n ON ` +
-            `n.oid = c.relnamespace WHERE n.nspname = $1 AND r.relname = 'nodes' AND ` +
+            `n.oid = c.relnamespace WHERE n.nspname = $1 AND r.relname IN ('nodes', 'events') AND ` +
             `c.relname LIKE 'ix\\_%'`,
           [schema],
         );
       const work = (async () => {
-        // Making an index that exists still locks the table against writes: only missing ones,
-        // and one a build cut short left invalid (made concurrently by hand), which goes first.
-        const found = await indexesOf();
-        const existing = new Set(found.map((row) => String(row.name)));
-        const invalid = new Set(found.filter((row) => !row.valid).map((row) => String(row.name)));
-        for (const [name, ddl] of wanted) {
-          if (existing.has(name) && !invalid.has(name)) continue;
-          if (invalid.has(name)) {
-            await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+        /** What there is, and what's to make: what's missing, and what a build cut short left invalid. */
+        const look = async () => {
+          const found = await indexesOf();
+          const existing = new Set(found.map((row) => String(row.name)));
+          const valid = new Set(found.filter((row) => row.valid).map((row) => String(row.name)));
+          const missing = [...wanted].filter(([name]) => !valid.has(name));
+          const had = await countedFields(counted(writer), schema);
+          const uncounted = [...pinned.keys(), ...used.keys()].some((name) => !had.includes(name));
+          return { existing, missing, had, done: !missing.length && !uncounted };
+        };
+        const make = async (db: typeof writer, { existing, missing }: Looked, how = "") => {
+          for (const [name, index] of missing) {
+            try {
+              await run(
+                db,
+                existing.has(name)
+                  ? `REINDEX INDEX ${how} ${ident(schema)}.${ident(name)}`
+                  : `CREATE INDEX ${how} IF NOT EXISTS ${ident(name)} ON ${index}`,
+              );
+            } catch (error) {
+              // Another process sharing the schema made it at the same moment: Postgres says so
+              // as a duplicate in its own catalog, not as "already exists". There now, it's made.
+              const now = await indexesOf();
+              if (!now.some((row) => String(row.name) === name && row.valid)) throw error;
+            }
           }
-          try {
-            await run(writer, ddl);
-          } catch (error) {
-            // Another process sharing the schema made it at the same moment: Postgres says so
-            // as a duplicate in its own catalog, not as "already exists". There now, it's made.
-            const now = await indexesOf();
-            if (!now.some((row) => String(row.name) === name && row.valid)) throw error;
+          await countFields(db, schema, "nodes", pinned);
+          await countFields(db, schema, "events", used);
+        };
+        type Looked = Awaited<ReturnType<typeof look>>;
+        const first = await look();
+        if (!first.done) {
+          const [{ grown }] = await run(
+            writer,
+            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")}) AS grown`,
+          );
+          if (!grown) await make(writer, first);
+          // Over what's there already it may take minutes, and other tenants' stores write on.
+          else {
+            await pool.slowly(async (db) => {
+              // One process at a time, the others then finding it done. Each tries: one that waits
+              // on a lock holds up the index being made, which waits for it.
+              const lock = [`indexes:${schema}`];
+              const tried = "SELECT pg_try_advisory_lock(hashtext($1)) AS mine";
+              while (!(await run(db, tried, lock))[0].mine) {
+                await new Promise((resolve) => setTimeout(resolve, 200));
+              }
+              try {
+                const looked = await look();
+                if (!looked.done) await make(db, looked, "CONCURRENTLY");
+              } finally {
+                await run(db, "SELECT pg_advisory_unlock(hashtext($1))", lock);
+              }
+            });
           }
         }
         // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
         // other versions of the app, which still declare them.
-        const stale = [...existing].filter((name) => !wanted.has(name));
-        if (stale.length && !(await others(counted(writer), schema, tenant))) {
+        const stale = [...first.existing].filter((name) => !wanted.has(name));
+        const uncounted = first.had.filter((name) => !pinned.has(name) && !used.has(name));
+        if (stale.length + uncounted.length && !(await others(counted(writer), schema, tenant))) {
           for (const name of stale) {
             await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+          }
+          for (const name of uncounted) {
+            await run(writer, `DROP STATISTICS IF EXISTS ${ident(schema)}.${ident(name)}`);
           }
         }
         known.set(key, signature);

@@ -18,7 +18,7 @@
  */
 import { type Context, defineAction, grant } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
-import { agentsNamed, now, peopleIn, teamOf } from "../lib/agents.ts";
+import { agentsNamed, HISTORY, now, peopleIn, teamOf } from "../lib/agents.ts";
 import { awaitOf } from "../lib/awaits.ts";
 import { deliver } from "../lib/delivery.ts";
 import { workingFor } from "../lib/origin.ts";
@@ -151,10 +151,10 @@ const asked = (
   },
 });
 
-/** The people the agent has seen in its thread: whom it may message by name. */
+/** The people the agent has lately seen in its thread: whom it may message by name. */
 async function known(ctx: Context, t: Turn): Promise<Set<string>> {
   const seen = await ctx.db.collection<Message>("message")
-    .query<Message[]>("visible", { thread: t.thread, agent: t.agent });
+    .query<Message[]>("visible", { thread: t.thread, agent: t.agent, limit: 2 * HISTORY });
   const named = await agentsNamed(ctx, seen.flatMap((m) => [m.from, ...m.to]));
   return new Set(peopleIn(seen, named));
 }

@@ -3795,7 +3795,50 @@
             [
               "in",
               "at"
-            ]
+            ],
+            {
+              "fields": [
+                "thread",
+                "at"
+              ],
+              "where": {
+                "private": {
+                  "$ne": true
+                }
+              }
+            },
+            {
+              "fields": [
+                "thread",
+                "from",
+                "at"
+              ],
+              "where": {
+                "private": true
+              }
+            },
+            {
+              "fields": [
+                "thread",
+                "at"
+              ],
+              "where": {
+                "private": true,
+                "to.0": {
+                  "$exists": true
+                }
+              }
+            },
+            {
+              "fields": [
+                "private"
+              ],
+              "where": {
+                "awaits.0": {
+                  "$exists": true
+                }
+              }
+            }
           ],
           "queries": [
             {
@@ -11627,7 +11670,8 @@
         "billingPlan.deleted"
       ],
       "listens": [
-        "*"
+        "*",
+        "processor.failed"
       ],
       "processors": [
         {
@@ -11642,6 +11686,16 @@
           },
           "keyed": true,
           "start": "now"
+        },
+        {
+          "name": "billing.uncounted",
+          "on": [
+            "processor.failed"
+          ],
+          "where": {
+            "processor": "billing.charged"
+          },
+          "keyed": false
         }
       ],
       "schedules": [

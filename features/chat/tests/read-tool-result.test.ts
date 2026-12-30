@@ -10,9 +10,10 @@ import type { Thread } from "../collections/thread.ts";
 
 type Offer = (agent: string, thread: Thread, ctx: unknown) => boolean;
 
-/** A view's context whose `visible` query answers these messages. */
+/** A view's context whose `visible` query answers these messages, none of them summarized. */
 const seeing = (messages: unknown[]) => ({
   db: { collection: () => ({ query: () => ({ value: messages }) }) },
+  show: () => undefined,
 });
 
 const offer = readToolResult.offer as Offer;

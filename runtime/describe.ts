@@ -38,6 +38,7 @@ import type {
   CollectionPatch,
   EventDef,
   Feature,
+  IndexDef,
   JSONSchema,
   Merged,
   ProcessorDef,
@@ -149,7 +150,7 @@ export type CollectionDeclaration = {
   shared: boolean;
   /** Fields holding vectors (embeddings). */
   vectors: string[];
-  indexes: string[][];
+  indexes: IndexDef[];
   queries: QueryDeclaration[];
 };
 
@@ -352,7 +353,7 @@ export type Declaration = {
   layer?: string;
   keeps: CollectionDeclaration[];
   /** Indexes it adds to collections other features declare. */
-  indexes: { collection: string; indexes: string[][] }[];
+  indexes: { collection: string; indexes: IndexDef[] }[];
   /** The collections it puts under the access rules (its `shared` resource). */
   shared: SharedDeclaration[];
   /**
@@ -632,7 +633,7 @@ const words = (doc: unknown) => typeof doc === "string" ? doc.replace(/\s+/g, " 
 
 function keepsOf(feature: Feature, shared: Set<string>) {
   const keeps: CollectionDeclaration[] = [];
-  const indexes: { collection: string; indexes: string[][] }[] = [];
+  const indexes: { collection: string; indexes: IndexDef[] }[] = [];
   for (const [name, def] of Object.entries(feature.collections ?? {})) {
     if (!isSchemaDef(def)) {
       indexes.push({ collection: name, indexes: json(def.indexes ?? []) });

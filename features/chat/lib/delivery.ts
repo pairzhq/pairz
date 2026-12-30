@@ -384,7 +384,9 @@ export async function isDone(ctx: Context, t: Turn, run: string, since: string):
   const messages = ctx.db.collection<Message>("message");
   const mine = `${run}:reply`;
   const took = { thread: t.thread, at: { $gte: since }, from: t.agent, took: cameWith(t) };
-  const found = await messages.find(t.turn ? { _id: mine } : { $or: [{ _id: mine }, took] });
+  // Apart: SQLite reads every message for one or the other.
+  const found = (await Promise.all([{ _id: mine }, ...(t.turn ? [] : [took])]
+    .map((filter) => messages.find(filter)))).flat();
   const answers = [...new Set(found.map((m) => `${m.turn}:reply`))];
   if (!answers.length || found.some((m) => answers.includes(m._id))) return answers.length > 0;
   const over = await messages.find({ _id: { $in: answers } }, { projection: { _id: 1 } });

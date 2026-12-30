@@ -417,8 +417,8 @@ type CollectionDef = {
   records?: boolean;
   /** `false`: kept in the owner's memory, never in the store. Its writes record no events and are gone when the owner restarts: for state that is only live, like a reply being written. In a transaction its writes apply when the transaction commits, after its other writes, and answer nothing. */
   durable?: false;
-  /** Indexes, each a list of fields (`[["at"], ["tags.tenant", "at"]]`), for the stores to serve filters on them without reading every document. A field must be a scalar its schema types (string, number, integer or boolean): every write, an update's result too, is checked against it, so it never holds an array. */
-  indexes?: string[][];
+  /** Indexes, each a list of fields (`[["at"], ["tags.tenant", "at"]]`), for the stores to serve filters on them without reading every document. A field must be a scalar its schema types (string, number, integer or boolean): every write, an update's result too, is checked against it, so it never holds an array. One of some documents only says which (`{ fields: ["thread", "at"], where: { private: true } }`, MongoDB's `partialFilterExpression`): a read whose filter has those conditions, written the same, goes past none of the others. They ask a boolean's value, or whether a field is there (`$exists`). */
+  indexes?: IndexDef[];
   /** Fields only trusted code reads (tokens, keys, passwords), as dot paths: where secrets go. No event holds them, so the log never does; what an actor's queries and Views read comes without them; and outsiders (REST, the socket) never read, filter by or write them. Actions and Processors acting for them still read them; what they return is theirs to decide. A path names the same field in every document: settings kept as key and value documents keep their secrets in a collection of their own, with `private: ["value"]`. */
   private?: string[];
   /** Named reads: `runtime.query("<collection>.<name>", params)`, or `collection.query(name, params)`. */
@@ -433,7 +433,7 @@ type CollectionDef = {
 ```ts
 import type { CollectionPatch } from "pairz";
 type CollectionPatch = {
-  indexes: string[][];
+  indexes: IndexDef[];
 }
 ```
 
@@ -898,6 +898,15 @@ type HostsSettings = Record<string, true>
 The `hosts` resource: the app's own hosts, an entry each (a pattern, see
 `hostMatches`): `{ "app.example.com": true, "*.run.app": true }`. A later
 feature adds one, or takes one away with `null`, as with any resource.
+
+### IndexDef
+
+```ts
+import type { IndexDef } from "pairz";
+type IndexDef = string[] | { fields: string[]; where: Filter }
+```
+
+An index: the fields it's by, over every document, or those `where` says.
 
 ### Infer
 
@@ -3303,6 +3312,8 @@ type PostgresPool = {
   readonly reads: Ominipg;
   /** Where the store's lease is renewed (lease.ts): one connection of its own on a server, opened when a lease is first taken, so a slow statement, and the queue behind it, never holds up a renewal (and stops the process). On PGlite, the same session. */
   leases(): Promise<Ominipg>;
+  /** Work whose statements take as long as they need (an index of what's already there), on a connection of its own, open meanwhile: elsewhere one ends after 30 seconds. On PGlite, the same session. */
+  slowly<T>(work: (db: Ominipg) => Promise<T>): Promise<T>;
   /** Closes every connection. The stores on it go first. */
   close(): Promise<void>;
 }
@@ -18122,7 +18133,7 @@ type CollectionDeclaration = {
   shared: boolean;
   /** Fields holding vectors (embeddings). */
   vectors: string[];
-  indexes: string[][];
+  indexes: IndexDef[];
   queries: QueryDeclaration[];
 }
 ```
@@ -18166,7 +18177,7 @@ type Declaration = {
   layer?: string;
   keeps: CollectionDeclaration[];
   /** Indexes it adds to collections other features declare. */
-  indexes: { collection: string; indexes: string[][] }[];
+  indexes: { collection: string; indexes: IndexDef[] }[];
   /** The collections it puts under the access rules (its `shared` resource). */
   shared: SharedDeclaration[];
   /** The collections its guard has a rule for: `byCollection`'s keys. None: no guard, or one that doesn't say (`powers` has `guard` either way). */

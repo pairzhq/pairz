@@ -325,6 +325,82 @@ export function indexPayloads(pool: PostgresPool, schema: string): Promise<void>
   return ready;
 }
 
+/** Rows ANALYZE reads of a table: 300 for each of these. */
+const SAMPLE = 10;
+
+/** The columns it reads of each. */
+const SAMPLED = {
+  nodes: ["tenant", "collection", "id", "doc", "n"],
+  events: ["tenant", "seq", "id", "type", "data", "cause", "at", "actor", "usage"],
+};
+
+/** What a schema's statistics are of, by name, that `countFields` made. */
+export const countedFields = async (db: Session, schema: string): Promise<string[]> => {
+  const { rows } = await db.query(
+    `SELECT s.stxname AS name FROM pg_statistic_ext s JOIN pg_namespace n ON n.oid = ` +
+      `s.stxnamespace WHERE n.nspname = $1 AND s.stxname LIKE 'st\\_%'`,
+    [schema],
+  );
+  return rows.map((row) => String(row.name));
+};
+
+/**
+ * Has PostgreSQL count what's in a table's `fields` (expressions, by the name of what counts
+ * each): those its reads keep to before an index's order. Each index here covers part of its
+ * table (a collection's documents, the events that used something), and the planner uses no
+ * statistics of such an index. Without these it takes any value to be in 1 row of 200, so it
+ * reads and sorts a whole thread for its latest messages, or walks a whole space for them.
+ *
+ * Counting opens each document it samples, so ANALYZE reads 3,000 rows (it read 30,000), and
+ * no longer what the indexes hold, which nothing uses. It runs once here, then as autovacuum
+ * sees fit.
+ */
+export async function countFields(
+  db: Pick<PostgresPool["writes"], "transaction">,
+  schema: string,
+  table: keyof typeof SAMPLED,
+  fields: Map<string, string>,
+): Promise<void> {
+  const s = ident(schema);
+  // One process at a time, as the layout is made; the others then find it done.
+  const alone = (work: (tx: Session) => Promise<void>) =>
+    db.transaction(async (tx: Session) => {
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`runtime:${schema}`]);
+      await work(tx);
+    });
+  // Committed first: in the same transaction, ANALYZE still counts them.
+  await alone(async (tx) => {
+    const { rows: unused } = await tx.query(
+      `SELECT c.relname AS name, a.attnum AS at FROM pg_index x JOIN pg_class c ON c.oid = ` +
+        `x.indexrelid JOIN pg_attribute a ON a.attrelid = c.oid JOIN unnest(x.indkey) WITH ` +
+        `ORDINALITY k(key, at) ON k.at = a.attnum AND k.key = 0 WHERE x.indrelid = ` +
+        `$1::regclass AND x.indpred IS NOT NULL AND coalesce(a.attstattarget, -1) <> 0`,
+      [`${s}.${table}`],
+    );
+    for (const { name, at } of unused) {
+      await tx.query(
+        `ALTER INDEX ${s}.${ident(String(name))} ALTER COLUMN ${Number(at)} SET STATISTICS 0`,
+      );
+    }
+  });
+  await alone(async (tx) => {
+    const had = new Set(await countedFields(tx, schema));
+    const missing = [...fields].filter(([name]) => !had.has(name));
+    if (!missing.length) return;
+    await tx.query(
+      `ALTER TABLE ${s}.${table} ${
+        SAMPLED[table].map((column) => `ALTER COLUMN ${column} SET STATISTICS ${SAMPLE}`)
+          .join(", ")
+      }`,
+    );
+    for (const [name, field] of missing) {
+      await tx.query(`CREATE STATISTICS ${s}.${ident(name)} ON (${field}) FROM ${s}.${table}`);
+      await tx.query(`ALTER STATISTICS ${s}.${ident(name)} SET STATISTICS ${SAMPLE}`);
+    }
+    await tx.query(`ANALYZE ${s}.${table}`);
+  });
+}
+
 /**
  * Drops an old table's keys and indexes, which don't lead with `tenant`. Its
  * declared indexes (`ix_…`) go too: `index()` makes them again.

@@ -27,6 +27,9 @@ const literalPath = (field: string) =>
       .join(",").replaceAll("'", "''")
   }}'`;
 
+/** What a field holds, or NULL when it isn't there: a constant expression, as `scalar`. */
+export const held = (field: string) => `doc #> ${literalPath(field)}`;
+
 /** An indexed scalar's expression: the same text in its index and in every filter on it. */
 export function scalar(field: string, type: ScalarType): string {
   const p = literalPath(field);
@@ -41,8 +44,11 @@ export const postgres: Dialect = {
   // Indexes hold NULL (missing) first: forwards ascending, backwards descending.
   sorted: (field, type, direction) =>
     `${scalar(field, type)} ${direction === -1 ? "DESC NULLS LAST" : "ASC NULLS FIRST"}`,
+  // A boolean is written out: an index of some documents says it so.
   operand: (type, value, bind) =>
-    `${bind(value)}::${type === "string" ? "text" : type === "number" ? "numeric" : "boolean"}`,
+    type === "boolean"
+      ? value ? "TRUE" : "FALSE"
+      : `${bind(value)}::${type === "string" ? "text" : "numeric"}`,
   key: "id",
   natural: "n",
   unlimited: "ALL",
@@ -76,7 +82,7 @@ export const postgres: Dialect = {
     // Only the operand's type compares, and an array matches when an element does.
     return `COALESCE(${test(at(path, bind))} OR ${element(path, bind, test("e"))}, FALSE)`;
   },
-  exists: (path, present, bind) => `(${at(path, bind)} IS ${present ? "NOT " : ""}NULL)`,
+  exists: (field, present) => `(${held(field)} IS ${present ? "NOT " : ""}NULL)`,
   regex(path, pattern, bind) {
     // Code points, whatever the database's collation: the pattern spells out every class.
     const written = `${bind(postgresPattern(pattern))}::text`;

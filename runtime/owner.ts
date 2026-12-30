@@ -778,22 +778,36 @@ export async function createOwner(
       [name, def],
     ) => [
       name,
-      def.indexes!.map((fields): IndexSpec => ({
-        fields: fields.map((path) => {
-          const type = path === "_id" ? undefined : scalarOf(def.schema, path);
-          if (!type) {
-            const absent = path === "_id" ? undefined : absentField(def.schema, path);
-            throw invalid(
-              absent
-                ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
-                  `${absent}. Add "${path}" to the schema, or index one of its fields`
-                : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
-                  `string, number or boolean`,
-            );
-          }
-          return { path, type };
-        }),
-      })),
+      def.indexes!.map((index): IndexSpec => {
+        const { fields, where } = Array.isArray(index) ? { fields: index } : index;
+        return {
+          fields: fields.map((path) => {
+            const type = path === "_id" ? undefined : scalarOf(def.schema, path);
+            if (!type) {
+              const absent = path === "_id" ? undefined : absentField(def.schema, path);
+              throw invalid(
+                absent
+                  ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
+                    `${absent}. Add "${path}" to the schema, or index one of its fields`
+                  : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
+                    `string, number or boolean`,
+              );
+            }
+            return { path, type };
+          }),
+          ...(where
+            ? {
+              where: {
+                filter: where,
+                fields: Object.keys(where).flatMap((path) => {
+                  const type = scalarOf(def.schema, path);
+                  return type ? [{ path, type }] : [];
+                }),
+              },
+            }
+            : {}),
+        };
+      }),
     ]),
   );
   // Timers are found by when they're due.

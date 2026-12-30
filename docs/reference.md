@@ -390,18 +390,18 @@ A schema says what a document is, and every write keeps to it. Generated object 
 One written by hand names each field and its type, says what's required, and closes itself
 (`additionalProperties: false`).
 
-| Field     | What it does                                                                                |
-| --------- | ------------------------------------------------------------------------------------------- |
-| `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave     |
-| `queries` | named reads: a function, or `{ allow?, description?, input?, run }` for actors from outside |
-| `vectors` | fields holding embeddings, kept as the store's vectors and searched with `nearest`          |
-| `indexes` | lists of scalar fields to find by (`[["thread", "at"]]`), made as the store opens           |
-| `private` | fields only trusted code reads: an actor's queries and Views get the documents without them |
-| `records` | `true`: a ledger, appended to and never changed, whose documents are their own record       |
-| `durable` | `false`: kept in the owner's memory, never in the store, with no events                     |
-| `events`  | `false`: its writes record no events                                                        |
-| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it    |
-| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved     |
+| Field     | What it does                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave                                        |
+| `queries` | named reads: a function, or `{ allow?, description?, input?, run }` for actors from outside                                    |
+| `vectors` | fields holding embeddings, kept as the store's vectors and searched with `nearest`                                             |
+| `indexes` | lists of scalar fields to find by (`[["thread", "at"]]`), made as the store opens; of some documents only: `{ fields, where }` |
+| `private` | fields only trusted code reads: an actor's queries and Views get the documents without them                                    |
+| `records` | `true`: a ledger, appended to and never changed, whose documents are their own record                                          |
+| `durable` | `false`: kept in the owner's memory, never in the store, with no events                                                        |
+| `events`  | `false`: its writes record no events                                                                                           |
+| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it                                       |
+| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved                                        |
 
 `ctx.db.collection(name)` has `insertOne`, `insertMany`, `find` (a cursor), `findOne`,
 `countDocuments`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`, `aggregate`,

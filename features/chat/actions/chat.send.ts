@@ -57,7 +57,7 @@ import { peopleNamed } from "../lib/people.ts";
 import { authorOf, respondersIn } from "../lib/responders.ts";
 import { CONTACT_TEXT, letIn } from "../lib/contact-send.ts";
 import { chatOf, subthreadOf } from "../lib/chat-of.ts";
-import { awaitedOf } from "../lib/awaits.ts";
+import { questionsTo } from "../lib/awaits.ts";
 import { deliver } from "../lib/delivery.ts";
 import { movedBy, revived, startedWith } from "../lib/summary.ts";
 import { type Integer, settingsOf } from "../lib/types.ts";
@@ -183,11 +183,8 @@ async function awaited(
   sender: string,
   named?: string[],
 ): Promise<Message | null> {
-  const asked = (await ctx.db.collection<Message>("message").find(
-    { thread, to: sender, replyTo: { $exists: false }, expectReply: { $ne: false } },
-    { sort: { at: -1 }, limit: 5 },
-  )).filter((m) => !named || named.includes(m.from));
-  return (await awaitedOf(ctx.as().db, asked, sender))[0] ?? null;
+  const open = await questionsTo(ctx.db, sender, { thread }, ctx.as().db);
+  return open.find((m) => !named || named.includes(m.from)) ?? null;
 }
 
 /**

@@ -13,7 +13,7 @@ import {
   defineFeature,
   type Store,
 } from "../mod.ts";
-import type { Filter, FindOptions } from "../store.ts";
+import type { Doc, Filter, FindOptions } from "../store.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
 import { postgresStore } from "../../stores/sql/postgres/mod.ts";
@@ -207,4 +207,32 @@ test("clear forgets everything, and a read in flight across it fills nothing", a
   // What that read brought is cached again, as it is now.
   assertEquals([(await byId())[0].text, loads], ["new", 2]);
   assertEquals(await cache.count("note", {}, () => Promise.resolve(7)), 7);
+});
+
+test("the same read, asked while it's on its way to the store, goes there once", async () => {
+  const cache = createCache();
+  const doc = { _id: "a", rank: 1 };
+  let asked = 0;
+  const answers: ((docs: Doc[]) => void)[] = [];
+  const read = () =>
+    cache.find("item", { rank: 1 }, {}, () => {
+      asked++;
+      return new Promise((answer) => answers.push(answer));
+    });
+  const [one, two] = [read(), read()];
+  assertEquals(asked, 1);
+  // What's asked after a commit reads what's there after it.
+  const after = { ...doc, rank: 2 };
+  cache.apply("item", [{ _id: "a", before: doc, after }]);
+  const three = read();
+  assertEquals(asked, 2);
+  answers[0]([doc]);
+  answers[1]([]);
+  assertEquals(await Promise.all([one, two, three]), [[doc], [doc], []]);
+  // One that failed isn't asked again by who waited on it, and is by the next.
+  const failing = () => cache.count("item", {}, () => (asked++, Promise.reject(new Error("no"))));
+  const both = await Promise.allSettled([failing(), failing()]);
+  assertEquals(both.map((r) => r.status), ["rejected", "rejected"]);
+  assertEquals(asked, 3);
+  assertEquals(await cache.count("item", {}, () => Promise.resolve(1)), 1);
 });

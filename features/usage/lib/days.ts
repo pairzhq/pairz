@@ -16,13 +16,13 @@ const isDay = (value: string) => new RegExp(DAY).test(value.slice(0, 10));
 
 /**
  * The first day all of whose times are at or after `bound` (as strings
- * compare: every time in day `d` sorts after `${d}T`), or undefined when the
- * bound isn't a time.
+ * compare: every time in day `d` sorts after `${d}T`, and its midnight first),
+ * or undefined when the bound isn't a time.
  */
 export function firstWholeDay(bound: string): string | undefined {
   if (!isDay(bound)) return undefined;
   const day = dayOf(bound);
-  return `${day}T` >= bound ? day : addDays(day, 1);
+  return `${day}T00:00:00.000Z` >= bound ? day : addDays(day, 1);
 }
 
 /** The last day all of whose times are before `bound` (they sort before `${d}U`). */

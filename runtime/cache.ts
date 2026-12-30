@@ -109,6 +109,29 @@ export function createCache(
   // Both only grow, so any change to the collection, or a clear, moves the sum.
   const generation = (collection: string) => (generations.get(collection) ?? 0) + cleared;
 
+  /** Reads on their way to the store, each with the generation it began in. */
+  const going = new Map<string, { began: number; read: Promise<unknown> }>();
+  /**
+   * A read passed to the store, once for all who ask it meanwhile (agents starting together ask
+   * the same of one conversation). One asked after a commit isn't answered by a read from before.
+   */
+  const passed = <T>(key: string, collection: string, load: () => Promise<T>): Promise<T> => {
+    const began = generation(collection);
+    const same = going.get(key);
+    if (same?.began === began) {
+      hits++;
+      onRead?.(true);
+      return same.read as Promise<T>;
+    }
+    misses++;
+    onRead?.(false);
+    const read = load().finally(() => {
+      if (going.get(key)?.read === read) going.delete(key);
+    });
+    going.set(key, { began, read });
+    return read;
+  };
+
   const remember = (collection: string, doc: Doc | null, id: string) =>
     touch(documents, docKey(collection, id), doc, maxDocuments);
 
@@ -138,10 +161,8 @@ export function createCache(
         touch(finds, key, cached, maxQueries);
         return [...cached.docs];
       }
-      misses++;
-      onRead?.(false);
       const before = generation(collection);
-      const docs = await load();
+      const docs = [...await passed(key, collection, load)];
       // A commit landed while this read was in flight: its result may be older.
       if (generation(collection) !== before) return docs;
       for (const doc of docs) remember(collection, doc, doc._id);
@@ -169,10 +190,8 @@ export function createCache(
         touch(counts, key, cached, maxQueries);
         return cached.count;
       }
-      misses++;
-      onRead?.(false);
       const before = generation(collection);
-      const count = await load();
+      const count = await passed(key, collection, load);
       if (generation(collection) === before && supported(filter)) {
         touch(counts, key, { collection, filter, count, named: nameOf(filter) }, maxQueries);
       }
@@ -188,10 +207,8 @@ export function createCache(
         touch(aggregates, key, cached, maxQueries);
         return cached.docs;
       }
-      misses++;
-      onRead?.(false);
       const before = generation(collection);
-      const docs = await load();
+      const docs = await passed(key, collection, load);
       if (generation(collection) === before) {
         touch(aggregates, key, { collection, docs }, maxQueries);
       }
