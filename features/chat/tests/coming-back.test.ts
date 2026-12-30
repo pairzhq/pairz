@@ -165,15 +165,9 @@ each(
       "west to north: Fixed.",
     ]);
     assertEquals(turns, ["north", "west", "north"]);
-    // On the record, for North's next turns: over, with what it read.
+    // On the record, for North's next turns: over.
     const last = messages.at(-1)!;
-    assertEquals([last.from, last.to, last.silent, last.private, last.took?.length], [
-      "north",
-      [],
-      true,
-      true,
-      1,
-    ]);
+    assertEquals([last.from, last.to, last.silent, last.private], ["north", [], true, true]);
   },
 );
 
@@ -190,8 +184,8 @@ each(
           : last.includes("Done")
           ? [{ to: ["west", "south"], text: "Nothing more from me.", mode: "notify" }]
           : "",
-      west: ({ last }) => last.includes("Nothing more") ? (thanks++, "") : "Done.",
-      south: ({ last }) => last.includes("Nothing more") ? (thanks++, "") : "Done.",
+      west: ({ all }) => all.includes("Nothing more") ? (thanks++, "") : "Done.",
+      south: ({ all }) => all.includes("Nothing more") ? (thanks++, "") : "Done.",
     });
     // Each word of North's comes back once, with nothing, and it ends there.
     assert(thanks >= 1);

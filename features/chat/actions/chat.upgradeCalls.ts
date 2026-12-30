@@ -117,7 +117,7 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
   // Replies there already (none, unless written past rc.105's own check): checked off, as a
   // run does once its step is written; if none is left, it resumes.
   for (const [step, { agent, entries, home }] of waiting) {
-    await early(system, agent, step, entries, home);
+    await early(system, agent, { _id: step, thread: home.thread, at: "" }, entries, home);
   }
   // A park whose replies were all in, its run not over: its resume, if it never went (once).
   for (const [step, { settled, asked, call }] of parks) {

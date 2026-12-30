@@ -23,7 +23,7 @@ import { limitReached } from "./send.ts";
 import { chatOf, chatOfId } from "./chat-of.ts";
 import { noted, startedWith } from "./summary.ts";
 import { beyond } from "../../spaces/contract.ts";
-import { DELEGATED, type Step, type Told, type Turn } from "./types.ts";
+import { cameWith, DELEGATED, type Step, type Told, type Turn } from "./types.ts";
 
 /** What a call that never returned says, in the step a turn keeps when it ends without it. */
 export const CUT_SHORT = "Interrupted before it returned: it may or may not have taken effect. " +
@@ -77,16 +77,18 @@ export async function deliver<R>(
   ctx: Context,
   m: Delivered,
   write: (tx: TransactionScope) => Promise<R>,
+  /** What it replies to: `replyTo`, read here unless it's given; an answer's, all it answers. */
+  answers?: Message[],
 ): Promise<R> {
-  const done = await doneBy(ctx, m);
-  let missed: Replied | undefined;
+  const done = await doneBy(ctx, m, answers);
+  const missed: Replied[] = [];
   const result = await ctx.transaction(async (tx) => {
     const written = await write(tx);
     for (const d of done) {
       if ("back" in d) {
         // As the system, for whom the run worked: only it may say whom a run works for.
         const { missed: miss } = await tx.call<{ missed?: true }>("chat.replied", d.back);
-        if (miss) missed = d.back;
+        if (miss) missed.push(d.back);
       } else if (d.quiet) {
         // Its sender may write on a while (a customer who writes in bursts): each of their
         // messages sets the timer again, in its place, so the agent answers them all, once.
@@ -99,14 +101,14 @@ export async function deliver<R>(
     return written;
   });
   // Its step wasn't written when it was checked off: again, now that the reply is in.
-  if (missed?.step && missed.entry) {
-    await checkOff(ctx.as(), missed.step, [missed.entry], missed.home);
+  for (const { step, entry, home } of missed) {
+    if (step && entry) await checkOff(ctx.as(), step, [entry], home);
   }
   return result;
 }
 
 /** What writing `m` does to each agent it's to, read before its commit. */
-async function doneBy(ctx: Context, m: Delivered): Promise<Done[]> {
+async function doneBy(ctx: Context, m: Delivered, answers?: Message[]): Promise<Done[]> {
   // What people and agents say to someone, from now on.
   if (m.hops === undefined || m.from === "system" || !m.to.length) return [];
   const agents = await agentsNamed(ctx, m.to);
@@ -114,16 +116,27 @@ async function doneBy(ctx: Context, m: Delivered): Promise<Done[]> {
   if (!named.length) return [];
   const system = ctx.as().db.collection<Message>("message");
   // What it replies to, sent by a run that works where it's said: it goes back to that run.
-  const replied = m.replyTo ? await system.findOne({ _id: m.replyTo }) : null;
-  const sent = replied?.mode && replied.home?.thread === m.thread && named.includes(replied.from)
-    ? replied
-    : undefined;
-  const over = sent ? await system.findOne({ _id: `${sent.turn}:reply` }) : null;
+  const replied = answers ?? (m.replyTo ? await system.find({ _id: m.replyTo }) : []);
+  const sent = replied.filter((r) =>
+    r.mode && r.home?.thread === m.thread && named.includes(r.from)
+  );
+  const stopped = sent.length
+    ? (await system.find({ _id: { $in: sent.map((s) => `${s.turn}:reply`) } }))
+      .filter((r) => r.stopped).map((r) => r.turn)
+    : [];
   const done: Done[] = [];
   for (const name of named) {
-    if (sent && name === sent.from && !(over?.stopped && m.hops === 0)) {
-      const back = over?.stopped ? undefined : await backTo(ctx, m, sent);
-      if (back) done.push({ back });
+    const mine = sent.filter((s) => s.from === name);
+    if (mine.length && !(m.hops === 0 && mine.every((s) => stopped.includes(s.turn)))) {
+      const back = await Promise.all(
+        mine.filter((s) => !stopped.includes(s.turn)).map((s) => backTo(ctx, m, s)),
+      );
+      // Each run that waits goes on; the agent is woken once, for what goes on with a person's.
+      const [waits, wakes] = [true, false].map((waited) =>
+        back.filter((b) => b && !!b.step === waited) as Replied[]
+      );
+      const wake = wakes.find((b) => b.trigger !== m._id) ?? wakes[0];
+      done.push(...[...waits, ...wake ? [wake] : []].map((back) => ({ back })));
       continue;
     }
     if (m.stopped || m.silent) continue;
@@ -217,7 +230,7 @@ export const answer = async (
     told?: Told[];
     state?: LlmState;
     knew?: string;
-    /** The replies to it the turn read, when this is the first message it writes. */
+    /** What came for it that the turn took in, beside its trigger (`Message.took`). */
     took?: string[];
     /** With no words, it's over all the same: its model had nothing to say. */
     silent?: boolean;
@@ -240,18 +253,24 @@ export const answer = async (
     how = { ...rest, failed: true };
   }
   const messages = ctx.db.collection<Message>("message");
-  const [trigger, thread] = await Promise.all([
-    messages.findOne({ _id: t.trigger }),
+  const [read, thread] = await Promise.all([
+    messages.find({ _id: { $in: [t.trigger, ...how.took ?? []] } }),
     known ?? ctx.db.collection<Thread>("thread").findOne({ _id: t.thread }),
   ]);
   // A turn ending this way may have been taking a step: it's kept.
   const open = (how.failed || how.stopped) && taking?.calls.length && taking.step !== undefined
     ? taking
     : undefined;
-  // Whether anyone is owed it: not an agent's reply, nor who has an answer this adds nothing to.
-  const owed = trigger && !(trigger.replyTo && trigger.hops) && !(silent && t.woke);
-  const back = owed && trigger.expectReply !== false ? trigger.back : undefined;
-  const to = owed && !trigger.back && trigger.from !== t.agent ? [trigger.from] : [];
+  const trigger = read.find((m) => m._id === t.trigger);
+  // What it answers: all it read but what came back of its own work (an agent's reply, a job's
+  // end), and what has an answer already that this adds nothing to.
+  const asked = read.filter((m) =>
+    !(m.replyTo && m.hops) && m.from !== "system" && !(m === trigger && silent && t.woke)
+  );
+  const back = trigger && asked.includes(trigger) && trigger.expectReply !== false
+    ? trigger.back
+    : undefined;
+  const to = [...new Set(asked.flatMap((m) => m.back || m.from === t.agent ? [] : [m.from]))];
   const reply = {
     _id: `${run}:reply`,
     thread: t.thread,
@@ -266,12 +285,14 @@ export const answer = async (
     ...(how.failed ? { failed: true } : {}),
     ...(how.stopped ? { stopped: true } : {}),
     // Said to a person who waits for it; an agent alone reads that there was nothing to say.
-    ...(silent ? { silent, ...(to.length && !trigger?.hops ? {} : { private: true }) } : {}),
+    ...(silent
+      ? { silent, ...(asked.some((m) => !m.hops && to.includes(m.from)) ? {} : { private: true }) }
+      : {}),
     // What it was told this turn, when it's the turn's first message.
     ...(how.told?.length ? { told: how.told } : {}),
     // Its model's state (its thinking), for that model's next calls: private, like `told`.
     ...(how.state ? { state: how.state } : {}),
-    // How far its turn had read this thread, and the replies to it it read.
+    // How far its turn had read this thread, and what it took in.
     ...(how.knew ? { knew: how.knew } : {}),
     ...(how.took?.length ? { took: how.took } : {}),
     at: now(),
@@ -284,7 +305,7 @@ export const answer = async (
   const returned = back && !wider ? backOf(reply, trigger!, back, thread?.in) : undefined;
   // What it handed back without asking, which nobody can be asked about: a word that it didn't.
   const kept = back && wider && !asker ? keptOf(reply, trigger!, back, thread?.in, {}) : undefined;
-  const asked = back && wider && asker
+  const ask = back && wider && asker
     ? {
       _id: `${run}:back`,
       owner: asker,
@@ -325,8 +346,8 @@ export const answer = async (
       await tx.db.collection("message").insertOne(there);
       await noted(tx, there, home);
     }
-    if (asked) await tx.db.collection("approval").insertOne(asked);
-  });
+    if (ask) await tx.db.collection("approval").insertOne(ask);
+  }, there ? undefined : asked);
   // Ended without finishing: what its tools asked people waits on nothing now (as Stop's halt).
   if (how.failed || how.stopped) await unasked(ctx, run);
 };
@@ -348,6 +369,26 @@ export async function stoppedSince(ctx: Context, t: Turn): Promise<boolean> {
     asked = asked?.home ? await messages.findOne({ _id: asked.home.trigger }) : null;
   }
   return false;
+}
+
+/** What `messages`, a run's, say it took in as it worked (`Message.took`). */
+export const tookBy = (messages: Pick<Message, "took">[]): string[] =>
+  messages.flatMap((m) => m.took ?? []);
+
+/**
+ * Whether a turn, asked for at `since`, has nothing left to do: its run (`run`) is over, or another
+ * run of its agent here took in what started it. That one answers it, or did (its answer has it):
+ * one stopped as it took it in, once its answer was written, doesn't.
+ */
+export async function isDone(ctx: Context, t: Turn, run: string, since: string): Promise<boolean> {
+  const messages = ctx.db.collection<Message>("message");
+  const mine = `${run}:reply`;
+  const took = { thread: t.thread, at: { $gte: since }, from: t.agent, took: cameWith(t) };
+  const found = await messages.find(t.turn ? { _id: mine } : { $or: [{ _id: mine }, took] });
+  const answers = [...new Set(found.map((m) => `${m.turn}:reply`))];
+  if (!answers.length || found.some((m) => answers.includes(m._id))) return answers.length > 0;
+  const over = await messages.find({ _id: { $in: answers } }, { projection: { _id: 1 } });
+  return over.length < answers.length;
 }
 
 /** The cards still asking what `run`'s tools asked people (its questions): gone, as the system. */

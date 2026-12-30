@@ -774,35 +774,6 @@ each(
   },
 );
 
-each(
-  "a turn for a message the agent answered already, with a later one, asks no model",
-  async (make) => {
-    const { runtime, calls, send, history } = await start(make, {
-      assistant: { script: since },
-    });
-    const { thread } = await send({ text: "one", from: "ana" });
-    // "two" starts no turn yet; "three"'s answers both.
-    const { message: two } = await send({ thread, text: "two", from: "ana", to: [] });
-    await send({ thread, text: "three", from: "ana" });
-    assertEquals(calls.length, 2);
-    // "two"'s turn comes late, after that answer.
-    await runtime.emit("turn.requested", { thread, agent: "assistant", trigger: two, hops: 0 }, {
-      id: `${two}:assistant`,
-    });
-    await runtime.idle();
-    assertEquals(calls.length, 2);
-    const said = (await history(thread)).map((m) => `${m.from}: ${m.text}`);
-    assertEquals(said, [
-      "ana: one",
-      "assistant: got ana: one",
-      "ana: two",
-      "ana: three",
-      "assistant: got ana: two + ana: three",
-    ]);
-    await runtime.close();
-  },
-);
-
 each("a provider's refusal stays the event's: people read a short line", async (make) => {
   const refusal = 'Anthropic 400: {"type":"error","error":{"type":"invalid_request_error",' +
     '"message":"This model does not support assistant message prefill."}}';
@@ -1092,11 +1063,10 @@ each(
 );
 
 each(
-  "a person's message, then a reply: the turn at work takes the reply in, and theirs answers them",
+  "a person's message, then a reply: the turn at work takes both in, and answers once",
   async (make) => {
-    // The lead's turn is held until Ana has written and then the helper replied: it takes the reply
-    // in before it answers, Ana's turn, queued first, goes on from there, and the reply's own wake
-    // finds it taken.
+    // The lead's turn is held until Ana has written and then the helper replied: it reads both
+    // before it ends, and answers them. The turns they would have started find it done.
     const holding = Promise.withResolvers<void>(), held = Promise.withResolvers<void>();
     const helped = Promise.withResolvers<void>();
     let n = 0;
@@ -1140,14 +1110,14 @@ each(
     );
     assertEquals(answers.map((m) => [m.text, m.to, m.replyTo]), [
       ["Hello, Ana (checked).", ["ana"], answers[0].replyTo],
-      ["Hello, Ana (checked).", ["ana"], message],
     ]);
-    // The reply's wake came, and went without a model call.
+    assert(answers[0].took?.includes(message));
+    // Both turns came, and went without a model call.
     const woke = (await store.events(0)).filter((e) =>
       e.type === "turn.requested" && e.data.agent === "lead" && e.data.woke
     );
     assertEquals(woke.length, 1);
-    assertEquals(calls.filter((c) => c.agent === "lead").length, 4);
+    assertEquals(calls.filter((c) => c.agent === "lead").length, 3);
     await runtime.close();
   },
 );
@@ -1341,6 +1311,8 @@ each(
         hops: 0,
         text: `Job ${of} ended.`,
         via: { kind: "job", name: of },
+        // Started for Bob: Ana's run leaves them to a turn of its own.
+        by: { kind: "person", id: "bob" },
       });
     };
     const { thread } = await send({ text: "go", from: "ana" });

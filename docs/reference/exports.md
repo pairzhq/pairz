@@ -504,8 +504,8 @@ type Context = {
   unschedule(id: string): Promise<boolean>;
   /** Stops work: an Action call by id (one a client or a timer started), or what a Processor is doing for a key. It ends as failed with code `cancelled`, and a stopped delivery isn't retried. Its code hears it on `ctx.signal`, writes nothing from then on (it can still read), and has a second to end: what it said it used goes on record with that end (`use`). With `event`, it stops the delivery of that event, and of those whose id goes on from it (`<event>:...`), one waiting its turn too (it never runs); others' work there goes on. False when there was nothing to stop. */
   cancel(target: { call: string } | { processor: string; key: string; event?: string }): Promise<boolean>;
-  /** What waits its turn behind the event a Processor is on for a key: those events' ids and data, in order, as the owner holds them (no read of the store). For work that takes in as it goes what would have been its next turn. Empty when nothing waits. */
-  queued(target: { processor: string; key: string }): Promise<Queued[]>;
+  /** What waits its turn behind the event a Processor is on for a key: those events (their ids, data and who emitted them), in order, as the owner holds them (no read of the store). For work that takes in as it goes what would have been its next turn. Without a `key`, every key's, and the one each is on too: all it has to do. Empty when there's nothing. */
+  queued(target: { processor: string; key?: string }): Promise<Queued[]>;
   /** Ends an actor's browsers, when who they were ends (signed out, erased): each connection closes, and comes back only with a new ticket. How many it ended. A key of a person's (`actor.key`) is ended apart from them. Like `cancel`, it checks nothing of who asks: features are trusted code, and it's theirs to call only once who the actor was has ended (a sign-out, an erasure the rules allowed). It reaches only this runtime's browsers: with many orgs behind a directory, each org's runtime has its own owner, so one org's code never ends another org's browsers. In a transaction (an atomic Action's, a `transaction: true` one's), it ends them once the transaction commits, and none if it rolls back: it answers 0 at once. */
   disconnect(actor: Actor): Promise<number>;
   /** Appends a document to a records collection, and returns its `_id`. It goes with this job's next write, or when the job ends (even failing), so it costs no round trip of its own and is kept whatever the job does next. */
@@ -1325,10 +1325,11 @@ import type { Queued } from "pairz";
 type Queued = {
   id: string;
   data: Record<string, unknown>;
+  actor?: Actor;
 }
 ```
 
-An event waiting its turn.
+An event waiting its turn, and who emitted it.
 
 ### Read
 
@@ -4195,6 +4196,15 @@ How a conversation moves:
   message sets again), answering them all at once. Turns run keyed by
   thread and agent, so different agents work in parallel and each agent's
   turns stay in order.
+- Whatever comes for an agent while it works, from anyone, goes into its next
+  response: each message waits in a turn of its own behind the run, which
+  takes it in between its steps (`took`, on what the run writes next), and
+  that turn finds nothing left to do. A run that waits on a reply isn't
+  working: a message starts a turn, which reads all that's waiting. The
+  run's one answer goes to everyone it read, an agent waiting on it too, and
+  so does its failure. Before it answers, it takes in replies alone: what
+  it's asked as it writes its answer, it reads next. What someone else than
+  whom it works for says is left for a turn of theirs, with what's theirs.
 - An agent's final answer goes back to whoever addressed it, as a reply,
   once: with no words when its model stopped by itself with nothing to say
   (`silent`): the agent that asked reads so in its prompt, a person who
@@ -4209,16 +4219,13 @@ How a conversation moves:
   last one resumes it, once, with every reply in its history.
   Waiting holds nothing open. One message to several agents (send_message's
   `to`, a list) waits on each one's reply. Sent in `notify` mode, the run
-  goes on, and a reply that comes while it works is read between its steps
-  and before it answers. One that comes later wakes its agent there
+  goes on, and a reply that comes once it's over wakes its agent there
   (`Turn.woke`): its turn goes on with what a person asked, and else
   answers nobody (an agent that asked has its answer, and hears more only
   if the agent writes to it). It may end without a word.
-  It doesn't run when a turn of that agent there read the reply already
-  (`took`, on what a turn writes next), so replies that come together are
-  taken in together, once, nor when its prompt wouldn't show it (older
-  than its window). So what's sent comes back once, and nothing answers
-  what came back. A person's reply is always a turn of its own. The hop
+  It doesn't run when its prompt wouldn't show the reply (older than its
+  window). So what's sent comes back once, and nothing answers what came
+  back. The hop
   limit is checked as agents send, the one place: past it nothing goes to
   an agent, and the agent is told.
 - A job an agent's run started on a computer comes back the same way: a
@@ -5056,14 +5063,13 @@ type Prompt = {
   system: string[];
   history: LlmMessage[];
   turn: Told[];
-  took?: string[];
+  read?: string[];
 }
 ```
 
 What an agent is sent: its tools, then the zones the prompt cache wants
-(stable, then growing, then new). And the replies to it in there that came
-since its last answer began (`took`): a notification of one of them has
-nothing left to tell it.
+(stable, then growing, then new). And which messages of the conversation
+are in there (`read`, by id).
 
 ### Ran
 
@@ -5429,7 +5435,7 @@ type Turn = {
   turn?: string;
   /** Whom the turn works for, when it's not whoever's writing woke it. */
   by?: Actor;
-  /** What woke it, when that's not what it answers (`trigger`), or answers nobody: an agent's reply, or a job's end. It doesn't run when a turn of its agent here read that already (`took`), or when its prompt wouldn't show it (older than its window). */
+  /** What woke it, when that's not what it answers (`trigger`), or answers nobody: an agent's reply, or a job's end. It doesn't run when its prompt wouldn't show it (older than its window). */
   woke?: string;
 }
 ```
@@ -5589,6 +5595,7 @@ stopped there carries on.
 import { lineage } from "pairz/features/chat/contract";
 function lineage(db: Reads, id: string, options?: {
   agent?: string;
+  shown?: boolean;
   limit?: number;
   since?: string;
   batched?: boolean;
@@ -5598,7 +5605,7 @@ function lineage(db: Reads, id: string, options?: {
 A thread's messages, oldest first. A fork continues with its parent's, up
 to the message it started at, and so on up the lineage; nothing is copied.
 `agent` limits them to what that agent sees: the shared ones, its own
-private steps, and what's to it alone. Which of its own:
+private steps, and what's to it alone; `shown`, to what people read. Which of an agent's own:
 
 - `since` (where a summarized history turns whole, `""` before it does):
   every one from then on, and the latest HISTORY of what it inherited;

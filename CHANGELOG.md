@@ -1,3 +1,48 @@
+## 1.0.0-rc.128 — 2026-12-30
+
+### Changed
+
+- **What's said to an agent goes into its next response, whoever says it.** A message that came
+  while an agent worked waited for a turn of its own. So when South sent West seventeen messages as
+  West worked, West's next turn read them all, and sixteen more turns began with nothing left to
+  say: each ended without a word, and woke South to end so too. Now there's one path for every
+  message, from people and agents:
+  - **It's sent right away.** While its agent works, it goes into the agent's next response, with
+    all that came meanwhile. When the agent isn't working, it wakes it once, and that turn reads all
+    that's waiting.
+  - **An agent waiting for a reply isn't working:** a message wakes it, and what it paused goes on
+    when the reply comes. So two agents can ask each other, and neither waits forever.
+  - **One answer goes to everyone it read,** and each agent waiting on it goes on. So does a
+    failure, and so does a stop.
+  - **What someone else says isn't read into it.** It gets a turn of its own, done with what's
+    theirs.
+  - What comes as an agent writes its answer, it reads next, right after; a reply to what it sent,
+    it still reads before it answers (rc.124).
+
+  What this changes of earlier releases:
+  - rc.106: a person's message always had a turn of its own. It has when its agent isn't working for
+    them; else it goes into that work, whose answer goes to them.
+  - rc.124: what agents send each other comes back once. Several messages from one agent, read
+    together, come back as one answer. And replies alone were read between an agent's steps.
+  - rc.118 stays: an update from an agent whose answer is awaited is read with that answer. Waking
+    its reader for it brought the empty turns back.
+- `ctx.queued` says who emitted each event (`actor`), and without a `key` answers for every key of a
+  Processor, with what each is on.
+
+### Fixed
+
+- **Stop stops at once in a long conversation.** It went through every message agents had sent there
+  before it was done, and they went on meanwhile: 43 seconds after 8,000 messages on PostgreSQL, 40
+  ms now. It goes through what runs, is queued or waits alone.
+- **"Ended without a reply" shows only to a person who asked,** in every front end. rc.127 marked
+  the others as the agents' own, and `message.conversation` still answered them. They no longer take
+  the place of what was said on the page, either.
+- **An answer a reply came during isn't lost.** Its agent reads the reply first (rc.124), and when
+  it had nothing to add, the person who asked read "Ended without a reply". What it had written
+  stands.
+- **A turn that read a reply that way, then waited on another, no longer fails as it goes on** with
+  "something went wrong" (`duplicate_key`).
+
 ## 1.0.0-rc.127 — 2026-12-30
 
 ### Changed

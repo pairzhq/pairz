@@ -34,12 +34,8 @@ type Move = { text?: string; send?: Record<string, unknown>[]; run?: string[]; h
 const scripts: Record<string, (messages: LlmMessage[]) => Move> = {
   north: (messages) => {
     const last = messages.at(-1)!;
-    // "…twice…": two messages at once.
-    const asked = text(last).match(/ask east (twice )?to (.+)$/);
-    if (asked) {
-      const one = { to: "east", text: asked[2] };
-      return { send: asked[1] ? [one, one] : [one] };
-    }
+    const asked = text(last).match(/ask east to (.+)$/);
+    if (asked) return { send: [{ to: "east", text: asked[1] }] };
     return { text: `north heard: ${text(last)}` };
   },
   east: (messages) => {
@@ -284,15 +280,20 @@ test("a yes in this conversation answers the asks it covers: one answer, and the
 
 test("two of east's turns asking the same thing: each its own ask, one yes for both", async () => {
   await setup(async (s) => {
-    await ask(s, "ask east twice to run df");
+    const thread = await ask(s, "ask east to run df");
+    // Asked again as the first waits for ana's yes: a turn of its own.
+    await s.rt.call("chat.send", { thread, to: ["north"], text: "ask east to run df" }, {
+      actor: ana,
+    });
+    await s.rt.idle();
     const asked = await s.pending();
     assertEquals(asked.map((a) => a.detail), ["df", "df"]);
     assert(asked[0].call !== asked[1].call, "each call its own");
     await s.answer(asked[0], "thread");
     assertEquals(s.ran(), ["df", "df"]);
     assertEquals(await s.pending(), []);
-    // Both answered north, who went on once, with both.
-    assertEquals([s.calls.east, s.calls.north], [4, 2]);
+    // Each answered north, who went on with each.
+    assertEquals([s.calls.east, s.calls.north], [4, 4]);
   });
 });
 

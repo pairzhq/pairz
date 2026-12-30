@@ -84,17 +84,21 @@ export async function checkOff(
 export async function early(
   ctx: Context,
   agent: string,
-  step: string,
+  step: Pick<Message, "_id" | "thread" | "at">,
   awaits: string[],
   home: Home,
 ) {
   const system = ctx.as();
   const sent = [...new Set(awaits.map((entry) => entry.slice(0, entry.indexOf("\n"))))];
-  const replies = await system.db.collection<Message>("message").find({ replyTo: { $in: sent } });
-  const came = replies.flatMap((reply) => {
-    if (!reply.to.includes(agent)) return [];
-    const entry = awaitOf(reply.replyTo!, reply.from);
-    return awaits.includes(entry) ? [entry] : [];
-  });
-  if (came.length) await checkOff(system, step, [...new Set(came)], home);
+  const messages = system.db.collection<Message>("message");
+  // One replies to what started its turn, and to all its run took in as it worked.
+  const replies = await Promise.all([
+    messages.find({ to: agent, replyTo: { $in: sent } }),
+    messages.find({ thread: step.thread, at: { $gte: step.at }, to: agent, took: { $in: sent } }),
+  ]);
+  const came = replies.flat().flatMap((reply) =>
+    [reply.replyTo!, ...reply.took ?? []].map((message) => awaitOf(message, reply.from))
+      .filter((entry) => awaits.includes(entry))
+  );
+  if (came.length) await checkOff(system, step._id, [...new Set(came)], home);
 }

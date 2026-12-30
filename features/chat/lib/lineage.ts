@@ -8,6 +8,9 @@ type Reads = {
   collection<T>(name: string): Pick<Collection<T>, "find" | "findOne" | "countDocuments">;
 };
 
+/** What people read: all that's said, and agents' steps; not what an agent alone is told. */
+export const SHOWN = { $or: [{ private: { $ne: true } }, { toolCalls: { $exists: true } }] };
+
 /** Only a guard: from `since` on, a summarized history's budget is what bounds them. */
 const WHOLE = 5_000;
 
@@ -35,7 +38,7 @@ export function ageStart(newest: string, maxAge: number): string {
  * A thread's messages, oldest first. A fork continues with its parent's, up
  * to the message it started at, and so on up the lineage; nothing is copied.
  * `agent` limits them to what that agent sees: the shared ones, its own
- * private steps, and what's to it alone. Which of its own:
+ * private steps, and what's to it alone; `shown`, to what people read. Which of an agent's own:
  *
  * - `since` (where a summarized history turns whole, `""` before it does):
  *   every one from then on, and the latest HISTORY of what it inherited;
@@ -51,13 +54,21 @@ export function ageStart(newest: string, maxAge: number): string {
 export async function lineage(
   db: Reads,
   id: string,
-  options: { agent?: string; limit?: number; since?: string; batched?: boolean } = {},
+  options: {
+    agent?: string;
+    shown?: boolean;
+    limit?: number;
+    since?: string;
+    batched?: boolean;
+  } = {},
 ): Promise<Message[]> {
   const { agent, since } = options;
   const threads = db.collection<Thread>("thread");
   const messages = db.collection<Message>("message");
   const visible = agent
     ? { $or: [{ private: { $ne: true } }, { from: agent }, { to: agent }] }
+    : options.shown
+    ? SHOWN
     : {};
   /** The latest `n` messages it sees in a thread, newest first. */
   const latest = (thread: string, n: number) =>

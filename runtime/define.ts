@@ -161,11 +161,12 @@ export type Context = {
     target: { call: string } | { processor: string; key: string; event?: string },
   ): Promise<boolean>;
   /**
-   * What waits its turn behind the event a Processor is on for a key: those events' ids and data, in
-   * order, as the owner holds them (no read of the store). For work that takes in as it goes
-   * what would have been its next turn. Empty when nothing waits.
+   * What waits its turn behind the event a Processor is on for a key: those events (their ids, data
+   * and who emitted them), in order, as the owner holds them (no read of the store). For work that
+   * takes in as it goes what would have been its next turn. Without a `key`, every key's, and the
+   * one each is on too: all it has to do. Empty when there's nothing.
    */
-  queued(target: { processor: string; key: string }): Promise<Queued[]>;
+  queued(target: { processor: string; key?: string }): Promise<Queued[]>;
   /**
    * Ends an actor's browsers, when who they were ends (signed out, erased):
    * each connection closes, and comes back only with a new ticket. How many

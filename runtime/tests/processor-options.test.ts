@@ -502,6 +502,7 @@ test("cancel stops a delivery waiting its turn in its lane, which never runs, an
 test("ctx.queued says what waits its turn in a lane, in order, and nothing of another's", async () => {
   const hold = Promise.withResolvers<void>();
   const seen: unknown[] = [];
+  const all: string[] = [];
   const runtime = await createRuntime({
     store: memoryStore(),
     features: [defineFeature({
@@ -514,6 +515,9 @@ test("ctx.queued says what waits its turn in a lane, in order, and nothing of an
           run: async (ctx, event) => {
             if (event.id === "first") await hold.promise;
             seen.push([event.id, await ctx.queued({ processor: "lane.work", key: "one" })]);
+            if (event.id === "other") {
+              all.push(...(await ctx.queued({ processor: "lane.work" })).map((e) => e.id));
+            }
           },
         },
       },
@@ -528,6 +532,8 @@ test("ctx.queued says what waits its turn in a lane, in order, and nothing of an
     hold.resolve();
     await runtime.idle();
     const waiting = (...ids: string[]) => ids.map((id) => ({ id, data: { lane: "one", id } }));
+    // Without a key, all the Processor has to do: what each lane is on, then what waits there.
+    assertEquals(all, ["first", "second", "third", "other"]);
     assertEquals(seen, [
       ["other", waiting("second", "third")],
       ["first", waiting("second", "third")],

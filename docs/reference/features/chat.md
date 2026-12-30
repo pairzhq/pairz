@@ -28,6 +28,13 @@ How a conversation moves:
   customer writing in bursts), once its sender has been quiet that long (`chat.quiet`, by a timer
   each message sets again), answering them all at once. Turns run keyed by thread and agent, so
   different agents work in parallel and each agent's turns stay in order.
+- Whatever comes for an agent while it works, from anyone, goes into its next response: each message
+  waits in a turn of its own behind the run, which takes it in between its steps (`took`, on what
+  the run writes next), and that turn finds nothing left to do. A run that waits on a reply isn't
+  working: a message starts a turn, which reads all that's waiting. The run's one answer goes to
+  everyone it read, an agent waiting on it too, and so does its failure. Before it answers, it takes
+  in replies alone: what it's asked as it writes its answer, it reads next. What someone else than
+  whom it works for says is left for a turn of theirs, with what's theirs.
 - An agent's final answer goes back to whoever addressed it, as a reply, once: with no words when
   its model stopped by itself with nothing to say (`silent`): the agent that asked reads so in its
   prompt, a person who asked sees it. Only a turn that couldn't answer (its model out of room,
@@ -38,15 +45,12 @@ How a conversation moves:
   replies it waits for (`awaits`) and the run stops: each reply checks itself off, and the last one
   resumes it, once, with every reply in its history. Waiting holds nothing open. One message to
   several agents (send_message's `to`, a list) waits on each one's reply. Sent in `notify` mode, the
-  run goes on, and a reply that comes while it works is read between its steps and before it
-  answers. One that comes later wakes its agent there (`Turn.woke`): its turn goes on with what a
-  person asked, and else answers nobody (an agent that asked has its answer, and hears more only if
-  the agent writes to it). It may end without a word. It doesn't run when a turn of that agent there
-  read the reply already (`took`, on what a turn writes next), so replies that come together are
-  taken in together, once, nor when its prompt wouldn't show it (older than its window). So what's
-  sent comes back once, and nothing answers what came back. A person's reply is always a turn of its
-  own. The hop limit is checked as agents send, the one place: past it nothing goes to an agent, and
-  the agent is told.
+  run goes on, and a reply that comes once it's over wakes its agent there (`Turn.woke`): its turn
+  goes on with what a person asked, and else answers nobody (an agent that asked has its answer, and
+  hears more only if the agent writes to it). It may end without a word. It doesn't run when its
+  prompt wouldn't show the reply (older than its window). So what's sent comes back once, and
+  nothing answers what came back. The hop limit is checked as agents send, the one place: past it
+  nothing goes to an agent, and the agent is told.
 - A job an agent's run started on a computer comes back the same way: a notice from the system at
   home, replying to the call that started it (`chat.notice`). Its turn goes on with what that run
   was asked, and answers whoever asked it. After a stop of that work it's only said, and wakes
@@ -342,7 +346,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.127`.
+It ships with `pairz@1.0.0-rc.128`.
 
 ## What it does on its own
 

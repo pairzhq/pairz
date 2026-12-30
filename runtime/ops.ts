@@ -5,6 +5,7 @@
  */
 import { type Pipeline, plan } from "./aggregate.ts";
 import type {
+  Actor,
   Change,
   Doc,
   Edge,
@@ -85,10 +86,10 @@ export type CancelOp =
   | { op: "cancel"; processor: string; key: string; event?: string };
 
 /** What waits its turn behind the event a Processor is on for a key (see `Context.queued`). */
-export type QueuedOp = { op: "queued"; processor: string; key: string };
+export type QueuedOp = { op: "queued"; processor: string; key?: string };
 
-/** An event waiting its turn. */
-export type Queued = { id: string; data: Record<string, unknown> };
+/** An event waiting its turn, and who emitted it. */
+export type Queued = { id: string; data: Record<string, unknown>; actor?: Actor };
 
 /** Ends an actor's browsers (see `Owner.disconnect`): a person's, or one key of theirs (`key`). */
 export type DisconnectOp = { op: "disconnect"; actor: { kind: string; id: string; key?: string } };

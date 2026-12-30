@@ -95,7 +95,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships in a package of its own, `@pairz/plugins@1.0.0-rc.127`, for `pairz` `1.0.0-rc.127`: install
+It ships in a package of its own, `@pairz/plugins@1.0.0-rc.128`, for `pairz` `1.0.0-rc.128`: install
 it beside `pairz`.
 
 ## Listing

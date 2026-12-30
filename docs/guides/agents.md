@@ -283,8 +283,16 @@ A message an agent sends another starts a turn of that agent, and comes back to 
 the thread it was said in: with the answer, with why it failed, or, when its model stopped by itself
 with no words, as `(ended with nothing to say)` (`silent` on the message; a person sees it only when
 they asked). In `await` mode, in the thread where the sender works, its turn waits for it. In
-`notify` mode the turn goes on: what comes back while it works is read between its steps and before
-it answers, and what comes later starts a turn of the sender's, where it worked.
+`notify` mode the turn goes on, and what comes back after it starts a turn of the sender's, where it
+worked.
+
+What comes for an agent while it works, from people or agents, goes into its next response: it reads
+it between its steps. When it isn't working, a message starts a turn, which reads all that's
+waiting; an agent waiting for a reply isn't working, so it can be asked something meanwhile. One
+answer goes to everyone whose messages the turn read (`to` on the answer), and each agent waiting on
+it goes on. So if South sends West five findings while West works, West reads the five together and
+answers once. Two things aren't read together: what another person says, which is done with what's
+theirs, and an update from an agent whose answer is awaited, which is read with that answer.
 
 What came back asks nothing. A turn started by a reply answers no agent, and may end with no words:
 nothing is posted, and nobody is woken. One that goes on with what a person asked answers them. So
