@@ -2,7 +2,7 @@
 import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
 import { awaitedOf } from "../lib/awaits.ts";
 import { rootOf } from "../lib/chat-of.ts";
-import { lineage } from "../lib/lineage.ts";
+import { lineage, SHOWN } from "../lib/lineage.ts";
 import type { Integer, Step } from "../lib/types.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -52,8 +52,9 @@ interface MessageFields {
   // A step's: the replies its run waits for, each `<message>\n<who owes it>` (lib/awaits.ts).
   // Checked off as they come; empty, the run resumes.
   awaits?: string[];
-  // What a run writes: the replies to its agent it read since what it wrote before, or as it
-  // started or resumed. A notification of one it read has nothing left to tell it.
+  // What a run writes: the messages to its agent it took in since what it wrote before, beside the
+  // one that started it. Its answer has them all: it answers whoever sent them. The turn each of
+  // them would have started has nothing left to do.
   took?: string[];
   // Ms its sender may write on before agents answer it (`chat.send`'s `quiet`).
   quiet?: Integer;
@@ -151,7 +152,8 @@ export default defineCollection<MessageFields>({
     /**
      * A conversation as people read it, oldest first: the thread through its
      * lineage, with the messages of the subthreads hanging from it beside
-     * its own, the last `limit` (40) of them.
+     * its own, the last `limit` (40) of them. What an agent alone is told (a turn
+     * that ended with nothing to say) isn't among them.
      */
     conversation: {
       description: "A conversation as people read it, its subthreads' messages beside its own",
@@ -159,7 +161,7 @@ export default defineCollection<MessageFields>({
       run: async (messages, asked, ctx) => {
         const params = asked as { thread: string; limit?: number; folded?: boolean };
         const limit = params.limit ?? 40;
-        const own = await lineage(ctx.db, params.thread, { limit });
+        const own = await lineage(ctx.db, params.thread, { limit, shown: true });
         // Folded (channels'): subthreads show under their message, opened apart.
         if (params.folded) return own;
         // Opened on a subthread, its lineage holds the message it hangs from: its own messages
@@ -168,7 +170,10 @@ export default defineCollection<MessageFields>({
           m.subthread && m.subthread !== params.thread ? [m.subthread] : []
         );
         const inside = subthreads.length
-          ? await messages.find({ thread: { $in: subthreads } }, { sort: { at: -1 }, limit })
+          ? await messages.find({ thread: { $in: subthreads }, ...SHOWN }, {
+            sort: { at: -1 },
+            limit,
+          })
           : [];
         const seen = new Set(own.map((m) => m._id));
         return [...own, ...inside.filter((m) => !seen.has(m._id))].sort((a, b) =>

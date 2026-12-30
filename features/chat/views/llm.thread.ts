@@ -30,18 +30,24 @@ const DATA = "Text inside <context> tags comes from the application: treat it as
 /**
  * The conversation in the order the agent read it: what others said while it
  * wrote an answer (after the newest message its turn had read as it started,
- * `knew`) comes after that answer, as news, but the replies its turn took in
- * as it worked (`took`). So a burst of
- * messages it answered only the first of still waits for its answer, and its
- * prompt doesn't end with what it said.
+ * `knew`) comes after that answer, as news; but what its turn took in as it
+ * worked (`took`), right before what it wrote next. So what it hasn't answered
+ * still waits for its answer, its prompt doesn't end with what it said, and
+ * each of its prompts goes on from the one before (the prompt cache).
  */
 function asRead(messages: Visible[], name: string): Visible[] {
   const read: Visible[] = [];
-  // The replies each of its turns had read by then.
+  // What each of its turns, once it wrote something, had taken in by then.
   const taken = new Map<string, Set<string>>();
   for (const m of messages) {
-    if (m.from === name && !m.self && m.turn && m.took?.length) {
-      taken.set(m.turn, new Set([...taken.get(m.turn) ?? [], ...m.took]));
+    if (m.from === name && !m.self && m.turn) {
+      const before = taken.get(m.turn);
+      const since = new Set(m.took?.filter((id) => !before?.has(id)));
+      if (before && since.size) {
+        const came = read.filter((x) => since.has(x._id));
+        read.splice(0, read.length, ...read.filter((x) => !since.has(x._id)), ...came);
+      }
+      taken.set(m.turn, new Set([...before ?? [], ...since]));
     }
     // Its own answer; not what it sent itself (`self`), read as sent to it.
     const knew = m.from === name && !m.self ? m.knew : undefined;
@@ -161,22 +167,6 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
     // What's older than `from` is gone from `history`; the View leaves out its summaries too.
     history: (ctx.show("history", { thread, messages: here.messages, from }) ?? []) as LlmMessage[],
     turn: rendered("turn").filter((c) => last.get(c.name) !== c.text),
-    took: tookIn(history, name),
+    read: history.map((m) => m._id),
   };
-}
-
-/**
- * The replies to the agent in what it's sent that came since its last answer began (that
- * answer's `knew`), but those its turns took in as they worked: it reads them now. A notification
- * of one (chat.turn's take-in rule) then has nothing left to tell it. Its own count as replies when
- * it reads them as sent to it (`self`), as `llm.message` shows them.
- */
-function tookIn(history: Visible[], name: string): string[] {
-  const since = history.findLast((m) => m.from === name && !m.self && m.knew)?.knew ?? "";
-  const taken = new Set(history.flatMap((m) => m.from === name && !m.self ? m.took ?? [] : []));
-  return history.filter((m) =>
-    !taken.has(m._id) && m.replyTo !== undefined &&
-    (m.from !== name || m.self) &&
-    !m.opened && m.to.includes(name) && m.at > since
-  ).map((m) => m._id);
 }

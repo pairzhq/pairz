@@ -177,18 +177,18 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
     let armed = false;
     let hookFired = false;
     let targetThread = "";
-    const stopEnteredWorkingIn = deferred();
+    const stopWroteStopped = deferred();
     const releaseStop = deferred();
 
     const raw = await makeStore();
     const store = hookReads(raw, async (_op, collection, filter, run) => {
-      // In chat.stop.ts, after answer(..., "(stopped)") commits, workingIn() calls
-      // thread.findOne({ _id: thread }) before call.updateOne({ pending: [], silent: true }).
-      if (armed && !hookFired && collection === "thread" && filter?._id === targetThread) {
+      // In chat.stop.ts, after answer(..., "(stopped)") commits, Stop looks for where the work
+      // went (wentTo), before it's done.
+      if (armed && !hookFired && collection === "message" && filter && "home.thread" in filter) {
         const stoppedAlready = await raw.find("message", { thread: targetThread, stopped: true });
         if (stoppedAlready.length > 0) {
           hookFired = true;
-          stopEnteredWorkingIn.resolve();
+          stopWroteStopped.resolve();
           await releaseStop.promise;
         }
       }
@@ -214,7 +214,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       // Arm the hook so chat.stop pauses right between answer("(stopped)") and call.updateOne.
       armed = true;
       const stopPromise = runtime.call<{ stopped: number }>("chat.stop", { thread });
-      await stopEnteredWorkingIn.promise;
+      await stopWroteStopped.promise;
 
       // Last owed reply arrives right in that window and settles the call.
       await runtime.call("chat.send", {
@@ -230,7 +230,7 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       await stopPromise;
       await runtime.idle();
 
-      assert(hookFired, "Expected Stop workingIn() read hook to fire");
+      assert(hookFired, "Expected Stop's read hook to fire");
       const callsForStoppedTurn = llmCallsByTurn.get(turnId) ?? 0;
       assertEquals(
         callsForStoppedTurn,
@@ -262,8 +262,8 @@ for (const [storeName, makeStore] of Object.entries(stores)) {
       // chat.stop reads the steps parked in the thread first (`awaits` set): let it read them
       // (the run still waits), then hold it there.
       if (
-        armed && !hookFired && collection === "message" && filter?.thread === targetThread &&
-        filter && "awaits" in filter
+        armed && !hookFired && collection === "message" && filter && "awaits" in filter &&
+        JSON.stringify(filter.thread).includes(targetThread)
       ) {
         hookFired = true;
         const docs = await run();

@@ -11,6 +11,7 @@
  * keeps it too (`workingFor`): an answer, a job's end, go on as the same run.
  */
 import { type Actor, ledBy, principalOf } from "../../../runtime/mod.ts";
+import { sameJson } from "../../../runtime/registry.ts";
 import { outsideOf } from "../../spaces/contract.ts";
 
 export type Origin = {
@@ -57,3 +58,7 @@ export function workingFor(actor: Actor | undefined): Actor | undefined {
     ...ledBy(actor),
   } as Actor;
 }
+
+/** Whether what two actors do is let alike: for the same person, set going and held to the same. */
+export const sameWork = (a: Actor | undefined, b: Actor | undefined): boolean =>
+  sameJson(workingFor(a) ?? null, workingFor(b) ?? null);

@@ -9,8 +9,9 @@ import {
 import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import { turnOf } from "../lib/agents.ts";
-import { answer } from "../lib/delivery.ts";
+import { answer, isDone, tookBy } from "../lib/delivery.ts";
 import { asAgent, spaceOf } from "../lib/acting.ts";
+import { cameWith } from "../lib/types.ts";
 
 export default defineProcessor({
   on: "processor.failed",
@@ -47,7 +48,11 @@ const failed = async (system: Context, event: Event) => {
   const where = principalOf(by) ? await spaceOf(system, t.thread) : undefined;
   const ctx = asAgent(system, t.agent, t.thread, where, [], by);
   const messages = ctx.db.collection<Message>("message");
-  if (await messages.findOne({ _id: `${run}:reply` })) return;
+  // Answered already, or taken in by another run (this one was stopped before its turn came).
+  const came = await messages.findOne({ _id: cameWith(t) });
+  if (await isDone(ctx, t, run, came?.at ?? "")) return;
+  // It answers all it took in, as its answer would have.
+  const took = tookBy(await messages.find({ turn: run, took: { $exists: true } }));
   // The step it was taking, as it showed live: its calls, and what those that returned said.
   const written = await ctx.db.collection<Live>("live").findOne({ _id: run });
   const taking = written?.calls.length ? written : undefined;
@@ -58,7 +63,7 @@ const failed = async (system: Context, event: Event) => {
     const text = written?.text && written.open && !taking
       ? `${written.text} (stopped)`
       : "(stopped)";
-    return await answer(ctx, t, run, text, { stopped: true, taking });
+    return await answer(ctx, t, run, text, { stopped: true, taking, took });
   }
   // A limit isn't the agent failing (the org's spending, a line's budget): it says what happened,
   // and who can change it, in words written for whoever's there.
@@ -66,9 +71,10 @@ const failed = async (system: Context, event: Event) => {
     return await answer(ctx, t, run, error.message || "This org can't spend right now.", {
       failed: true,
       taking,
+      took,
     });
   }
-  await answer(ctx, t, run, `${t.agent} failed: ${toldOf(error)}`, { failed: true, taking });
+  await answer(ctx, t, run, `${t.agent} failed: ${toldOf(error)}`, { failed: true, taking, took });
 };
 
 /** What anyone in the chat reads of a failure, a customer too. */

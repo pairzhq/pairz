@@ -455,24 +455,26 @@ export type Turn = {
   by?: Actor;
   /**
    * What woke it, when that's not what it answers (`trigger`), or answers nobody: an agent's
-   * reply, or a job's end. It doesn't run when a turn of its agent here read that already
-   * (`took`), or when its prompt wouldn't show it (older than its window).
+   * reply, or a job's end. It doesn't run when its prompt wouldn't show it (older than its
+   * window).
    */
   woke?: string;
 };
 
+/** The message that started a turn: what woke it, or what it answers. */
+export const cameWith = (t: Pick<Turn, "trigger" | "woke">): string => t.woke ?? t.trigger;
+
 /**
  * What an agent is sent: its tools, then the zones the prompt cache wants
- * (stable, then growing, then new). And the replies to it in there that came
- * since its last answer began (`took`): a notification of one of them has
- * nothing left to tell it.
+ * (stable, then growing, then new). And which messages of the conversation
+ * are in there (`read`, by id).
  */
 export type Prompt = {
   tools: LlmTool[];
   system: string[];
   history: LlmMessage[];
   turn: Told[];
-  took?: string[];
+  read?: string[];
 };
 
 /**

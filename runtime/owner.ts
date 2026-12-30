@@ -2048,7 +2048,13 @@ export async function createOwner(
       if ("tx" in request || request.ops.length !== 1) {
         throw invalid("What's queued is asked on its own.");
       }
-      return laneOf(first).slice(1).map(({ id, data }) => ({ id, data }));
+      const { processor, key } = first;
+      const waiting = key === undefined
+        ? [...lanes].flatMap(([lane, { events }]) =>
+          lane.startsWith(`${processor}\u0000`) ? events : []
+        )
+        : laneOf({ processor, key }).slice(1);
+      return waiting.map(({ stop: _, ...event }) => event);
     }
     if (first?.op === "disconnect") {
       if ("tx" in request || request.ops.length !== 1) {
@@ -2870,7 +2876,8 @@ export async function createOwner(
       // Read back at start, the first event it wants is the one that held its cursor back.
       const held = retry && !live && !heldBack.has(name);
       if (held) heldBack.add(name);
-      const delivery = { id: event.id, data: event.data, stop: new AbortController() };
+      const { id, data, actor } = event;
+      const delivery = { id, data, ...(actor ? { actor } : {}), stop: new AbortController() };
       lane.events.push(delivery);
       // Stopped while it waits, it's over at once: what's before it goes on.
       const stopped = new Promise<void>((resolve) =>
