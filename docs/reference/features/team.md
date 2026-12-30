@@ -126,7 +126,7 @@ It also reads `agents`, `model` and `tools`, resource kinds the app and other fe
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.125`, for `pairz` `1.0.0-rc.125`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.126`, for `pairz` `1.0.0-rc.126`: install it
 beside `pairz`.
 
 ## Listing
