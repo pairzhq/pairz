@@ -1,6 +1,6 @@
 {
   "bench": {
-    "version": "1.0.0-rc.127",
+    "version": "1.0.0-rc.128",
     "commit": "437a9d743",
     "store": "memory",
     "turns": 50,
