@@ -484,3 +484,56 @@ test("over a link: seeded answers ask nothing; refresh asks again; updates redra
   shown.close();
   await client.close();
 });
+
+test("a document added to a list a page watches is pushed alone, not with the whole list", async () => {
+  await overSocket(async (rt, client, sockets) => {
+    const add = (text: string) => rt.call("note.add", { text }, { actor: ana });
+    const texts = Array.from({ length: 20 }, (_, i) => `a${i} ${"long ".repeat(1_000)}`);
+    for (const text of texts) await add(text);
+    let seen: string[] = [];
+    const stop = client.db.collection<{ text: string }>("note").watch(
+      {},
+      (rows) => seen = (rows ?? []).map((row) => row.text).sort(),
+    );
+    const sees = (all: string[]) => () => JSON.stringify(seen) === JSON.stringify([...all].sort());
+    await until(sees(texts), "the list is there");
+    let bytes = 0;
+    sockets.at(-1)!.addEventListener("message", ({ data }) => {
+      bytes += typeof data === "string" ? data.length : data.byteLength ?? data.size;
+    });
+    for (let i = 0; i < 5; i++) {
+      texts.push(`more ${i}`);
+      await add(texts.at(-1)!);
+      await until(sees(texts), `note ${i} is pushed`);
+    }
+    assert(bytes < 10_000, `five short notes took ${bytes} bytes, in a list of 100 kB`);
+    stop();
+  });
+});
+
+test("lists that change fast, under reads that come and go, end as what's there", async () => {
+  await overSocket(async (rt, client, sockets) => {
+    const notes = client.db.collection<{ _id: string; text: string }>("note");
+    const texts: string[] = [];
+    for (let round = 0; round < 12; round++) {
+      const seen: string[][] = [[], []];
+      const watch = (i: number) =>
+        notes.watch({}, { sort: { _id: 1 } }, (rows) => {
+          seen[i] = (rows ?? []).map((row) => row.text).sort();
+        });
+      const first = watch(0);
+      const adding = Array.from({ length: 5 }, (_, i) => {
+        const text = `${round}-${i}`;
+        texts.push(text);
+        return rt.call("note.add", { text }, { actor: ana });
+      });
+      const second = watch(1);
+      if (round === 6) sockets.at(-1)!.close();
+      await Promise.all(adding);
+      const all = JSON.stringify([...texts].sort());
+      await until(() => seen.every((rows) => JSON.stringify(rows) === all), "both see all", 10_000);
+      first();
+      second();
+    }
+  });
+});

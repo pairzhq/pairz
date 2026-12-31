@@ -1,3 +1,20 @@
+## Unreleased
+
+### Fixed
+
+- **An agent's words show as it writes them, in a long conversation too.** A page is told what
+  changed over one stream, in order, and a list went whole each time anything in it changed. So each
+  message, and each step of an agent at work, sent the page all the messages it shows (up to 120,
+  with their tool calls), and the words being written waited behind them: the first few showed,
+  nothing for some seconds, then the whole answer. A list now goes as what changed in it: a message
+  added goes alone. In a conversation of 0.8 to 1.1 MB, with two agents at work beside the one that
+  answers, the longest wait went from 4.5 to 9.6 seconds to 0.24 on a phone's network (10 Mbps), and
+  from 3.5 to 0.24 on a desktop's (100 Mbps), and the page was sent 0.4 MB instead of 23. It's so
+  for every list a page watches, and for `connect`'s `watch`.
+
+**Upgrading.** Nothing to do. A page opened before the update is still sent whole lists, until it's
+loaded again.
+
 ## 1.0.0-rc.129 — 2026-12-31
 
 ### Fixed

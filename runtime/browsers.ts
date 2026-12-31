@@ -15,10 +15,11 @@
  *   (`in`, the space it shows): the actor's for that work, which is where
  *   it's recorded and where what it causes is. It's never wider than the
  *   person: what an agent does there reaches only where it is too.
- * - **What it's told:** a read's new result once a commit changes it, over
- *   one session stream per connection. A read is watched by observing a View
- *   that makes it, as the person: what the rules read to know their reach is
- *   followed too, so being let in shows at once.
+ * - **What it's told:** a read's new result once a commit changes it (of a
+ *   list, what changed in it: `Push`), over one session stream per
+ *   connection. A read is watched by observing a View that makes it, as the
+ *   person: what the rules read to know their reach is followed too, so
+ *   being let in shows at once.
  * - **How much:** a browser is its worker id: an actor has 16 at most, each
  *   on two connections at most (one coming while the last goes); each
  *   connection 512 reads watched (one more is refused, `too_many`, and
@@ -86,8 +87,18 @@ export type Remote = { op: ReadOp } | { collection: string; query: string; param
 /** What a read came to: its value, or why it failed. */
 export type Answer = { value: unknown } | { error: { message: string; code?: string } };
 
-/** A read's new result, as the session stream tells it (a line holds those that came together). */
-export type Push = { key: string } & Answer;
+/** An answer as a page is told it: a list with its number (`as`), which the next one names. */
+export type Told = Answer & { as?: number };
+
+/**
+ * A read's new result, as the session stream tells it (a line holds those that came together).
+ * A list goes as what changed since the one told before (`of`, its number), so a message added
+ * to a conversation goes alone, not with all that came before it: each item it keeps as its place
+ * there, each new one as `[item]`.
+ */
+export type Push =
+  & { key: string }
+  & (Told | { list: (number | [unknown])[]; of: number; as: number });
 
 /** Makes the read it's given, as whoever observes it. */
 export function readView(remote: Remote, ctx: ViewContext): unknown {
@@ -261,6 +272,10 @@ const poolsOf = (actor: Actor): string[] => {
   ];
 };
 
+/** Whether two results hold the same items, in the same order (neither a list: they do). */
+const same = (a?: string[], b?: string[]): boolean =>
+  a === b || (!!a && a.length === b?.length && a.every((item, i) => item === b[i]));
+
 /** What a read says beyond its collection: its filter and options, or a query's params. */
 const sizeOf = (remote: Remote): number =>
   JSON.stringify(
@@ -284,7 +299,7 @@ type Connection = {
   /** The transport connection it came on: only that one going closes it. */
   via: string;
   /** Reads watched, by the key the browser gave them. */
-  watches: Map<string, { close(next?: Promise<Answer>): void }>;
+  watches: Map<string, { close(next?: Promise<Told>): void }>;
   push(frame: Push): void;
   close(): void;
 };
@@ -460,8 +475,23 @@ export function createBrowsers(env: {
     );
   };
 
+  /**
+   * The number of the last result told: from anywhere, so one told before a restart isn't taken
+   * for one told after it.
+   */
+  let told = Math.floor(Math.random() * 2 ** 40);
+
   /** A read, watched: its first result now, and each new one pushed. */
-  const watch = (connection: Connection, key: string, remote: Remote): Promise<Answer> => {
+  const watch = (
+    connection: Connection,
+    key: string,
+    remote: Remote,
+    /**
+     * The batch it's asked in: whether the page takes a list as what changed in it (one from
+     * before rc.130 doesn't), and whether it's answered: until then, a list is pushed whole.
+     */
+    batch: { lists: boolean; answered: boolean },
+  ): Promise<Told> => {
     // Checked and taken at once, nothing awaited between: a batch can't overrun it.
     const most = own(connection.actor).watches;
     if (!connection.watches.has(key) && connection.watches.size >= most) {
@@ -473,19 +503,34 @@ export function createBrowsers(env: {
         },
       });
     }
-    const first = Promise.withResolvers<Answer>();
+    const first = Promise.withResolvers<Told>();
     // Asked again: the new watch replaces the old, whose first answer, if still due, is the new one's.
     connection.watches.get(key)?.close(first.promise);
     const observation = env.observers.observe(READ_VIEW, remote, { actor: connection.actor });
-    let last: string | undefined;
+    /** What it was told last, as JSON (a list, by its items), numbered; pushed, or answered. */
+    let last: { text?: string; items?: string[]; as: number; pushed: boolean } | undefined;
     const off = observation.subscribe(() => {
       const output = observation.get();
       if (output.status === "loading") return;
       const now = answer(output, connection.actor);
-      const text = JSON.stringify(now);
-      if (last === undefined) first.resolve(now);
-      else if (text !== last) connection.push({ key, ...now });
-      last = text;
+      const list = "value" in now && Array.isArray(now.value) ? now.value as unknown[] : undefined;
+      const items = list?.map((item) => JSON.stringify(item ?? null));
+      const text = items ? undefined : JSON.stringify(now);
+      const before = last;
+      if (before && before.text === text && same(before.items, items)) return;
+      last = { text, items, as: ++told, pushed: before !== undefined };
+      const whole: Told = list && batch.lists ? { ...now, as: last.as } : now;
+      if (!before) return first.resolve(whole);
+      if (!list || !batch.lists || !before.items || !(before.pushed || batch.answered)) {
+        return connection.push({ key, ...whole });
+      }
+      const places = new Map(before.items.map((item, place) => [item, place]));
+      connection.push({
+        key,
+        of: before.as,
+        as: last.as,
+        list: items!.map((item, i) => places.get(item) ?? [list[i]]),
+      });
     });
     connection.watches.set(key, {
       close: (next) => {
@@ -509,7 +554,8 @@ export function createBrowsers(env: {
         });
         // A key asked twice in one batch is one read.
         const once = [...new Map(reads.map((r) => [r.key, r])).values()];
-        return await Promise.all(once.map(async ({ key, read }) => {
+        const batch = { lists: body.lists === true, answered: false };
+        const answers = await Promise.all(once.map(async ({ key, read }) => {
           // A contact's read is small: each one is matched against every change it might see.
           if (actor.kind === "contact" && sizeOf(read) > CONTACT_READ) {
             return refused(
@@ -541,8 +587,10 @@ export function createBrowsers(env: {
               return { key, error: { ...toldTo(actor, error), code: "forbidden" } };
             }
           } else return refused(key, `A browser can't read ${read.op.op}`);
-          return { key, ...await watch(connection, key, read) };
+          return { key, ...await watch(connection, key, read, batch) };
         }));
+        batch.answered = true;
+        return answers;
       }
       case UNWATCH:
         for (const key of body.keys as string[]) {

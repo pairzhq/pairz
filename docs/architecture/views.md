@@ -98,5 +98,5 @@ decisions behind Views, the prompt and history are in [the Views design](../../d
 
 A browser runs Views itself. Its client joins the owner as the person signed in, and its Views'
 reads go over that connection, one batch per pass. The owner watches each read there, under the
-rules, and pushes a new result when a commit changes it. Then the parts that read it run again.
-[The ways in](transports.md) has how a browser connects.
+rules, and pushes a new result when a commit changes it: of a list, what changed in it. Then the
+parts that read it run again. [The ways in](transports.md) has how a browser connects.

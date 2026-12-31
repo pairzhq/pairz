@@ -249,8 +249,9 @@ itself, features declare routes and say who a request is, and hosts only listen.
   never an agent's private steps.
 - **Changes are pushed, one hop:** each read a browser's Views made is watched on the server; a
   commit that touches it re-runs it as the person, and a different result goes to the browser, which
-  re-runs the parts that read it. A reply being written streams this way (`live` is a read like any
-  other).
+  re-runs the parts that read it. A list goes as what changed in it, since everything goes over one
+  stream, in order: a reply being written streams this way too (`live` is a read like any other),
+  and would wait behind a whole conversation.
 - **Where you are lives in the URL,** in the browser: two tabs show different things, links and back
   work.
 - **The browser loads front-end code only** (`hosts/web`, the web shell, features' `web.tsx`), none
