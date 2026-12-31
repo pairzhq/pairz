@@ -20,7 +20,7 @@ import {
 } from "../browsers.ts";
 import { failure } from "../errors.ts";
 import { connect } from "../client.ts";
-import { decode, encode } from "../wire.ts";
+import { decode, encode, lines } from "../wire.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { test, testWho, ticketFor } from "../../testing/mod.ts";
 
@@ -430,5 +430,83 @@ test("browser limits are checked as the runtime starts: contacts stay under a li
     await assertRejects(() =>
       createRuntime({ store: memoryStore(), features: [defineFeature({ name: "x" })], browsers })
     );
+  }
+});
+
+test("a list goes as what changed in it, once the page has the one before; whole, to an older page", async () => {
+  const ana: Actor = { kind: "person", id: "ana" };
+  for (const lists of [true, false]) {
+    /** What each read of the page's came to, and who hears its next result, by its query. */
+    const reads = new Map<string, { value: unknown; heard: () => void }>();
+    const told = Promise.withResolvers<ReadableStream<Uint8Array>>();
+    const browsers = createBrowsers({
+      observers: {
+        observe: (_name, item) => {
+          const { query } = item as { query: string };
+          const read = { value: undefined as unknown, heard: () => {} };
+          reads.set(query, read);
+          return {
+            get: () =>
+              read.value === undefined
+                ? { status: "loading" }
+                : { status: "ready", value: read.value as never },
+            subscribe: (listener) => (read.heard = listener, () => {}),
+            ready: new Promise(() => {}),
+            close: () => {},
+          };
+        },
+      },
+      admitted: () => Promise.resolve(),
+      write: () => Promise.resolve(null),
+      askable: () => true,
+      call: () => Promise.resolve(null),
+      emit: () => Promise.resolve(),
+      dispatch: ({ body }) => (told.resolve(body as never), new Promise(() => {})),
+    });
+    const is = (query: string, value: unknown) => {
+      const read = reads.get(query)!;
+      read.value = value;
+      read.heard();
+    };
+    connected(browsers, "w1", ana, "first");
+    const pushed = lines<Record<string, unknown>[]>(await told.promise);
+    const next = async () => (await pushed.next()).value![0];
+    const run = browsers.admit({
+      workload: READ,
+      definition: { providerId: BROWSER, workerId: "w1" },
+    })!;
+    const asked = run({
+      input: stream(encode({
+        reads: ["quick", "slow"].map((query) => ({ key: query, read: { collection: "c", query } })),
+        ...(lists ? { lists: true } : {}),
+      })),
+    });
+    while (reads.size < 2) await new Promise((r) => setTimeout(r, 1));
+    is("quick", [{ a: 1 }, { a: 2 }]);
+    // Its batch isn't answered yet: the page doesn't have that list, so the next goes whole.
+    is("quick", [{ a: 2 }, { a: 3 }]);
+    const whole = await next();
+    assertEquals(whole.value, [{ a: 2 }, { a: 3 }]);
+    is("quick", [{ a: 3 }, { a: 4 }]);
+    const after = await next();
+    is("slow", [{ b: 1 }]);
+    const { value } = await decode<{ value: Record<string, unknown>[] }>(stream(await asked));
+    is("slow", [{ b: 1 }, { b: 2 }]);
+    const second = await next();
+    // The same again isn't news; something else is, and a list after it goes whole.
+    is("slow", [{ b: 1 }, { b: 2 }]);
+    is("slow", null);
+    assertEquals(await next(), { key: "slow", value: null });
+    is("slow", [{ b: 1 }]);
+    assertEquals((await next()).value, [{ b: 1 }]);
+    if (lists) {
+      assertEquals([after.list, after.of], [[1, [{ a: 4 }]], whole.as]);
+      assertEquals([second.list, second.of], [[0, [{ b: 2 }]], value[1].as]);
+    } else {
+      assertEquals(after, { key: "quick", value: [{ a: 3 }, { a: 4 }] });
+      assertEquals(value[1], { key: "slow", value: [{ b: 1 }] });
+      assertEquals(second, { key: "slow", value: [{ b: 1 }, { b: 2 }] });
+    }
+    browsers.close();
   }
 });

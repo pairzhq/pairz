@@ -57,6 +57,7 @@ import {
   READ,
   type Remote,
   SESSION,
+  type Told,
   UNWATCH,
   WRITE,
 } from "./browsers.ts";
@@ -344,12 +345,32 @@ function open(options: ClientOptions): Client {
     {
       read: Remote;
       hear(answer: Answer): void;
-      /** Pushed while it was being asked for: its answer, when it comes, is older. */
-      pushed?: boolean;
     }
   >();
   /** Connections the owner has opened to this client (its session streams). */
   let sessions = 0;
+  /** The list each read was told last, by key, with its number: what the next one changes. */
+  const told = new Map<string, { as: number; items: unknown[] }>();
+  /** Lists pushed before the answer they change, by key, in order. */
+  const early = new Map<string, Push[]>();
+  /**
+   * What a read came to, as it's told. Nothing, for a list that changes one not here: it's kept
+   * for the answer, when one is on its way.
+   */
+  const heard = (push: Push): Answer | undefined => {
+    const { key, as, ...said } = push;
+    const before = told.get(key);
+    if ("list" in said && said.of !== before?.as) {
+      if (racing.has(key)) early.set(key, [...early.get(key) ?? [], push]);
+      return undefined;
+    }
+    const now: Answer = "list" in said
+      ? { value: said.list.map((item) => typeof item === "number" ? before!.items[item] : item[0]) }
+      : said;
+    if (as !== undefined) told.set(key, { as, items: (now as { value: unknown[] }).value });
+    else told.delete(key);
+    return now;
+  };
   let batch: { key: string; read: Remote; done: PromiseWithResolvers<Answer> }[] = [];
 
   /** One enrolment: a worker that comes in with a new ticket, and keeps its connection after. */
@@ -385,15 +406,21 @@ function open(options: ClientOptions): Client {
             // A newer connection has asked for everything again: this one's news is older.
             if (session !== sessions) break;
             const changed: string[] = [];
-            for (const { key, ...now } of line) {
+            for (const push of line) {
+              const { key } = push;
               const watched = direct.get(key);
-              if (watched) {
-                watched.pushed = true;
-                watched.hear(now as Answer);
+              const now = heard(push);
+              if (!now) {
+                // The list it changes isn't here, nor on its way: it's asked for again.
+                if (racing.has(key)) continue;
+                if (watched) void watchOver(key, watched.read);
+                else if (watching.has(key)) void rewatch();
+                continue;
               }
-              if (racing.has(key)) racing.set(key, now as Answer);
+              watched?.hear(now);
+              if (racing.has(key)) racing.set(key, now);
               if (!known.has(key)) continue;
-              known.set(key, now as Answer);
+              known.set(key, now);
               changed.push(WATCHED + key);
             }
             if (changed.length) observers.changed(changed.map((c) => [c, [{}]]) as never);
@@ -514,15 +541,8 @@ function open(options: ClientOptions): Client {
 
   /** Asks over Oxian for a read watched by its own key: its answer, then what's pushed. */
   const watchOver = async (key: string, read: Remote) => {
-    const watched = direct.get(key);
-    if (watched) watched.pushed = false;
     try {
-      const [answer] = await viaOxian<({ key: string } & Answer)[]>(READ, {
-        reads: [{ key, read }],
-      });
-      // What was pushed meanwhile is newer than this answer.
-      if (answer && !direct.get(key)?.pushed) {
-        const { key: _, ...said } = answer;
+      for (const { key: _, ...said } of await reading([{ key, read }])) {
         direct.get(key)?.hear(said as Answer);
       }
     } catch (error) {
@@ -557,6 +577,7 @@ function open(options: ClientOptions): Client {
     void watchOver(key, read);
     return () => {
       if (!direct.delete(key)) return;
+      told.delete(key);
       void ask(UNWATCH, { keys: [key] }).catch(() => {});
     };
   };
@@ -625,10 +646,20 @@ function open(options: ClientOptions): Client {
   const reading = async (reads: { key: string; read: Remote }[]) => {
     for (const { key } of reads) if (!racing.has(key)) racing.set(key, undefined);
     try {
-      const answers = await ask<({ key: string } & Answer)[]>(READ, { reads });
-      return answers.map(({ key, ...answer }) => ({ key, ...(racing.get(key) ?? answer) }));
+      const answers = await ask<({ key: string } & Told)[]>(READ, { reads, lists: true });
+      return answers.map((answer) => {
+        const { key } = answer;
+        const pushed = racing.get(key);
+        if (pushed) return { key, ...pushed };
+        // Then what changed in it since, pushed before it came.
+        const now = [answer, ...early.get(key) ?? []].map(heard).findLast(Boolean)!;
+        return { key, ...now };
+      });
     } finally {
-      for (const { key } of reads) racing.delete(key);
+      for (const { key } of reads) {
+        racing.delete(key);
+        early.delete(key);
+      }
     }
   };
 
@@ -747,6 +778,7 @@ function open(options: ClientOptions): Client {
       if (!watched.startsWith(WATCHED)) return;
       const key = watched.slice(WATCHED.length);
       known.delete(key);
+      told.delete(key);
       watching.delete(key);
       void ask(UNWATCH, { keys: [key] }).catch(() => {});
     },
