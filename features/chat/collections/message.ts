@@ -1,8 +1,8 @@
 /** Messages: what people and agents said, and agents' private steps (their tool calls). */
 import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
-import { awaitedOf } from "../lib/awaits.ts";
+import { PARKED, questionsTo } from "../lib/awaits.ts";
 import { rootOf } from "../lib/chat-of.ts";
-import { lineage, SHOWN } from "../lib/lineage.ts";
+import { ALONE, lineage, SAID, SHOWN, TOLD } from "../lib/lineage.ts";
 import type { Integer, Step } from "../lib/types.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -131,8 +131,20 @@ export default defineCollection<MessageFields>({
   // window, its history's. The answer to a question, by what it answers; a turn's own, when its
   // turn runs again; what runs working in a thread sent (a person's next message there may answer
   // one of them).
-  // A space's files, newest first (its Files tab).
-  indexes: [["thread", "at"], ["replyTo"], ["turn"], ["home.thread", "at"], ["in", "at"]],
+  // A space's files, newest first (its Files tab). What an agent sees of a thread, each part apart
+  // (lib/lineage.ts), so no agent's read goes past another's steps; and the turns that wait for a
+  // reply (lib/awaits.ts).
+  indexes: [
+    ["thread", "at"],
+    ["replyTo"],
+    ["turn"],
+    ["home.thread", "at"],
+    ["in", "at"],
+    { fields: ["thread", "at"], where: SAID },
+    { fields: ["thread", "from", "at"], where: ALONE },
+    { fields: ["thread", "at"], where: TOLD },
+    { fields: ["private"], where: PARKED },
+  ],
   queries: {
     /**
      * Everything in a thread, oldest first, agents' private steps included.
@@ -190,11 +202,16 @@ export default defineCollection<MessageFields>({
     visible: {
       description: "What an agent sees in a thread, oldest first",
       run: async (_, asked, ctx): Promise<Visible[]> => {
-        const params = asked as { thread: string; agent: string; since?: string };
-        // Summarized (another feature's), from where it says; else a window that moves in batches.
+        const params = asked as { thread: string; agent: string; since?: string; limit?: number };
+        // Summarized (another feature's), from where it says; the latest, when only so many are
+        // asked; else a window that moves in batches.
         const read = await lineage(ctx.db, params.thread, {
           agent: params.agent,
-          ...(params.since !== undefined ? { since: params.since } : { batched: true }),
+          ...(params.since !== undefined
+            ? { since: params.since }
+            : params.limit !== undefined
+            ? { limit: params.limit }
+            : { batched: true }),
         });
         // A subthread inherits the conversation up to the step that opened it: not that step, nor
         // what it sent beside the message it hangs from. Those commit as the step's calls end,
@@ -227,27 +244,20 @@ export default defineCollection<MessageFields>({
     },
     /**
      * Questions to `person` that an agent is still waiting on, newest first.
-     * With `threads`, those asked there (a conversation and its subthreads):
-     * found by thread, not among every message to them.
+     * With `threads`, those asked there (a conversation and its subthreads).
      */
     questions: {
       description: "Questions to a person that an agent is still waiting on, newest first",
       allow: (actor, params: { person: string }) =>
         actor.kind === "person" && actor.id === params.person,
-      run: async (messages, given, ctx) => {
+      run: async (_, given, ctx) => {
         const params = given as { person: string; threads?: string[] };
-        const asked = await messages.find(
-          {
-            ...(params.threads ? { thread: { $in: params.threads } } : {}),
-            to: params.person,
-            replyTo: { $exists: false },
-            expectReply: { $ne: false },
-          },
-          { sort: { at: -1 }, limit: 20 },
+        const open = await questionsTo(
+          ctx.db,
+          params.person,
+          params.threads ? { thread: { $in: params.threads } } : {},
         );
-        // Those a run still waits on them for (a message's, a tool's question), in one read.
-        const open = new Set((await awaitedOf(ctx.db, asked, params.person)).map((m) => m._id));
-        return asked.filter((m) => open.has(m._id));
+        return open.slice(0, 20);
       },
     },
   },

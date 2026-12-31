@@ -8,8 +8,15 @@ type Reads = {
   collection<T>(name: string): Pick<Collection<T>, "find" | "findOne" | "countDocuments">;
 };
 
+/** What everyone in a thread reads. */
+export const SAID = { private: { $ne: true } };
+/** What its sender reads alone, an agent's steps: found by who sent it. */
+export const ALONE = { private: true };
+/** Of that, what an agent it's to reads too: that a turn ended with nothing to say. */
+export const TOLD = { ...ALONE, "to.0": { $exists: true } };
+
 /** What people read: all that's said, and agents' steps; not what an agent alone is told. */
-export const SHOWN = { $or: [{ private: { $ne: true } }, { toolCalls: { $exists: true } }] };
+export const SHOWN = { $or: [SAID, { toolCalls: { $exists: true } }] };
 
 /** Only a guard: from `since` on, a summarized history's budget is what bounds them. */
 const WHOLE = 5_000;
@@ -33,6 +40,10 @@ export function ageStart(newest: string, maxAge: number): string {
   const step = Math.max(1, Math.ceil(maxAge / 10));
   return new Date(Math.ceil((Date.parse(newest) - maxAge) / step) * step).toISOString();
 }
+
+/** The latest `n` of several reads, each newest first; at one time, an earlier read's first. */
+const newest = (reads: Message[][], n: number) =>
+  reads.flat().sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0).slice(0, n);
 
 /**
  * A thread's messages, oldest first. A fork continues with its parent's, up
@@ -65,25 +76,37 @@ export async function lineage(
   const { agent, since } = options;
   const threads = db.collection<Thread>("thread");
   const messages = db.collection<Message>("message");
-  const visible = agent
-    ? { $or: [{ private: { $ne: true } }, { from: agent }, { to: agent }] }
-    : options.shown
-    ? SHOWN
-    : {};
-  /** The latest `n` messages it sees in a thread, newest first. */
-  const latest = (thread: string, n: number) =>
-    messages.find({ thread, ...visible }).sort({ at: -1 }).limit(n);
+  /** What anyone reads of a thread; what an agent does beside, its own and what it's told. */
+  const said = agent ? SAID : options.shown ? SHOWN : {};
+  const own = { ...ALONE, from: agent };
+  const told = { ...TOLD, to: agent, from: { $ne: agent } };
+  /**
+   * The latest `n` messages it sees in a thread, of those `at` says, newest first. An agent's are
+   * read apart, each through its own index: what's said is one read for every agent there, and no
+   * read goes past another's steps. What it's told is few: from the day the others start, so the
+   * same read serves while they move on.
+   */
+  const latest = async (thread: string, n: number, at?: { $gte?: string; $lte?: string }) => {
+    const read = (which: Record<string, unknown>, at?: Record<string, string>) =>
+      messages.find({ thread, ...(at ? { at } : {}), ...which }).sort({ at: -1 }).limit(n);
+    if (!agent) return await read(said, at);
+    const seen = newest(await Promise.all([read(said, at), read(own, at)]), n);
+    const day = seen[n - 1]?.at.slice(0, "2026-12-30".length);
+    return newest([seen, await read(told, day ? { $gte: day, ...at } : at)], n);
+  };
 
   let level: Message[];
   let left: number;
   // How many of a parent's are read: HISTORY for an agent, as many as asked for a reader.
   const inherited = since !== undefined || options.batched ? HISTORY : options.limit ?? HISTORY;
   if (since !== undefined) {
-    level = await messages.find({ thread: id, at: { $gte: since }, ...visible }).sort({ at: -1 })
-      .limit(WHOLE);
+    level = await latest(id, WHOLE, { $gte: since });
     left = HISTORY;
   } else if (options.batched) {
-    const total = await messages.countDocuments({ thread: id, ...visible });
+    const counts = (agent ? [said, own, told] : [said]).map((which) =>
+      messages.countDocuments({ thread: id, ...which })
+    );
+    const total = (await Promise.all(counts)).reduce((sum, n) => sum + n, 0);
     const start = windowStart(total);
     const recent = await latest(id, 2 * HISTORY);
     // Whole while its window starts at its first message: one that came since the count would
@@ -106,8 +129,7 @@ export async function lineage(
     const window = await latest(thread, inherited);
     level = window.filter((m) => m.at <= from.at);
     if (window.length === inherited && level.length < left) {
-      level = await messages.find({ thread, at: { $lte: from.at }, ...visible })
-        .sort({ at: -1 }).limit(inherited);
+      level = await latest(thread, inherited, { $lte: from.at });
     }
     level = level.slice(0, left);
     levels.push(level);

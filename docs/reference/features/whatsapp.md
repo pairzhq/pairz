@@ -192,7 +192,7 @@ It also reads `additions`, `links` and `spaces`, resource kinds the app and othe
 The runtime doesn't start without [`chat`](chat.md), [`spaces`](spaces.md) and
 [`contacts`](contacts.md): add them too.
 
-It ships with `pairz@1.0.0-rc.128`.
+It ships with `pairz@1.0.0-rc.129`.
 
 ## What it does on its own
 

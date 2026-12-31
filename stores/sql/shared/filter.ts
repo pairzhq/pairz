@@ -8,7 +8,7 @@
  * `$regex` takes a pattern runtime/pattern.ts has checked, which each
  * dialect matches as that reference does.
  */
-import type { Filter, FindOptions, ScalarType } from "../../../runtime/store.ts";
+import type { Filter, FindOptions, IndexSpec, ScalarType } from "../../../runtime/store.ts";
 import { checkOptions } from "../../../runtime/mongo.ts";
 import { type Pattern, pattern } from "../../../runtime/pattern.ts";
 
@@ -27,7 +27,7 @@ export type Dialect = {
   path(field: string): unknown;
   equals(path: unknown, value: unknown, bind: Bind): string;
   compare(path: unknown, op: Comparison, value: unknown, bind: Bind): string;
-  exists(path: unknown, present: boolean, bind: Bind): string;
+  exists(field: string, present: boolean): string;
   /**
    * Whether the field (or, for an array, one of its elements) equals one of
    * `values`, all of one scalar type, bound as one parameter: the statement
@@ -128,7 +128,7 @@ function test(field: string, condition: unknown, c: Context): string {
         return op === "$in" ? sql : not(sql);
       }
       case "$exists":
-        return dialect.exists(path, Boolean(arg), bind);
+        return dialect.exists(field, Boolean(arg));
       case "$elemMatch": {
         const [[inner, values]] = Object.entries(arg as Record<string, unknown>);
         const among = inner === "$in" || inner === "$eq" ? "$in" : "$nin";
@@ -199,6 +199,27 @@ export function where(
 ): string {
   return compile(filter, { dialect, bind, scalars });
 }
+
+/**
+ * What an index of some documents says of them, in its definition, where nothing can be bound: the
+ * same text its reads' filters have, so the database knows the index serves them.
+ */
+export const partial = (filter: Filter, dialect: Dialect, scalars: Scalars): string =>
+  where(filter, dialect, (value) => {
+    throw Object.assign(
+      new Error(
+        `An index's \`where\` asks a boolean's value, or $exists: not ${JSON.stringify(value)}`,
+      ),
+      { code: "invalid" },
+    );
+  }, scalars);
+
+/** Each indexed field and its type, those its indexes' `where` asks too. */
+export const scalarsOf = (specs: IndexSpec[]): Scalars =>
+  new Map(
+    specs.flatMap((spec) => [...spec.fields, ...spec.where?.fields ?? []])
+      .map(({ path, type }) => [path, type] as const),
+  );
 
 /** Whether a filter asks `$regex` anywhere. */
 export function asksPattern(filter: unknown): boolean {

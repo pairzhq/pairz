@@ -161,12 +161,16 @@ All stores support:
   and deletes alike, and so do sorts on them (missing first, as MongoDB orders them). An array field
   (`to: ["ana"]`) can't be indexed: find by a scalar beside it. SQL stores make them as partial
   indexes, one collection each, as the store opens: a release that declares one makes it over the
-  documents already there on its first start, reading the table once (Postgres holds its writes
-  meanwhile). They drop ones no longer declared (Postgres: from a schema of its own; tenants sharing
-  one may run another version of the app). SQLite keeps the statistics its planner needs to prefer
-  them to the primary key: gathered at open when missing, and again each time the table about
-  doubles; Postgres gathers its own. Until it has (a new table, or a tenant that grew fast since),
-  its planner may read and sort more rows than an index would.
+  documents already there on its first start, reading the table once (Postgres makes it while others
+  write, and the store opens once it's there). One may hold some documents only:
+  `{ fields: ["thread", "at"], where: { private: true } }`. A read whose filter has those conditions
+  goes past none of the others. They drop ones no longer declared (Postgres: from a schema of its
+  own; tenants sharing one may run another version of the app). SQLite keeps the statistics its
+  planner needs to prefer them to the primary key: gathered at open when missing, and again each
+  time the table about doubles; Postgres gathers its own. It keeps none for the fields of an index
+  that holds one collection, so the store asks for them (`CREATE STATISTICS`), for the fields a read
+  keeps to before the index's order. Until it has them (a new table, or a tenant that grew fast
+  since), its planner may read and sort more rows than an index would.
 - **`writeConcern: { w: 0 }`** on updates, replaces and deletes: in a transaction the write goes
   with the commit, unacknowledged.
 

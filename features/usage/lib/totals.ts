@@ -210,7 +210,8 @@ async function rolled(
   if (first.shape !== shape || last.shape !== shape) return;
   let from = first._id;
   let through = last._id;
-  for (const bound of [at.$gte, at.$gt]) {
+  // After a time: from what sorts right after it.
+  for (const bound of [at.$gte, at.$gt && `${at.$gt}\0`]) {
     if (bound === undefined) continue;
     const day = firstWholeDay(bound);
     if (!day) return;

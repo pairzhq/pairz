@@ -1,3 +1,55 @@
+## 1.0.0-rc.129 — 2026-12-31
+
+### Fixed
+
+- **A turn reads as much of the database in a long conversation as in a short one.** On PostgreSQL,
+  six subthreads opened at once in a channel of 27,000 messages read 4.4 million pages (8 kB each),
+  65 seconds of its work. They read 58,000 now, in 0.4 seconds, and 77,000 at 270,000 messages. What
+  went through the whole conversation:
+  - **PostgreSQL didn't use the indexes a collection declares** as soon as a conversation was long.
+    It keeps no statistics for an index that holds one collection, so it took any value to be in 1
+    row of 200, and sorted a whole channel to find its latest 50 messages. The store now has it
+    count those fields (`CREATE STATISTICS`), and `ANALYZE` samples 3,000 rows of its tables, not
+    30,000.
+  - **What an agent sees was found by three conditions on every message,** so one agent's read went
+    past every step of the others. What's said, its own steps, and what it alone is told are now
+    read apart, each through an index of its own. It's sent the same messages, in the same order.
+  - **`read_tool_result` counted every message** to know whether to be offered. It goes by what the
+    agent is sent, as its prompt does.
+  - **Each message a person sent looked through the whole conversation** for a question to answer,
+    and so did `message.questions`. They start from the turns that wait for a reply.
+  - **On SQLite, each turn read every message** to know whether another had answered already. With
+    270,000 messages a turn takes 50 ms, not 400.
+- **Agents that start together ask the database once.** The same read, asked while it's on its way,
+  is answered by it.
+- **Billing** (`@pairz/billing`) added up a day's uses again every hour, and went through all of an
+  org's uses each time. What's left already follows each use as it's saved (rc.120), so it's worked
+  out from the log once as an org opens, then when a date or a change in billing asks for it, and
+  before anyone's stopped. A use that couldn't be taken off, after its last try, has it worked out
+  again. A month's uses from its first midnight read that day's total, instead of its uses.
+
+### Added
+
+- **An index may hold some documents only:**
+  `{ fields: ["thread", "at"], where: { private: true } }` in a collection's `indexes`, MongoDB's
+  `partialFilterExpression`. Its `where` asks a boolean's value, or whether a field is there.
+
+### Changed
+
+- **PostgreSQL makes a new index while others write** (`CREATE INDEX CONCURRENTLY`), and for as long
+  as it takes. It held every write of the schema meanwhile, and gave up after 29 seconds. The store
+  that needs it opens once it's there.
+- **A seat taken away lowers a budget that goes by seats** at the nightly `billing.settle`, or as
+  the org next opens, not within the hour. One added counts at once, as before.
+
+**Upgrading.** The first start makes five indexes and counts the fields, and each org opens once
+they're there: 7 to 10 seconds on PostgreSQL with 27,000 messages, and about a minute with 270,000
+and 1.2 million uses. Other processes on the database write meanwhile (0.14 seconds was the longest
+wait). One index is over events that used something: 0.4 seconds and 7 MB for 120,000 uses, 1.6
+seconds and 68 MB for 1.2 million, and saving 20,000 uses takes 170 ms instead of 150. On SQLite the
+first start took 1.7 seconds with 270,000 messages. Going back to rc.128 needs nothing put back: it
+drops the message indexes it doesn't know, and the next start makes them again.
+
 ## 1.0.0-rc.128 — 2026-12-30
 
 ### Changed

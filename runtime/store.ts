@@ -255,7 +255,11 @@ export type Inspected = Row[] & { cut?: true; inline?: true };
 export type Executed = { rows: Row[]; changed: number };
 
 /** A declared index: its fields, each a scalar of one type. */
-export type IndexSpec = { fields: { path: string; type: ScalarType }[] };
+export type IndexSpec = {
+  fields: { path: string; type: ScalarType }[];
+  /** The documents it holds, when not all (`CollectionDef.indexes`), and the scalars that asks of. */
+  where?: { filter: Filter; fields: { path: string; type: ScalarType }[] };
+};
 export type ScalarType = "string" | "number" | "boolean";
 
 /** An event to record, as a write or an emit asks for it. */

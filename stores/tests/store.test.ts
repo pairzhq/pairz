@@ -3,11 +3,11 @@
  * runtime/mongo.ts): the same queries return the same documents in the same
  * order, and writes, events, edges and fencing work alike.
  */
-import { assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertMatch, assertRejects, assertThrows } from "@std/assert";
 import type { Doc, Filter, FindOptions, IndexSpec, Store, Update } from "../../runtime/store.ts";
 import { type Pipeline, plan } from "../../runtime/aggregate.ts";
 import { sqliteStore } from "../sql/sqlite/mod.ts";
-import { postgresStore } from "../sql/postgres/mod.ts";
+import { postgresPool, postgresStore } from "../sql/postgres/mod.ts";
 import { memoryStore } from "../memory/mod.ts";
 import { tempDir, test } from "../../testing/mod.ts";
 import { adapters, POSTGRES, schema, temp } from "./adapters.ts";
@@ -242,7 +242,19 @@ const INDEXES: IndexSpec[] = [
   { fields: [{ path: "b", type: "boolean" }] },
   { fields: [{ path: "at", type: "string" }] },
   { fields: [{ path: "nested.k", type: "number" }] },
+  // Of some documents only.
+  { fields: [{ path: "at", type: "string" }], where: some({ b: { $ne: true } }) },
+  {
+    fields: [{ path: "s", type: "string" }, { path: "at", type: "string" }],
+    where: some({ b: true }),
+  },
+  { fields: [{ path: "b", type: "boolean" }], where: some({ "tags.0": { $exists: true } }) },
 ];
+
+/** What an index of some documents holds: `b` is a boolean wherever it is. */
+function some(filter: Filter): IndexSpec["where"] {
+  return { filter, fields: [{ path: "b", type: "boolean" }] };
+}
 
 const INDEXED: Filter[] = [
   ...FILTERS,
@@ -266,6 +278,10 @@ const INDEXED: Filter[] = [
   { n: { $nin: [1, 2] } },
   { b: { $in: [true, false] } },
   { "nested.k": { $in: [1, 2] } },
+  { b: { $ne: true }, at: { $gte: "2026-01-01" } },
+  { b: true, s: "x" },
+  { b: true, "tags.0": { $exists: true } },
+  { "tags.0": { $exists: false } },
 ];
 
 /** Sorts on indexed fields, which their indexes serve: missing first, ties in insertion order. */
@@ -279,6 +295,9 @@ const INDEXED_PAGES: [Filter, FindOptions][] = [
   [{}, { sort: { s: -1, n: 1 }, limit: 3 }],
   [{ s: "x" }, { sort: { n: -1 } }],
   [{ at: { $gte: "2026-01-01" } }, { sort: { at: -1 }, skip: 1 }],
+  [{ b: { $ne: true } }, { sort: { at: -1 }, limit: 3 }],
+  [{ b: true, s: "x" }, { sort: { at: -1 }, limit: 3 }],
+  [{ b: true, "tags.0": { $exists: true } }, { sort: { at: -1 } }],
 ];
 
 for (const [name, make] of Object.entries(adapters).filter(([name]) => name !== "memory")) {
@@ -306,6 +325,73 @@ for (const [name, make] of Object.entries(adapters).filter(([name]) => name !== 
     await store.close();
   });
 }
+
+/** Reads an index of some documents serves. */
+const PARTIAL: Filter[] = [
+  { b: { $ne: true }, at: { $gte: "2026-01-01" } },
+  { s: "s2", b: true },
+  { "tags.0": { $exists: true }, b: true },
+];
+
+test("sqlite and pglite read by an index of some documents what it holds", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  let asked = "";
+  const lite = await sqliteStore({
+    path: ":memory:",
+    open: () => ({
+      exec: (sql) => db.exec(sql),
+      close: () => {},
+      prepare: (sql) => (asked = sql.includes("ORDER BY") ? sql : asked, db.prepare(sql)),
+    }),
+  });
+  const pool = await postgresPool({ url: ":memory:" });
+  const pg = await postgresStore({ pool, trace: (sql) => asked = sql });
+  // Enough of them that reading them all, or by their key, costs more.
+  const docs = Array.from({ length: 2_000 }, (_, i) => ({
+    _id: `d${i}`,
+    s: `s${i % 100}`,
+    b: i % 2 === 0,
+    ...(i % 100 ? {} : { tags: ["red"] }),
+    at: `2026-${i}`,
+  }));
+  for (const store of [lite, pg]) {
+    const { epoch } = await store.open();
+    await store.transaction(epoch, (tx) => tx.insert("things", docs));
+    await store.index?.({ things: INDEXES.slice(-3) });
+  }
+  for (const filter of PARTIAL) {
+    await lite.find("things", filter, { sort: { at: -1 }, limit: 2 });
+    const steps = db.prepare(`EXPLAIN QUERY PLAN ${asked}`).all().map((row) => String(row.detail));
+    assertMatch(steps[0], /USING INDEX ix_/);
+    await pg.find("things", filter, { sort: { at: -1 }, limit: 2 });
+    const sql = asked.replace(/\$\d+/g, "'2026'");
+    const { rows } = await pool.reads.query(`EXPLAIN ${sql}`);
+    const plan = rows.map((row) => String(Object.values(row)[0])).join("\n");
+    assertMatch(plan, /Index Scan (Backward using|using|on) ix_/);
+    // What it holds isn't asked of each document again.
+    assertEquals(plan.includes("Filter:"), false, plan);
+  }
+  await Promise.all([lite.close(), pg.close()]);
+  db.close();
+  await pool.close();
+});
+
+test("an index's `where` asks only what every store can say in it", async () => {
+  const store = await sqliteStore({ path: ":memory:" });
+  assertThrows(
+    () =>
+      store.index({
+        things: [{
+          fields: [{ path: "at", type: "string" }],
+          where: { filter: { s: "x" }, fields: [{ path: "s", type: "string" }] },
+        }],
+      }),
+    Error,
+    'asks a boolean\'s value, or $exists: not "x"',
+  );
+  await store.close();
+});
 
 const PIPELINES: Pipeline[] = [
   [{ $group: { _id: null, docs: { $count: {} }, n: { $sum: "$n" }, per: { $sum: 2 } } }],
@@ -691,9 +777,11 @@ const shared: Record<string, () => () => Store | Promise<Store>> = {
 /** The declared indexes a store's database holds, by name. */
 const declared = async (store: Store) => {
   const sql = store.inspect!(
-    "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'ix\\_%' ESCAPE '\\'",
+    "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'nodes' AND name LIKE 'ix\\_%' ESCAPE '\\'",
   ).catch(() =>
-    store.inspect!("SELECT indexname AS name FROM pg_indexes WHERE indexname LIKE 'ix\\_%'")
+    store.inspect!(
+      "SELECT indexname AS name FROM pg_indexes WHERE tablename = 'nodes' AND indexname LIKE 'ix\\_%'",
+    )
   );
   return (await sql).map((row) => String(row.name));
 };

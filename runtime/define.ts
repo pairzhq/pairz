@@ -512,8 +512,13 @@ export type CollectionDef = {
    * field must be a scalar its schema types (string, number, integer or
    * boolean): every write, an update's result too, is checked against it, so
    * it never holds an array.
+   *
+   * One of some documents only says which (`{ fields: ["thread", "at"], where: { private: true } }`,
+   * MongoDB's `partialFilterExpression`): a read whose filter has those conditions, written the
+   * same, goes past none of the others. They ask a boolean's value, or whether a field is there
+   * (`$exists`).
    */
-  indexes?: string[][];
+  indexes?: IndexDef[];
   /**
    * Fields only trusted code reads (tokens, keys, passwords), as dot paths:
    * where secrets go. No event holds them, so the log never does; what an
@@ -647,11 +652,14 @@ export type EventDef = {
   allow?(actor: Actor): boolean;
 };
 
+/** An index: the fields it's by, over every document, or those `where` says. */
+export type IndexDef = string[] | { fields: string[]; where: Filter };
+
 /**
  * A later feature's addition to a collection another declared: more indexes,
  * for what it reads that collection by (`{ message: { indexes: [["topic", "at"]] } }`).
  */
-export type CollectionPatch = { indexes: string[][] };
+export type CollectionPatch = { indexes: IndexDef[] };
 
 /**
  * A kind of worker a feature declares: a program that isn't feature code but

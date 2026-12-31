@@ -109,6 +109,7 @@ const settled = (list: Totals[]) =>
     (_, v) => typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v,
   );
 
+const MIDNIGHT = "2026-10-13T00:00:00.000Z";
 const CASES: { filter?: Filter; by?: string[]; units?: string[] }[] = [
   {},
   { by: ["day"] },
@@ -122,6 +123,13 @@ const CASES: { filter?: Filter; by?: string[]; units?: string[] }[] = [
   { filter: { at: { $gt: "2026-10-12", $lte: "2026-10-17" } }, by: ["tags.purpose"] },
   { filter: { "tags.agent": "a1", subject: { $in: ["m/a"] } }, by: ["day", "type"] },
   { filter: { at: { $gte: "2026-10-14", $lt: "2026-10-15" } }, units: ["input"] },
+  // From a midnight, as a month or a plan starts, and from right after it: one use is at 13's.
+  { filter: { at: { $gte: MIDNIGHT } }, by: ["day"] },
+  { filter: { at: { $gt: MIDNIGHT } }, by: ["day"] },
+  { filter: { at: { $lt: MIDNIGHT } }, by: ["day"] },
+  { filter: { at: { $lte: MIDNIGHT } }, by: ["day"] },
+  // Only what it came to.
+  { by: ["day"], units: [] },
   // By category, and space: as rollups keep them.
   { by: ["category"] },
   { filter: { category: "agents" }, by: ["day", "tags.space"] },
@@ -147,11 +155,14 @@ each("totals from rollups and records are the totals of the records", async (mak
   const runtime = await createRuntime({ store, features: [usage, app] });
   try {
     await runtime.call("seed.uses", { uses: uses(400, [10, 11, 12, 13, 14, 15, 16, 17], 42) });
+    await runtime.call("seed.uses", {
+      uses: [{ type: "llm", subject: "m/a", quantities: { input: 7 }, tags: {}, at: MIDNIGHT }],
+    });
     const closed = await runtime.call<{ days: number; rollups: number }>("usage.close", {
       through: "2026-10-16",
     });
     assertEquals(closed.days, 7);
-    assert(closed.rollups > 0 && closed.rollups < 400);
+    assert(closed.rollups > 0 && closed.rollups < 401);
     await compare(runtime);
 
     // Rollups really are read: changing one changes the totals that use them, and only those.
@@ -159,6 +170,11 @@ each("totals from rollups and records are the totals of the records", async (mak
     const [all] = await runtime.query<Totals[]>("usage.totals", {});
     const [raw] = await runtime.call<Totals[]>("raw.totals", {});
     assertEquals(all.quantities.input! - raw.quantities.input!, 1_000_000);
+    // And from its midnight, a day is read whole from them; from right after it, from its records.
+    const input = async (at: Record<string, string>) =>
+      (await runtime.query<Totals[]>("usage.totals", { filter: { at } }))[0].quantities.input!;
+    assert(await input({ $gte: MIDNIGHT }) > 1_000_000);
+    assert(await input({ $gt: MIDNIGHT }) < 1_000_000);
     const byThread = await runtime.query<Totals[]>("usage.totals", { by: ["tags.thread"] });
     assertEquals(
       settled(byThread),

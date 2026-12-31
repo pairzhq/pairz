@@ -11,6 +11,7 @@
 import type { Context, ReadContext } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { NO_ANSWER } from "./agents.ts";
+import { ALONE } from "./lineage.ts";
 import type { Step } from "./types.ts";
 
 /** The entry a step keeps for a reply it waits for: to `message`, from `from`. */
@@ -19,22 +20,34 @@ export const awaitOf = (message: string, from: string): string => `${message}\n$
 /** Where what comes back to a run goes: its thread, what it answers, its hops, whom it works for. */
 export type Home = NonNullable<Message["home"]>;
 
+/** Of an agent's steps, those whose runs wait for a reply: few, however much was said. */
+export const PARKED = { "awaits.0": { $exists: true } };
+
 /**
- * Of `sent` (messages runs sent), those a run still waits on `person` to answer: questions
- * still open. One read, of the steps that sent them, as `db` reads them.
+ * The questions to `person` that a run still waits on them to answer, newest first, of those
+ * `which` says: from the steps that wait, as `steps` reads them, never from all that was said.
  */
-export async function awaitedOf(
+export async function questionsTo(
   db: Pick<ReadContext["db"], "collection">,
-  sent: Message[],
   person: string,
+  which: Record<string, unknown> = {},
+  steps = db,
 ): Promise<Message[]> {
-  const asked = sent.filter((m) => m.mode === "await" && m.step);
-  if (!asked.length) return [];
-  const steps = await db.collection<Message>("message").find({
-    _id: { $in: [...new Set(asked.map((m) => m.step!))] },
-  });
-  const open = new Set(steps.flatMap((s) => s.awaits ?? []));
-  return asked.filter((m) => open.has(awaitOf(m._id, person)));
+  const parked = await steps.collection<Message>("message").find({ ...ALONE, ...PARKED });
+  const owed = parked.flatMap((step) =>
+    (step.awaits ?? []).flatMap((entry) => {
+      const message = entry.slice(0, entry.indexOf("\n"));
+      return entry === awaitOf(message, person) ? [message] : [];
+    })
+  );
+  if (!owed.length) return [];
+  return await db.collection<Message>("message").find({
+    ...which,
+    _id: { $in: owed },
+    to: person,
+    replyTo: { $exists: false },
+    expectReply: { $ne: false },
+  }).sort({ at: -1 });
 }
 
 /**

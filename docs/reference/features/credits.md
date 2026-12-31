@@ -156,7 +156,7 @@ It also reads `directory` and `org`, resource kinds the app and other features f
 
 The runtime doesn't start without [`usage`](usage.md): add it too.
 
-It ships in a package of its own, `@pairz/billing@1.0.0-rc.128`, for `pairz` `1.0.0-rc.128`: install
+It ships in a package of its own, `@pairz/billing@1.0.0-rc.129`, for `pairz` `1.0.0-rc.129`: install
 it beside `pairz`.
 
 ## What it does on its own
@@ -164,6 +164,7 @@ it beside `pairz`.
 Some of its work starts without a caller: an event, or the time.
 
 - `billing.charged` runs on `*`.
+- `billing.uncounted` runs on `processor.failed`.
 - `billing.settle` calls `billing.settle`, cron 20 0 * * * (UTC). Writes what's come due: the trial,
   this period's credits, a waiver that ended.
 

@@ -32,9 +32,18 @@ export type PostgresPool = {
    * PGlite, the same session.
    */
   leases(): Promise<Ominipg>;
+  /**
+   * Work whose statements take as long as they need (an index of what's already there), on a
+   * connection of its own, open meanwhile: elsewhere one ends after 30 seconds. On PGlite, the
+   * same session.
+   */
+  slowly<T>(work: (db: Ominipg) => Promise<T>): Promise<T>;
   /** Closes every connection. The stores on it go first. */
   close(): Promise<void>;
 };
+
+/** The longest a statement of `slowly` takes: a day. */
+const SLOW_MS = 86_400_000;
 
 /** Whether a URL names a PostgreSQL server (else PGlite). */
 const isServer = (url: string) => /^postgres(ql)?:\/\//.test(url);
@@ -48,10 +57,11 @@ export async function postgresPool(options: {
 }): Promise<PostgresPool> {
   const server = isServer(options.url);
   // PGlite loads pgvector itself; a server needs it installed.
-  const connect = (max: number) =>
-    Ominipg.connect(
-      autoConfigure({ url: options.url, pgliteExtensions: ["vector"], pgPoolMax: max }),
-    );
+  const connect = (max: number, requestTimeoutMs?: number) =>
+    Ominipg.connect({
+      ...autoConfigure({ url: options.url, pgliteExtensions: ["vector"], pgPoolMax: max }),
+      ...(requestTimeoutMs ? { requestTimeoutMs } : {}),
+    });
   const writes = await connect(options.writes ?? 8);
   let reads = writes;
   if (server) {
@@ -70,6 +80,15 @@ export async function postgresPool(options: {
     writes,
     reads,
     leases: () => leases ??= server ? connect(1) : Promise.resolve(writes),
+    slowly: async (work) => {
+      if (!server) return await work(writes);
+      const db = await connect(1, SLOW_MS);
+      try {
+        return await work(db);
+      } finally {
+        await db.close();
+      }
+    },
     close: () =>
       closed ??= (async () => {
         await writes.close();

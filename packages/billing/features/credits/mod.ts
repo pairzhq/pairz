@@ -24,6 +24,7 @@ import collectionBillingRoom from "./collections/billingRoom.ts";
 import collectionCredit from "./collections/credit.ts";
 import collectionPayment from "./collections/payment.ts";
 import processorBillingCharged from "./processors/billing.charged.ts";
+import processorBillingUncounted from "./processors/billing.uncounted.ts";
 import resourceBilling from "./resources/billing.ts";
 import resourcePlanCredits from "./resources/planCredits.ts";
 import resourcePlanTier from "./resources/planTier.ts";
@@ -763,6 +764,7 @@ export const credits: Feature = defineFeature({
   },
   processors: {
     "billing.charged": processorBillingCharged,
+    "billing.uncounted": processorBillingUncounted,
   },
   resources: {
     "billing": resourceBilling,

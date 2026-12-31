@@ -16,7 +16,6 @@ import { monthOf, periodOf, round, walk, type Walked } from "./walk.ts";
 
 /** What stands for "no limit" in what's left: taking prices off it never gets near zero. */
 export const NO_LIMIT = 1e15;
-const HOUR = 3_600_000;
 const PLAN = "plan";
 const ROOM = { _id: "room" };
 
@@ -76,7 +75,12 @@ export const seatsOf = async (ctx: Context, plan: Plan): Promise<number> =>
 async function chargedByDay(ctx: Context, from: string, to?: string) {
   const totals = await ctx.as().db.collection("usage").query<
     { key: { day: string }; price?: number }[]
-  >("totals", { filter: { at: { $gte: from, ...(to ? { $lte: to } : {}) } }, by: ["day"] });
+  >("totals", {
+    filter: { at: { $gte: from, ...(to ? { $lte: to } : {}) } },
+    by: ["day"],
+    // What was used isn't asked, only what it came to.
+    units: [],
+  });
   return Object.fromEntries(totals.map((t) => [t.key.day, t.price ?? 0]));
 }
 
@@ -225,7 +229,7 @@ export async function standingOf(ctx: Context, now: string): Promise<Standing> {
   };
 }
 
-/** The soonest a date changes what's left. */
+/** The soonest a date changes what's left: what's used till then comes off it as it's saved. */
 function untilOf(standing: Standing, now: string): string {
   const days = [
     standing.month.end,
@@ -235,7 +239,6 @@ function untilOf(standing: Standing, now: string): string {
   const times = [
     ...days,
     standing.plan?.waived?.usage?.until,
-    new Date(new Date(now).getTime() + HOUR).toISOString(),
   ].filter((at): at is string => !!at);
   return times.sort()[0];
 }

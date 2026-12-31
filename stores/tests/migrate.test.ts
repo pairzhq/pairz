@@ -181,7 +181,7 @@ test("pglite: a declared index a build cut short left invalid is made again", as
     (await pool.reads.query(
       `SELECT x.indisvalid AS valid FROM pg_index x JOIN pg_class c ON c.oid = x.indexrelid ` +
         `JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND ` +
-        `c.relname LIKE 'ix\\_%'`,
+        `x.indrelid = '"${schema}".nodes'::regclass AND c.relname LIKE 'ix\\_%'`,
       [schema],
     )).rows.map((row) => row.valid);
   try {

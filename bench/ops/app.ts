@@ -10,7 +10,13 @@
  *
  * Ana, a person, talks to them in her Personal space.
  */
-import { type Actor, createRuntime, defineFeature, type Runtime } from "../../runtime/mod.ts";
+import {
+  type Actor,
+  createRuntime,
+  defineFeature,
+  type Runtime,
+  type Store,
+} from "../../runtime/mod.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { fake, type LlmAdapter, type LlmMessage, models } from "../../features/models/mod.ts";
 import { chat, tool } from "../../features/chat/mod.ts";
@@ -77,10 +83,16 @@ const app = defineFeature({
 
 export const ana: Actor = { kind: "person", id: "ana" };
 
-/** The app, started, with Ana's Personal space and its agents in it; `more`: features beside. */
-export async function start(more: Parameters<typeof createRuntime>[0]["features"] = []) {
+/**
+ * The app, started, with Ana's Personal space and its agents in it; `more`: features beside;
+ * `store`: where it keeps things.
+ */
+export async function start(
+  more: Parameters<typeof createRuntime>[0]["features"] = [],
+  store: Store | Promise<Store> = memoryStore(),
+) {
   const runtime = await createRuntime({
-    store: memoryStore(),
+    store: await store,
     features: [
       models,
       usage,

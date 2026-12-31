@@ -19,14 +19,19 @@ export default tool({
   // Offered once one of the agent's results here was cut, and only then: an agent with no tools
   // still only answers (its words read as they're written), and one whose results fit isn't told
   // of a tool it can't use.
-  offer: (agent, thread, ctx) =>
-    (ctx.db.collection<Message>("message").query<Message[]>("visible", {
+  offer: (agent, thread, ctx) => {
+    // As its prompt reads them: the results it's sent.
+    const since = ctx.show("history.since", thread);
+    if (since === null) return false;
+    return (ctx.db.collection<Message>("message").query<Message[]>("visible", {
       thread: thread._id,
       agent,
+      ...(typeof since === "string" ? { since } : {}),
     }).value ?? []).some((m) =>
       m.from === agent &&
       ((m.toolCalls ?? []) as Step[]).some((c) => cutFile(String(c.output ?? "")) !== undefined)
-    ),
+    );
+  },
   description: "Read more of one of your tool results in this conversation that was cut " +
     '(it ends with "[Cut: …]"): from offset, or from where search is found. Give call as ' +
     "the cut says.",
