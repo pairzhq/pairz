@@ -65,7 +65,7 @@ features fill.
 The runtime doesn't start without [`boards`](boards.md) and [`web-shell`](web-shell.md): add them
 too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.131`, for `pairz` `1.0.0-rc.131`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.132`, for `pairz` `1.0.0-rc.132`: install it
 beside `pairz`.
 
 ## Listing
