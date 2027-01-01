@@ -1,12 +1,14 @@
 /**
- * Where cards sit in a column: each has an `order`, lowest first. A card
+ * Where cards sit in a column: each has an `order`, lowest first. Unless
+ * someone says where, a card goes at the bottom, and in a finished column on
+ * top, so the latest finished come first. A card
  * placed between two others takes the midpoint of theirs, so a move writes
  * one card; at the top or bottom, a step past the end. When a gap runs out
  * (midpoints stop fitting between two doubles), the column is numbered again
  * from the top, a step apart. Pure, so the browser places a card the way
  * the server will while a move is on its way.
  */
-import type { Card, Place } from "../contract.ts";
+import type { Card, Column, Place } from "../contract.ts";
 
 /** The distance between cards numbered afresh, and past the ends. */
 export const STEP = 1024;
@@ -22,11 +24,23 @@ export const byOrder = <C extends Placed>(cards: C[]): C[] =>
     a.order - b.order || (a.at ?? "").localeCompare(b.at ?? "") || a._id.localeCompare(b._id)
   );
 
+/** Where a card goes in a column when nobody says: on top of a finished one, else at its bottom. */
+export const usual = (column: Pick<Column, "stage">): "top" | "bottom" =>
+  column.stage === "done" ? "top" : "bottom";
+
+/** Cards with the latest to change first: how a column's stand when it becomes a finished one. */
+export const newestFirst = <C extends Placed & Pick<Card, "updated">>(cards: C[]): C[] => {
+  const last = (c: C) => c.updated ?? c.at ?? "";
+  return byOrder(cards).reverse().sort((a, b) => last(b).localeCompare(last(a)));
+};
+
+const finite = (order: number) => Number.isFinite(order) ? order : undefined;
+
 /** The order between two neighbours' (`above` and `below`, either missing at an end), if one fits. */
 export function between(above?: number, below?: number): number | undefined {
   if (above === undefined && below === undefined) return STEP;
-  if (above === undefined) return below! - STEP;
-  if (below === undefined) return above + STEP;
+  if (above === undefined) return finite(below! - STEP);
+  if (below === undefined) return finite(above + STEP);
   const mid = above + (below - above) / 2;
   return below - above > NARROWEST && mid > above && mid < below ? mid : undefined;
 }
@@ -52,7 +66,7 @@ export function orderAt(
 ): { order: number; renumbered: Record<string, number> } {
   const at = Math.max(0, Math.min(index, others.length));
   const order = between(others[at - 1]?.order, others[at]?.order);
-  if (order !== undefined && Number.isFinite(order)) return { order, renumbered: {} };
+  if (order !== undefined) return { order, renumbered: {} };
   const renumbered: Record<string, number> = {};
   others.forEach((card, i) => {
     const fresh = (i < at ? i + 1 : i + 2) * STEP;

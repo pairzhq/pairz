@@ -63,6 +63,7 @@ button.board-about:hover { background: var(--accent); color: var(--foreground); 
 .board-error { margin: 0; color: var(--destructive-text); font-size: 13px; }
 
 .board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.board-filters { display: contents; }
 .board-search { width: 230px; }
 .board-filter[data-on] { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary-text); }
 .board-filter-faces { display: inline-flex; margin-left: 2px; }
@@ -98,6 +99,7 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
   padding: 2px 8px 4px; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; list-style: none;
   scrollbar-width: thin; }
 .board-list:empty::after { content: ""; display: block; min-height: 40px; }
+.board-column-older { display: grid; }
 .board-column-foot { padding: 2px 8px 8px; }
 .board-add { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 0 8px; border: 0;
   border-radius: var(--radius-md); background: transparent; color: var(--muted-foreground); font: inherit; font-size: 13px;

@@ -30,6 +30,7 @@ import {
   type Stage,
   STAGES,
 } from "../../contract.ts";
+import { countSaid } from "../cards.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
 import { say } from "./words.ts";
@@ -61,6 +62,7 @@ export function ColumnView(
     index,
     columns,
     total,
+    older,
     shown,
     can,
     compact,
@@ -85,6 +87,8 @@ export function ColumnView(
     /** Its cards, and how many of them the filters show. */
     total: number;
     shown: number;
+    /** It has older cards than those: its count says so. */
+    older: boolean;
     can: boolean;
     compact: boolean;
     /** A dragged card would land here. */
@@ -107,7 +111,8 @@ export function ColumnView(
   const [removing, setRemoving] = useState(false);
   const [opened, setOpened] = useState<ColumnItem>();
   const [error, setError] = useState<string>();
-  const counted = shown === total ? `${total}` : `${shown} of ${total}`;
+  const all = countSaid(total, older);
+  const counted = shown === total ? all : `${shown} of ${all}`;
   const swap = (by: number) => {
     const next = [...columns];
     const [moved] = next.splice(index, 1);
@@ -265,7 +270,7 @@ export function ColumnView(
           <RemoveColumn
             column={column}
             columns={columns}
-            total={total}
+            total={all}
             onClose={() => setRemoving(false)}
             onRemove={onRemove}
           />
@@ -453,7 +458,8 @@ function RemoveColumn(
   { column, columns, total, onClose, onRemove }: {
     column: Column;
     columns: Column[];
-    total: number;
+    /** How many cards it has: "12", or "50+" with older ones not shown. */
+    total: string;
     onClose(): void;
     onRemove(into?: string): Promise<unknown>;
   },
@@ -485,7 +491,7 @@ function RemoveColumn(
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
-            It has {total} card{total === 1 ? "" : "s"}. Move {total === 1 ? "it" : "them"} to:
+            It has {total} card{total === "1" ? "" : "s"}. Move {total === "1" ? "it" : "them"} to:
           </p>
           <Select
             value={into}
@@ -498,7 +504,7 @@ function RemoveColumn(
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-meta">
-            {total === 1 ? "It goes" : "They go"} to the bottom, in the order they're in.
+            {total === "1" ? "It goes" : "They go"} to the bottom, in the order they're in.
           </span>
           <span className="card-sheet-end">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>

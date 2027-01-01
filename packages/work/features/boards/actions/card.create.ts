@@ -1,7 +1,7 @@
 /**
  * `card.create`: a card on a board, by an editor of its space (the rules
  * say): its title, and maybe its column (the first, unless given), where in
- * it (the bottom, unless `at: "top"`), its description, assignee (someone in
+ * it (`at`: unless given, the top of a finished column, the bottom of any other), its description, assignee (someone in
  * the space), labels, due date and the board's own fields (by their ids). A
  * card made past the first column needs what the board requires, as one that
  * leaves it does. The board is read in the same commit, so the card never
@@ -24,7 +24,7 @@ import {
   type TITLE,
 } from "../lib/fields.ts";
 import { boardOf, inSpace } from "../lib/load.ts";
-import { STEP } from "../lib/order.ts";
+import { STEP, usual } from "../lib/order.ts";
 
 export default defineAction({
   description: "Adds a card to a board: a title, and maybe its column, description, assignee, " +
@@ -64,7 +64,7 @@ export default defineAction({
       }
       const fields = changeValues(board, input.fields ?? {}).set;
       if (column.id !== board.columns[0].id) leaves(board, { title, fields });
-      const top = input.at === "top";
+      const top = (input.at ?? usual(column)) === "top";
       const [end] = await tx.db.collection<Card>("card").find(
         { in: board.in, board: board._id, column: column.id },
         { sort: { order: top ? 1 : -1 }, limit: 1 },

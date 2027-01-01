@@ -17249,6 +17249,15 @@ function useItems(): Items
 
 The item a section shows, and how to open one; where nothing gives them (`ItemsOf`), links to nowhere new.
 
+### useOutputs
+
+```ts
+import { useOutputs } from "pairz/web";
+function useOutputs(sources: { kind: string; item?: unknown; hints?: Record<string, unknown> }[]): { values: unknown[]; loading: boolean }
+```
+
+What Views return, not drawn: each one's latest (undefined until its first), and if any is to come.
+
 ### usePanelAsk
 
 ```ts

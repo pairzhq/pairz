@@ -144,7 +144,7 @@ export function CardSheet(
     space?: string;
     call: Call;
     onClose(): void;
-    /** Moves the card to a column, the way the board does it (at its bottom). */
+    /** Moves the card to a column, the way the board does it (where its cards go, unless given). */
     onMove(card: Card, column: string, at?: "top" | "bottom"): Promise<void>;
   },
 ): ReactNode {

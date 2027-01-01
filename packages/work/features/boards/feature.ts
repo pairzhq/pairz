@@ -20,7 +20,8 @@
  *   description and columns: added, renamed, reordered, removed when empty
  *   or with their cards moved elsewhere; and its fields), `board.delete` (with its cards),
  *   `card.create`, `card.update` (`null` clears a field), `card.move` (to a
- *   column, before or after a card, or at its top or bottom) and
+ *   column, before or after a card, or at its top or bottom; unless given, the
+ *   top of a finished column and the bottom of any other) and
  *   `card.delete`. What several documents must agree on commits together.
  *   Nothing outside writes either directly (the REST API, a browser's
  *   socket): only these Actions keep a board's columns and its cards' order
@@ -46,7 +47,7 @@ import { failure, type Feature } from "pairz";
 
 export default {
   requires: ["chat", "spaces"],
-  upgrades: ["board.upgradeStages"],
+  upgrades: ["board.upgradeStages", "board.upgradeDone"],
   // Only the Actions change them: a write from outside (`direct`) could leave a card in a column
   // its board doesn't have, or two at one place.
   guard: (_actor, { collection, access, direct }) => {

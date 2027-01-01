@@ -3,7 +3,8 @@
  * `{ board, column }`, hints `{ in }`), in a sheet over the board: its
  * actions, each a routine with what it does, whether it's on (turned on and
  * off here), how its last run went, its page (its runs), and "Run now" about
- * a card of the board; and routines' own form (`routine.form`) to add one or
+ * a card of the board (kind `column.run`: its cards are read once it's
+ * pressed); and routines' own form (`routine.form`) to add one or
  * change one, which starts at this column and offers the card's parts, the
  * board's own fields too. Live. Who may only look sees what the column does.
  */
@@ -52,13 +53,12 @@ export const columnActionsView = (
   const { board: id = "", column = "" } = item;
   const board = ctx.db.collection<Board>("board").findOne({ _id: id }).value;
   const space = board?.in ?? "";
-  const cards = ctx.db.collection<Card>("card").find({ in: space, board: id }).value;
   const all = ctx.db.collection("routine").query<ListedRoutine[]>("list", { in: space }).value;
   const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
   const places = ctx.db.collection("space")
     .query<{ _id: string; can?: string[]; archived?: string }[]>("reached", {}).value;
   if (board === null) return null;
-  if (!board || !cards || !all || !team || !places) return <Skeleton height={160} radius="lg" />;
+  if (!board || !all || !team || !places) return <Skeleton height={160} radius="lg" />;
   const place = places.find((p) => p._id === space);
   const routines = all.filter((r) => onBoard(r, id) && columnsOf(r).includes(column));
   const names = namesIn(ctx, routines.map((r) => r.by));
@@ -68,7 +68,6 @@ export const columnActionsView = (
       <ColumnActions
         board={board}
         column={column}
-        cards={cards}
         routines={routines}
         titles={Object.fromEntries(all.map((r) => [r._id, r.name]))}
         agents={Object.fromEntries(
@@ -83,12 +82,10 @@ export const columnActionsView = (
 };
 
 export function ColumnActions(
-  { board, column, cards, routines, titles, agents, names, can, call }: {
+  { board, column, routines, titles, agents, names, can, call }: {
     board: Board;
     /** Its id. */
     column: string;
-    /** The board's cards. */
-    cards: Card[];
     /** Those that start at this column. */
     routines: ListedRoutine[];
     /** The space's routines, by name: one may run another. */
@@ -138,7 +135,6 @@ export function ColumnActions(
                 by={nameOf(r.by, names)}
                 board={board}
                 column={column}
-                cards={cards}
                 call={call}
                 onChange={() => setForming({ routine: r._id })}
               />
@@ -174,13 +170,12 @@ const HOW = {
 
 /** One action: what it does and how it goes; for who may change it, on or off, and run now. */
 function Action(
-  { routine: r, does, by, board, column, cards, call, onChange }: {
+  { routine: r, does, by, board, column, call, onChange }: {
     routine: ListedRoutine;
     does: string;
     by: string;
     board: Board;
     column: string;
-    cards: Card[];
     call: Call;
     onChange(): void;
   },
@@ -255,11 +250,32 @@ function Action(
         </Button>
       </div>
       {running
-        ? <RunNow routine={r._id} board={board} column={column} cards={cards} call={call} />
+        ? (
+          <LazyView
+            kind="column.run"
+            item={{ routine: r._id, board: board._id, column }}
+            hints={{ in: board.in }}
+          />
+        )
         : null}
     </li>
   );
 }
+
+export const columnRunView = (
+  { routine = "", board: id = "", column = "" }: {
+    routine?: string;
+    board?: string;
+    column?: string;
+  },
+  ctx: ViewContext<ReactNode>,
+): ReactNode => {
+  const board = ctx.db.collection<Board>("board").findOne({ _id: id }).value;
+  const cards = ctx.db.collection<Card>("card").find({ in: board?.in ?? "", board: id }).value;
+  if (board === null) return null;
+  if (!board || !cards) return <Skeleton height={40} radius="lg" />;
+  return <RunNow routine={routine} board={board} column={column} cards={cards} call={ctx.call} />;
+};
 
 /** Runs it about a card they pick: this column's first, then the board's others. */
 function RunNow(

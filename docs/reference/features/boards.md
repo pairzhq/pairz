@@ -30,9 +30,10 @@ import { boards } from "@pairz/work";
 - **People** use the Actions: `board.create`, `board.update` (its name, description and columns:
   added, renamed, reordered, removed when empty or with their cards moved elsewhere; and its
   fields), `board.delete` (with its cards), `card.create`, `card.update` (`null` clears a field),
-  `card.move` (to a column, before or after a card, or at its top or bottom) and `card.delete`. What
-  several documents must agree on commits together. Nothing outside writes either directly (the REST
-  API, a browser's socket): only these Actions keep a board's columns and its cards' order agreeing.
+  `card.move` (to a column, before or after a card, or at its top or bottom; unless given, the top
+  of a finished column and the bottom of any other) and `card.delete`. What several documents must
+  agree on commits together. Nothing outside writes either directly (the REST API, a browser's
+  socket): only these Actions keep a board's columns and its cards' order agreeing.
 - **Agents** get tools wherever their conversation is in a space: `list_boards`, `read_board`,
   `create_board`, `update_board`, `create_card`, `update_card`, `move_card`, naming people, agents
   and fields as people do. Each turn they know that space's boards, what each is for, and its cards
@@ -62,7 +63,7 @@ space reach it.
 
 ## What it lets callers do
 
-Of its 8 Actions, people and agents may call 7; contacts and someone signed out may call none.
+Of its 9 Actions, people and agents may call 7; contacts and someone signed out may call none.
 
 | Action         | Person | Agent | Contact | Anyone | Key | What it does                                                                                                               |
 | -------------- | ------ | ----- | ------- | ------ | --- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -76,11 +77,13 @@ Of its 8 Actions, people and agents may call 7; contacts and someone signed out 
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
-Only the app's own code calls `board.upgradeStages`: its features, its schedules and the system.
+Only the app's own code calls `board.upgradeDone` and `board.upgradeStages`: its features, its
+schedules and the system.
 
-| Action the app calls  | What it does                                               |
-| --------------------- | ---------------------------------------------------------- |
-| `board.upgradeStages` | Says the stage of work each column from before stands for. |
+| Action the app calls  | What it does                                                     |
+| --------------------- | ---------------------------------------------------------------- |
+| `board.upgradeDone`   | Puts the latest cards of each finished column from before first. |
+| `board.upgradeStages` | Says the stage of work each column from before stands for.       |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -89,6 +92,7 @@ What each Action takes (`features.json` has each whole schema):
 | `board.create`        | `in`, `name`     | `columns`, `description`, `fields`                                        |
 | `board.delete`        | `board`          |                                                                           |
 | `board.update`        | `board`          | `archived`, `columns`, `confirm`, `description`, `fields`, `into`, `name` |
+| `board.upgradeDone`   | nothing          |                                                                           |
 | `board.upgradeStages` | nothing          |                                                                           |
 | `card.create`         | `board`, `title` | `assignee`, `at`, `column`, `description`, `due`, `fields`, `labels`      |
 | `card.delete`         | `card`           |                                                                           |
@@ -101,7 +105,7 @@ Agents act through its 7 tools, as whoever they work for:
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------- |
 | `create_board` | Make a board in this space, for work that takes more than one step.                                                                                                                                                                                                                       | `board.create` | every agent, where its `offer` says |
 | `create_card`  | Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column.                                                                                                                          | `card.create`  | every agent, where its `offer` says |
-| `list_boards`  | List the boards in this conversation's space: each one's name, link, and how many cards are in each column.                                                                                                                                                                               |                | every agent, where its `offer` says |
+| `list_boards`  | List the boards in this conversation's space: each one's name, link, and how many cards are in each column (50+: that many and older ones).                                                                                                                                               |                | every agent, where its `offer` says |
 | `move_card`    | Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later.                                                                                                                              | `card.move`    | every agent, where its `offer` says |
 | `read_board`   | Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. |                | every agent, where its `offer` says |
 | `update_board` | Change a board in this space (its first unless you name one): its name, what it's for, or its cards' own fields: add one, rename it, change what it holds or its options, move it, take it off or bring it back.                                                                          | `board.update` | every agent, where its `offer` says |
@@ -130,7 +134,7 @@ Nothing to set. It reads `boardUses`, resource kinds the app and other features 
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.132`, for `pairz` `1.0.0-rc.132`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.133`, for `pairz` `1.0.0-rc.133`: install it
 beside `pairz`.
 
 ## Listing

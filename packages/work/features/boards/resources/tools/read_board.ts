@@ -1,17 +1,27 @@
 /**
  * `read_board`, for agents: a board's own fields and its columns in order, with their cards, each
- * with its id and what it holds, and what a card entering one starts.
+ * with its id and what it holds, and what a card entering one starts. A finished column's are its
+ * first, the latest finished on top, and older ones are read by asking for more.
  */
 import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import type { BoardField, Card } from "../../contract.ts";
 import { onBoard, valueSaid } from "../../lib/board-fields.ts";
+import { countSaid, LATEST } from "../../lib/cards.ts";
 import { dueSaid, todayOf } from "../../lib/dates.ts";
 import { byOrder } from "../../lib/order.ts";
 import { assigneeSaid, peopleIn, type Someone } from "../../lib/people.ts";
 import { named } from "../../lib/said.ts";
 import { inWords, usesOf } from "../../lib/uses.ts";
-import { boardNamed, ELSEWHERE, fieldsSaid, gist, type In, inSpace } from "../../lib/tools.ts";
+import {
+  boardNamed,
+  cardsOn,
+  ELSEWHERE,
+  fieldsSaid,
+  gist,
+  type In,
+  inSpace,
+} from "../../lib/tools.ts";
 
 /** A card as `read_board` lists it: id, title, owner, labels, due, fields, a line of its text. */
 function cardLine(
@@ -43,19 +53,26 @@ export default tool({
   description: "Read a board in this space (by its name or id; without one, the space's " +
     "first): its own fields, and its columns in order, with their cards, each with its id, " +
     "title, owner, labels, due date, fields and a line of its description, and which columns " +
-    "start work when a card enters them. Read it before you change it." + ELSEWHERE,
-  run: async ({ board: typed, in: there }: {
+    "start work when a card enters them. A finished column has its latest on top. Read it before you change it." +
+    ELSEWHERE,
+  run: async ({ board: typed, latest = LATEST, in: there }: {
     in?: In;
     /** Its name or id. */
     board?: string;
+    /**
+     * How many of the latest cards of a finished column: 50, unless given.
+     * @integer
+     * @minimum 1
+     */
+    latest?: number;
   }, ctx) => {
     const where = await workIn(ctx, there, "read");
     if (typeof where === "string") return where;
     const space = where.in;
     const board = await boardNamed(ctx, space, typed);
     if (typeof board === "string") return board;
-    const [cards, people, uses] = await Promise.all([
-      ctx.db.collection<Card>("card").find({ in: space, board: board._id }),
+    const [{ cards, older }, people, uses] = await Promise.all([
+      cardsOn(ctx, board, latest),
       peopleIn(ctx, space),
       usesOf(ctx, board),
     ]);
@@ -76,26 +93,25 @@ export default tool({
       const starts = [...new Set(uses.filter((u) => u.starts && u.column === column.id))]
         .map((u) => u.name);
       return [
-        `## ${column.name} (${here.length})`,
+        `## ${column.name} (${countSaid(here.length, older.includes(column.id))})`,
         ...(starts.length ? [`A card that enters it starts ${inWords(starts)}.`] : []),
         ...(here.length
           ? here.map((c) => cardLine(c, fields, people, today, done, gone))
           : ["(empty)"]),
+        ...(older.includes(column.id)
+          ? [`There are older ones below these: to read them, give latest: ${latest * 2}.`]
+          : []),
       ].join("\n");
     });
-    // Cards in a column the board no longer has (shouldn't happen): shown, not lost.
-    const lost = cards.filter((c) => !board.columns.some((col) => col.id === c.column));
+    const total = countSaid(cards.length, older.length > 0);
     return [
-      `Board ${named(board)}: ${board.columns.length} columns, ${cards.length} card${
-        cards.length === 1 ? "" : "s"
+      `Board ${named(board)}: ${board.columns.length} columns, ${total} card${
+        total === "1" ? "" : "s"
       }${board.archived ? " (archived)" : ""}.`,
       ...(board.description ? [`About: ${gist(board.description, 600)}`] : []),
       ...(fields.length ? [`Fields: ${fieldsSaid(fields)}`] : []),
       "",
       ...sections,
-      ...(lost.length
-        ? ["## (no column)", ...lost.map((c) => cardLine(c, fields, people, today, false, gone))]
-        : []),
     ].join("\n");
   },
 });

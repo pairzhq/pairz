@@ -20,7 +20,7 @@ import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep }
 import type { Board, Card, Column, Place } from "../../contract.ts";
 import { onBoard } from "../board-fields.ts";
 import { todayOf } from "../dates.ts";
-import { byOrder, indexOf, orderAt } from "../order.ts";
+import { byOrder, indexOf, orderAt, usual } from "../order.ts";
 import { CardSheet, Sheet } from "./card-sheet.tsx";
 import { CardTile } from "./card-tile.tsx";
 import { type ColumnItem, ColumnView, NewColumn } from "./column.tsx";
@@ -41,6 +41,7 @@ import {
 } from "./shown.ts";
 import { Toolbar } from "./toolbar.tsx";
 import { useBoardUpdate } from "./update-board.tsx";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -50,6 +51,12 @@ const PENDING_MS = 6000;
 export type BoardProps = {
   board: Board;
   cards: Card[];
+  /** The columns with older cards than those. */
+  older?: string[];
+  /** More of them are asked for. */
+  onOlder?(): void;
+  /** Someone is at the filters, which go through every card. */
+  onLook?(): void;
   /** The space's people and agents (and anyone cards already have). */
   people: Someone[];
   team?: Team;
@@ -75,7 +82,7 @@ export type BoardProps = {
 };
 
 export function BoardView(props: BoardProps): ReactNode {
-  const { board, cards, people, team, names, me, can, mode, space, call } = props;
+  const { board, cards, older = [], people, team, names, me, can, mode, space, call } = props;
   const compact = mode === "panel";
   const root = useRef<HTMLDivElement>(null);
   const fields = onBoard(board);
@@ -147,14 +154,19 @@ export function BoardView(props: BoardProps): ReactNode {
     return shown.length ? { after: shown[shown.length - 1]._id } : { at: "bottom" };
   };
 
-  /** Moves a card: shown there at once, then the board's move; said aloud. */
-  const move = async (cardId: string, column: string, place: Place) => {
+  /**
+   * Moves a card (to the column's usual place, unless one's given): shown there at once, then the
+   * board's move; said aloud.
+   */
+  const move = async (cardId: string, column: string, given?: Place) => {
     const card = cards.find((c) => c._id === cardId);
     if (!card || !can) return;
+    const to = board.columns.find((c) => c.id === column);
+    if (!to) return;
+    const place = given ?? { at: usual(to) };
     const others = byOrder((columns.get(column) ?? []).filter((c) => c._id !== cardId));
     const { order } = orderAt(others, indexOf(others, place));
     setPending((all) => ({ ...all, [cardId]: { column, order, since: Date.now() } }));
-    const name = board.columns.find((c) => c.id === column)?.name ?? column;
     try {
       const done = await call<{ column: string; order: number }>("card.move", {
         card: cardId,
@@ -163,7 +175,7 @@ export function BoardView(props: BoardProps): ReactNode {
       });
       settle(cardId, { column: done.column, order: done.order });
       setTimeout(() => settle(cardId), PENDING_MS);
-      setSaid(`Moved “${card.title}” to ${name}.`);
+      setSaid(`Moved “${card.title}” to ${to.name}.`);
     } catch (e) {
       settle(cardId);
       setError(message(e));
@@ -305,7 +317,7 @@ export function BoardView(props: BoardProps): ReactNode {
         icon: c.id === card.column ? "check" as const : "chevron" as const,
         description: c.id === card.column ? "Where it is" : undefined,
         disabled: c.id === card.column,
-        run: () => move(card._id, c.id, { at: "bottom" }),
+        run: () => move(card._id, c.id),
       })),
     }],
   });
@@ -411,6 +423,13 @@ export function BoardView(props: BoardProps): ReactNode {
         aria-label={`${column.name}'s cards`}
       >
         {items}
+        {older.includes(column.id)
+          ? (
+            <li className="board-column-older">
+              <Button size="sm" variant="ghost" onClick={props.onOlder}>{say("showOlder")}</Button>
+            </li>
+          )
+          : null}
       </ul>
     );
   };
@@ -420,10 +439,12 @@ export function BoardView(props: BoardProps): ReactNode {
       {props.head}
       <Toolbar
         cards={cards}
+        older={older.length > 0}
         fields={fields}
         people={people}
         filters={filters}
         onFilters={setFilters}
+        onLook={() => props.onLook?.()}
         shown={shownCount}
         can={can}
         compact={compact}
@@ -456,6 +477,7 @@ export function BoardView(props: BoardProps): ReactNode {
               index={i}
               columns={board.columns}
               total={total}
+              older={older.includes(column.id)}
               shown={visible(column.id).length}
               can={can}
               compact={compact}
@@ -514,7 +536,7 @@ export function BoardView(props: BoardProps): ReactNode {
               space={space}
               call={call}
               onClose={() => setOpen(undefined)}
-              onMove={(card, column, at) => move(card._id, column, { at: at ?? "bottom" })}
+              onMove={(card, column, at) => move(card._id, column, at && { at })}
             />
           </Sheet>
         )

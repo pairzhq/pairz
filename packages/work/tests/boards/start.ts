@@ -176,3 +176,25 @@ export async function failure(
   }
   throw new Error("It didn't fail");
 }
+
+/** A board whose finished column has `done` cards, made one after the other: "Done 1" first. */
+export async function finished(rt: Runtime, done: number) {
+  const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
+    actor: ana,
+  });
+  const { board } = await rt.call<{ board: string }>(
+    "board.create",
+    { in: space, name: "Plan" },
+    { actor: ana },
+  );
+  const add = async (title: string, column: string) =>
+    (await rt.call<{ card: string }>("card.create", { board, title, column }, { actor: ana })).card;
+  const ids: string[] = [];
+  for (let i = 1; i <= done; i++) {
+    ids.push(await add(`Done ${i}`, "done"));
+    // Each at its own moment, as people's are.
+    await new Promise((resolve) => setTimeout(resolve, 2));
+  }
+  await add("Under way", "doing");
+  return { space, board, ids, add };
+}

@@ -60,6 +60,8 @@ export default {
   "boards.stageReview": "Em revisão",
   "boards.stageDone": "Concluído",
 
+  "boards.showOlder": "Mostrar mais antigos",
+
   "boards.inUse": "Tirar mesmo assim?",
   "boards.inUseConfirm": "Tirar",
   "boards.inUseKeep": "Manter",

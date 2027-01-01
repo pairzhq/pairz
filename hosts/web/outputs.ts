@@ -1,16 +1,19 @@
 /**
- * Views observed for what they return, not drawn: the palette's lists, each
- * a front end's View, as the page's person (`web()`'s connection), while the
- * palette is open. Given new hints (what's typed), a View is observed again,
- * and keeps its last answer until the new one is ready, so nothing blinks
- * (what both read stays watched, and answers at once); one no longer asked
- * for, or the palette closed, stops.
+ * Views observed for what they return, not drawn, as the page's person
+ * (`web()`'s connection), while a component is shown: the palette's lists,
+ * or what a page reads only once it's asked for (a board's older cards).
+ * Given new hints (what's typed), a View is observed again, and keeps its
+ * last answer until the new one is ready, so nothing blinks (what both read
+ * stays watched, and answers at once); one no longer asked for, or its
+ * component gone, stops.
+ *
+ * ```tsx
+ * const { values: [older] } = useOutputs(asked ? [{ kind: "board.cards", item: { _id } }] : []);
+ * ```
  */
 import { useEffect, useReducer, useRef } from "react";
-import type { Observation } from "../../../runtime/mod.ts";
-import { session } from "../session.ts";
-
-export type Source = { kind: string; item?: unknown; hints?: Record<string, unknown> };
+import type { Observation } from "../../runtime/mod.ts";
+import { session } from "./session.ts";
 
 type Slot = {
   /** What it shows, and what it was asked with. */
@@ -21,7 +24,7 @@ type Slot = {
   off?: () => void;
 };
 
-const keyOf = (source: Source) =>
+const keyOf = (source: { kind: string; item?: unknown; hints?: unknown }) =>
   JSON.stringify([source.kind, source.item ?? {}, source.hints ?? {}]);
 
 const closed = (slot: Slot) => {
@@ -30,8 +33,10 @@ const closed = (slot: Slot) => {
   slot.next?.observation.close();
 };
 
-/** Each source's latest answer (undefined until its first), and whether any is still to come. */
-export function useOutputs(sources: Source[]): { values: unknown[]; loading: boolean } {
+/** What Views return, not drawn: each one's latest (undefined until its first), and if any is to come. */
+export function useOutputs(
+  sources: { kind: string; item?: unknown; hints?: Record<string, unknown> }[],
+): { values: unknown[]; loading: boolean } {
   const slots = useRef(new Map<string, Slot>());
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const ids = sources.map((s, i) => `${i}:${s.kind}`);

@@ -34,10 +34,10 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
   }));
   const cards = ctx.db.collection<Card>("card").find({
     in: thread.in,
-    $or: listed.map(({ board, columns }) => ({
-      board: board._id,
-      column: { $in: columns.map((c) => c.id) },
-    })),
+    // Each column by its own value, not `$in`: PostgreSQL then finds each through the index.
+    $or: listed.flatMap(({ board, columns }) =>
+      columns.map((c) => ({ board: board._id, column: c.id }))
+    ),
   }, {
     sort: { at: 1, _id: 1 },
     projection: { board: 1, column: 1, title: 1, assignee: 1 },

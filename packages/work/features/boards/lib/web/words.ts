@@ -66,6 +66,9 @@ export const PHRASES = {
   stageReview: "In review",
   stageDone: "Done",
 
+  // Under a finished column's latest cards
+  showOlder: "Show older",
+
   // Taking off a column or a field that something uses
   inUse: "Take it off anyway?",
   inUseConfirm: "Take it off",

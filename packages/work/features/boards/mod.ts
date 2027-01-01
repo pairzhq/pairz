@@ -6,6 +6,7 @@ import feature from "./feature.ts";
 import actionBoardCreate from "./actions/board.create.ts";
 import actionBoardDelete from "./actions/board.delete.ts";
 import actionBoardUpdate from "./actions/board.update.ts";
+import actionBoardUpgradeDone from "./actions/board.upgradeDone.ts";
 import actionBoardUpgradeStages from "./actions/board.upgradeStages.ts";
 import actionCardCreate from "./actions/card.create.ts";
 import actionCardDelete from "./actions/card.delete.ts";
@@ -55,7 +56,8 @@ export * from "./contract.ts";
  *   description and columns: added, renamed, reordered, removed when empty
  *   or with their cards moved elsewhere; and its fields), `board.delete` (with its cards),
  *   `card.create`, `card.update` (`null` clears a field), `card.move` (to a
- *   column, before or after a card, or at its top or bottom) and
+ *   column, before or after a card, or at its top or bottom; unless given, the
+ *   top of a finished column and the bottom of any other) and
  *   `card.delete`. What several documents must agree on commits together.
  *   Nothing outside writes either directly (the REST API, a browser's
  *   socket): only these Actions keep a board's columns and its cards' order
@@ -325,6 +327,7 @@ export const boards: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "board.upgradeDone": actionBoardUpgradeDone,
     "board.upgradeStages": actionBoardUpgradeStages,
     "card.create": {
       ...actionCardCreate,
@@ -798,7 +801,7 @@ export const boards: Feature = defineFeature({
                 "bottom",
                 "top"
               ],
-              "description": "Where in the column (the bottom by default)."
+              "description": "Where in the column (by default the bottom, or a finished column's top)."
             },
             "board": {
               "type": "string",
@@ -913,6 +916,11 @@ export const boards: Feature = defineFeature({
             "in": {
               "type": "string",
               "description": "Another space, by its id (your context lists them)."
+            },
+            "latest": {
+              "type": "integer",
+              "description": "How many of the latest cards of a finished column: 50, unless given.",
+              "minimum": 1
             }
           },
           "additionalProperties": false

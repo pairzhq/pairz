@@ -50,7 +50,7 @@ export default tool({
     due?: string;
     /** The board's own fields, by name, a choice by its option's: {"Pages": 12, "Size": "Small"}. */
     fields?: Values;
-    /** Where in the column (the bottom by default). */
+    /** Where in the column (by default the bottom, or a finished column's top). */
     at?: "top" | "bottom";
   }, ctx) => {
     const where = await workIn(ctx, input.in, "write");

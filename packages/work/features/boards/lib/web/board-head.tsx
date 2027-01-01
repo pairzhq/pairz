@@ -196,7 +196,8 @@ export function boardMenu(
 export function DeleteBoard(
   { board, cards, onClose, call, after }: {
     board: Board;
-    cards: number;
+    /** How many cards it has: "12", or "50+" with older ones not shown. */
+    cards: string;
     onClose(): void;
     call: Call;
     /** Where to go once it's gone. */
@@ -214,8 +215,10 @@ export function DeleteBoard(
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
-            {cards
-              ? `Its ${cards} card${cards === 1 ? "" : "s"} go with it, for everyone in the space.`
+            {cards !== "0"
+              ? `Its ${cards} card${
+                cards === "1" ? "" : "s"
+              } go with it, for everyone in the space.`
               : "It has no cards."}{" "}
             It can't be brought back. Conversations that mention it keep what they said.
           </p>

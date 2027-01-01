@@ -44,7 +44,7 @@ import { sheet } from "../toolkit/sheet.tsx";
 import { Skeleton } from "../toolkit/skeleton.tsx";
 import { groupsOf, listOf } from "./list.ts";
 import { Row } from "./row.tsx";
-import { useOutputs } from "./sources.ts";
+import { useOutputs } from "../outputs.ts";
 import { say } from "./words.ts";
 import {
   closePalette,

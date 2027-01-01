@@ -52,6 +52,7 @@ export {
   useRefresh,
 } from "./surface.ts";
 export { LazyView } from "./lazy.tsx";
+export { useOutputs } from "./outputs.ts";
 export {
   addressQuery,
   ItemBack,

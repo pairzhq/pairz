@@ -1,5 +1,6 @@
 /** `move_card`, for agents: a card to a column of its board, at its top or bottom. */
 import { tool, workIn } from "pairz/features/chat/contract";
+import { usual } from "../../lib/order.ts";
 import { cardNamed, onBoard } from "../../lib/said.ts";
 import {
   boardNamed,
@@ -15,7 +16,7 @@ export default tool({
   offer: inSpace,
   description: "Move a card in this space (by its id from read_board, or its title) to a " +
     "column of its board, by the column's name or id: when its state changes, not later. At " +
-    "the column's bottom unless you say top. A card entering some columns starts work: " +
+    "the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: " +
     "read_board says which." + ELSEWHERE,
   run: async (input: {
     in?: In;
@@ -37,13 +38,10 @@ export default tool({
     const column = columnNamed(found.board, input.column);
     if (typeof column === "string") return column;
     const from = found.board.columns.find((c) => c.id === found.card.column);
-    await ctx.call("card.move", {
-      card: found.card._id,
-      column: column.id,
-      at: input.at ?? "bottom",
-    });
+    const at = input.at ?? usual(column);
+    await ctx.call("card.move", { card: found.card._id, column: column.id, at });
     const head = from?.id === column.id
-      ? `Moved ${cardNamed(found.card)} to the ${input.at ?? "bottom"} of ${column.name}`
+      ? `Moved ${cardNamed(found.card)} to the ${at} of ${column.name}`
       : `Moved ${cardNamed(found.card)} from ${from?.name ?? "nowhere"} to ${column.name}` +
         (input.at === "top" ? " (at the top)" : "");
     return onBoard(head, found.board);

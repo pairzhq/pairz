@@ -41,7 +41,7 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show elsewhere.
 
-- **Elsewhere:** `column.actions`.
+- **Elsewhere:** `column.actions`, `column.run`.
 - **What it adds to resources:** `boardColumnItems` (`actions`).
 
 ## What it needs
@@ -53,7 +53,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`column-actions`](column-actions.md),
 [`boards-web`](boards-web.md) and [`routines-web`](routines-web.md): add them too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.132`, for `pairz` `1.0.0-rc.132`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.133`, for `pairz` `1.0.0-rc.133`: install it
 beside `pairz`.
 
 ## Listing

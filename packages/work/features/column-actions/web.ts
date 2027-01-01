@@ -5,6 +5,7 @@ import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
 import resourceBoardColumnItems from "./resources/web/boardColumnItems.ts";
 import viewColumnActions from "./views/web/column.actions.ts";
+import viewColumnRun from "./views/web/column.run.ts";
 
 export * from "./contract.ts";
 
@@ -28,6 +29,7 @@ export const columnActionsWeb: Feature = defineFeature({
   },
   views: {
     "column.actions": viewColumnActions,
+    "column.run": viewColumnRun,
   },
 });
 

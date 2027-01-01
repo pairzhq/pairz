@@ -1,6 +1,6 @@
 {
   "name": "@pairz/plugins",
-  "version": "1.0.0-rc.132",
+  "version": "1.0.0-rc.133",
   "private": true,
   "type": "module",
   "description": "Plugins: a skill, agents, integrations, boards and routines, installed in a space in one step. A Pairz feature.",

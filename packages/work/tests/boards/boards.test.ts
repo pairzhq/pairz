@@ -273,7 +273,7 @@ for (const [name, make] of Object.entries(stores)) {
         into: done.id,
       }, { actor: ana });
       assert.equal(emptied.moved, 2);
-      assert.deepEqual(await titles(rt, space, done.id), ["Shipped", "First", "Second"]);
+      assert.deepEqual(await titles(rt, space, done.id), ["First", "Second", "Shipped"]);
       seen = (await peekAs(rt, ana, space)).boards[0];
       assert.deepEqual(seen.columns.map((c) => c.name), ["To do", "Done"]);
       assert.equal(

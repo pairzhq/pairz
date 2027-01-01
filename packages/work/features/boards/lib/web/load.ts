@@ -1,6 +1,7 @@
 /**
- * What a board's Views read, as the person: the board, its cards, its
- * space's members, what chat says of the agents among them and on its cards
+ * What a board's Views read, as the person: the board, its cards (the latest
+ * of a finished column's: lib/cards.ts), its space's members, what chat says
+ * of the agents among them and on its cards
  * (their names and emojis), the people's names (their profiles', on its
  * cards too: who made and changed them), and the spaces the person reaches (what they
  * may do there, and what each is called). Each read is live: the View runs
@@ -10,6 +11,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { namesIn } from "pairz/features/spaces/contract";
 import type { Board, Card } from "../../contract.ts";
+import { cardReads, type Cards, cardsRead } from "../cards.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
 
 /** A space as `space.reached` answers: with what the person may do there. */
@@ -31,15 +33,43 @@ export const placesOf = (ctx: ViewContext<ReactNode>) =>
 
 export type Loaded = {
   cards?: Card[];
+  /** The columns with older cards than those. */
+  older?: string[];
   people?: Someone[];
   team?: Team;
   names?: Names;
 };
 
-/** A board's cards, and who's in its space (people, then agents, shown as chat shows them). */
-export function boardData(ctx: ViewContext<ReactNode>, board?: Board | null): Loaded {
+/** A board's cards once they're all there, with the latest `latest` of each finished column. */
+export function cardsOn(
+  ctx: ViewContext<ReactNode>,
+  board: Board,
+  latest?: number,
+): Cards | undefined {
+  const cards = ctx.db.collection<Card>("card");
+  const found = cardReads(board, latest).map((r) => cards.find(r.filter, r.options).value);
+  return found.every((c) => c !== undefined) ? cardsRead(found, latest) : undefined;
+}
+
+/**
+ * A board's cards, and who's in its space (people, then agents, shown as chat shows them): the
+ * latest `latest` of each finished column, and the card `opened`, however old.
+ */
+export function boardData(
+  ctx: ViewContext<ReactNode>,
+  board?: Board | null,
+  { latest, opened }: { latest?: number; opened?: string } = {},
+): Loaded {
   if (!board) return {};
-  const cards = ctx.db.collection<Card>("card").find({ in: board.in, board: board._id }).value;
+  const on = cardsOn(ctx, board, latest);
+  const one = opened
+    ? ctx.db.collection<Card>("card").findOne({ _id: opened, board: board._id }).value
+    : null;
+  const cards = !on || one === undefined
+    ? undefined
+    : one && !on.cards.some((c) => c._id === one._id)
+    ? [...on.cards, one]
+    : on.cards;
   const members = ctx.db.collection<{ member: string }>("member").find({ space: board.in }).value;
   const held = (cards ?? []).flatMap((c) => c.assignee ? [c.assignee] : []);
   const agents = members
@@ -59,6 +89,7 @@ export function boardData(ctx: ViewContext<ReactNode>, board?: Board | null): Lo
   );
   return {
     cards,
+    older: on?.older,
     ...(members && (team || !agents?.length)
       ? { people: peopleOf(members, team, ctx.viewer?.name, held, names) }
       : {}),

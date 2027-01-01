@@ -12,8 +12,8 @@ test("describe: boards' collections, Actions and tools; listable", async () => {
   const b = await describe(boards);
   assertEquals(b.requires, ["chat", "spaces"]);
   assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["board", true], ["card", true]]);
-  // The upgrade is a deploy's: nobody calls it.
-  for (const a of b.actions.filter((a) => a.name !== "board.upgradeStages")) {
+  // The upgrades are a deploy's: nobody calls them.
+  for (const a of b.actions.filter((a) => !a.name.startsWith("board.upgrade"))) {
     assertEquals(
       [
         a.name,

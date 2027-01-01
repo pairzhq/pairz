@@ -50,7 +50,8 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `board`, `board.inline`, `board.step`, `boards.palette`, `boards.tab`.
+- **On the web:** `board`, `board.cards`, `board.inline`, `board.step`, `boards.palette`,
+  `boards.tab`.
 - **What it adds to resources:** `palette` (`boards`), `spaceTabs` (`board`), `toolViews`
   (`create_board`, `create_card`, `list_boards`, `move_card`, `read_board`, `update_board`,
   `update_card`).
@@ -65,7 +66,7 @@ features fill.
 The runtime doesn't start without [`boards`](boards.md) and [`web-shell`](web-shell.md): add them
 too.
 
-It ships in a package of its own, `@pairz/work@1.0.0-rc.132`, for `pairz` `1.0.0-rc.132`: install it
+It ships in a package of its own, `@pairz/work@1.0.0-rc.133`, for `pairz` `1.0.0-rc.133`: install it
 beside `pairz`.
 
 ## Listing

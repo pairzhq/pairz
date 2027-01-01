@@ -10,7 +10,7 @@ order: 9
 A back-office app is mostly screens: lists to search and export, forms that add and change records,
 dates, a home page of places, a printed document or two. This guide builds them for the salon's
 staff: its customers, their visits, and the services it offers. Each recipe is whole files, in the
-place they go, and each compiles against `pairz@1.0.0-rc.132`.
+place they go, and each compiles against `pairz@1.0.0-rc.133`.
 
 The pieces themselves (every prop, every token) are in [the web toolkit](the-web-toolkit.md), and
 their names in the types: `node_modules/pairz/hosts/web/toolkit/*.d.ts`, and the theme's,
@@ -767,6 +767,9 @@ export const visitsWeb: Feature = defineFeature({
 - **Shown later, on demand** (a table's detail row someone opens, a tab not yet chosen):
   `<LazyView kind="panel:customer_visits" item={{ _id }} />`, which observes the View only while
   it's drawn.
+- **Read on demand, drawn by you** (a list's older rows, asked for by a button):
+  `useOutputs([{ kind, item, hints }])` in a component gives what each View returns, which may be
+  data, and keeps the last answer while new hints load. An empty list observes nothing.
 - **A part that saves with its parent's form** joins it with `useFormSubmit`, inside a `Form`: see
   [forms with parts](the-web-toolkit.md#forms).
 
