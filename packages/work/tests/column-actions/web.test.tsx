@@ -183,13 +183,13 @@ test("a column's actions: what each does and how it went, turned on and off", ()
     assert.ok(button("Add another"));
   }));
 
-test("Run now is about a card of the board: this column's first, in their order", () =>
+test("Run now is about a card of the board: this column's first, as it shows them", () =>
   page(async (render) => {
     const { ctx, made } = here([], { answer: () => ({ outcome: "sent", thread: "t1" }) });
     const item = { routine: "r1", board: "b1", column: "done" };
     await render(columnActionsWeb.views!["column.run"]!(item, ctx) as ReactNode);
     const options = [...document.querySelectorAll('[role="option"]')];
-    assert.deepEqual(options.map((o) => o.textContent), ["Card c", "Card b", "Card a (To do)"]);
+    assert.deepEqual(options.map((o) => o.textContent), ["Card b", "Card c", "Card a (To do)"]);
     await click(options[2] as HTMLElement);
     await click(button("Run now"));
     assert.deepEqual(made, [

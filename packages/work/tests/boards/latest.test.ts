@@ -8,8 +8,7 @@
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import { LATEST } from "../../features/boards/lib/cards.ts";
-import { byOrder } from "../../features/boards/lib/order.ts";
-import { ana, ask, finished, peekAs, start, stores } from "./start.ts";
+import { ana, ask, finished, inColumn, peekAs, start, stores } from "./start.ts";
 
 for (const [name, make] of Object.entries(stores)) {
   test(`${name}: an agent reads a finished column's latest cards, and older ones by asking`, async () => {
@@ -42,8 +41,7 @@ for (const [name, make] of Object.entries(stores)) {
     try {
       const { space, board, ids: [one, two, three], add } = await finished(rt, 3);
       const shown = async (column = "done") =>
-        byOrder((await peekAs(rt, ana, space)).cards.filter((c) => c.column === column))
-          .map((c) => c._id);
+        (await inColumn(rt, space, column)).map((c) => c._id);
       assert.deepEqual(await shown(), [three, two, one]);
       const [under] = await shown("doing");
       await rt.call("card.move", { card: under, column: "done" }, as);
@@ -78,17 +76,24 @@ for (const [name, make] of Object.entries(stores)) {
       const without = columns.filter((c) => c.id !== "review");
       await rt.call("board.update", { board, columns: without, into: "done" }, as);
       assert.deepEqual(await shown(), [a, b, ...standing]);
-      // A column that becomes a finished one has its latest first.
+      // A column that becomes a finished one has its last on top, and back as it was after.
       const [c, d, e] = [await add("C", "todo"), await add("D", "todo"), await add("E", "todo")];
-      await new Promise((resolve) => setTimeout(resolve, 2));
-      await rt.call("card.update", { card: d, labels: ["last"] }, as);
       assert.deepEqual(await shown("todo"), [c, d, e]);
-      await rt.call("board.update", {
-        board,
-        columns: without.map((x) => x.id === "todo" ? { ...x, stage: "done" } : x),
-      }, as);
-      assert.deepEqual(await shown("todo"), [d, e, c]);
-      assert.deepEqual(await shown(), [a, b, ...standing]);
+      const stage = async (stage: string) =>
+        await rt.call("board.update", {
+          board,
+          columns: without.map((x) => x.id === "todo" ? { ...x, stage } : x),
+        }, as);
+      await stage("done");
+      assert.deepEqual(await shown("todo"), [e, d, c]);
+      await stage("todo");
+      assert.deepEqual(await shown("todo"), [c, d, e]);
+      // A finished column's cards, sent elsewhere: as they stood, at the bottom.
+      const now = [a, b, ...standing];
+      assert.deepEqual(await shown(), now);
+      const open = without.filter((c) => c.id !== "done");
+      await rt.call("board.update", { board, columns: open, into: "todo" }, as);
+      assert.deepEqual(await shown("todo"), [c, d, e, ...now]);
     } finally {
       await rt.close();
     }
@@ -98,9 +103,7 @@ for (const [name, make] of Object.entries(stores)) {
     const rt = await start(make);
     try {
       const { space, ids } = await finished(rt, 6);
-      const shown = async () =>
-        byOrder((await peekAs(rt, ana, space)).cards.filter((c) => c.column === "done"))
-          .map((c) => c._id);
+      const shown = async () => (await inColumn(rt, space, "done")).map((c) => c._id);
       // A sequence that's the same each time: how the cards should stand, kept here, too.
       let seed = 7;
       const any = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;

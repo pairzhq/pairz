@@ -6,7 +6,6 @@ import feature from "./feature.ts";
 import actionBoardCreate from "./actions/board.create.ts";
 import actionBoardDelete from "./actions/board.delete.ts";
 import actionBoardUpdate from "./actions/board.update.ts";
-import actionBoardUpgradeDone from "./actions/board.upgradeDone.ts";
 import actionBoardUpgradeStages from "./actions/board.upgradeStages.ts";
 import actionCardCreate from "./actions/card.create.ts";
 import actionCardDelete from "./actions/card.delete.ts";
@@ -327,7 +326,6 @@ export const boards: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "board.upgradeDone": actionBoardUpgradeDone,
     "board.upgradeStages": actionBoardUpgradeStages,
     "card.create": {
       ...actionCardCreate,

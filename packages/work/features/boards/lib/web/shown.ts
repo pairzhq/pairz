@@ -13,7 +13,7 @@ import { optionOf } from "../board-fields.ts";
 import { countSaid } from "../cards.ts";
 import { fold } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
-import { byOrder } from "../order.ts";
+import { shownIn } from "../order.ts";
 import { say } from "./words.ts";
 
 /** How many hues labels take (see style.css: `--board-hue-0` … `-7`). */
@@ -259,14 +259,14 @@ export function labelsOn(cards: Card[]): { label: string; count: number }[] {
 /** A move on its way: where a card is going, until the board says it's there. */
 export type Pending = Record<string, { column: string; order: number }>;
 
-/** A board's cards by column, in order, with pending moves applied (cards of no column, last). */
+/** A board's cards by column, as each shows them, with pending moves applied (cards of no column, last). */
 export function byColumn(board: Board, cards: Card[], pending: Pending = {}): Map<string, Card[]> {
   const placed = cards.map((c) => pending[c._id] ? { ...c, ...pending[c._id] } : c);
   const columns = new Map<string, Card[]>(board.columns.map((c) => [c.id, []]));
-  for (const card of byOrder(placed)) {
+  for (const card of placed) {
     (columns.get(card.column) ?? columns.get(board.columns[0]?.id ?? "") ?? []).push(card);
   }
-  return columns;
+  return new Map(board.columns.map((c) => [c.id, shownIn(c, columns.get(c.id) ?? [])]));
 }
 
 /** Whether a column's cards are done: there, a past due date isn't overdue. */

@@ -27,7 +27,7 @@ import {
   routinePath,
 } from "pairz/features/routines/contract";
 import { nameOf, namesIn } from "pairz/features/spaces/contract";
-import type { Board, Card } from "../../../boards/contract.ts";
+import { type Board, type Card, shownIn } from "../../../boards/contract.ts";
 import { columnsOf, entering, onBoard } from "../entering.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
@@ -288,12 +288,11 @@ function RunNow(
   },
 ): ReactNode {
   const placed = board.columns.flatMap((c) =>
-    cards.filter((card) => card.column === c.id).sort((a, b) => a.order - b.order)
-      .map((card) => ({
-        value: card._id,
-        here: c.id === column,
-        label: c.id === column ? card.title : say("cardIn", { title: card.title, column: c.name }),
-      }))
+    shownIn(c, cards.filter((card) => card.column === c.id)).map((card) => ({
+      value: card._id,
+      here: c.id === column,
+      label: c.id === column ? card.title : say("cardIn", { title: card.title, column: c.name }),
+    }))
   );
   const options = [...placed.filter((c) => c.here), ...placed.filter((c) => !c.here)];
   const [picked, setPicked] = useState<string>();

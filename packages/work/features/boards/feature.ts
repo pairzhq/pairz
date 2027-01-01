@@ -47,7 +47,7 @@ import { failure, type Feature } from "pairz";
 
 export default {
   requires: ["chat", "spaces"],
-  upgrades: ["board.upgradeStages", "board.upgradeDone"],
+  upgrades: ["board.upgradeStages"],
   // Only the Actions change them: a write from outside (`direct`) could leave a card in a column
   // its board doesn't have, or two at one place.
   guard: (_actor, { collection, access, direct }) => {

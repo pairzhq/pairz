@@ -219,8 +219,7 @@ const board = (url: string, n: number) =>
               in: first.space,
               board: made.board,
               column: "done",
-              // The latest finished come first.
-              order: (n - from - i) * 1_024,
+              order: (from + i + 1) * 1_024,
               title: `Card ${from + i}`,
               description: crypto.randomUUID().repeat(10),
               at,

@@ -1,7 +1,8 @@
 /**
  * Where cards sit in a column: each has an `order`, lowest first. Unless
- * someone says where, a card goes at the bottom, and in a finished column on
- * top, so the latest finished come first. A card
+ * someone says where, a card goes last. A finished column is shown from its
+ * last card to its first, so what was finished last is on top; places there
+ * are said as people see them (`placeIn`). A card
  * placed between two others takes the midpoint of theirs, so a move writes
  * one card; at the top or bottom, a step past the end. When a gap runs out
  * (midpoints stop fitting between two doubles), the column is numbered again
@@ -24,15 +25,22 @@ export const byOrder = <C extends Placed>(cards: C[]): C[] =>
     a.order - b.order || (a.at ?? "").localeCompare(b.at ?? "") || a._id.localeCompare(b._id)
   );
 
-/** Where a card goes in a column when nobody says: on top of a finished one, else at its bottom. */
-export const usual = (column: Pick<Column, "stage">): "top" | "bottom" =>
+type Staged = Pick<Column, "stage">;
+
+/** A column's cards as it shows them: a finished one's from the last to the first. */
+export const shownIn = <C extends Placed>(column: Staged, cards: C[]): C[] =>
+  column.stage === "done" ? byOrder(cards).reverse() : byOrder(cards);
+
+/** Where a card shows in a column when nobody says: on top of a finished one, else at its bottom. */
+export const usual = (column: Staged): "top" | "bottom" =>
   column.stage === "done" ? "top" : "bottom";
 
-/** Cards with the latest to change first: how a column's stand when it becomes a finished one. */
-export const newestFirst = <C extends Placed & Pick<Card, "updated">>(cards: C[]): C[] => {
-  const last = (c: C) => c.updated ?? c.at ?? "";
-  return byOrder(cards).reverse().sort((a, b) => last(b).localeCompare(last(a)));
-};
+/** A place as the column shows it, in its cards' own order. */
+export function placeIn(column: Staged, place: Place): Place {
+  if (column.stage !== "done") return place;
+  if ("at" in place) return { at: place.at === "top" ? "bottom" : "top" };
+  return "before" in place ? { after: place.before } : { before: place.after };
+}
 
 const finite = (order: number) => Number.isFinite(order) ? order : undefined;
 

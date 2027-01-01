@@ -26,7 +26,7 @@ import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { env, temporary } from "pairz/testing";
 import { boards } from "../../mod.ts";
-import type { Board, Card } from "../../features/boards/contract.ts";
+import { type Board, type Card, shownIn } from "../../features/boards/contract.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
 
@@ -175,6 +175,13 @@ export async function failure(
     return { code: (error as { code?: string }).code, message: (error as Error).message };
   }
   throw new Error("It didn't fail");
+}
+
+/** A column's cards as its board shows them, top to bottom. */
+export async function inColumn(rt: Runtime, space: string, column: string): Promise<Card[]> {
+  const { boards, cards } = await peekAs(rt, ana, space);
+  const at = boards.flatMap((b) => b.columns).find((c) => c.id === column);
+  return at ? shownIn(at, cards.filter((c) => c.column === column)) : [];
 }
 
 /** A board whose finished column has `done` cards, made one after the other: "Done 1" first. */

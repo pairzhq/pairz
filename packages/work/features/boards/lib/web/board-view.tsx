@@ -20,7 +20,7 @@ import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep }
 import type { Board, Card, Column, Place } from "../../contract.ts";
 import { onBoard } from "../board-fields.ts";
 import { todayOf } from "../dates.ts";
-import { byOrder, indexOf, orderAt, usual } from "../order.ts";
+import { byOrder, indexOf, orderAt, placeIn, usual } from "../order.ts";
 import { CardSheet, Sheet } from "./card-sheet.tsx";
 import { CardTile } from "./card-tile.tsx";
 import { type ColumnItem, ColumnView, NewColumn } from "./column.tsx";
@@ -165,7 +165,7 @@ export function BoardView(props: BoardProps): ReactNode {
     if (!to) return;
     const place = given ?? { at: usual(to) };
     const others = byOrder((columns.get(column) ?? []).filter((c) => c._id !== cardId));
-    const { order } = orderAt(others, indexOf(others, place));
+    const { order } = orderAt(others, indexOf(others, placeIn(to, place)));
     setPending((all) => ({ ...all, [cardId]: { column, order, since: Date.now() } }));
     try {
       const done = await call<{ column: string; order: number }>("card.move", {

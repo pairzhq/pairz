@@ -1,7 +1,7 @@
 /**
  * `read_board`, for agents: a board's own fields and its columns in order, with their cards, each
- * with its id and what it holds, and what a card entering one starts. A finished column's are its
- * first, the latest finished on top, and older ones are read by asking for more.
+ * with its id and what it holds, and what a card entering one starts. Of a finished column
+ * it's the latest, the last finished on top, and older ones are read by asking for more.
  */
 import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
@@ -9,7 +9,7 @@ import type { BoardField, Card } from "../../contract.ts";
 import { onBoard, valueSaid } from "../../lib/board-fields.ts";
 import { countSaid, LATEST } from "../../lib/cards.ts";
 import { dueSaid, todayOf } from "../../lib/dates.ts";
-import { byOrder } from "../../lib/order.ts";
+import { shownIn } from "../../lib/order.ts";
 import { assigneeSaid, peopleIn, type Someone } from "../../lib/people.ts";
 import { named } from "../../lib/said.ts";
 import { inWords, usesOf } from "../../lib/uses.ts";
@@ -88,7 +88,7 @@ export default tool({
     const today = todayOf();
     const fields = onBoard(board);
     const sections = board.columns.map((column) => {
-      const here = byOrder(cards.filter((c) => c.column === column.id));
+      const here = shownIn(column, cards.filter((c) => c.column === column.id));
       const done = column.stage === "done";
       const starts = [...new Set(uses.filter((u) => u.starts && u.column === column.id))]
         .map((u) => u.name);

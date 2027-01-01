@@ -2,13 +2,10 @@
  * What boards' Actions read first, as whoever calls them: a board, a card,
  * and whether someone is in a space (a card's assignee has to be). What the
  * caller doesn't reach, the rules keep out of sight, so it reads as missing.
- * And a column's cards, turned as it becomes a finished one.
  */
-import type { TransactionScope } from "pairz";
 import { nameOf, namesFor } from "pairz/features/spaces/contract";
 import type { Board, Card } from "../contract.ts";
 import { invalid, notFound } from "./errors.ts";
-import { newestFirst, STEP } from "./order.ts";
 
 type Reads = {
   db: {
@@ -48,22 +45,4 @@ export async function inSpace(
     if (who.startsWith("agent:")) throw invalid(`The agent ${nameOf(who)} isn't in this space.`);
     throw invalid(`${nameOf(who, await namesFor(ctx, [who]))} isn't in this space.`);
   }
-}
-
-/** Puts a column's cards with the latest first, as a finished one's are; says how many it moved. */
-export async function turned(
-  tx: TransactionScope,
-  board: Pick<Board, "_id" | "in">,
-  column: string,
-): Promise<number> {
-  const cards = tx.db.collection<Card>("card");
-  const there = await cards.find({ in: board.in, board: board._id, column }, {
-    projection: { order: 1, at: 1, updated: 1 },
-  });
-  const moving = newestFirst(there).map((card, i) => ({ ...card, to: (i + 1) * STEP }))
-    .filter((card) => card.order !== card.to);
-  for (const { _id, to } of moving) {
-    await cards.updateOne({ _id }, { $set: { order: to } }, { writeConcern: { w: 0 } });
-  }
-  return moving.length;
 }

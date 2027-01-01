@@ -31,6 +31,7 @@ import {
   STAGES,
 } from "../../contract.ts";
 import { countSaid } from "../cards.ts";
+import { usual } from "../order.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
 import { say } from "./words.ts";
@@ -466,6 +467,7 @@ function RemoveColumn(
 ): ReactNode {
   const others = columns.filter((c) => c.id !== column.id);
   const [into, setInto] = useState(others[0]?.id ?? "");
+  const end = usual(others.find((c) => c.id === into) ?? column);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
@@ -504,7 +506,7 @@ function RemoveColumn(
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-meta">
-            {total === "1" ? "It goes" : "They go"} to the bottom, in the order they're in.
+            {total === "1" ? "It goes" : "They go"} to the {end}, in the order they're in.
           </span>
           <span className="card-sheet-end">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
