@@ -77,7 +77,7 @@ export default defineCollection<AgentFields>({
         const known: Record<string, Agent> = { ...declared };
         for (const doc of await agents.find({}, { sort: { name: 1 } }) as AgentDoc[]) {
           // The org's version of one of the app's, over the app's.
-          known[doc._id] = { ...declared[doc._id], ...definitionOf(doc, declared[doc._id]) };
+          known[doc._id] = { ...declared[doc._id], ...definitionOf(ctx, doc, declared[doc._id]) };
         }
         return known;
       },
@@ -96,7 +96,7 @@ export default defineCollection<AgentFields>({
         const app = brought.map(({ agent: name, off }): TeamAgent => {
           const doc = mine.get(name);
           const shown = doc
-            ? { ...declared[name], ...definitionOf(doc, declared[name]) }
+            ? { ...declared[name], ...definitionOf(ctx, doc, declared[name]) }
             : declared[name];
           return {
             id: name,
