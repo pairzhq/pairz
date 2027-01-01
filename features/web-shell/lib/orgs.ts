@@ -6,7 +6,6 @@
  * the shell knows none itself.
  */
 import type { IconName, PaletteGroup } from "../../../hosts/web/mod.ts";
-import type { UserMenuEntry } from "./menu.ts";
 import { say } from "./web/words.ts";
 
 /**
@@ -109,7 +108,7 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
  * The `orgs` resource: where the app serves many orgs, what the shell shows of
  * where the person is among them, filled by the front end that knows them
  * (`@pairz/directory`'s `directoryWeb`). The shell draws it when it's there;
- * without it, there's no switcher, and nothing of orgs in the menu or the palette.
+ * without it, there's no switcher, and nothing of orgs in the palette.
  *
  * - `switcher`: a View at the top of the sidebar, beside the app's mark (in
  *   place of its whole logo), with hints `{ in, path }`, once `use` answers.
@@ -121,10 +120,10 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
  *   drawer, on a phone): what going between orgs shows over the page.
  * - `use`: what the shell's own parts list for the person's orgs, kept
  *   current: a React hook the frame calls on every draw, given how it calls
- *   Actions. Their email under their name, entries in their menu (after the
- *   `userMenu` ones), and groups in the command palette. Nothing while it
- *   doesn't know yet, or where the server serves one org: the top of the
- *   sidebar is then the app's whole logo, as without the slot.
+ *   Actions. Their email under their name, and groups in the command palette
+ *   (the org's own pages are the switcher's to link, not their menu's).
+ *   Nothing while it doesn't know yet, or where the server serves one org:
+ *   the top of the sidebar is then the app's whole logo, as without the slot.
  *
  * ```ts
  * resources: {
@@ -143,8 +142,6 @@ export type OrgsSlot = {
 export type OrgsShown = {
   /** The person's email, under their name. */
   email?: string | null;
-  /** Entries in their menu, after the front ends' own (the org's page; every org, for staff). */
-  menu?: UserMenuEntry[];
   /** Groups in the command palette (switching, invitations, a new org). */
   palette?: PaletteGroup[];
 };

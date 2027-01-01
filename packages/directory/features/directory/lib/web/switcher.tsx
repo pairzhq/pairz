@@ -9,7 +9,7 @@
  * page (`orgs.overlay`), the small dialog
  * that makes an org and going between them: a short transition while the
  * page starts over in the other org, and a word once it's there; and what
- * the shell's menu and palette list (`useShellOrgs`). Staff in an org that
+ * the shell's palette lists (`useShellOrgs`). Staff in an org that
  * isn't theirs see it, quietly and all the time (a line along the top of
  * the window): what they do is on its record.
  */
@@ -136,8 +136,7 @@ function Overlay(): ReactNode {
 
 /**
  * What the shell's own parts list of the person's orgs (the `orgs` slot's hook): their email,
- * the org's page and (for staff) every org in their menu, and orgs in the palette. Nothing until
- * the orgs are known, or where the server serves one.
+ * and orgs in the palette. Nothing until the orgs are known, or where the server serves one.
  */
 export function useShellOrgs(call: Call): OrgsShown | undefined {
   const orgs = useOrgs();
@@ -147,18 +146,6 @@ export function useShellOrgs(call: Call): OrgsShown | undefined {
   const { value, here } = orgs;
   return {
     email: value.email,
-    menu: [
-      ...(here
-        ? [{
-          label: runs(standing) ? say("orgSettings") : say("aboutOrg"),
-          icon: "settings" as const,
-          href: "/org",
-        }]
-        : []),
-      ...(value.staff
-        ? [{ label: say("allOrgsConsole"), icon: "server" as const, href: "/console" }]
-        : []),
-    ],
     palette: orgsPalette(value, here, standing),
   };
 }

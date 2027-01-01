@@ -1,3 +1,19 @@
+## Unreleased
+
+### Changed
+
+- **The person's menu holds only what's theirs.** Where the app serves many orgs, "Organization
+  settings" and, for staff, "All orgs (console)" were in two menus: the org switcher's, at the top
+  of the sidebar, and the person's, at its foot. They're in the switcher's alone now, on the rail
+  and on phones too, and in the palette as before.
+- **Settings → General offers the page's languages in a select,** not a list of radios, so it stays
+  one line however many there are. An app whose page comes in several says so in the `languages`
+  resource (since rc.119, and now documented): `{ en: { label, href, current? }, pt: … }`. Without
+  it, or with one, there's no choice to show.
+
+**Upgrading.** `OrgsShown.menu`, what an `orgs` slot's hook put in the person's menu, is gone: a
+front end that fills the slot itself links the org's pages from its `switcher`.
+
 ## 1.0.0-rc.131 — 2027-01-01
 
 ### Added

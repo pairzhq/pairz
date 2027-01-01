@@ -25,6 +25,7 @@ import {
   pageItems,
   Radio,
   type Scheme,
+  Select,
   Stack,
   Tabs,
 } from "../../../../hosts/web/mod.ts";
@@ -171,21 +172,17 @@ function General(
       {languages.length
         ? (
           <Card title={say("language")} className="pairz-settings-language">
-            <fieldset className="pairz-settings-choice">
-              <legend className="pairz-sr">{say("language")}</legend>
-              <Stack gap="sm">
-                {languages.map((language) => (
-                  <Radio
-                    key={language.code}
-                    name="pairz-language"
-                    label={language.label}
-                    checked={!!language.current}
-                    // Another language is another page: the app serves its words there.
-                    onChange={() => location.assign(language.href)}
-                  />
-                ))}
-              </Stack>
-            </fieldset>
+            <Select
+              aria-label={say("language")}
+              value={languages.find((language) => language.current)?.code}
+              // Another language is another page: the app serves its words there.
+              onChange={({ target }) =>
+                location.assign(languages.find((language) => language.code === target.value)!.href)}
+            >
+              {languages.map(({ code, label }) => (
+                <option key={code} value={code} lang={code}>{label}</option>
+              ))}
+            </Select>
           </Card>
         )
         : null}

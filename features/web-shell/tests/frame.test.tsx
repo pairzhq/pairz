@@ -1,8 +1,8 @@
 /**
  * The frame and the `orgs` slot: where a front end fills it and its hook answers, the top of the
- * sidebar is its switcher beside the app's mark, its overlay is drawn, and what the hook lists
- * joins the person's menu (their email under their name); until it answers, or with one org, the
- * top is the app's whole logo, as with no slot at all.
+ * sidebar is its switcher beside the app's mark, its overlay is drawn, and their email is under
+ * their name; until it answers, or with one org, the top is the app's whole logo, as with no slot
+ * at all.
  *
  * And the sidebar folded to a rail: whole unless the app starts it as a rail (the `shell`
  * resource), with the button that folds it at its top; as a rail, the app's mark (and under it,
@@ -52,7 +52,6 @@ const slot = (shown: OrgsShown | undefined): Orgs => ({
 test("the orgs slot answered: its switcher beside the mark, its overlay, the person's email", () => {
   const markup = draw(slot({
     email: "ana@example.com",
-    menu: [{ label: "Organization settings", href: "/org" }],
     palette: [],
   }));
   assertStringIncludes(markup, 'data-orgs=""');

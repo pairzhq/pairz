@@ -12109,12 +12109,18 @@ id), and has a menu: their name, which they change or clear there
 resource: `{ label, icon?, href, order? }`, pages of the person's own,
 such as Connected accounts), then signing out.
 
+Where the page comes in several languages, the `languages` resource gives
+Settings (`/settings`) the choice: each by its code, with its own name and
+the page that shows it (`{ label, href, current? }`). With fewer than two,
+or without it, there's none.
+
 The shell knows no orgs. Where the app serves many, the front end that
 knows them fills the `orgs` slot (`@pairz/directory`'s `directoryWeb`):
 its switcher at the top of the sidebar, beside the app's mark (and on the
 rail, its `rail`, under the mark); its overlay beside every page; and, from
-its hook, entries in the user menu, groups in
-the palette and the person's email. That front end draws the org's page
+its hook, groups in the palette and the person's email. The org's own pages
+are its switcher's to link, never the person's menu's: that front end draws
+the org's page
 (`/org`), made of sections front ends add (the `orgSettings` resource:
 `{ title, view, icon?, order?, roles? }`, each a View given item `{ _id }`
 and hints `{ org, role, staff, mode }`), and staff's console (`/console`).
@@ -12130,6 +12136,10 @@ resources: {
   orgSettings: { members: { title: "Members", view: "org.members", icon: "users", order: 20 } },
   orgs: { switcher: "orgs.switcher", rail: "orgs.rail", overlay: "orgs.overlay", use: useShellOrgs },
   userMenu: { accounts: { label: "Connected accounts", icon: "lock", href: "/accounts" } },
+  languages: {
+    en: { label: "English", href: "/?lang=en", current: true },
+    pt: { label: "Português", href: "/?lang=pt" },
+  },
 }
 ```
 
@@ -12174,8 +12184,6 @@ import type { OrgsShown } from "pairz/features/web-shell/contract";
 type OrgsShown = {
   /** The person's email, under their name. */
   email?: string | null;
-  /** Entries in their menu, after the front ends' own (the org's page; every org, for staff). */
-  menu?: UserMenuEntry[];
   /** Groups in the command palette (switching, invitations, a new org). */
   palette?: PaletteGroup[];
 }
@@ -12198,7 +12206,7 @@ type OrgsSlot = {
 The `orgs` resource: where the app serves many orgs, what the shell shows of
 where the person is among them, filled by the front end that knows them
 (`@pairz/directory`'s `directoryWeb`). The shell draws it when it's there;
-without it, there's no switcher, and nothing of orgs in the menu or the palette.
+without it, there's no switcher, and nothing of orgs in the palette.
 
 - `switcher`: a View at the top of the sidebar, beside the app's mark (in
   place of its whole logo), with hints `{ in, path }`, once `use` answers.
@@ -12210,10 +12218,10 @@ without it, there's no switcher, and nothing of orgs in the menu or the palette.
   drawer, on a phone): what going between orgs shows over the page.
 - `use`: what the shell's own parts list for the person's orgs, kept
   current: a React hook the frame calls on every draw, given how it calls
-  Actions. Their email under their name, entries in their menu (after the
-  `userMenu` ones), and groups in the command palette. Nothing while it
-  doesn't know yet, or where the server serves one org: the top of the
-  sidebar is then the app's whole logo, as without the slot.
+  Actions. Their email under their name, and groups in the command palette
+  (the org's own pages are the switcher's to link, not their menu's).
+  Nothing while it doesn't know yet, or where the server serves one org:
+  the top of the sidebar is then the app's whole logo, as without the slot.
 
 ```ts
 resources: {

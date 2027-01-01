@@ -58,11 +58,11 @@ test("a tab draws the page its address names", () => {
 });
 
 /** Settings as the shell shows it at `/settings/<id>`: what it drew for a tab, and the page. */
-const settings = (id?: string) => {
+const settings = (id?: string, resources: Record<string, unknown> = {}) => {
   const drawn: unknown[] = [];
   const ctx = {
     hints: { in: "s1" },
-    resources: { userMenu: given },
+    resources: { userMenu: given, ...resources },
     viewer: { name: "p1", label: "Ana Lima", email: "ana@example.com" },
     call: noCall,
     show: (view: string, _doc: unknown, hints: unknown) => {
@@ -86,6 +86,21 @@ test("/settings opens General: how they show, and their name to change", () => {
   assertStringIncludes(markup, "Change your name");
   assertStringIncludes(markup, 'href="/settings/notifications"');
   assertEquals(drawn, []);
+});
+
+test("General offers the page's languages in a select, where it comes in two or more", () => {
+  const en = { label: "English", href: "/?lang=en" };
+  const pt = { label: "Português", href: "/?lang=pt", current: true };
+  const { markup } = settings(undefined, { languages: { en, pt } });
+  const select = markup.match(/<select aria-label="Language">.*?<\/select>/)?.[0] ?? "";
+  assertEquals(
+    [...select.matchAll(/<option value="(\w+)"([^>]*)>([^<]*)</g)].map((m) => m.slice(1)),
+    [
+      ["en", ' lang="en"', "English"],
+      ["pt", ' lang="pt" selected=""', "Português"],
+    ],
+  );
+  assertEquals(settings(undefined, { languages: { en } }).markup.includes("<select"), false);
 });
 
 test("/settings/<key> draws that page, as a panel, in the same place; an unknown one, General", () => {
