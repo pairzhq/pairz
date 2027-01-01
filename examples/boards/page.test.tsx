@@ -1,8 +1,8 @@
 /**
  * A board's page shows a finished column's latest cards, more with "Show
  * older", all of them once someone goes to the filters, and the card its
- * address asks for, however old (rendered, on Deno and Bun, on the page's
- * own reads).
+ * address asks for, however old; a card moved there lands where it's put
+ * (rendered, on Deno and Bun, on the page's own reads).
  */
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
@@ -12,7 +12,7 @@ import { LazyView } from "../../hosts/web/mod.ts";
 import { session } from "../../hosts/web/session.ts";
 import { test } from "../../testing/mod.ts";
 import { LATEST } from "../../packages/work/features/boards/lib/cards.ts";
-import { ana, finished, start, stores } from "../../packages/work/tests/boards/start.ts";
+import { ana, finished, inColumn, start, stores } from "../../packages/work/tests/boards/start.ts";
 import { boardsWeb } from "../../packages/work/web.tsx";
 
 /** The board's page on a connection of Ana's own, used as it is in a browser. */
@@ -141,6 +141,51 @@ test("a board with few finished cards shows them all, and nothing to ask for", a
     await onPage(rt, board, {}, async () => {
       await until(counts, `0 0 1 0 0 ${LATEST}`);
       assert.equal(older(), undefined);
+    });
+  } finally {
+    await rt.close();
+  }
+});
+
+test("a finished card carried to a place, or sent to the top or bottom, lands where people see it", async () => {
+  const rt = await start(stores.memory, [web]);
+  try {
+    const { space, board, ids: [one, two, three, four] } = await finished(rt, 4);
+    const kept = async () => (await inColumn(rt, space, "done")).map((c) => c._id);
+    const press = async (card: string, ...keys: string[]) => {
+      for (const key of keys) {
+        await act(() => {
+          document.getElementById(`card-${card}`)!
+            .dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }));
+        });
+      }
+    };
+    const choose = async (card: string, item: string) => {
+      const chosen = [
+        ...document.querySelectorAll<HTMLElement>(`[data-card="${card}"] [role=menuitem]`),
+      ]
+        .find((e) => e.textContent === item)!;
+      await act(() => chosen.click());
+    };
+    await onPage(rt, board, {}, async () => {
+      await until(shown, [four, three, two, one]);
+      const lands = async (wanted: string[]) => {
+        await until(shown, wanted);
+        // There it stays, once the board has said so too.
+        await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+        assert.deepEqual(shown(), wanted);
+        assert.deepEqual(await kept(), wanted);
+      };
+      await press(four, " ", "ArrowDown", " ");
+      await lands([three, four, two, one]);
+      await press(one, " ", "ArrowUp", "ArrowUp", " ");
+      await lands([three, one, four, two]);
+      await press(three, " ", "ArrowDown", "ArrowDown", "ArrowDown", " ");
+      await lands([one, four, two, three]);
+      await choose(two, "Move to the top");
+      await lands([two, one, four, three]);
+      await choose(two, "Move to the bottom");
+      await lands([one, four, three, two]);
     });
   } finally {
     await rt.close();

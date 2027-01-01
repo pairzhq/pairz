@@ -13,13 +13,11 @@ import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import type { Runtime } from "pairz";
 import type { Card, Column } from "../../features/boards/contract.ts";
-import { byOrder } from "../../features/boards/lib/order.ts";
-import { ana, bob, cy, failure, join, peekAs, start, stores } from "./start.ts";
+import { ana, bob, cy, failure, inColumn, join, peekAs, start, stores } from "./start.ts";
 
 /** A column's card titles, top to bottom. */
 const titles = async (rt: Runtime, space: string, column: string) =>
-  byOrder((await peekAs(rt, ana, space)).cards.filter((c) => c.column === column))
-    .map((c) => c.title);
+  (await inColumn(rt, space, column)).map((c) => c.title);
 
 const add = async (
   rt: Runtime,

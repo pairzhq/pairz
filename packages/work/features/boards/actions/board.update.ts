@@ -5,8 +5,7 @@
  *
  * - **Columns:** the whole list in its new order, each with the id it has
  *   (renamed, moved) or none (new), and the stage of work it stands for when
- *   that changes (one that becomes a finished column has its latest cards put
- *   first). A column left out is removed when it's
+ *   that changes. A column left out is removed when it's
  *   empty; one with cards only when `into` says which kept column they go to
  *   (where its cards go unless someone says, in their order).
  * - **Fields:** the whole list too (lib/board-fields.ts). One left out goes
@@ -36,8 +35,8 @@ import {
   type NAME,
   type OPTION_NAME,
 } from "../lib/fields.ts";
-import { boardOf, turned } from "../lib/load.ts";
-import { byOrder, STEP, usual } from "../lib/order.ts";
+import { boardOf } from "../lib/load.ts";
+import { shownIn, STEP, usual } from "../lib/order.ts";
 import { unused, usesOf } from "../lib/uses.ts";
 
 export default defineAction({
@@ -114,13 +113,11 @@ export default defineAction({
       for (const retyped of fields?.retyped ?? []) await stillFit(tx, was, retyped);
       // The removed columns' cards, read in the commit that removes them, so none is left behind.
       const stranded = removed.length
-        ? byOrder(
-          await tx.db.collection<Card>("card").find({
-            in: found.in,
-            board: found._id,
-            column: { $in: removed },
-          }),
-        )
+        ? await tx.db.collection<Card>("card").find({
+          in: found.in,
+          board: found._id,
+          column: { $in: removed },
+        })
         : [];
       if (stranded.length && !into) {
         const full = change!.removed.filter((c) => stranded.some((s) => s.column === c.id));
@@ -135,12 +132,6 @@ export default defineAction({
           { code: "not_empty", cards: stranded.length },
         );
       }
-      for (const column of change?.columns ?? []) {
-        const before = was.columns.find((c) => c.id === column.id);
-        if (before && before.stage !== "done" && column.stage === "done") {
-          await turned(tx, found, column.id);
-        }
-      }
       if (!stranded.length || !into) return { ...now, moved: 0 };
       // The first column's cards, sent past the one that's first now, leave it as any card does.
       if (into.id !== now.columns[0].id) {
@@ -148,23 +139,24 @@ export default defineAction({
           leaves({ columns: was.columns, fields: now.fields }, card);
         }
       }
-      // Where cards go there, in the order they had, column by column.
-      const top = usual(into) === "top";
-      const [end] = await tx.db.collection<Card>("card").find(
-        { in: found.in, board: found._id, column: into.id },
-        { sort: { order: top ? 1 : -1 }, limit: 1 },
+      // Where cards go there, and as they showed, column by column.
+      const going = change!.removed.flatMap((column) =>
+        shownIn(column, stranded.filter((c) => c.column === column.id))
       );
-      let order = top ? (end?.order ?? STEP) - stranded.length * STEP : (end?.order ?? 0) + STEP;
+      if (usual(into) === "top") going.reverse();
+      const [last] = await tx.db.collection<Card>("card").find(
+        { in: found.in, board: found._id, column: into.id },
+        { sort: { order: -1 }, limit: 1 },
+      );
+      let order = (last?.order ?? 0) + STEP;
       const cards = tx.db.collection("card");
-      for (const column of change!.removed) {
-        for (const card of stranded.filter((c) => c.column === column.id)) {
-          await cards.updateOne(
-            { _id: card._id },
-            { $set: { column: into.id, order, ...by } },
-            { writeConcern: { w: 0 } },
-          );
-          order += STEP;
-        }
+      for (const card of going) {
+        await cards.updateOne(
+          { _id: card._id },
+          { $set: { column: into.id, order, ...by } },
+          { writeConcern: { w: 0 } },
+        );
+        order += STEP;
       }
       return { ...now, moved: stranded.length };
     }).catch(said());

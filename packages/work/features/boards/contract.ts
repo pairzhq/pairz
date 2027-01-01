@@ -16,6 +16,8 @@
 import type { Context, ViewContext } from "pairz";
 import type { IconName } from "pairz/web";
 
+export { shownIn } from "./lib/order.ts";
+
 /** The stages of work there are, first to last: what any board's columns stand for. */
 export const STAGES = ["backlog", "todo", "doing", "blocked", "review", "done"] as const;
 
@@ -77,7 +79,7 @@ export type Board = {
   updated?: string;
 };
 
-/** One real outcome on a board: in a column, at an order within it (lowest first). */
+/** One real outcome on a board: in a column, at an order within it (`shownIn`). */
 export type Card = {
   _id: string;
   /** Its board's space. */
@@ -85,7 +87,10 @@ export type Card = {
   board: string;
   /** Its column's id. */
   column: string;
-  /** Where it sits in its column: lowest first; new places take midpoints between neighbours. */
+  /**
+   * Where it sits in its column: lowest first, and in a finished column lowest last (`shownIn`
+   * puts a column's cards as it shows them). New places take midpoints between neighbours.
+   */
   order: number;
   title: string;
   /** Markdown: what it is, how we'll know it's done, what blocks it. */

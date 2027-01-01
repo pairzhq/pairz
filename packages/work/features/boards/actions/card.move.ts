@@ -2,18 +2,18 @@
  * `card.move`: moves a card, by an editor of its space (the rules say): to a
  * column (its own, unless given) and a place there: just before or after
  * another card (whose column it then joins), or at the top or bottom (unless
- * given: the top of a finished column, the bottom of any other). It takes the midpoint of its new neighbours'
- * orders; when there's no room left between them, the whole column is read and
- * numbered again. The board and those neighbours are read in the same commit
- * as the move. A card leaves the board's first column only with what the
- * board requires.
+ * given: the top of a finished column, the bottom of any other). It takes the
+ * midpoint of its new neighbours' orders; when there's no room left between
+ * them, the whole column is read and numbered again. The board and those
+ * neighbours are read in the same commit as the move. A card leaves the
+ * board's first column only with what the board requires.
  */
 import { defineAction, type Infer, people } from "pairz";
-import type { Board, Card, Place } from "../contract.ts";
+import type { Board, Card } from "../contract.ts";
 import { leaves } from "../lib/board-fields.ts";
 import { invalid, notFound, readOnly, said } from "../lib/errors.ts";
 import { keyOf, type POSITION } from "../lib/fields.ts";
-import { between, byOrder, indexOf, orderAt, usual } from "../lib/order.ts";
+import { between, byOrder, indexOf, orderAt, placeIn, usual } from "../lib/order.ts";
 
 export default defineAction({
   description: "Moves a card: to a column, before or after another card, or to its top or bottom",
@@ -53,11 +53,14 @@ export default defineAction({
       }
       const column = board.columns.find((c) => c.id === target);
       if (!column) throw invalid(`“${board.name}” has no column “${target}”.`);
-      const place: Place = input.before !== undefined
-        ? { before: input.before }
-        : input.after !== undefined
-        ? { after: input.after }
-        : { at: input.at ?? usual(column) };
+      const place = placeIn(
+        column,
+        input.before !== undefined
+          ? { before: input.before }
+          : input.after !== undefined
+          ? { after: input.after }
+          : { at: input.at ?? usual(column) },
+      );
       const first = board.columns[0].id;
       if (card.column === first && column.id !== first) leaves(board, card);
       const here = { in: board.in, board: board._id, column: column.id };

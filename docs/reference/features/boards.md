@@ -63,7 +63,7 @@ space reach it.
 
 ## What it lets callers do
 
-Of its 9 Actions, people and agents may call 7; contacts and someone signed out may call none.
+Of its 8 Actions, people and agents may call 7; contacts and someone signed out may call none.
 
 | Action         | Person | Agent | Contact | Anyone | Key | What it does                                                                                                               |
 | -------------- | ------ | ----- | ------- | ------ | --- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -77,13 +77,11 @@ Of its 9 Actions, people and agents may call 7; contacts and someone signed out 
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
-Only the app's own code calls `board.upgradeDone` and `board.upgradeStages`: its features, its
-schedules and the system.
+Only the app's own code calls `board.upgradeStages`: its features, its schedules and the system.
 
-| Action the app calls  | What it does                                                     |
-| --------------------- | ---------------------------------------------------------------- |
-| `board.upgradeDone`   | Puts the latest cards of each finished column from before first. |
-| `board.upgradeStages` | Says the stage of work each column from before stands for.       |
+| Action the app calls  | What it does                                               |
+| --------------------- | ---------------------------------------------------------- |
+| `board.upgradeStages` | Says the stage of work each column from before stands for. |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -92,7 +90,6 @@ What each Action takes (`features.json` has each whole schema):
 | `board.create`        | `in`, `name`     | `columns`, `description`, `fields`                                        |
 | `board.delete`        | `board`          |                                                                           |
 | `board.update`        | `board`          | `archived`, `columns`, `confirm`, `description`, `fields`, `into`, `name` |
-| `board.upgradeDone`   | nothing          |                                                                           |
 | `board.upgradeStages` | nothing          |                                                                           |
 | `card.create`         | `board`, `title` | `assignee`, `at`, `column`, `description`, `due`, `fields`, `labels`      |
 | `card.delete`         | `card`           |                                                                           |

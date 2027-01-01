@@ -1724,18 +1724,6 @@
           "tool": "update_board"
         },
         {
-          "name": "board.upgradeDone",
-          "summary": "Puts the latest cards of each finished column from before first",
-          "input": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": false
-          },
-          "recorded": true,
-          "private": [],
-          "internal": true
-        },
-        {
           "name": "board.upgradeStages",
           "summary": "Says the stage of work each column from before stands for",
           "input": {

@@ -171,7 +171,7 @@ test("cards by column, in order, with a move on its way shown where it goes", ()
     Object.fromEntries([...m].map(([k, v]) => [k, v.map((c) => c._id)]));
   // A card of a column the board no longer has shows in its first, by its order.
   assert.deepEqual(ids(byColumn(board, cards)), { todo: ["b", "d", "a"], done: ["c"] });
-  assert.deepEqual(ids(byColumn(board, cards, { a: { column: "done", order: 0 } })), {
+  assert.deepEqual(ids(byColumn(board, cards, { a: { column: "done", order: 2048 } })), {
     todo: ["b", "d"],
     done: ["a", "c"],
   });
