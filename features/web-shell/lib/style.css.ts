@@ -99,7 +99,7 @@ export default `
   border: 1px solid var(--sidebar-border); border-radius: var(--radius-lg); background: var(--sidebar);
   color: var(--sidebar-foreground); }
 
-/* Settings → General: a choice (language, light or dark) is its card's own list, no frame */
+/* Settings → General: a choice (light or dark) is its card's own list, no frame */
 .pairz-settings-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 .pairz-settings-about { margin: 0; color: var(--muted-foreground); }
 

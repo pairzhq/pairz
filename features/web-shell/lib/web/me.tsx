@@ -5,8 +5,8 @@
  * menu opens with their name, which they change or clear there
  * (`person.rename`, in a dialog), then what front ends put there (the
  * `userMenu` resource: `{ label, icon?, href, order? }`, Connected accounts,
- * say), then what the `orgs` slot lists where the app serves many orgs (the
- * org's settings; every org, for staff), then signing out (of every org).
+ * say), then signing out (of every org). The org's settings aren't theirs:
+ * the `orgs` slot's switcher has them.
  * The name they give shows at once, wherever they're shown: the host follows
  * their record.
  */
@@ -41,7 +41,7 @@ export function Me(
     /** Their name, when they have one. */
     name?: string;
     email?: string | null;
-    /** What front ends put in the menu, in their order (and the `orgs` slot's, after). */
+    /** What front ends put in the menu, in their order. */
     menu?: UserMenuEntry[];
     /** How the shell calls Actions: their name is changed with it. */
     call: Call;

@@ -1,9 +1,8 @@
 /**
  * The directory fills the web shell's `orgs` slot: `directoryWeb` names its switcher, its rail's,
- * its overlay and its hook; once the browser's orgs are known, the hook gives the person's email,
- * the org's page and (for staff) every org in their menu, and orgs in the palette; the switcher
- * shows the org they're in, on the rail as its face, named beside it, with invitations counted;
- * and the overlay the line along the top while in it as staff.
+ * its overlay and its hook; once the browser's orgs are known, the hook gives the person's email
+ * and orgs in the palette; the switcher shows the org they're in, on the rail as its face, named
+ * beside it, with invitations counted; and the overlay the line along the top while in it as staff.
  */
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
@@ -45,7 +44,6 @@ function Shown(): ReactNode {
     <pre>
       {JSON.stringify({
         email: shown?.email,
-        menu: shown?.menu?.map((m) => m.href),
         palette: shown?.palette?.map((g) => g.title),
       })}
     </pre>
@@ -71,7 +69,6 @@ test("the orgs known: the hook lists them, the switcher shows where you are", as
     renderToStaticMarkup(<Shown />).replace(/^<pre>|<\/pre>$/g, "").replace(/&quot;/g, '"'),
   );
   assertEquals(said.email, "ana@example.com");
-  assertEquals(said.menu, ["/org", "/console"]);
   assert(said.palette.length > 0);
   const switcher = renderToStaticMarkup(<>{switcherView(null, ctx)}</>);
   assertStringIncludes(switcher, "Acme");

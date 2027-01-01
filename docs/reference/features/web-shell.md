@@ -52,15 +52,19 @@ name, which they change or clear there (identity's `person.rename`), what front 
 `userMenu` resource: `{ label, icon?, href, order? }`, pages of the person's own, such as Connected
 accounts), then signing out.
 
+Where the page comes in several languages, the `languages` resource gives Settings (`/settings`) the
+choice: each by its code, with its own name and the page that shows it
+(`{ label, href, current? }`). With fewer than two, or without it, there's none.
+
 The shell knows no orgs. Where the app serves many, the front end that knows them fills the `orgs`
 slot (`@pairz/directory`'s `directoryWeb`): its switcher at the top of the sidebar, beside the app's
 mark (and on the rail, its `rail`, under the mark); its overlay beside every page; and, from its
-hook, entries in the user menu, groups in the palette and the person's email. That front end draws
-the org's page (`/org`), made of sections front ends add (the `orgSettings` resource:
-`{ title, view, icon?, order?, roles? }`, each a View given item `{ _id }` and hints
-`{ org, role, staff, mode }`), and staff's console (`/console`). The person's standing in the org
-(spaces' `org.me`) is `useStanding`, for any front end. The resource kinds' shapes are in
-contract.ts.
+hook, groups in the palette and the person's email. The org's own pages are its switcher's to link,
+never the person's menu's: that front end draws the org's page (`/org`), made of sections front ends
+add (the `orgSettings` resource: `{ title, view, icon?, order?, roles? }`, each a View given item
+`{ _id }` and hints `{ org, role, staff, mode }`), and staff's console (`/console`). The person's
+standing in the org (spaces' `org.me`) is `useStanding`, for any front end. The resource kinds'
+shapes are in contract.ts.
 
 ```ts
 resources: {
@@ -71,6 +75,10 @@ resources: {
   orgSettings: { members: { title: "Members", view: "org.members", icon: "users", order: 20 } },
   orgs: { switcher: "orgs.switcher", rail: "orgs.rail", overlay: "orgs.overlay", use: useShellOrgs },
   userMenu: { accounts: { label: "Connected accounts", icon: "lock", href: "/accounts" } },
+  languages: {
+    en: { label: "English", href: "/?lang=en", current: true },
+    pt: { label: "Português", href: "/?lang=pt" },
+  },
 }
 ```
 

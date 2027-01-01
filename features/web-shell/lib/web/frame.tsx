@@ -230,7 +230,7 @@ export function Frame(
         <Me
           {...(label ? { name: label } : {})}
           email={shown?.email ?? email}
-          menu={[...menu, ...(shown?.menu ?? [])]}
+          menu={menu}
           call={call}
           rail={compact}
         />
