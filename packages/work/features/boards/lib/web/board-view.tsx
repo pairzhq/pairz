@@ -125,6 +125,8 @@ export function BoardView(props: BoardProps): ReactNode {
       else next[id] = { ...at, since: Date.now() };
       return next;
     });
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => {
     const now = Date.now();
     const settled = Object.entries(pending).filter(([id, p]) => {
@@ -174,7 +176,7 @@ export function BoardView(props: BoardProps): ReactNode {
         ...place,
       });
       settle(cardId, { column: done.column, order: done.order });
-      setTimeout(() => settle(cardId), PENDING_MS);
+      timers.current.push(setTimeout(() => settle(cardId), PENDING_MS));
       setSaid(`Moved “${card.title}” to ${to.name}.`);
     } catch (e) {
       settle(cardId);
