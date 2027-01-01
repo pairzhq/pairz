@@ -273,9 +273,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.recordVoice` | Record a voice message |
 | `chat.remove` | Remove {name} |
 | `chat.rename` | Rename… |
-| `chat.renameNote` | Everyone who sees this chat sees its new title. |
+| `chat.renameNote` | Everyone who sees it sees its new title. |
 | `chat.renamePlaceholder` | Its new title |
 | `chat.renameThisChat` | Rename this chat… |
+| `chat.renameThisThread` | Rename this thread… |
 | `chat.renameTitle` | Rename “{title}” |
 | `chat.renameTo` | Rename to “{title}” |
 | `chat.repliedInThread` | Replied in a thread |
@@ -335,6 +336,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.threadAsPage` | Open the thread as a page |
 | `chat.threadClose` | Close thread |
 | `chat.threadMore` | This thread: more |
+| `chat.threadName` | Title (optional) |
 | `chat.threadsClose` | Close threads |
 | `chat.threadsNoneBody` | Reply in a thread under any message, or let an agent take something aside: every thread shows here, nested ones too. |
 | `chat.threadsNoneTitle` | No threads yet |

@@ -162,10 +162,11 @@ each(
     // What it inherited, then the marker, before the message that opened it.
     assertEquals(first.messages.map(text), ["ana → lead: go", STARTS, "lead: Check the numbers."]);
     // The lead, at home, isn't in a subthread: it's told it's in the main conversation. Woken by
-    // the answer, it's in the subthread too, as whoever opened it.
+    // the answer, it's in the subthread too, as whoever opened it (before it's done at home or after).
     const lead = calls.filter((c) => c.agent === "lead").map((c) => c.instructions!);
-    assertEquals(lead.map((said) => said.includes(MAIN)), [true, true, false]);
-    assertMatch(lead[2], /You're in a subthread of conversation \S+, opened from your message/);
+    const [there, ...more] = lead.filter((said) => !said.includes(MAIN));
+    assertEquals([lead.length, more.length], [3, 0]);
+    assertMatch(there, /You're in a subthread of conversation \S+, opened from your message/);
     assert(!first.instructions!.includes(MAIN));
     // Later in the subthread the marker stays where it starts.
     await send({ thread: asked.subthread, text: "@helper and the tax?", from: "ana" });
