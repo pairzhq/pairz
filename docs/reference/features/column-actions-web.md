@@ -41,7 +41,7 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show elsewhere.
 
-- **Elsewhere:** `column.actions`.
+- **Elsewhere:** `column.actions`, `column.run`.
 - **What it adds to resources:** `boardColumnItems` (`actions`).
 
 ## What it needs

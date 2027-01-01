@@ -15,6 +15,7 @@
 import type { Thread, ToolContext } from "pairz/features/chat/contract";
 import type { Board, BoardField, Card, Column } from "../contract.ts";
 import { fieldOf, fieldSaid, type GivenValues, kept, onBoard, valueSaid } from "./board-fields.ts";
+import { cardReads, cardsRead } from "./cards.ts";
 import { columnOf, fold } from "./columns.ts";
 import { everyone, shown, type Someone, whoIs } from "./people.ts";
 import { cardNamed, named } from "./said.ts";
@@ -35,6 +36,17 @@ export const gist = (text: string | undefined, most = 160) => {
 /** The space's boards, oldest first. */
 export const boardsOf = async (ctx: Ctx, space: string) =>
   await ctx.db.collection<Board>("board").find({ in: space }, { sort: { at: 1 } });
+
+/** A board's cards, with the latest `latest` of each finished column. */
+export const cardsOn = async (ctx: Ctx, board: Board, latest?: number) =>
+  cardsRead(
+    await Promise.all(
+      cardReads(board, latest).map((r) =>
+        ctx.db.collection<Card>("card").find(r.filter, r.options)
+      ),
+    ),
+    latest,
+  );
 
 /** The board `typed` names (its id or name), or the space's first in use; else why not. */
 export async function boardNamed(ctx: Ctx, space: string, typed?: string): Promise<Board | string> {

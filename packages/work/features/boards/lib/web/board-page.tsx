@@ -5,13 +5,28 @@
  * board shown inside something else (kind `board.inline`, item `{ _id }`,
  * hints `{ in, mode }`): a space's tab with one board (`inline`), or the
  * side panel beside a chat (`panel`, compact), its name a link to its page.
+ * A finished column shows its latest cards. Its older ones are read on demand
+ * (kind `board.cards`): more of them with "Show older", and all of them once
+ * someone searches or filters, so what they look for is found however old.
  * Live: what others and agents change shows at once.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
-import { Badge, Button, EmptyState, Menu, message, Notice, Page, Skeleton, Title } from "pairz/web";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Menu,
+  message,
+  Notice,
+  Page,
+  Skeleton,
+  Title,
+  useOutputs,
+} from "pairz/web";
 import type { Board } from "../../contract.ts";
 import { boardPath, boardsTab } from "../../contract.ts";
+import { countSaid, LATEST } from "../cards.ts";
 import { BoardAbout, boardMenu, BoardName, DeleteBoard, NewBoard } from "./board-head.tsx";
 import { BoardView } from "./board-view.tsx";
 import { type ColumnItem, columnItems } from "./column.tsx";
@@ -28,8 +43,8 @@ export const boardPageView = (item: { _id?: string }, ctx: ViewContext<ReactNode
   const id = item._id ?? "";
   const board = ctx.db.collection<Board>("board").findOne({ _id: id }).value;
   const places = placesOf(ctx);
-  const data = boardData(ctx, board);
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
+  const data = boardData(ctx, board, { opened: query.card });
   if (board === undefined || !places) return <Loading page />;
   if (!board) {
     return (
@@ -92,6 +107,13 @@ export const boardInlineView = (item: { _id?: string }, ctx: ViewContext<ReactNo
   );
 };
 
+/** A board's data with more of its finished cards: the latest `latest` of a column, or all. */
+export const boardCardsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Loaded => {
+  const { latest, opened } = ctx.hints as { latest?: number; opened?: string };
+  const board = ctx.db.collection<Board>("board").findOne({ _id: item._id ?? "" }).value;
+  return boardData(ctx, board, { latest: latest ?? Infinity, opened });
+};
+
 /** While a board loads: its shape, quietly. */
 function Loading({ page }: { page?: boolean }): ReactNode {
   const columns = (
@@ -112,7 +134,7 @@ function Loading({ page }: { page?: boolean }): ReactNode {
 }
 
 function BoardScreen(
-  { board, data, place, me, mode, space, opened, columnItems, call }: {
+  { board, data: first, place, me, mode, space, opened, columnItems, call }: {
     board: Board;
     data: Loaded;
     place?: Place;
@@ -131,6 +153,16 @@ function BoardScreen(
   const [addingColumn, setAddingColumn] = useState(false);
   const [making, setMaking] = useState(false);
   const [error, setError] = useState<string>();
+  // How many of a finished column's latest cards are shown: all (none said), to search or filter.
+  const [many, setMany] = useState(LATEST);
+  const [looking, setLooking] = useState(false);
+  const latest = looking && first.older?.length ? undefined : many;
+  const { values: [more] } = useOutputs(
+    latest === LATEST
+      ? []
+      : [{ kind: "board.cards", item: { _id: board._id }, hints: { latest, opened } }],
+  ) as { values: (Loaded | undefined)[] };
+  const data = more?.cards ? more : first;
   const can = !!place?.can?.includes("write") && !place.archived;
   const where = placeName(place);
   const menu = boardMenu({
@@ -180,6 +212,9 @@ function BoardScreen(
       <BoardView
         board={board}
         cards={data.cards}
+        older={data.older}
+        onOlder={() => setMany(many + LATEST)}
+        onLook={() => setLooking(true)}
         people={data.people}
         team={data.team}
         names={data.names}
@@ -247,7 +282,7 @@ function BoardScreen(
         ? (
           <DeleteBoard
             board={board}
-            cards={data.cards?.length ?? 0}
+            cards={countSaid(data.cards?.length ?? 0, !!data.older?.length)}
             onClose={() => setDeleting(false)}
             call={call}
             after={mode === "page" ? boardsTab(board.in) : undefined}

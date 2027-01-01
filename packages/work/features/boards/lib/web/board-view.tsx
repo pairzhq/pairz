@@ -50,6 +50,12 @@ const PENDING_MS = 6000;
 export type BoardProps = {
   board: Board;
   cards: Card[];
+  /** The columns with older cards than those. */
+  older?: string[];
+  /** More of them are asked for. */
+  onOlder?(): void;
+  /** Someone is at the filters, which go through every card. */
+  onLook?(): void;
   /** The space's people and agents (and anyone cards already have). */
   people: Someone[];
   team?: Team;
@@ -75,7 +81,7 @@ export type BoardProps = {
 };
 
 export function BoardView(props: BoardProps): ReactNode {
-  const { board, cards, people, team, names, me, can, mode, space, call } = props;
+  const { board, cards, older = [], people, team, names, me, can, mode, space, call } = props;
   const compact = mode === "panel";
   const root = useRef<HTMLDivElement>(null);
   const fields = onBoard(board);
@@ -420,10 +426,12 @@ export function BoardView(props: BoardProps): ReactNode {
       {props.head}
       <Toolbar
         cards={cards}
+        older={older.length > 0}
         fields={fields}
         people={people}
         filters={filters}
         onFilters={setFilters}
+        onLook={() => props.onLook?.()}
         shown={shownCount}
         can={can}
         compact={compact}
@@ -456,6 +464,8 @@ export function BoardView(props: BoardProps): ReactNode {
               index={i}
               columns={board.columns}
               total={total}
+              older={older.includes(column.id)}
+              onOlder={() => props.onOlder?.()}
               shown={visible(column.id).length}
               can={can}
               compact={compact}

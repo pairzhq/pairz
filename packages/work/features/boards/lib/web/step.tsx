@@ -68,7 +68,7 @@ export const boardStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): Rea
       </span>
     );
   }
-  const cards = /: \d+ columns, (\d+) cards?/.exec(call.output ?? "")?.[1];
+  const cards = /: \d+ columns, (\d+\+?) cards?/.exec(call.output ?? "")?.[1];
   const head = call.name === "read_board"
     ? <>Read the board</>
     : call.name === "list_boards"

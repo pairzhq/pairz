@@ -50,7 +50,7 @@ It has no Views: it shows nowhere on its own.
   `boards.makingBoard`, `boards.moveDown`, `boards.moveUp`, `boards.movingCard`,
   `boards.nameNeeded`, `boards.needed`, `boards.no`, `boards.noValue`, `boards.notLink`,
   `boards.notNumber`, `boards.number`, `boards.oldChoice`, `boards.openLink`, `boards.optionNeeded`,
-  `boards.optionNumber`, `boards.options`, `boards.readingBoard`, `boards.save`,
+  `boards.optionNumber`, `boards.options`, `boards.readingBoard`, `boards.save`, `boards.showOlder`,
   `boards.stageAbout`, `boards.stageBacklog`, `boards.stageBlocked`, `boards.stageDoing`,
   `boards.stageDone`, `boards.stageMenu`, `boards.stageOf`, `boards.stageReview`,
   `boards.stageTodo`, `boards.tab`, `boards.takeOff`, `boards.takenOff`, `boards.takenOffAbout`,

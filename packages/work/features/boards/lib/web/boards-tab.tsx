@@ -9,12 +9,13 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import type { Board, Card } from "../../contract.ts";
+import type { Board } from "../../contract.ts";
 import { boardPath } from "../../contract.ts";
+import { type Cards, countSaid } from "../cards.ts";
 import { DEFAULT_COLUMNS } from "../columns.ts";
 import { NewBoard } from "./board-head.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
-import { type Place, placeName, placesOf } from "./load.ts";
+import { cardsOn, type Place, placeName, placesOf } from "./load.ts";
 import { counted } from "./shown.ts";
 import STYLE from "./style.css.ts";
 
@@ -66,8 +67,8 @@ export const boardsTabView = (item: { _id?: string }, ctx: ViewContext<ReactNode
   }
   // The cards of several boards, for how each stands (only when there are several to list).
   const cards = active.length > 1 && !compact
-    ? ctx.db.collection<Card>("card").find({ in: space }).value
-    : [];
+    ? Object.fromEntries(active.map((b) => [b._id, cardsOn(ctx, b)]))
+    : {};
   return (
     <div className={`boards${compact ? " boards-compact" : ""}`}>
       {style}
@@ -94,7 +95,8 @@ function Boards(
     can: boolean;
     active: Board[];
     archived: Board[];
-    cards?: Card[];
+    /** What's read of each one's cards, by its id. */
+    cards: Record<string, Cards | undefined>;
     compact: boolean;
     call: Call;
   },
@@ -170,7 +172,7 @@ function Boards(
           : null}
       </div>
       <ul className="boards-list">
-        {active.map((b) => <BoardItem key={b._id} board={b} space={space} cards={cards} />)}
+        {active.map((b) => <BoardItem key={b._id} board={b} space={space} on={cards[b._id]} />)}
       </ul>
       {archived.length ? <Archived boards={archived} space={space} /> : null}
       {form}
@@ -180,13 +182,14 @@ function Boards(
 
 /** A board in a space's list: its name, what it's for, how its work stands, when it last changed. */
 function BoardItem(
-  { board, space, cards }: { board: Board; space: string; cards?: Card[] },
+  { board, space, on }: { board: Board; space: string; on?: Cards },
 ): ReactNode {
-  const mine = (cards ?? []).filter((c) => c.board === board._id);
+  const { cards: mine, older } = on ?? { cards: [], older: [] };
   const latest = [board.updated ?? board.at, ...mine.map((c) => c.updated ?? c.at)].sort().at(-1)!;
   const stages = board.columns.map((c) => ({
     column: c,
     n: mine.filter((card) => card.column === c.id).length,
+    older: older.includes(c.id),
   })).filter((s) => s.n);
   const done = stages.filter((s) => s.column.stage === "done").reduce((n, s) => n + s.n, 0);
   return (
@@ -202,7 +205,9 @@ function BoardItem(
             <span
               className="boards-bar"
               role="img"
-              aria-label={stages.map((s) => `${s.column.name} ${s.n}`).join(", ")}
+              aria-label={stages.map((s) => `${s.column.name} ${countSaid(s.n, s.older)}`).join(
+                ", ",
+              )}
             >
               {stages.map((s) => (
                 <span key={s.column.id} data-stage={s.column.stage} style={{ flex: s.n }} />
@@ -211,8 +216,8 @@ function BoardItem(
           )
           : null}
         <span className="boards-item-meta">
-          <span>{mine.length ? counted(mine.length) : "No cards yet"}</span>
-          {mine.length ? <span>· {done} done</span> : null}
+          <span>{mine.length ? counted(mine.length, older.length > 0) : "No cards yet"}</span>
+          {mine.length ? <span>· {countSaid(done, older.length > 0)} done</span> : null}
           <span>
             · <Time at={latest} />
           </span>

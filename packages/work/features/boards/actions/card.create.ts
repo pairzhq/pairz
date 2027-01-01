@@ -84,6 +84,8 @@ export default defineAction({
         ...(Object.keys(fields).length ? { fields } : {}),
         by: keyOf(ctx.actor),
         at,
+        // As it's made, it's the latest to change: a finished column shows its latest (lib/cards.ts).
+        updated: at,
       });
       return { column, order, board };
     }).catch(said());

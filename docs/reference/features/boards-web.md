@@ -50,7 +50,8 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `board`, `board.inline`, `board.step`, `boards.palette`, `boards.tab`.
+- **On the web:** `board`, `board.cards`, `board.inline`, `board.step`, `boards.palette`,
+  `boards.tab`.
 - **What it adds to resources:** `palette` (`boards`), `spaceTabs` (`board`), `toolViews`
   (`create_board`, `create_card`, `list_boards`, `move_card`, `read_board`, `update_board`,
   `update_card`).

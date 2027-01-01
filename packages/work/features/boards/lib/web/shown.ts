@@ -10,6 +10,7 @@ import { nameOf } from "pairz/features/spaces/contract";
 import { formatNumber } from "pairz/web/words";
 import type { Board, BoardField, Card, Column, FieldValue } from "../../contract.ts";
 import { optionOf } from "../board-fields.ts";
+import { countSaid } from "../cards.ts";
 import { fold } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
 import { byOrder } from "../order.ts";
@@ -274,6 +275,6 @@ export const isDone = (column: Column) => column.stage === "done";
 /** A Markdown description, as a card's mark says it: whether it says anything. */
 export const says = (card: Pick<Card, "description">) => !!card.description?.trim();
 
-/** A board's card count, as words: "1 card", "12 cards". */
-export const counted = (n: number, one = "card", many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
+/** A board's card count, as words: "1 card", "12 cards", "50+ cards" with older ones not shown. */
+export const counted = (n: number, more = false) =>
+  `${countSaid(n, more)} card${n === 1 && !more ? "" : "s"}`;

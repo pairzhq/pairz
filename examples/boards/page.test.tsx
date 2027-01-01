@@ -1,0 +1,144 @@
+/**
+ * A board's page shows a finished column's latest cards, more with "Show
+ * older", all of them once someone goes to the filters, and the card its
+ * address asks for, however old (rendered, on Deno and Bun, on the page's
+ * own reads).
+ */
+import assert from "node:assert/strict";
+import { Window } from "happy-dom";
+import { act } from "react";
+import { defineFeature, type Runtime } from "../../runtime/mod.ts";
+import { LazyView } from "../../hosts/web/mod.ts";
+import { session } from "../../hosts/web/session.ts";
+import { test } from "../../testing/mod.ts";
+import { LATEST } from "../../packages/work/features/boards/lib/cards.ts";
+import { ana, finished, start, stores } from "../../packages/work/tests/boards/start.ts";
+import { boardsWeb } from "../../packages/work/web.tsx";
+
+/** The board's page on a connection of Ana's own, used as it is in a browser. */
+async function onPage(
+  rt: Runtime,
+  board: string,
+  query: Record<string, string>,
+  run: () => Promise<void>,
+) {
+  const window = new Window();
+  Object.assign(window.HTMLElement.prototype, {
+    showPopover() {},
+    hidePopover() {},
+    showModal() {},
+  });
+  const globals = {
+    window,
+    document: window.document,
+    matchMedia: () => ({ matches: true, addEventListener() {}, removeEventListener() {} }),
+    IS_REACT_ACT_ENVIRONMENT: true,
+    requestAnimationFrame: (then: () => void) => setTimeout(then, 0),
+  };
+  const before = Object.getOwnPropertyDescriptors(globalThis);
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value, writable: true });
+  }
+  session.viewer = { name: "ana", kind: "person" };
+  session.client = {
+    observe: (kind: string, item: unknown, options: Record<string, unknown>) =>
+      rt.observe(kind, item, { ...options, actor: ana }),
+  } as unknown as typeof session.client;
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(
+    document.body.appendChild(document.createElement("main")) as unknown as Element,
+  );
+  try {
+    await act(() => root.render(<LazyView kind="board" item={{ _id: board }} hints={{ query }} />));
+    await run();
+  } finally {
+    await act(() => root.unmount());
+    delete session.client;
+    delete session.viewer;
+    await window.happyDOM.close();
+    for (const key of Object.keys(globals)) {
+      if (before[key]) Object.defineProperty(globalThis, key, before[key]);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
+}
+
+/** Waits, as what's read comes, until `said` is `wanted`. */
+async function until(said: () => unknown, wanted: unknown) {
+  for (let i = 0; i < 100 && JSON.stringify(said()) !== JSON.stringify(wanted); i++) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  }
+  assert.deepEqual(said(), wanted);
+}
+
+const counts = () =>
+  [...document.querySelectorAll(".board-column-count")].map((c) => c.textContent).join(" ");
+const shown = () =>
+  [...document.querySelectorAll("[data-column=done] [data-card]")].map((c) =>
+    c.getAttribute("data-card")
+  );
+const older = () =>
+  [...document.querySelectorAll<HTMLButtonElement>("button")]
+    .find((b) => b.textContent === "Show older");
+
+const web = defineFeature({ name: "boards-on-the-web", views: boardsWeb.views });
+
+test("a board's page shows a finished column's latest cards, and older ones when asked", async () => {
+  const rt = await start(stores.memory, [web]);
+  try {
+    const { board, ids, add } = await finished(rt, 2 * LATEST + 5);
+    await onPage(rt, board, {}, async () => {
+      await until(counts, "0 0 1 0 0 50+");
+      assert.deepEqual(shown(), ids.slice(-LATEST));
+      // What it shows more of goes over them: so does the button.
+      const list = document.querySelector("[data-column=done] .board-list")!;
+      assert.ok(older()!.compareDocumentPosition(list) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+      assert.match(document.querySelector(".board-count")!.textContent!, /^51\+ cards$/);
+      await act(() => older()!.click());
+      await until(counts, "0 0 1 0 0 100+");
+      // What's finished meanwhile shows at once.
+      let fresh = "";
+      await act(async () => {
+        fresh = await add("Just done", "done");
+      });
+      await until(() => shown().at(-1), fresh);
+      await until(counts, "0 0 1 0 0 100+");
+      await act(() => older()!.click());
+      await until(counts, "0 0 1 0 0 106");
+      assert.equal(older(), undefined);
+    });
+    await onPage(rt, board, {}, async () => {
+      await until(counts, "0 0 1 0 0 50+");
+      // The filters go through every card.
+      const search = document.querySelector<HTMLInputElement>('[type="search"]')!;
+      await act(() => {
+        search.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true }));
+      });
+      await until(counts, "0 0 1 0 0 106");
+    });
+    // A link to an old card opens it.
+    await onPage(rt, board, { card: ids[0] }, async () => {
+      await until(counts, "0 0 1 0 0 51+");
+      assert.ok(
+        [...document.querySelectorAll("textarea, input, h2")].some((e) =>
+          (e as HTMLInputElement).value === "Done 1" || e.textContent === "Done 1"
+        ),
+      );
+    });
+  } finally {
+    await rt.close();
+  }
+});
+
+test("a board with few finished cards shows them all, and nothing to ask for", async () => {
+  const rt = await start(stores.memory, [web]);
+  try {
+    const { board } = await finished(rt, LATEST);
+    await onPage(rt, board, {}, async () => {
+      await until(counts, `0 0 1 0 0 ${LATEST}`);
+      assert.equal(older(), undefined);
+    });
+  } finally {
+    await rt.close();
+  }
+});

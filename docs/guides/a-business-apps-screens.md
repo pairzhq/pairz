@@ -767,6 +767,9 @@ export const visitsWeb: Feature = defineFeature({
 - **Shown later, on demand** (a table's detail row someone opens, a tab not yet chosen):
   `<LazyView kind="panel:customer_visits" item={{ _id }} />`, which observes the View only while
   it's drawn.
+- **Read on demand, drawn by you** (a list's older rows, asked for by a button):
+  `useOutputs([{ kind, item, hints }])` in a component gives what each View returns, which may be
+  data, and keeps the last answer while new hints load. An empty list observes nothing.
 - **A part that saves with its parent's form** joins it with `useFormSubmit`, inside a `Form`: see
   [forms with parts](the-web-toolkit.md#forms).
 

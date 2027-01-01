@@ -1,11 +1,12 @@
 /**
- * What a turn reads of the database doesn't grow with its conversation: a
- * page is what PostgreSQL reads at a time (8 kB), and a turn reads as many
- * in a channel of 20,000 messages as in one of 1,000, another agent's steps
- * among them or not. Its messages are found through indexes by their fields,
- * and PostgreSQL uses those only while it knows how many documents a value
- * holds: a test that fails here found a read that goes through a whole
- * conversation, which takes the database down as conversations grow.
+ * What a turn reads of the database doesn't grow with its conversation, nor
+ * what a board's page reads with its finished cards: a page is what
+ * PostgreSQL reads at a time (8 kB), and a turn reads as many in a channel
+ * of 20,000 messages as in one of 1,000, another agent's steps among them or
+ * not. Documents are found through indexes by their fields, and PostgreSQL
+ * uses those only while it knows how many documents a value holds: a test
+ * that fails here found a read that goes through a whole conversation, or a
+ * whole board, which takes the database down as they grow.
  *
  * SQLite doesn't say what a read took: there a turn takes 50 ms at 1,000 messages and at 270,000
  * (rc.128: 51 and 400 ms).
@@ -15,12 +16,22 @@
  *                                                 1.0.0-rc.128    since
  *   a turn, at 1,000 / 20,000 messages            299 / 3,121     92 / 92
  *   what was charged, after 10 / 200 days of 100  44 / 709        14 / 48
+ *
+ * Measured 2027-01-01, in pages, with 1,000 / 20,000 finished cards on a board:
+ *
+ *                                                 1.0.0-rc.132    since
+ *   its cards, on its page                        87 / 1,709      23 / 24
+ *   finishing one more                            139 / 1,739     56 / 57
+ *   a turn in its space                           180 / 1,753     85 / 96
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Outline } from "../../features/history/mod.ts";
-import type { Store } from "../../runtime/mod.ts";
+import { defineFeature, type Store, type ViewContext } from "../../runtime/mod.ts";
 import { type PostgresPool, postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { env, test } from "../../testing/mod.ts";
+import { boards } from "../../packages/work/mod.ts";
+import type { Board, Card } from "../../packages/work/contract.ts";
+import { cardReads } from "../../packages/work/features/boards/lib/cards.ts";
 import { ana, start } from "./app.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
@@ -29,13 +40,17 @@ const databases = { pglite: ":memory:", ...(POSTGRES ? { postgres: POSTGRES } : 
 type Node = Record<string, unknown>;
 type Plan = { Plan: { "Shared Hit Blocks": number; "Shared Read Blocks": number } };
 
-/** A pool that asks PostgreSQL what each of its reads costs, as it's run. */
+/** A pool that asks PostgreSQL what each of its reads costs, as it's run, in transactions too. */
 function counting(pool: PostgresPool) {
   const seen = { pages: 0 };
-  const on = (db: PostgresPool["reads"]) =>
+  const on = <D extends Pick<PostgresPool["reads"], "query">>(db: D): D =>
     new Proxy(db, {
       get(target, key) {
-        const value = Reflect.get(target, key, target);
+        const value: unknown = Reflect.get(target, key, target);
+        if (key === "transaction") {
+          return (work: (tx: D) => unknown, ...more: unknown[]) =>
+            Reflect.apply(value as CallableFunction, target, [(tx: D) => work(on(tx)), ...more]);
+        }
         if (key !== "query") return typeof value === "function" ? value.bind(target) : value;
         return async (sql: string, params?: unknown[]) => {
           if (/^\s*SELECT\b/i.test(sql)) {
@@ -162,10 +177,93 @@ const charged = (url: string, days: number) =>
     return seen.pages;
   });
 
+/** What a board's page reads of its cards. */
+const cards = (item: { _id: string }, ctx: ViewContext) => {
+  const board = ctx.db.collection<Board>("board").findOne({ _id: item._id }).value;
+  return board &&
+    cardReads(board).map((r) =>
+      ctx.db.collection<Card>("card").find(r.filter, r.options).value?.length
+    );
+};
+
+/**
+ * The pages it takes to show a board with `n` finished cards, to finish one more, and for a turn
+ * in its space, whose agents know what's under way on it.
+ */
+const board = (url: string, n: number) =>
+  within(url, async (base, schema) => {
+    const features = [boards, defineFeature({ name: "page", views: { cards } })];
+    const first = await start(features, postgresStore({ pool: base, schema }));
+    const as = { actor: ana };
+    const made = await first.runtime.call<{ board: string }>(
+      "board.create",
+      { in: first.space, name: "Plan" },
+      as,
+    );
+    const { card } = await first.runtime.call<{ card: string }>(
+      "card.create",
+      { board: made.board, title: "One more" },
+      as,
+    );
+    await first.runtime.close();
+    const store = await postgresStore({ pool: base, schema });
+    const { epoch } = await store.open();
+    for (let from = 0; from < n; from += 1_000) {
+      await store.transaction(epoch, async (tx) => {
+        await tx.insert(
+          "card",
+          Array.from({ length: Math.min(1_000, n - from) }, (_, i) => {
+            const at = new Date(Date.now() - (n - from - i) * 60_000).toISOString();
+            return {
+              _id: `old-${from + i}`,
+              in: first.space,
+              board: made.board,
+              column: "done",
+              order: (from + i) * 1_024,
+              title: `Card ${from + i}`,
+              description: crypto.randomUUID().repeat(10),
+              at,
+              updated: at,
+            };
+          }),
+        );
+      });
+    }
+    await store.close();
+    await base.writes.query(`ANALYZE "${schema}".nodes`);
+    const { seen, pool } = counting(base);
+    const { runtime } = await start(features, postgresStore({ pool, schema }));
+    await runtime.idle();
+    seen.pages = 0;
+    const page = runtime.observe("cards", { _id: made.board }, as);
+    assertEquals((await page.ready).status, "ready");
+    page.close();
+    const shown = seen.pages;
+    seen.pages = 0;
+    await runtime.call("card.move", { card, column: "done" }, as);
+    const moved = seen.pages;
+    seen.pages = 0;
+    await runtime.call("chat.send", { in: first.space, text: "how is it going?" }, as);
+    await runtime.idle();
+    const turn = seen.pages;
+    await runtime.close();
+    return { shown, moved, turn };
+  });
+
 for (const [name, url] of Object.entries(databases)) {
   test(`${name}: a turn reads as much of the database in a long channel as in a short one`, async () => {
     const [short, long] = [await turn(url, 1_000), await turn(url, 20_000)];
     assert(long < short * 1.5, `${long} pages at 20,000 messages, ${short} at 1,000`);
+  });
+
+  test(`${name}: a board reads as much after many finished cards as after few`, async () => {
+    const [few, many] = [await board(url, 1_000), await board(url, 20_000)];
+    for (const what of ["shown", "moved", "turn"] as const) {
+      assert(
+        many[what] < few[what] * 1.5,
+        `${what}: ${many[what]} pages at 20,000 cards, ${few[what]} at 1,000`,
+      );
+    }
   });
 
   test(`${name}: what was charged reads as much after many days as after few`, async () => {

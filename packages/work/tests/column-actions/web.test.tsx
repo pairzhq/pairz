@@ -139,7 +139,7 @@ const actions = (ctx: ViewContext<ReactNode>) =>
 const form = (ctx: ViewContext<ReactNode>, item = {}) =>
   routinesWeb.views!["routine.form"]!(item, ctx) as ReactNode;
 
-test("a column's actions: what each does and how it went, turned on and off, run about a card", () =>
+test("a column's actions: what each does and how it went, turned on and off", () =>
   page(async (render) => {
     const { ctx, made } = here([
       routine({ last: { at, outcome: "failed", error: "The printer is off." } }),
@@ -176,22 +176,26 @@ test("a column's actions: what each does and how it went, turned on and off, run
 
     await click(button("Whether “Check” is on"));
     await click(button("Whether “Stamp” is on"));
-    // Now, about a card: this column's first, in their order.
-    await click(button("Run now"));
-    const options = [...document.querySelectorAll('[role="option"]')];
-    assert.deepEqual(options.map((o) => o.textContent), ["Card c", "Card b", "Card a (To do)"]);
-    await click(options[2] as HTMLElement);
-    await click(
-      [...document.querySelectorAll<HTMLButtonElement>(".column-action-about button")]
-        .find((b) => b.textContent === "Run now")!,
-    );
     assert.deepEqual(made, [
       ["routine.pause", { routine: "r1" }],
       ["routine.resume", { routine: "r2" }],
+    ]);
+    assert.ok(button("Add another"));
+  }));
+
+test("Run now is about a card of the board: this column's first, in their order", () =>
+  page(async (render) => {
+    const { ctx, made } = here([], { answer: () => ({ outcome: "sent", thread: "t1" }) });
+    const item = { routine: "r1", board: "b1", column: "done" };
+    await render(columnActionsWeb.views!["column.run"]!(item, ctx) as ReactNode);
+    const options = [...document.querySelectorAll('[role="option"]')];
+    assert.deepEqual(options.map((o) => o.textContent), ["Card c", "Card b", "Card a (To do)"]);
+    await click(options[2] as HTMLElement);
+    await click(button("Run now"));
+    assert.deepEqual(made, [
       ["routine.run", { routine: "r1", about: { collection: "card", id: "a" } }],
     ]);
     assert.ok(document.querySelector('a[href="/thread/t1?in=s1"]'));
-    assert.ok(button("Add another"));
   }));
 
 test("who may only look sees what a column does, and nothing to press", () =>

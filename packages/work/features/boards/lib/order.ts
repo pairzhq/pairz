@@ -22,11 +22,13 @@ export const byOrder = <C extends Placed>(cards: C[]): C[] =>
     a.order - b.order || (a.at ?? "").localeCompare(b.at ?? "") || a._id.localeCompare(b._id)
   );
 
+const finite = (order: number) => Number.isFinite(order) ? order : undefined;
+
 /** The order between two neighbours' (`above` and `below`, either missing at an end), if one fits. */
 export function between(above?: number, below?: number): number | undefined {
   if (above === undefined && below === undefined) return STEP;
-  if (above === undefined) return below! - STEP;
-  if (below === undefined) return above + STEP;
+  if (above === undefined) return finite(below! - STEP);
+  if (below === undefined) return finite(above + STEP);
   const mid = above + (below - above) / 2;
   return below - above > NARROWEST && mid > above && mid < below ? mid : undefined;
 }
@@ -52,7 +54,7 @@ export function orderAt(
 ): { order: number; renumbered: Record<string, number> } {
   const at = Math.max(0, Math.min(index, others.length));
   const order = between(others[at - 1]?.order, others[at]?.order);
-  if (order !== undefined && Number.isFinite(order)) return { order, renumbered: {} };
+  if (order !== undefined) return { order, renumbered: {} };
   const renumbered: Record<string, number> = {};
   others.forEach((card, i) => {
     const fresh = (i < at ? i + 1 : i + 2) * STEP;

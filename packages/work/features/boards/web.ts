@@ -6,6 +6,7 @@ import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
+import viewBoardCards from "./views/web/board.cards.ts";
 import viewBoardInline from "./views/web/board.inline.tsx";
 import viewBoardStep from "./views/web/board.step.tsx";
 import viewBoard from "./views/web/board.tsx";
@@ -50,6 +51,7 @@ export const boardsWeb: Feature = defineFeature({
     "toolViews": resourceToolViews,
   },
   views: {
+    "board.cards": viewBoardCards,
     "board.inline": viewBoardInline,
     "board.step": viewBoardStep,
     "board": viewBoard,

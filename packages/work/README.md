@@ -68,6 +68,9 @@ change only through their Actions, and give agents tools wherever a conversation
     `doing`, `blocked`, `review`, `done`), so code and agents know what "Lab work" stands for. Say
     it (`columns: [{ name: "Lab work", stage: "doing" }]`), or a new column takes the one its name
     suggests. Renaming a column keeps its stage; its menu changes it.
+  - **A column whose stage is `done` shows its latest 50 cards,** by when each last changed, since
+    it only grows. "Show older" shows 50 more, and the filters go through every card. Agents'
+    `read_board` does the same: `latest` says how many.
   - **Agents know their space's boards each turn** (the `boards` context): each one's name and
     description, and its cards in `doing` or `blocked`. So write a board's goal in its description.
     Turn it off with `context: { boards: null }`, a resource.

@@ -913,6 +913,11 @@ export const boards: Feature = defineFeature({
             "in": {
               "type": "string",
               "description": "Another space, by its id (your context lists them)."
+            },
+            "latest": {
+              "type": "integer",
+              "description": "How many of the latest cards of a finished column: 50, unless given.",
+              "minimum": 1
             }
           },
           "additionalProperties": false

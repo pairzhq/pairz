@@ -1413,7 +1413,13 @@
           "indexes": [
             [
               "board",
-              "column"
+              "column",
+              "order"
+            ],
+            [
+              "board",
+              "column",
+              "updated"
             ],
             [
               "in"
@@ -2157,7 +2163,7 @@
         },
         {
           "name": "list_boards",
-          "summary": "List the boards in this conversation's space: each one's name, link, and how many cards are in each column. Read one with read_board. In another space you can work in, give in (its id).",
+          "summary": "List the boards in this conversation's space: each one's name, link, and how many cards are in each column (50+: that many and older ones). Read one with read_board. In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -2221,6 +2227,11 @@
               "in": {
                 "type": "string",
                 "description": "Another space, by its id (your context lists them)."
+              },
+              "latest": {
+                "type": "integer",
+                "description": "How many of the latest cards of a finished column: 50, unless given.",
+                "minimum": 1
               }
             },
             "additionalProperties": false
@@ -2458,7 +2469,7 @@
               "description": "Add a card to a board in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The board is the space's first unless you name one; the column, its first. read_board says which fields of its own the board has. In another space you can work in, give in (its id)."
             },
             "list_boards": {
-              "description": "List the boards in this conversation's space: each one's name, link, and how many cards are in each column. Read one with read_board. In another space you can work in, give in (its id)."
+              "description": "List the boards in this conversation's space: each one's name, link, and how many cards are in each column (50+: that many and older ones). Read one with read_board. In another space you can work in, give in (its id)."
             },
             "move_card": {
               "description": "Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later. At the column's bottom unless you say top. A card entering some columns starts work: read_board says which. In another space you can work in, give in (its id)."
@@ -2515,6 +2526,10 @@
       "views": [
         {
           "name": "board",
+          "place": "web"
+        },
+        {
+          "name": "board.cards",
           "place": "web"
         },
         {
@@ -6863,6 +6878,10 @@
       "views": [
         {
           "name": "column.actions",
+          "place": "other"
+        },
+        {
+          "name": "column.run",
           "place": "other"
         }
       ],
@@ -34157,6 +34176,7 @@
             "boards.options": {},
             "boards.readingBoard": {},
             "boards.save": {},
+            "boards.showOlder": {},
             "boards.stageAbout": {},
             "boards.stageBacklog": {},
             "boards.stageBlocked": {},

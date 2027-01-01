@@ -1,3 +1,41 @@
+## Unreleased
+
+### Changed
+
+- **A board no longer reads every card it ever finished.** Its page, its space's Board tab and its
+  agents read all of its cards each time, so a board became slower with each one done. Now a column
+  that stands for done (its stage, whatever its name) is read from its latest 50 cards, by when each
+  last changed. The other columns are read whole, as before. With 20,000 finished cards, showing a
+  board reads 24 pages of PostgreSQL (8 kB each) instead of 1,709, finishing one more card 57
+  instead of 1,739 (on SQLite, 10 ms instead of 160), and a turn in the board's space 96 instead of
+  1,753. With 1,000 they're 23, 56 and 85: they no longer grow.
+
+  What this changes of earlier releases:
+  - **A finished column shows its latest 50 cards** in the order they're in, and "Show older" over
+    them shows 50 more. A new or changed card is always among them.
+  - **Its count says "50+"** while it has older ones, as do the board's own, those in a space's list
+    of boards, and the questions before a column or a board is removed.
+  - **Filters go through every card, as before** (rc.120): the older ones are read as someone comes
+    to the filters. Where only older cards have labels, the Label filter shows from then on.
+  - **A link to an old card opens it,** as before. A new card's label suggestions come from the
+    cards the board shows.
+  - **`list_boards` and `read_board`** count and read a finished column the same way, and say when
+    there are older cards. `read_board` takes `latest`, how many to read. Cards named by their title
+    are still found among all. Its "(no column)" part is gone: a column is never removed with cards
+    left in it.
+  - **A card's `updated` is there from when it's made,** not from its first change.
+  - **"Run now" in a column's "When a card enters"** still lists every card, read once it's pressed.
+
+### Added
+
+- **`useOutputs`, in `pairz/web`:** a component gets what Views return, data included, and can ask
+  for more with new hints. It's what the command palette reads with.
+
+**Upgrading.** Nothing to do. The first start makes two indexes on cards in place of one, while
+others write: half a second on PostgreSQL with 100,000 cards. An agent's first prompt after the
+update is read whole by the provider, as its two tools' descriptions changed. Going back to rc.132
+needs nothing put back.
+
 ## 1.0.0-rc.132 — 2027-01-01
 
 ### Fixed
