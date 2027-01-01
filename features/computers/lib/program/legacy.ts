@@ -21,9 +21,6 @@
  * The spaces' folders, and each one's own folder, stay where they are
  * (legacy-paths.ts). A step that fails is said, and the next start tries it
  * again; the program runs either way. Remove in 2.0.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * names on purpose.)
  */
 import { execFile } from "node:child_process";
 import { mkdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";

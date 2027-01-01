@@ -380,8 +380,6 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .boards-item-meta .pairz-time { font-size: 12.5px; }
 .boards-archived summary { cursor: pointer; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
 .boards-archived[open] summary { margin-bottom: 10px; }
-.boards-new { display: grid; gap: 14px; }
-.boards-new-end { display: flex; justify-content: flex-end; gap: 8px; }
 @container boards (max-width: 560px) {
   .boards-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .boards-preview-column:nth-child(n + 4) { display: none; }

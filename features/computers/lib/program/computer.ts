@@ -111,9 +111,6 @@ export type Computer = {
   stop(): Promise<void>;
 };
 
-/** Turned away by the app: the code or the computer isn't (or is no longer) known. */
-export type Refused = Error & { code: "refused" };
-
 /** Waits `ms`, or until `signal` aborts. */
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {

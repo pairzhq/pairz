@@ -45,7 +45,6 @@ a.routines-row-last:hover { color: var(--foreground); text-decoration: underline
 .routines-row-last[data-tone=forbidden] { color: var(--destructive-text); }
 .routines-row-soon { display: none; color: var(--secondary-foreground); font-size: 12.5px; }
 .routines-row-actions { position: absolute; top: 50%; right: 8px; display: flex; gap: 2px; transform: translateY(-50%); }
-.routines-none { margin: 4px 2px; color: var(--muted-foreground); font-size: 13px; text-align: center; }
 .routines-empty { margin: 28px auto 4px; max-width: 560px; }
 .routines-examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0;
   list-style: none; }

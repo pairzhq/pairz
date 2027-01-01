@@ -2,9 +2,6 @@
  * Environment variables by their Pairz names, `PAIRZ_*`, read before the name
  * they had in Copilotz, `COPILOTZ_*`, which still works through 1.x. Reading
  * an old name says so once per variable, naming the new one. Remove in 2.0.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * variables on purpose.)
  */
 
 type Env = Record<string, string | undefined>;

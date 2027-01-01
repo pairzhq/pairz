@@ -20,7 +20,7 @@ export type { Action, Options, Request, Result, Window, Windows } from "./types.
 export type { Duplex, Frame, ServerMessage, ViewerMessage } from "./live.ts";
 export { cannotShow, findChrome } from "./chrome.ts";
 export { profileName, profilePath } from "./profile.ts";
-export { BROWSER_ACTIONS, browserInputSchema, browserOutputSchema } from "./schema.ts";
+export { BROWSER_ACTIONS } from "./schema.ts";
 
 /** Whose browser: the space's folder, by name and as a real path, and who. */
 export type Where = { folder: string; workdir: string; who: string };

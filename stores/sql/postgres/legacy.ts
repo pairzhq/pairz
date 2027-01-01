@@ -18,9 +18,6 @@
  *   before the lease is taken, beside an older process still writing:
  *   renaming it under that one is the owner's to do, the app stopped). A
  *   schema named in options is only ever that one.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * names on purpose.)
  */
 import { ident, remembered, type Session } from "./layout.ts";
 import type { PostgresPool } from "./pool.ts";

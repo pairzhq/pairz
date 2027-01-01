@@ -24,7 +24,6 @@ import { PERSONAL } from "./personal.ts";
 import {
   CHAT,
   coverOf,
-  docKey,
   homeOf,
   narrows,
   ORG,
@@ -151,6 +150,3 @@ export async function beyond(
   if (await covered(actor, target, ctx)) return undefined;
   return { to: target, ...await audienceOf(target, ctx) };
 }
-
-/** A conversation's key, as `to` takes it: `thread:<id>`. */
-export const conversation = (thread: string) => docKey(CHAT, thread);

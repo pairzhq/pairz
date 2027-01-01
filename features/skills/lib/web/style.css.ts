@@ -67,13 +67,10 @@ export default `
 .skill-doc { position: relative; padding: 22px 26px 26px; }
 .skill-doc-tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
 .skill-doc .pairz-md { max-width: 72ch; padding-right: 64px; }
-.skill-doc-code { padding: 0; overflow: hidden; }
-.skill-doc-code .pairz-code { border: 0; border-radius: 0; }
 .skill-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; color: var(--muted-foreground);
   font-size: 12.5px; }
 .skill-meta .pairz-time { font-size: 12.5px; }
 .skill-meta > span + span::before { content: "·"; margin-right: 6px; }
-.skill-how { display: grid; gap: 4px; }
 .skill-handle { font-family: var(--font-mono); font-weight: 600; }
 .skill-missing { display: grid; min-height: 60vh; place-items: center; padding: 24px; }
 .skill-loading { display: grid; gap: 14px; }

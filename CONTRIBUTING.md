@@ -138,7 +138,6 @@ rules' with `spaces`, agents' with `chat`).
 its folder: after changing one, run `deno task gen:features`, and commit what it writes
 (`deno task gen:features --check` fails while it's stale). deno.json and package.json export them,
 the same in both: `./features/<name>`, and `/web`, `/terminal` and `/contract` where it has them.
-`deno run -A scripts/same-features.ts` checks that every feature is what it was on `origin/main`.
 
 The product packages' features (`packages/<name>/features/<feature>/`) are laid out the same way,
 and `pairz gen --package` writes their entry points into their folders: after changing one, run

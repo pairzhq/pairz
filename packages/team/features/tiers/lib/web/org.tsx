@@ -48,15 +48,7 @@ import type { ModelShown, Shown, TierShown } from "../../contract.ts";
 import { say } from "./say.ts";
 import STYLE from "./style.css.ts";
 import { Team, type TeamAgent } from "./team.tsx";
-import {
-  creditsGo,
-  faster,
-  modelSaid,
-  perReply,
-  providerSaid,
-  shownSaid,
-  unitSaid,
-} from "./words.ts";
+import { creditsGo, faster, perReply, providerSaid, shownSaid, unitSaid } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -939,7 +931,3 @@ export function thenSaid(model: ModelShown): string | undefined {
     .filter((name) => name !== model.name);
   return names.length ? names.join(", ") : undefined;
 }
-
-/** A model as a short line: "Claude Haiku 5.5, low effort, then GPT-6 Luna". */
-export const modelLine = (model: ModelShown): string =>
-  `${modelSaid(model)}${thenSaid(model) ? `, then ${thenSaid(model)}` : ""}`;

@@ -6,9 +6,6 @@
  * `pairz`. And it maps `#copilotz/*` to `.copilotz/build`, with its names in
  * `copilotz-env.d.ts`, so gen writes there until it maps `#pairz/*`. Remove
  * in 2.0.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * package on purpose.)
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
