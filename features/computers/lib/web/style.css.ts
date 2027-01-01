@@ -597,12 +597,6 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plan-shown-code code { font: 600 18px var(--font-mono); letter-spacing: .12em; }
 .plan-code { display: grid; min-width: 0; }
 .plan-code input { font-family: var(--font-mono); }
-.plan-output { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
-.plan-output > summary { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 12px; cursor: pointer;
-  list-style: none; color: var(--secondary-foreground); font-size: 13px; border-radius: var(--radius-lg); }
-.plan-output > summary::-webkit-details-marker { display: none; }
-.plan-output > summary:hover { color: var(--foreground); }
-.plan-output > .plan-output-code { margin: 0 10px 10px; }
 .plan-output-code .pairz-code-body { font-size: 12px; }
 /* Your computers (their row on Your AI, their page); the connect flow */
 .yours-link { margin-top: 14px; }

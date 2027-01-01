@@ -6,9 +6,6 @@
  * so it goes on as the same computer, with no new code. Planned in a home of
  * the test's own, on macOS's, Linux's and Windows' paths; services are
  * recorded, never run.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * names on purpose.)
  */
 import { assert, assertEquals } from "@std/assert";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

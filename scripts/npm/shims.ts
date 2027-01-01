@@ -16,9 +16,6 @@
  *   node scripts/npm/shims.ts --smoke       # and then (after npm run build): packs them with
  *                                           #    pairz's packages, installs them in an app that
  *                                           #    only says copilotz, and uses them, gen included
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * packages on purpose.)
  */
 import { execFileSync } from "node:child_process";
 import {

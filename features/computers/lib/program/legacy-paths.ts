@@ -8,9 +8,6 @@
  * sign-ins are keyed by their path, browsers' profiles, jobs, uploads; a
  * cloud computer's state on its disk). New ones get the new names. Remove in
  * 2.0.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * names on purpose.)
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";

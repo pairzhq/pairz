@@ -1,9 +1,6 @@
 /**
  * What a browser kept under the name before 1.0 is moved, once, as the page
  * starts (`moveKept`): read under the name now, never over what's kept there.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * names on purpose.)
  */
 import { assertEquals } from "@std/assert";
 import { moveKept } from "../toolkit/kept.ts";

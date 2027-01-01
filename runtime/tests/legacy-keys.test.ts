@@ -4,9 +4,6 @@
  * other uses of the app's secret derived (visitors', MCP's ids), through
  * `secretsOf`; an account's tokens and a space's secrets sealed with the old
  * info. Nothing new is made with them.
- *
- * (scripts/rename-to-pairz.ts leaves this file as it is: it names the old
- * names on purpose.)
  */
 import { assert, assertEquals, assertNotEquals, assertRejects } from "@std/assert";
 import { keyOf, secretsOf, signLink, verifyLink } from "../mod.ts";
