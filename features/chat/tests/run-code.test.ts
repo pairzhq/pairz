@@ -109,6 +109,26 @@ test("run_code: stopped, it ends at once, and no call it asks for after runs", a
   assertEquals(Date.now() - started < 1000, true);
 });
 
+test("run_code: however it ends, it leaves nothing on the signal, which outlives it", async () => {
+  // A listener left there keeps the run's whole sandbox in memory: a turn's signal lives on.
+  const { signal } = new AbortController();
+  const left = new Set<unknown>();
+  const add = signal.addEventListener.bind(signal);
+  const remove = signal.removeEventListener.bind(signal);
+  signal.addEventListener = (type: string, listener: EventListener, options?: unknown) => {
+    left.add(listener);
+    add(type, listener, options as AddEventListenerOptions);
+  };
+  signal.removeEventListener = (type: string, listener: EventListener) => {
+    left.delete(listener);
+    remove(type, listener);
+  };
+  await runCode(`return 1`, call, CODE_LIMITS, signal);
+  await assertRejects(() => runCode(`throw new Error("no")`, call, CODE_LIMITS, signal));
+  await assertRejects(() => runCode(`for (;;);`, call, { ...CODE_LIMITS, ms: 100 }, signal));
+  assertEquals(left.size, 0);
+});
+
 test("run_code's time: 2 min unless an app says, kept within 5 s and 10 min", () => {
   assertEquals(CODE_LIMITS.ms, 120_000);
   assertEquals(codeMs(undefined), 120_000);

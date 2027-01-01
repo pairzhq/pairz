@@ -1,3 +1,15 @@
+## 1.0.0-rc.134 — 2027-01-01
+
+### Fixed
+
+- **A server's memory no longer grows with every `run_code`.** Since rc.109, each run left a
+  listener on its job's signal, and Node keeps a signal of `AbortSignal.any` with a listener until
+  it aborts: the run's whole sandbox, up to 64 MB, stayed in memory even after its turn ended, until
+  the process ran out. Now a run takes its listener off as it ends, however it ends. What it can
+  use, its time and Stop are as before.
+
+**Upgrading.** Nothing to do. Going back to rc.133 needs nothing put back.
+
 ## 1.0.0-rc.133 — 2027-01-01
 
 ### Changed
