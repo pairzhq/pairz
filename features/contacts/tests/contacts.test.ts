@@ -591,6 +591,7 @@ test("staff's agents in a contact's chat read only what everyone there reaches, 
       "peek",
       "recall",
       "remember",
+      "rename_conversation",
       "request_access",
       "send_message",
     ]);

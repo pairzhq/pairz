@@ -86,7 +86,7 @@ function previewOf(doc: Record<string, unknown>): string | undefined {
  * would show (`to`), as people say it (`named`), and what it would say
  * (`preview`); its `detail`, so that reaches the turn that asks them.
  */
-const needsApproval = (to: string, named: string, preview?: string) => {
+export const needsApproval = (to: string, named: string, preview?: string) => {
   const detail = { to, named, ...(preview ? { preview } : {}) };
   return Object.assign(
     new Error(

@@ -53,6 +53,8 @@ test("chat: a file's content, a title and a message's files are as long as their
     BASE64,
   );
   assertEquals(input("chat.rename").properties?.title.maxLength, LONGEST_TITLE);
+  const tools = chat.resources?.tools as Record<string, { input?: Schema }>;
+  assertEquals(tools.rename_conversation.input?.properties?.title.maxLength, LONGEST_TITLE);
   assertEquals(input("chat.send").properties?.files.maxItems, MOST_FILES);
 });
 

@@ -26,7 +26,7 @@
  * Where threads under messages fold (channels'), the one the address names
  * (`?thread=`) opens in a lane beside it, and one opened as a page says the
  * way down to it (see replies.tsx). A thread under a message goes where its
- * chat goes: neither renamed nor moved alone.
+ * chat goes: it isn't moved alone.
  *
  * A chat shared with someone outside its space (a contact, a member of the
  * chat alone: `thread:<id>`) has staff notes beside it, its team's alone
@@ -574,6 +574,7 @@ function repliesUnder(
     const doc = threads.find((t) => t._id === sub);
     const by = [...new Set(latest.filter((m) => m.thread === sub).map((m) => m.from))];
     return [sub, {
+      ...(doc?.title ? { title: doc.title } : {}),
       count: doc?.messages ?? 0,
       ...(doc?.at ? { at: doc.at } : {}),
       who: by.slice(0, 3).map(named),
@@ -590,7 +591,7 @@ const hashed = (title: string, thread: Thread): string => thread.channel ? `#${t
  * its name, the way down to it over that message and its replies, and
  * whether its conversation is archived, with Restore; its conversation's
  * threads listed beside it, as there, each opening as a page. It goes where
- * its conversation goes: its menu neither renames nor moves it. Part of the
+ * its conversation goes: its menu doesn't move it. Part of the
  * View, not a component: what it reads and shows, it does while the View runs.
  */
 function threadPage(
@@ -622,6 +623,7 @@ function threadPage(
         space={space}
         people={people}
         hangs
+        made={!!thread}
         call={ctx.call}
         {...(thread && responder ? { responder } : {})}
         {...(top ? { threads: { chat: top, who: ctx.viewer?.name ?? "" } } : {})}

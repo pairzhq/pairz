@@ -1,9 +1,8 @@
 /**
- * Renaming a conversation (`chat.rename`): by a person who may write in its
- * space, for everyone there to read; not by a viewer, someone outside, an
- * agent or a contact. A contact's chat and its notes keep one title, and a
- * name someone gave stays: the agent that might have named the chat no
- * longer does.
+ * Renaming a conversation (`chat.rename`): by whoever may write in its
+ * space, for everyone there to read; not by a viewer, someone outside, or a
+ * contact. A contact's chat and its notes keep one title. What agents title
+ * is in titles.test.ts.
  */
 import { assertEquals } from "@std/assert";
 import { type Actor, createRuntime, defineFeature, type Runtime } from "../../../runtime/mod.ts";
@@ -102,7 +101,7 @@ test("a person who writes in its space renames a chat, for everyone there to rea
   });
 });
 
-test("a viewer, someone outside, an agent and a contact don't rename it", async () => {
+test("a viewer, someone outside and a contact don't rename it", async () => {
   await setup(async ({ runtime, plan, carlas }) => {
     const before = [
       (await read(runtime, ana, plan))?.title,
@@ -112,7 +111,6 @@ test("a viewer, someone outside, an agent and a contact don't rename it", async 
       code(runtime.call("chat.rename", { thread, title: "Mine" }, { actor }));
     assertEquals(await rename(eve), "forbidden");
     assertEquals(await rename({ kind: "person", id: "zoe" }), "not_found");
-    assertEquals(await rename({ kind: "agent", id: "lead", for: ana }), "forbidden");
     assertEquals(await rename(carla, carlas), "forbidden");
     assertEquals(
       await code(runtime.call("chat.rename", { thread: plan, title: "   " }, {
@@ -145,21 +143,5 @@ test("a contact's chat and its notes keep one title, renamed from either", async
     );
     assertEquals((await read(runtime, ana, carlas))?.title, "Refund");
     assertEquals((await read(runtime, ana, notes))?.title, "Refund");
-  });
-});
-
-test("a name someone gave stays: an agent that might name the chat no longer does", async () => {
-  await setup(async ({ runtime, shop }) => {
-    const { thread } = await runtime.call<{ thread: string }>("chat.send", {
-      in: shop,
-      text: "competitors' prices",
-      title: "Run",
-      renamable: true,
-    }, { actor: ana });
-    await runtime.idle();
-    assertEquals((await read(runtime, ana, thread))?.renamable, true);
-    await runtime.call("chat.rename", { thread, title: "Prices, Nov" }, { actor: ana });
-    const renamed = await read(runtime, ana, thread);
-    assertEquals([renamed?.title, renamed?.renamable], ["Prices, Nov", undefined]);
   });
 });

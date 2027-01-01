@@ -4299,9 +4299,12 @@ How a conversation moves:
   shared with a contact, their grants reach only Actions a contact may
   call (the spaces feature's rule); a Processor acting as its own grant
   acts for nobody, and isn't asked.
-- A person renames a conversation (`chat.rename`), from its header's menu,
-  a list's row or the palette; its notes take the title too, and an agent
-  that might have named it (`renamable`) no longer does.
+- Whoever may write in a conversation renames it (`chat.rename`), a
+  subthread too, and the latest title stands: a person from its header's
+  menu, a thread's lane, a list's row or the palette; an agent working for
+  one with `rename_conversation`. Its notes take the title too. A thread is
+  titled as it opens, too: by an agent (send_message's `title`), or with the
+  reply that opens it (`chat.send`'s).
 - A person archives a conversation (`chat.archive`), for everyone who sees
   it, as a title: lists leave it out, with its notes and subthreads, and
   list it apart when asked (`thread.recent`'s `archived`); nothing in it
@@ -9812,8 +9815,8 @@ news on X"; "when a card is done, ask @writer for a summary").
 - **From a conversation:** agents have `schedule_routine`, `list_routines`
   and `cancel_routine` where the person they work for may make routines,
   so "remind me every Monday…" works from chat, and posts back there unless
-  each run should be its own chat. In such a chat, `name_chat` lets the
-  agent name it for what it found.
+  each run should be its own chat. Its agent may title that one for what it
+  found (chat's `rename_conversation`).
 
 ```ts
 features: [models, chat, ...access, routines, app]
@@ -10892,6 +10895,18 @@ function must(ctx: Context, verb: Verb, space: string, message?: string): Promis
 ```
 
 Throws `forbidden`, with `message`, unless the caller may.
+
+### mustCover
+
+```ts
+import { mustCover } from "pairz/features/spaces/contract";
+function mustCover(ctx: Context, to: string, says: string): Promise<void>
+```
+
+Refuses what the caller's work would change at `to` (`needs_approval`, which its turn asks its
+person about, showing `says`) when that goes `beyond` its bound and they haven't said yes to
+there. For an Action that changes what's there already: the rules ask of what's new by
+themselves, not of an update.
 
 ### mustOwnOr
 

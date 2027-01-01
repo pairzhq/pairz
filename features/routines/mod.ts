@@ -21,7 +21,6 @@ import resourceRoutineEvents from "./resources/routineEvents.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceToolsCancelRoutine from "./resources/tools/cancel_routine.ts";
 import resourceToolsListRoutines from "./resources/tools/list_routines.ts";
-import resourceToolsNameChat from "./resources/tools/name_chat.ts";
 import resourceToolsScheduleRoutine from "./resources/tools/schedule_routine.ts";
 
 export * from "./contract.ts";
@@ -70,8 +69,8 @@ export * from "./contract.ts";
  * - **From a conversation:** agents have `schedule_routine`, `list_routines`
  *   and `cancel_routine` where the person they work for may make routines,
  *   so "remind me every Monday…" works from chat, and posts back there unless
- *   each run should be its own chat. In such a chat, `name_chat` lets the
- *   agent name it for what it found.
+ *   each run should be its own chat. Its agent may title that one for what it
+ *   found (chat's `rename_conversation`).
  *
  * ```ts
  * features: [models, chat, ...access, routines, app]
@@ -763,23 +762,6 @@ export const routines: Feature = defineFeature({
               "description": "Another space, by its id (your context lists them)."
             }
           },
-          "additionalProperties": false
-        },
-      },
-      "name_chat": {
-        ...resourceToolsNameChat,
-        input: {
-          "type": "object",
-          "properties": {
-            "name": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            }
-          },
-          "required": [
-            "name"
-          ],
           "additionalProperties": false
         },
       },

@@ -51,8 +51,8 @@ import { routines } from "pairz/features/routines";
   events that may start one.
 - **From a conversation:** agents have `schedule_routine`, `list_routines` and `cancel_routine`
   where the person they work for may make routines, so "remind me every Monday…" works from chat,
-  and posts back there unless each run should be its own chat. In such a chat, `name_chat` lets the
-  agent name it for what it found.
+  and posts back there unless each run should be its own chat. Its agent may title that one for what
+  it found (chat's `rename_conversation`).
 
 ```ts
 features: [models, chat, ...access, routines, app];
@@ -117,13 +117,12 @@ What each Action takes (`features.json` has each whole schema):
 | `routine.tools`  | `in`             | `event`                                                                            |
 | `routine.update` | `routine`        | `adopt`, `agent`, `chatName`, `name`, `post`, `runs`, `schedule`, `text`, `tool`   |
 
-Agents act through its 4 tools, as whoever they work for:
+Agents act through its 3 tools, as whoever they work for:
 
 | Tool               | What it does                                                                                                                                                                                                                                                                                    | Calls            | Offered to                          |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------- |
 | `cancel_routine`   | Delete one of this space's routines, by its [id] (from list_routines) or its name.                                                                                                                                                                                                              | `routine.delete` | every agent, where its `offer` says |
 | `list_routines`    | The routines in this space: what each sends, to whom, when it runs next.                                                                                                                                                                                                                        |                  | every agent, where its `offer` says |
-| `name_chat`        | Name this chat for what you found, once you have: people pick a run from a list by its name ("Nov 2 · Competitor cut 8%, we hold").                                                                                                                                                             |                  | every agent, where its `offer` says |
 | `schedule_routine` | Make a routine: a message sent to an agent on a schedule, here, as the person you work for ("every weekday at 9:00, ask @researcher for the news on X", "remind me every Monday to send the report"). text is what's sent each time, written as the person would ask it; agent defaults to you. | `routine.create` | every agent, where its `offer` says |
 
 An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
@@ -134,7 +133,7 @@ It also adds rules every read and write keeps to (`guard`).
 
 It shows to the model through its tools.
 
-- **Agents' tools:** `cancel_routine`, `list_routines`, `name_chat`, `schedule_routine`.
+- **Agents' tools:** `cancel_routine`, `list_routines`, `schedule_routine`.
 - **Front ends:** [`routines-web`](routines-web.md).
 - **What it adds to resources:** `origins` (`routine`).
 

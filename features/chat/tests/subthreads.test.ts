@@ -5,7 +5,7 @@
  * subthread starts, and a label on what was sent up from one (`also`, whose
  * own tests are alone.test.ts). Agents run a scripted model.
  */
-import { assert, assertEquals, assertMatch } from "@std/assert";
+import { assert, assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
 import { createRuntime, defineFeature, type Store } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
@@ -153,9 +153,10 @@ each(
     assertEquals(await turns("helper"), [asked.subthread]);
     const [first] = calls.filter((c) => c.agent === "helper");
     // The line in its prompt: where it is, what opened it, and how to send up.
-    assertMatch(
+    assertStringIncludes(
       first.instructions!,
-      /You're in a subthread of "Launch", opened from lead's message "Check the numbers."\. Messages before "\[subthread starts here\]" are from the thread it hangs from\. /,
+      `You're in a subthread of conversation ${thread}, opened from lead's message "Check the ` +
+        'numbers.". Messages before "[subthread starts here]" are from the thread it hangs from. ',
     );
     assert(first.instructions!.includes(UP));
     // What it inherited, then the marker, before the message that opened it.
@@ -164,7 +165,7 @@ each(
     // the answer, it's in the subthread too, as whoever opened it.
     const lead = calls.filter((c) => c.agent === "lead").map((c) => c.instructions!);
     assertEquals(lead.map((said) => said.includes(MAIN)), [true, true, false]);
-    assertMatch(lead[2], /You're in a subthread of "Launch", opened from your message/);
+    assertMatch(lead[2], /You're in a subthread of conversation \S+, opened from your message/);
     assert(!first.instructions!.includes(MAIN));
     // Later in the subthread the marker stays where it starts.
     await send({ thread: asked.subthread, text: "@helper and the tax?", from: "ana" });

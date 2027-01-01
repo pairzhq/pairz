@@ -42,8 +42,8 @@
  * - **From a conversation:** agents have `schedule_routine`, `list_routines`
  *   and `cancel_routine` where the person they work for may make routines,
  *   so "remind me every Monday…" works from chat, and posts back there unless
- *   each run should be its own chat. In such a chat, `name_chat` lets the
- *   agent name it for what it found.
+ *   each run should be its own chat. Its agent may title that one for what it
+ *   found (chat's `rename_conversation`).
  *
  * ```ts
  * features: [models, chat, ...access, routines, app]

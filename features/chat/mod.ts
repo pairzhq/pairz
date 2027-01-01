@@ -36,6 +36,7 @@ import actionChatUpgradeFirstReplies from "./actions/chat.upgradeFirstReplies.ts
 import actionChatUpgradeIntents from "./actions/chat.upgradeIntents.ts";
 import actionChatUpgradeResponders from "./actions/chat.upgradeResponders.ts";
 import actionChatUpgradeSubthreads from "./actions/chat.upgradeSubthreads.ts";
+import actionChatUpgradeTitles from "./actions/chat.upgradeTitles.ts";
 import actionChatUpgradeWaits from "./actions/chat.upgradeWaits.ts";
 import actionChatWelcomed from "./actions/chat.welcomed.ts";
 import collectionApproval from "./collections/approval.ts";
@@ -59,6 +60,7 @@ import resourceShared from "./resources/shared.ts";
 import resourceToolsListConversations from "./resources/tools/list_conversations.ts";
 import resourceToolsReadConversation from "./resources/tools/read_conversation.ts";
 import resourceToolsReadToolResult from "./resources/tools/read_tool_result.ts";
+import resourceToolsRenameConversation from "./resources/tools/rename_conversation.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import scheduleChatKeep from "./schedules/chat.keep.ts";
 import scheduleChatPrune from "./schedules/chat.prune.ts";
@@ -178,9 +180,12 @@ export * from "./contract.ts";
  *   shared with a contact, their grants reach only Actions a contact may
  *   call (the spaces feature's rule); a Processor acting as its own grant
  *   acts for nobody, and isn't asked.
- * - A person renames a conversation (`chat.rename`), from its header's menu,
- *   a list's row or the palette; its notes take the title too, and an agent
- *   that might have named it (`renamable`) no longer does.
+ * - Whoever may write in a conversation renames it (`chat.rename`), a
+ *   subthread too, and the latest title stands: a person from its header's
+ *   menu, a thread's lane, a list's row or the palette; an agent working for
+ *   one with `rename_conversation`. Its notes take the title too. A thread is
+ *   titled as it opens, too: by an agent (send_message's `title`), or with the
+ *   reply that opens it (`chat.send`'s).
  * - A person archives a conversation (`chat.archive`), for everyone who sees
  *   it, as a title: lists leave it out, with its notes and subthreads, and
  *   list it apart when asked (`thread.recent`'s `archived`); nothing in it
@@ -759,9 +764,6 @@ export const chat: Feature = defineFeature({
             "type": "string",
             "minLength": 1
           },
-          "renamable": {
-            "type": "boolean"
-          },
           "starter": {
             "type": "boolean"
           },
@@ -1102,9 +1104,6 @@ export const chat: Feature = defineFeature({
             "minimum": 0,
             "maximum": 30000
           },
-          "renamable": {
-            "type": "boolean"
-          },
           "replyTo": {
             "type": "string"
           },
@@ -1423,6 +1422,7 @@ export const chat: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "chat.upgradeTitles": actionChatUpgradeTitles,
     "chat.upgradeWaits": {
       ...actionChatUpgradeWaits,
       input: {
@@ -2412,9 +2412,6 @@ export const chat: Feature = defineFeature({
               "thread"
             ]
           },
-          "renamable": {
-            "type": "boolean"
-          },
           "starter": {
             "type": "boolean"
           },
@@ -2576,6 +2573,28 @@ export const chat: Feature = defineFeature({
           },
           "required": [
             "call"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "rename_conversation": {
+        ...resourceToolsRenameConversation,
+        input: {
+          "type": "object",
+          "properties": {
+            "thread": {
+              "type": "string",
+              "description": "Its id; left out, this one."
+            },
+            "title": {
+              "type": "string",
+              "description": "What it's about, in a few plain words.",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "title"
           ],
           "additionalProperties": false
         },

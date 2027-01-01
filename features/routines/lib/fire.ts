@@ -240,12 +240,8 @@ async function sent(
   const { into, note } = await chatOf(system, routine, run);
   const text = filled(routine.text!, run.about);
   const { thread, message } = await running.call<{ thread: string; message: string }>("chat.send", {
-    // A new chat each run is named for the run, and its agent may name it for what it found.
-    ...(into ? { thread: into } : {
-      in: routine.in,
-      title: titleOf(routine, run, at),
-      ...(routine.post === "new" ? { renamable: true } : {}),
-    }),
+    // A new chat each run is named for the run, until its agent names it for what it found.
+    ...(into ? { thread: into } : { in: routine.in, title: titleOf(routine, run, at) }),
     text: run.about ? `${text}\n\n${contentOf(run.about)}` : text,
     to: [routine.agent],
     via: viaOf(routine),

@@ -1,1 +1,1 @@
-export { threadMenuView as default } from "../../lib/web/responder.tsx";
+export { threadMenuView as default } from "../../lib/web/replies.tsx";

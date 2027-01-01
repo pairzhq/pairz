@@ -13,8 +13,10 @@
 import { defineAction, failure, people } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
 import { now, rosterOf } from "../lib/agents.ts";
+import { gist } from "../lib/conversations.ts";
 import { mustAnswer } from "../lib/responders.ts";
 import { starterOf } from "../lib/threads.ts";
+import { LONGEST_TITLE } from "../lib/types.ts";
 
 export default defineAction({
   description: "Opens an empty chat in a space",
@@ -35,15 +37,13 @@ export default defineAction({
      * @maxLength 120
      */
     title?: string;
-    // An agent working there may name it, as what it found.
-    renamable?: boolean;
     // One of the space's channels: named, listed among them.
     channel?: boolean;
     // The space's starter: with `channel` and a title, its id `starterOf(in)`.
     starter?: boolean;
   }) => {
     const threads = ctx.db.collection<Thread>("thread");
-    const title = input.title?.replace(/\s+/g, " ").trim();
+    const title = gist(input.title, LONGEST_TITLE);
     if ((input.channel || input.starter) && !title) {
       throw failure("invalid", "A channel has a name.", { public: true });
     }
@@ -61,7 +61,6 @@ export default defineAction({
         ...(input.agents ? { agents: input.agents } : {}),
         in: input.in,
         ...(title ? { title } : {}),
-        ...(input.renamable ? { renamable: true } : {}),
         ...(input.channel || input.starter ? { channel: true } : {}),
         ...(input.starter ? { starter: true } : {}),
         messages: 0,

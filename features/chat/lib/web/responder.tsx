@@ -9,7 +9,6 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   Avatar,
-  Menu,
   type MenuItem,
   openPalette,
   type PaletteGroup,
@@ -83,21 +82,4 @@ export const responderView = (
       },
     ],
   }];
-};
-
-/** A thread's own menu, over it in the lane (kind `chat.thread-menu`): none until it's made. */
-export const threadMenuView = (
-  item: { _id?: string },
-  ctx: ViewContext<ReactNode>,
-): ReactNode => {
-  const id = item._id ?? "";
-  const thread = ctx.db.collection<Thread>("thread").findOne({ _id: id }).value;
-  if (!thread) return null;
-  const team = ctx.db.collection("thread").query<Team>("agents", {
-    ...(thread.in ? { in: thread.in } : {}),
-    thread: id,
-  }).value;
-  if (!team) return null;
-  const now = team.default.map((name) => team.agents[name]?.name || name);
-  return <Menu label={say("threadMore")} align="end" size="sm" items={[responderItem(id, now)]} />;
 };

@@ -8,6 +8,7 @@
 import { type Context, forbidden, personOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience.ts";
+import { needsApproval } from "./labels.ts";
 import { docKey, reachOf, type Verb } from "./reach.ts";
 
 export async function may(
@@ -84,6 +85,19 @@ export async function sharedWith(
  */
 export async function beyond(ctx: Context, to: string): Promise<Beyond | undefined> {
   return ctx.actor ? await beyondOf(ctx.actor, to, ctx.as()) : undefined;
+}
+
+/**
+ * Refuses what the caller's work would change at `to` (`needs_approval`, which its turn asks its
+ * person about, showing `says`) when that goes `beyond` its bound and they haven't said yes to
+ * there. For an Action that changes what's there already: the rules ask of what's new by
+ * themselves, not of an update.
+ */
+export async function mustCover(ctx: Context, to: string, says: string): Promise<void> {
+  const wider = await beyond(ctx, to);
+  const approved = ctx.actor?.approved;
+  if (!wider || (Array.isArray(approved) && approved.includes(wider.to))) return;
+  throw needsApproval(wider.to, wider.named, says);
 }
 
 /**

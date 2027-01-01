@@ -37,7 +37,6 @@ export default {
   "chat.archiveThisChat": "Arquivar este canal",
   "chat.restoreThisChat": "Restaurar este canal",
   "chat.responderThisChat": "Quem responde por padrão neste canal…",
-  "chat.renameNote": "Todos que veem este canal veem o novo nome.",
   "chat.renamePlaceholder": "O novo nome",
   "spaces.addNamed": "Adicionar canal",
   "spaces.answersAbout":

@@ -1,3 +1,43 @@
+## Unreleased
+
+### Added
+
+- **Agents and people title subthreads, and any conversation.** A subthread went by its first words,
+  for everyone: a person could rename a chat, not a subthread, and an agent only a chat that its
+  routine had started. Whoever may write in a conversation titles it now, a person or an agent
+  working for one, and the latest title stands.
+  - **Agents:** `send_message` takes a `title` for the thread its message opens (a subthread, a new
+    thread, a chat in another space), and `rename_conversation` titles the conversation an agent is
+    in, or another by its id. Every agent working for a person has it. An agent working from a
+    private chat asks that person first, as it does to write where others read.
+  - **People:** "Title (optional)" under the reply that opens a thread, and "Rename…" in a thread's
+    menu, its page's and the palette. A message's replies, the list of threads and the way down to a
+    thread say the title.
+  - **The API:** `chat.rename` may be in a key's scope. It was only for a person signed in.
+
+### Changed
+
+- **A subthread's prompt says the thread it hangs from by its id, not its title** (rc.106). The line
+  is in the system text, so a new title had the provider read all of a subthread's prompt again. No
+  prompt says a title now: one changes nothing that's cached.
+
+  What this changes of earlier releases:
+  - rc.63: only a person renamed a chat, and a name they gave stayed. Whoever titles it last does.
+  - rc.107: the web chat offered no Rename for a subthread. It does.
+  - `name_chat`, and `renamable` on `chat.send` and `chat.open`, which said where an agent might use
+    it, are gone.
+
+**Upgrading.** As the owner first starts, `chat.upgradeTitles` runs once, and takes `renamable` off
+your threads. Going back to rc.130 needs nothing put back: titles stay, and a routine's chats from
+before can't be named by their agents there. Then:
+
+- **`renamable` on `chat.send` or `chat.open` is refused.** Leave it out.
+- Where an agent's instructions, its `tools` or a skill say `name_chat`, say `rename_conversation`.
+- Every agent working for a person has a tool more. One with just as many as `toolSearch`'s `above`
+  (16) now looks its tools up.
+- The first prompt of each conversation after the update is read whole by the provider, as its tools
+  changed.
+
 ## 1.0.0-rc.130 — 2026-12-31
 
 ### Fixed

@@ -388,7 +388,8 @@ test("an agent uses only the integrations it lists; all of them when it says not
     const tools = async (id: string) => {
       await app.say("hello", { to: id });
       const groups = app.sent[id].tools.map((name) => name.split("_")[0]);
-      return [...new Set(groups)].filter((group) => group !== "request").sort();
+      // Without the two every agent has: asking its person for a connection, and titling.
+      return [...new Set(groups)].filter((g) => g !== "request" && g !== "rename").sort();
     };
     const usable = async (id: string) => {
       const use = (input: Record<string, unknown>) =>

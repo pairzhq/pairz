@@ -12,7 +12,8 @@
  * thread's replies are its own: never shown here, then gone. A thread's
  * agent's question waits for its turn's end, shown once. Opened as a page, a
  * thread is called by its name, says the way down to it and whether its
- * channel is archived, and is neither renamed nor moved alone. The
+ * channel is archived, and isn't moved alone. It's renamed as any chat, and
+ * titled before its first reply, which makes it. The
  * channel's "Threads" lists every one of its threads, nested ones with the
  * way down to them, latest first, each opening in the lane (on a thread's
  * page, as a page), taking turns there with the staff notes. In Portuguese
@@ -30,6 +31,7 @@ import { chatChannels } from "../../chat-channels/mod.ts";
 import { chatChannelsPtBr } from "../../chat-channels-pt-br/mod.ts";
 import { chatWeb } from "../web.ts";
 import type { Message } from "../collections/message.ts";
+import type { Thread } from "../collections/thread.ts";
 import { Composer } from "../lib/web/composer.tsx";
 import { conversationView } from "../lib/web/conversation.tsx";
 import { Header } from "../lib/web/header.tsx";
@@ -465,6 +467,49 @@ test("before its first reply, the lane shows the message as everywhere: its agen
   assertStringIncludes(drawn, "Also send to #launch");
 });
 
+test("a thread is titled before its first reply, which makes it; then from the lane's menu", async () => {
+  const calls: unknown[][] = [];
+  const call = (...c: unknown[]) => Promise.resolve(void calls.push(c));
+  const at = { in: "s1", name: "#launch", beside: PAGE };
+  /** Where one types a title, and what sending a reply says, in the lane. */
+  const lane = (threads: World["threads"]) => {
+    const { ctx } = world({ threads }, at);
+    const view = repliesView({ _id: "r2" }, { ...ctx, call });
+    const [composer] = elements(view, Composer);
+    return { props: composer.props, note: html(composer.props.note as ReactNode) };
+  };
+  const fresh = lane({ c1: CHANNEL });
+  assertStringIncludes(fresh.note, 'placeholder="Title (optional)"');
+  await dom(async (render) => {
+    await render(fresh.props.note as ReactNode);
+    const input = document.querySelector<HTMLInputElement>(".thread-title input")!;
+    await act(() => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")!.set!
+        .call(input, "  Budget questions ");
+      // deno-lint-ignore no-window no-window-prefix
+      input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+  });
+  const reply = fresh.props.send as (text: string, files: []) => Promise<void>;
+  await reply("Which ones?", []);
+  assertEquals(calls, [["chat.send", {
+    thread: "r2:sub",
+    text: "Which ones?",
+    under: "r2",
+    title: "Budget questions",
+  }]]);
+  // Made, it shows by its title under its message, and is renamed from its menu: no field there.
+  const made = { ...THREADS, "r2:sub": { ...THREADS["r1:sub"] as Thread, _id: "r2:sub" } };
+  assert(!lane(made).note.includes("Title"));
+  const button = html(
+    <RepliesButton
+      replies={{ title: "Budget questions", count: 2, who: ["Maya"], writing: false }}
+      open={() => {}}
+    />,
+  );
+  assertStringIncludes(button, '<b class="msg-replies-title">Budget questions</b><b>2 replies</b>');
+});
+
 test("folded, a thread's agent's question waits for its turn's end, and shows once", () => {
   const live = [{ _id: "l1", thread: "m1:sub", agent: "scout", at }];
   const page = conversationView({ _id: "c1" }, world({ live }, { in: "s1" }).ctx);
@@ -477,7 +522,7 @@ test("folded, a thread's agent's question waits for its turn's end, and shows on
   assertEquals(elements(conversationView({ _id: "c1" }, open), Over)[0].props.side, []);
 });
 
-test("a thread's page: called by its name, the way down, its channel archived; neither renamed nor moved", () => {
+test("a thread's page: called by its name, the way down, its channel archived; renamed, not moved", () => {
   const archived = { ...THREADS, c1: { ...CHANNEL, archived: at } };
   const drawn = html(
     conversationView({ _id: "r1:sub" }, world({ threads: archived }, {}, QUIET).ctx),
@@ -495,10 +540,14 @@ test("a thread's page: called by its name, the way down, its channel archived; n
   const beside = html(conversationView({ _id: "c1" }, lane.ctx));
   assertStringIncludes(beside, 'class="notes-lane thread-lane"');
   assertStringIncludes(beside, "This chat is archived");
-  // Its menu has who answers there, its channel's threads, and nothing to rename or move.
+  // Its menu renames it, has who answers there and its channel's threads, and nothing to move.
   const [page] = elements(conversationView({ _id: "r1:sub" }, world({}, {}, QUIET).ctx), Header);
   const inMenu = elements(Header(page.props as never), Menu)[0].props.items as MenuItem[];
-  assertEquals(inMenu.map((i) => i.label), ["Default responder: Maya…", "Threads"]);
+  assertEquals(inMenu.map((i) => i.label), [
+    "Rename…",
+    "Default responder: Maya…",
+    "Threads",
+  ]);
   assert(
     !html(conversationView({ _id: "m1:sub" }, world({}, {}, QUIET).ctx)).includes("is archived"),
   );
@@ -510,12 +559,15 @@ test("a thread's page: called by its name, the way down, its channel archived; n
     '<h1 title="Can you check the numbers for the third quarter launch plan?">',
   );
   assertEquals(Object.keys(hintsOf(unmade.shown)), ["m1"]);
-  // Its menu, or the palette's: no Rename, no Move.
+  // There's nothing to rename yet.
+  const [fresh] = elements(conversationView({ _id: "m1:sub" }, unmade.ctx), Header);
+  assertEquals(fresh.props.made, false);
   const header = Header({
     title: "Which ones?",
     thread: "r1:sub",
     people: [],
     hangs: true,
+    made: false,
     call: () => Promise.resolve({} as never),
     archive: { archived: false, latest: "n1" },
   });
@@ -523,8 +575,8 @@ test("a thread's page: called by its name, the way down, its channel archived; n
   assertEquals(items, ["Archive"]);
   const palette = world({ recent: [] }, { page: { kind: "thread", id: "m1:sub" } });
   const keys = (chatPaletteView({}, palette.ctx) ?? []).flatMap((g) => g.items.map((i) => i.key));
-  assert(!keys.includes("chat:rename-this") && !keys.includes("chat:move"), keys.join());
-  // Inline (chats'), a side thread's page is neither renamed nor moved either.
+  assert(keys.includes("chat:rename-this") && !keys.includes("chat:move"), keys.join());
+  // Inline (chats'), a side thread's page isn't moved either.
   const inline = world({}, {}, { ...CHATS, conversation: {} });
   const chat = elements(conversationView({ _id: "m1:sub" }, inline.ctx), Header)[0];
   assertEquals(chat.props.hangs, true);
