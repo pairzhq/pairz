@@ -11,7 +11,8 @@ import type { PaletteItem } from "../../../hosts/web/mod.ts";
 import { page as dom } from "../../../hosts/web/tests/page.ts";
 import type { Thread } from "../collections/thread.ts";
 import { waitingRailView, waitingView } from "../lib/web/asking.tsx";
-import { responderItem, responderView, threadMenuView } from "../lib/web/responder.tsx";
+import { threadMenuView } from "../lib/web/replies.tsx";
+import { responderItem, responderView } from "../lib/web/responder.tsx";
 import { Seen } from "../lib/web/seen.tsx";
 
 const agents = { maya: { name: "Maya" }, scout: { name: "Scout" } };
@@ -85,7 +86,7 @@ test("the menu says who answers now, or no agent; a thread has one of its own", 
   const menu = (threadMenuView({ _id: "t1" }, world({}, ["maya"], ["scout"]).ctx) as {
     props: { items: { label: string }[] };
   }).props;
-  assertEquals(menu.items.map((i) => i.label), ["Default responder: Scout…"]);
+  assertEquals(menu.items.map((i) => i.label), ["Rename…", "Default responder: Scout…"]);
 });
 
 const at = "2026-12-28T10:00:00.000Z";

@@ -6,8 +6,8 @@
  * threads beside it (threads-lane.tsx), move it to another space (the command palette's space picker,
  * then who'll see it there), archive or restore it (given `archive`), or
  * start another chat there; a thread under a message (`hangs`) goes where
- * its chat goes, so it's neither renamed nor moved alone, and with nothing
- * to offer, there's no menu. On a phone, a way to start another (the
+ * its chat goes, so it isn't moved alone, and isn't there to rename before
+ * its first reply (`made`). On a phone, a way to start another (the
  * sidebar is tucked away there). Its end keeps clear of what
  * the shell puts at the page's top right (`--pairz-inset-end`: the side
  * panel's button).
@@ -26,7 +26,7 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import { archiveItem, type Archiving } from "./archive.tsx";
 import { moveStep } from "./move.tsx";
-import { renameStep } from "./rename.tsx";
+import { renameItem } from "./rename.tsx";
 import { responderItem } from "./responder.tsx";
 import { type Threads, threadsItem } from "./threads-lane.tsx";
 import { say } from "./words.ts";
@@ -50,6 +50,7 @@ export function Header(
     channel = false,
     starter = false,
     hangs = false,
+    made = true,
     responder,
     threads,
   }: {
@@ -65,8 +66,10 @@ export function Header(
     channel?: boolean;
     /** It's its space's starter: it stays, neither moved nor archived. */
     starter?: boolean;
-    /** It's a thread under a message: it goes with its chat, neither renamed nor moved alone. */
+    /** It's a thread under a message: it goes with its chat, not moved alone. */
     hangs?: boolean;
+    /** It's there to rename: a thread under a message is from its first reply on. */
+    made?: boolean;
     /** Who answers there by default, by name (none: no agent): its menu changes it. */
     responder?: string[];
     /** Its threads, listed beside it from its menu. Without it, they aren't. */
@@ -84,13 +87,7 @@ export function Header(
   const shown = people.slice(0, 4);
   const personal = space?.kind === "personal";
   const items = [
-    ...(hangs ? [] : [
-      {
-        label: say("rename"),
-        icon: "pencil" as const,
-        onSelect: () => openPalette(renameStep({ thread, title, call, channel: named })),
-      },
-    ]),
+    ...(made ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
     ...(responder ? [responderItem(thread, responder)] : []),
     ...(threads ? [threadsItem(threads)] : []),
     ...(starter || hangs ? [] : [

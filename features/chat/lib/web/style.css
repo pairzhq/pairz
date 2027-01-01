@@ -479,7 +479,8 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .msg-replies { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; min-height: 30px; margin: 6px 0 0 -8px;
   padding: 0 10px 0 8px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent;
   color: var(--muted-foreground); font: inherit; font-size: 13px; cursor: pointer; transition: background-color .15s, border-color .15s; }
-.msg-replies b { color: var(--primary); font-weight: 620; white-space: nowrap; }
+.msg-replies b { flex: none; color: var(--primary); font-weight: 620; white-space: nowrap; }
+.msg-replies .msg-replies-title { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--foreground); text-overflow: ellipsis; }
 .msg-replies span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-replies:hover, .msg-replies:focus-visible { border-color: var(--border); background: var(--card); }
 .msg-replies-live { color: var(--success-text); }
@@ -494,6 +495,7 @@ a.msg-name:hover { text-decoration: underline; text-underline-offset: 3px;
 .thread-talk .chat-composer { background: linear-gradient(to bottom, transparent, var(--background) 18px); }
 .thread-also { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .thread-also input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
+.thread-title { width: 24ch; max-width: 100%; }
 .thread-banner { border-bottom-color: var(--border); background: var(--card); }
 .thread-banner .notes-mark { background: var(--muted); color: var(--muted-foreground); }
 /* The way down to a thread, in the lane's head and over its page: each step but the last a link */

@@ -242,10 +242,10 @@ call. It's `{ tools, system, history, turn }`, in the order providers cache them
 
 An agent always knows where it works. `send_message` goes in the conversation unless the agent asks
 for a subthread (`in: "subthread"`). In a subthread, `system` says so, with the thread it hangs from
-and the message that opened it, and `history` marks where it starts (`[subthread starts here]`). In
-the main conversation, an agent with `send_message` is told that its subthreads go on apart, and
-that it says something in one by sending there (`thread`, its id). It's the same line every turn, so
-the cache keeps it.
+(its id: a title may change) and the message that opened it, and `history` marks where it starts
+(`[subthread starts here]`). In the main conversation, an agent with `send_message` is told that its
+subthreads go on apart, and that it says something in one by sending there (`thread`, its id). It's
+the same line every turn, so the cache keeps it.
 
 Agents see the subthreads they can go back to. A message an agent opened one with says which, after
 it (`[subthread <id>]`), and the send's result does too. One a person opened later, by replying
@@ -253,6 +253,15 @@ under a message, shows by that first reply, where it came: the message it hangs 
 agent was sent it, so `history` still only grows. `list_conversations` lists the conversation's
 subthreads first. `send_message` with a subthread's id as `thread` says something there, as
 `in: "subthread"` would, to anyone.
+
+### Titles
+
+Whoever may write in a conversation titles it, a person or an agent working for one, and the latest
+title stands (`chat.rename`). An agent titles a subthread or a new thread as it opens it
+(`send_message`'s `title`), and any conversation later with `rename_conversation`: the one it's in,
+or another by its id. Every agent working for a person has that tool. It's told to rename when
+someone asks, when what a subthread is for has changed, and, in a conversation a routine started, to
+say what it found. No prompt says a title, so a new one changes nothing the cache keeps.
 
 ### A subthread stands alone
 

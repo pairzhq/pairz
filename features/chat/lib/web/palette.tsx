@@ -6,7 +6,7 @@
  *   (responder.tsx), moving it to another space
  *   (spaces' picker), with everything in it, and archiving it, or restoring
  *   it (for staff notes, their chat). A thread under a message goes where
- *   its chat goes: it's neither renamed nor moved alone.
+ *   its chat goes: it isn't moved alone.
  * - **Chats** to go to: the latest few; while searching, the latest hundred,
  *   found by what they're called and what was said first and last, each
  *   saying its space; and the archived ones after them, said so (read only
@@ -84,13 +84,13 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
       title: say("thisChatGroup"),
       order: 10,
       items: [
-        ...(under ? [] : [{
+        {
           key: "chat:rename-this",
-          label: say("renameThisChat"),
+          label: say(under ? "renameThisThread" : "renameThisChat"),
           icon: "pencil" as const,
           keywords: [say("keywordTitle")],
-          step: renameStep({ thread: open, title, call: ctx.call, channel: named_ }),
-        }]),
+          step: renameStep({ thread: open, title, call: ctx.call, channel: named_ && !under }),
+        },
         {
           key: "chat:responder",
           label: say("responderThisChat"),

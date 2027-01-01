@@ -96,7 +96,16 @@ export {
   withNames,
 } from "./lib/names.ts";
 export { type Outside, outsideOf } from "./lib/outside.ts";
-export { audience, beyond, may, must, mustOwnOr, present, sharedWith } from "./lib/can.ts";
+export {
+  audience,
+  beyond,
+  may,
+  must,
+  mustCover,
+  mustOwnOr,
+  present,
+  sharedWith,
+} from "./lib/can.ts";
 export type { Beyond } from "./lib/audience.ts";
 export {
   memberKey,

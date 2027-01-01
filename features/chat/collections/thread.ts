@@ -12,8 +12,6 @@ import { type Collection, defineCollection, people, personOf } from "../../../ru
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface ThreadFields {
   title?: string;
-  // An agent working here may name it, as what it found (a routine's run, its own chat).
-  renamable?: boolean;
   // Named as one of its space's channels (`chat.open` or `chat.rename` with `channel`): front
   // ends that show channels list it among them, and every other thread (a routine's run, one an
   // agent started, an older chat) apart. Front ends that show chats don't tell them apart.

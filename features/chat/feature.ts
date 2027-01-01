@@ -104,9 +104,12 @@
  *   shared with a contact, their grants reach only Actions a contact may
  *   call (the spaces feature's rule); a Processor acting as its own grant
  *   acts for nobody, and isn't asked.
- * - A person renames a conversation (`chat.rename`), from its header's menu,
- *   a list's row or the palette; its notes take the title too, and an agent
- *   that might have named it (`renamable`) no longer does.
+ * - Whoever may write in a conversation renames it (`chat.rename`), a
+ *   subthread too, and the latest title stands: a person from its header's
+ *   menu, a thread's lane, a list's row or the palette; an agent working for
+ *   one with `rename_conversation`. Its notes take the title too. A thread is
+ *   titled as it opens, too: by an agent (send_message's `title`), or with the
+ *   reply that opens it (`chat.send`'s).
  * - A person archives a conversation (`chat.archive`), for everyone who sees
  *   it, as a title: lists leave it out, with its notes and subthreads, and
  *   list it apart when asked (`thread.recent`'s `archived`); nothing in it
@@ -223,6 +226,7 @@ export default {
     "chat.upgradeWaits",
     "chat.upgradeResponders",
     "chat.upgradeSubthreads",
+    "chat.upgradeTitles",
   ],
   // Every agent's model can be called as configured (the models feature says); a window by age
   // is in ms.

@@ -22,19 +22,18 @@
  * nothing is sent and the call fails with `transcription_failed`; while the
  * org can't spend, it goes without its text and says why (`untranscribed`);
  * `transcribe: false` sends it as it is. `via` says what sent it for the
- * person (a routine); a new thread takes `title` and `renamable` in the same
- * commit, so its first turn already has them. `tap` says it was a choice
- * tapped (a button), not typed. With `quiet`, agents answer once the sender
- * has been quiet that long (a burst of short messages, answered together).
+ * person (a routine); a new thread takes `title` in the same commit. `tap`
+ * says it was a choice tapped (a button), not typed. With `quiet`, agents
+ * answer once the sender has been quiet that long (a burst of short messages,
+ * answered together).
  *
  * A contact's message says at most `CONTACT_TEXT` characters, says nothing
- * of what sent it (`via`: never "a routine"), never titles its chat nor
- * lets an agent rename it (`title`, `renamable`: what its people see), and
- * is let in by the app's `contactSend` hooks first (the web lines': a
- * web line's limits, the files it takes, its visitor's own chat, made with
- * its first message, where it goes when it names none). A hook refuses it,
- * or says where it goes and that its audio goes untranscribed (`transcribe:
- * false`).
+ * of what sent it (`via`: never "a routine"), never titles its chat
+ * (`title`: what its people see), and is let in by the app's `contactSend`
+ * hooks first (the web lines': a web line's limits, the files it takes, its
+ * visitor's own chat, made with its first message, where it goes when it
+ * names none). A hook refuses it, or says where it goes and that its audio
+ * goes untranscribed (`transcribe: false`).
  * People's messages go as ever.
  *
  * `under` (a message's id) writes in the thread hanging from that message
@@ -60,7 +59,8 @@ import { chatOf, subthreadOf } from "../lib/chat-of.ts";
 import { questionsTo } from "../lib/awaits.ts";
 import { deliver } from "../lib/delivery.ts";
 import { movedBy, revived, startedWith } from "../lib/summary.ts";
-import { type Integer, settingsOf } from "../lib/types.ts";
+import { gist } from "../lib/conversations.ts";
+import { type Integer, LONGEST_TITLE, settingsOf } from "../lib/types.ts";
 
 // What a message is sent with. Its comments are `//`: a doc comment would be a description its
 // schema never had.
@@ -121,8 +121,6 @@ type Sent = {
     /** @maxLength 120 */
     key?: string;
   };
-  // A new thread an agent may name, as what it found.
-  renamable?: boolean;
   // Ms the sender may write on before agents answer (a customer writing in bursts): they answer
   // once it's been quiet that long, everything at once.
   /**
@@ -402,6 +400,7 @@ export default defineAction({
     };
     // The chat it belongs to, when it's notes or a subthread: archived, it comes back with this.
     const chat = existing ? await chatOf(ctx.as().db, existing) : threadId;
+    const title = contact ? "" : gist(input.title, LONGEST_TITLE);
     // The turns it starts, or the run it goes back to, commit with it (lib/delivery.ts).
     await deliver(ctx, sent, async (tx) => {
       // The chat's summary moves with the write that touches it anyway (and an archived one is back).
@@ -414,8 +413,7 @@ export default defineAction({
           ...(own.length ? { agents: own } : {}),
           ...(root ? { parent: { thread: root.thread, message: root._id }, fork: true } : {}),
           ...(where ? { in: where } : {}),
-          ...(input.title && !contact ? { title: input.title } : {}),
-          ...(input.renamable && !contact ? { renamable: true } : {}),
+          ...(title ? { title } : {}),
           ...startedWith(sent),
           at: sent.at,
         });

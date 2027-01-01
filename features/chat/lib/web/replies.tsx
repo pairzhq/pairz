@@ -18,13 +18,17 @@
  */
 import { type ReactNode, useSyncExternalStore } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { go, Icon, IconButton, LazyView } from "../../../../hosts/web/mod.ts";
+import { go, Icon, IconButton, Input, LazyView, Menu } from "../../../../hosts/web/mod.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
+import type { Team } from "../agents.ts";
 import { subthreadOf } from "../chat-of.ts";
+import { LONGEST_TITLE } from "../types.ts";
 import { talk } from "./conversation.tsx";
 import { NotesLoading, pathOf } from "./notes-lane.tsx";
 import { firstWords } from "./plain.ts";
+import { renameItem } from "./rename.tsx";
+import { responderItem } from "./responder.tsx";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
@@ -39,6 +43,9 @@ const changed = () => {
 
 /** Threads whose next reply goes where they hang too ("Also send to #name"). */
 const also = new Set<string>();
+
+/** What a thread is to be called, typed before the first reply, which makes it. */
+const titles = new Map<string, string>();
 
 /** The address's parameter that says which thread is open beside a conversation. */
 const OPEN = "thread";
@@ -120,8 +127,14 @@ export function trailOf(
   return { steps };
 }
 
-/** Under a message: how many replies, who wrote them, when last, and whether an agent writes. */
-export type Replies = { count: number; at?: string; who: string[]; writing: boolean };
+/** Under a message: its thread's title, how many replies, who wrote them, when last, and whether an agent writes. */
+export type Replies = {
+  title?: string;
+  count: number;
+  at?: string;
+  who: string[];
+  writing: boolean;
+};
 
 /** What a message with a thread shows under it, opening it. */
 export function RepliesButton(
@@ -130,6 +143,7 @@ export function RepliesButton(
   return (
     <button type="button" className="msg-replies" onClick={show}>
       <Icon name="branch" size={14} />
+      {replies.title ? <b className="msg-replies-title">{replies.title}</b> : null}
       <b>
         {replies.count ? say("repliesCount", { count: replies.count }) : say("askedInSideThread")}
       </b>
@@ -234,13 +248,21 @@ export function RepliesLane(
   );
 }
 
-/** Under where you type in a thread: whether the reply goes where it hangs too. */
+/**
+ * Under where you type in a thread: whether the reply goes where it hangs too, and, before the
+ * first reply (`fresh`), what the thread is called, if one says.
+ */
 function AlsoSend(
-  { thread, name, nested }: { thread: string; name: string; nested?: boolean },
+  { thread, name, nested, fresh }: {
+    thread: string;
+    name: string;
+    nested?: boolean;
+    fresh?: boolean;
+  },
 ): ReactNode {
   const get = () => also.has(thread);
   const on = useSyncExternalStore(subscribe, get, get);
-  return (
+  const label = (
     <label className="thread-also">
       <input
         type="checkbox"
@@ -254,13 +276,32 @@ function AlsoSend(
       {say(nested ? "alsoSendToThread" : "alsoSendTo", { name })}
     </label>
   );
+  if (!fresh) return label;
+  return (
+    <>
+      <Input
+        size="sm"
+        className="thread-title"
+        aria-label={say("threadName")}
+        placeholder={say("threadName")}
+        maxLength={LONGEST_TITLE}
+        defaultValue={titles.get(thread)}
+        onChange={(e) => titles.set(thread, e.currentTarget.value)}
+      />
+      {label}
+    </>
+  );
 }
 
-/** What a thread under `root` sends with each reply: under it, and where it hangs once if asked. */
+/**
+ * What a thread under `root` sends with each reply: under it, and where it hangs once if asked;
+ * the first, with what it's called, if that was typed (one that's made keeps its title).
+ */
 const sendingUnder = (root: string, thread: string) => () => {
   const once = also.delete(thread);
   if (once) changed();
-  return { under: root, ...(once ? { also: true } : {}) };
+  const title = titles.get(thread)?.trim();
+  return { under: root, ...(once ? { also: true } : {}), ...(title ? { title } : {}) };
 };
 
 /**
@@ -297,7 +338,7 @@ export function threadTalk(
     ...(first ? { first } : {}),
     ...(o.beside ? { beside: o.beside } : {}),
     placeholder: say("replyPlaceholder"),
-    note: <AlsoSend thread={id} name={o.name} nested={o.nested} />,
+    note: <AlsoSend thread={id} name={o.name} nested={o.nested} fresh={!o.thread} />,
     ...(!o.thread && first === undefined ? { empty: <NotesLoading /> } : {}),
     made: () => Promise.resolve(id),
     sendWith: sendingUnder(o.root, id),
@@ -327,6 +368,32 @@ export const repliesView = (m: { _id?: string }, ctx: ViewContext<ReactNode>): R
       <style href="chat-web" precedence="pairz">{STYLE}</style>
       {main}
     </div>
+  );
+};
+
+/** A thread's own menu, over it in the lane (kind `chat.thread-menu`): none until it's made. */
+export const threadMenuView = (
+  item: { _id?: string },
+  ctx: ViewContext<ReactNode>,
+): ReactNode => {
+  const id = item._id ?? "";
+  const thread = ctx.db.collection<Thread>("thread").findOne({ _id: id }).value;
+  const root = ctx.db.collection<Message>("message").findOne({ _id: rootOf(id) ?? "" }).value;
+  if (!thread || root === undefined) return null;
+  const team = ctx.db.collection("thread").query<Team>("agents", {
+    ...(thread.in ? { in: thread.in } : {}),
+    thread: id,
+  }).value;
+  if (!team) return null;
+  const now = team.default.map((name) => team.agents[name]?.name || name);
+  const title = threadName(thread, root, 88);
+  return (
+    <Menu
+      label={say("threadMore")}
+      align="end"
+      size="sm"
+      items={[renameItem({ thread: id, title, call: ctx.call }), responderItem(id, now)]}
+    />
   );
 };
 

@@ -443,8 +443,6 @@ each(
         ),
         JSON.stringify(prompt.history.map(text)),
       );
-      // Its name isn't the agent's to change: it's a conversation of theirs.
-      assert(!prompt.tools.some((t) => t.name === "name_chat"));
 
       // That chat gone to another space, it starts a new one, and says why.
       const { space: other } = await s.rt.call<{ space: string }>(
@@ -476,7 +474,7 @@ each(
         text: `@lead tool schedule_routine ${
           JSON.stringify({
             name: "Pricing",
-            text: `tool name_chat ${JSON.stringify({ name: "Competitor cut 8%, we hold" })}`,
+            text: "What's our pricing response?",
             schedule: { kind: "daily", time: "09:30", timezone: "America/Sao_Paulo" },
             post: "new",
             chat_name: "Pricing response {date} at {time} #{run}",
@@ -508,20 +506,15 @@ each(
         })).find((t) => t._id === thread)?.title;
       assertEquals(await title(run.thread), "Pricing response 2026-11-02 at 09:30 #1");
 
-      // Its agent may name that chat, and only that kind.
-      const prompt = await s.rt.query<Prompt>("thread.prompt", {
-        thread: run.thread,
-        agent: "lead",
-      }, {
-        actor: ana,
-      });
-      assert(prompt.tools.some((t) => t.name === "name_chat"));
+      // Its agent titles it for what it found.
       await s.rt.call("chat.send", {
         thread: run.thread,
-        text: `tool name_chat ${JSON.stringify({ name: "Competitor cut 8%,\n we hold" })}`,
+        text: `tool rename_conversation ${
+          JSON.stringify({ title: "Competitor cut 8%,\n we hold" })
+        }`,
       }, { actor: ana });
       await s.advance(0);
-      assertEquals(outputs.at(-1), 'Named it "Competitor cut 8%, we hold".');
+      assertEquals(outputs.at(-1), 'Titled it "Competitor cut 8%, we hold".');
       assertEquals(await title(run.thread), "Competitor cut 8%, we hold");
 
       // Frequent ones are told what that comes to.

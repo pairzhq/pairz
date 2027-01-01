@@ -10,7 +10,7 @@ import { Icon, Menu, openPalette, Time } from "../../../../hosts/web/mod.ts";
 import { archiveItem } from "./archive.tsx";
 import { lastOf, type Listed, titleOf } from "./listed.ts";
 import { moveStep } from "./move.tsx";
-import { renameStep } from "./rename.tsx";
+import { renameItem } from "./rename.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -69,12 +69,7 @@ export function ChatRow(
           align="end"
           size="sm"
           items={[
-            {
-              label: say("rename"),
-              icon: "pencil",
-              onSelect: () =>
-                openPalette(renameStep({ thread: t._id, title, call, channel: named })),
-            },
+            renameItem({ thread: t._id, title, call, channel: named }),
             // A space's starter stays where it is: it's where the space opens.
             ...(t.starter ? [] : [
               {

@@ -55,7 +55,6 @@ export function placed(
   );
   if (!isSubthread(thread)) return { messages: named, ...(sends ? { line: MAIN } : {}) };
   const db = ctx.db;
-  const above = db.collection<Thread>("thread").findOne({ _id: thread.parent!.thread }).value;
   const root = db.collection<Message>("message").findOne({ _id: thread.parent!.message }).value;
   // Where it starts, when something it inherited shows: the message it hangs from, when that
   // opened it, else its own first.
@@ -70,7 +69,8 @@ export function placed(
     ? "your"
     : `${nameOf(root.from, namesIn(ctx, [root.from]))}'s`;
   const line = [
-    `You're in a subthread${above?.title ? ` of "${above.title}"` : ""}${
+    // By its id, not its title, which may change: this is the system text, and stays as cached.
+    `You're in a subthread of conversation ${thread.parent!.thread}${
       root ? `, opened from ${who} message "${opening(root)}"` : ""
     }.`,
     opens >= 0 ? `Messages before "${STARTS}" are from the thread it hangs from.` : "",

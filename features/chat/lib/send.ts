@@ -10,8 +10,9 @@ import { beyond, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
 import { agentsNamed, now, type Roster, rosterOf, type Seated, SEND } from "./agents.ts";
 import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
 import { respondersIn } from "./responders.ts";
+import { gist } from "./conversations.ts";
 import { previewOf, type Refused } from "./share.ts";
-import { type Agent, DELEGATED, settingsOf, type Turn } from "./types.ts";
+import { type Agent, DELEGATED, LONGEST_TITLE, settingsOf, type Turn } from "./types.ts";
 
 /**
  * Whether a message waits for its reply, as the agent asked (`waitForReply`;
@@ -30,6 +31,14 @@ const callOf = (input: Record<string, unknown>): "await" | "notify" =>
 
 /** Where a message may go in its conversation (`in`). */
 const PLACES = ["thread", "subthread", "new_thread"] as const;
+
+/** What the agent calls the thread its message opens (`title`); none when it doesn't say. */
+const titleOf = (input: Record<string, unknown>) =>
+  typeof input.title === "string" ? gist(input.title, LONGEST_TITLE) : "";
+
+/** Why a title goes with no message but one that opens a thread. */
+const TITLED = "title is for a thread your message opens. Leave it out; rename_conversation " +
+  "changes the title of one that's there.";
 
 /** What a send says of how its result comes back. */
 const RECEIPT = {
@@ -133,7 +142,7 @@ async function handOver(
   const text = String(input.text ?? "");
   if (!text) return fail("the message is empty.");
   // Its members would read it: what this work may read beyond them, its person says yes to first.
-  const waits = await beyondHere(ctx, space, text, approved);
+  const waits = await beyondHere(ctx, space, [titleOf(input), text].join("\n"), approved);
   if (waits) return waits;
   const at = now();
   const fresh = `${id}:thread`;
@@ -158,7 +167,8 @@ async function handOver(
     },
     thread: {
       _id: fresh,
-      title: text.length > 80 ? `${text.slice(0, 80).replace(/\s+\S*$/, "")}…` : text,
+      title: titleOf(input) ||
+        (text.length > 80 ? `${text.slice(0, 80).replace(/\s+\S*$/, "")}…` : text),
       parent: { thread: t.thread, message: step },
       agents: [to],
       in: space,
@@ -185,6 +195,7 @@ async function toChat(
   limited: boolean,
 ): Promise<Send> {
   const fail = (why: string) => ({ output: `Not sent: ${why}` });
+  if (titleOf(input)) return fail(TITLED);
   const principal = principalOf(ctx.actor);
   if (!principal) return fail("you aren't working for anyone who could write there.");
   // The chat as its person reaches it, wherever they are: the agent may work here only.
@@ -326,6 +337,8 @@ export const prepare = async (
     );
   }
   if (!text) return fail("the message is empty.");
+  const title = titleOf(input);
+  if (title && place === "thread") return fail(TITLED);
   // Said here, and in the thread this subthread hangs from.
   const also = input.also === true;
   const up = also && !into && place === "thread" ? await hungFrom(ctx, t.thread) : undefined;
@@ -426,6 +439,7 @@ export const prepare = async (
       // A fork: whoever is messaged there sees this conversation up to the message.
       thread: {
         _id: sub,
+        ...(title ? { title } : {}),
         parent: { thread: t.thread, message: id },
         fork: true,
         // With a person, the agent who asked is there: what they reply there, it answers.
@@ -444,7 +458,7 @@ export const prepare = async (
       // Starts from the message alone, and records the step that started it.
       thread: {
         _id: fresh,
-        title: text.slice(0, 80),
+        title: title || text.slice(0, 80),
         parent: { thread: t.thread, message: step },
         ...(agent ? { agents: to } : {}),
         ...inSpace,
@@ -614,6 +628,13 @@ export function sendTool(
           type: "string",
           enum: PLACES,
           description: "Where it goes: thread (the default), subthread or new_thread.",
+        },
+        title: {
+          type: "string",
+          description:
+            "Whenever your message opens a thread (a subthread, a new thread, a chat in " +
+            'another space), what it\'s about in a few plain words ("Pricing page copy"): ' +
+            "everyone finds it by that.",
         },
         also: {
           type: "boolean",
