@@ -149,7 +149,7 @@ test("the org's team: changed, taken off, put back; its own agents work in every
  * The app at a release: North and East with the tools it gives them then, and an Action that
  * writes an agent as it was kept before (`test.put`) or reads one as it's kept.
  */
-async function release(path: string, defaults: string[]): Promise<Runtime> {
+async function release(path: string, defaults: string[], gone?: string): Promise<Runtime> {
   const noop = tool({ description: "Does a thing.", run: () => "done" });
   return await createRuntime({
     store: await sqliteStore({ path }),
@@ -177,7 +177,13 @@ async function release(path: string, defaults: string[]): Promise<Runtime> {
         },
         resources: {
           provider: { s: { adapter: "s", apiKey: "k" } },
-          tools: { search: noop, files: noop, notes: noop, publish: noop },
+          tools: {
+            search: noop,
+            files: noop,
+            notes: noop,
+            publish: noop,
+            ...(gone ? { [gone]: null } : {}),
+          },
           agents: {
             north: { instructions: "I lead.", model: "s/north", default: true, tools: defaults },
             east: { instructions: "I build.", model: "s/east", default: true, tools: defaults },
@@ -249,6 +255,50 @@ test("the org's version of an app's agent keeps its tool changes: tools the app 
       actor: ana,
     });
     assertEquals(await kept(after, "ledger"), ["search", "notes"]);
+  } finally {
+    await after.close();
+  }
+});
+
+test("a tool the app no longer has is gone from agents saved with it: they answer, and can be changed", async () => {
+  const path = tempFile(".sqlite");
+  const before = await release(path, ["search"]);
+  let lab: { space: string };
+  try {
+    await before.call("org.join", { person: "ana", role: "owner" });
+    await before.call("agent.update", { agent: "north", tools: ["search", "notes"] }, {
+      actor: ana,
+    });
+    await before.call("agent.create", { name: "Ledger", in: ORG, tools: ["files", "notes"] }, {
+      actor: ana,
+    });
+    lab = await before.call("space.create", { name: "Lab" }, { actor: ana });
+  } finally {
+    await before.close();
+  }
+  const after = await release(path, ["search"], "notes");
+  try {
+    for (const [agent, tools] of [["north", ["search"]], ["ledger", ["files"]]] as const) {
+      assertEquals((await named(after, [agent]))[agent].tools, [...tools]);
+      moves = ["Here."];
+      const { thread } = await after.call<{ thread: string }>("chat.send", {
+        in: lab.space,
+        to: [agent],
+        text: "Hey",
+      }, { actor: ana });
+      await after.idle();
+      const messages = await after.query<{ text?: string; failed?: unknown }[]>(
+        "message.history",
+        { thread },
+        { actor: ana },
+      );
+      assertEquals(messages.map((m) => [m.text, !!m.failed]), [["Hey", false], ["Here.", false]]);
+    }
+    // Its page sends the list it shows: what's gone isn't in it.
+    await after.call("agent.update", { agent: "north", tools: ["search", "files"] }, {
+      actor: ana,
+    });
+    assertEquals((await named(after, ["north"])).north.tools, ["search", "files"]);
   } finally {
     await after.close();
   }
