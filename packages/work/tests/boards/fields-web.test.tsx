@@ -383,12 +383,14 @@ test("a new board is made with its fields", () =>
     }]]);
   }));
 
+// A day shows its year only when it's another one.
+const SOON = `${new Date().getFullYear()}-11-02`;
 const view = (props: Partial<Parameters<typeof BoardView>[0]> = {}) => (
   <BoardView
     board={BOARD}
     cards={[
       { ...CARD, fields: { ...CARD.fields, ok: true } },
-      { ...CARD, _id: "c2", title: "Another", fields: { size: "s", ok: true, day: "2026-11-02" } },
+      { ...CARD, _id: "c2", title: "Another", fields: { size: "s", ok: true, day: SOON } },
       { ...CARD, _id: "c3", title: "Bare", fields: undefined },
     ]}
     people={[]}
