@@ -29,9 +29,16 @@ const bob: Actor = { kind: "person", id: "bob" };
 const eve: Actor = { kind: "person", id: "eve" };
 const carla: Actor = { kind: "contact", id: "c-carla-01" };
 
-const stores: Record<string, () => Store | Promise<Store>> = {
-  memory: memoryStore,
-  sqlite: () => sqliteStore({ path: tempFile(".sqlite") }),
+/** A place to keep things, opened each time it's called. */
+const stores: Record<string, () => () => Store | Promise<Store>> = {
+  memory: () => {
+    const store = memoryStore();
+    return () => store;
+  },
+  sqlite: () => {
+    const path = tempFile(".sqlite");
+    return () => sqliteStore({ path });
+  },
 };
 
 const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
@@ -139,8 +146,8 @@ async function setup(store: Store, fn: (s: Setup) => Promise<void>) {
 }
 
 const each = (name: string, fn: (s: Setup) => Promise<void>) => {
-  for (const [store, make] of Object.entries(stores)) {
-    test(`${store}: ${name}`, async () => await setup(await make(), fn));
+  for (const [kind, place] of Object.entries(stores)) {
+    test(`${kind}: ${name}`, async () => await setup(await place()(), fn));
   }
 };
 
@@ -259,9 +266,9 @@ each(
   },
 );
 
-for (const [kind, make] of Object.entries(stores)) {
+for (const [kind, place] of Object.entries(stores)) {
   test(`${kind}: threads that said whether an agent might name them no longer do`, async () => {
-    const store = await make();
+    const open = place();
     const old = { ...chat, upgrades: [] };
     const features = (chat: typeof old) => [
       models,
@@ -276,7 +283,10 @@ for (const [kind, make] of Object.entries(stores)) {
         actions: { all: { run: (ctx) => ctx.as().db.collection<Thread>("thread").find({}) } },
       }),
     ];
-    await (await createRuntime({ store, features: features(old) })).call("all", {});
+    const before = await createRuntime({ store: await open(), features: features(old) });
+    await before.call("all", {});
+    await before.close();
+    const store = await open();
     const { epoch } = await store.open();
     const at = "2026-12-31T10:00:00.000Z";
     await store.transaction(epoch, async (tx) => {
