@@ -115,24 +115,23 @@ export async function runCode(
 ${code}
 })()`;
 
-  let stoppedTimer: ReturnType<typeof setTimeout> | undefined;
-  const stopped = new Promise<never>((_, no) => {
-    const end = (why: string) => {
-      over ??= why;
-      no(new CodeFailed(why));
-    };
-    stoppedTimer = setTimeout(() => end(`It ran past ${limits.ms / 1000} s.`), limits.ms);
-    signal?.addEventListener("abort", () => end("Stopped."), { once: true });
-    if (signal?.aborted) end("Stopped.");
-  });
-  stopped.catch(() => {});
+  const stopped = Promise.withResolvers<never>();
+  stopped.promise.catch(() => {});
+  const end = (why: string) => {
+    over ??= why;
+    stopped.reject(new CodeFailed(why));
+  };
+  const stop = () => end("Stopped.");
+  const timer = setTimeout(() => end(`It ran past ${limits.ms / 1000} s.`), limits.ms);
+  signal?.addEventListener("abort", stop, { once: true });
+  if (signal?.aborted) stop();
   try {
     const started = vm.evalCode(source, "code.js");
     const value = unwrap(vm, started, limits);
     const settled = vm.resolvePromise(value);
     value.dispose();
     runtime.executePendingJobs();
-    const outcome = await Promise.race([settled, stopped]);
+    const outcome = await Promise.race([settled, stopped.promise]);
     const result = unwrap(vm, outcome, limits);
     const answer = vm.dump(result);
     result.dispose();
@@ -146,8 +145,10 @@ ${code}
     return { result: answer, logs };
   } finally {
     over ??= "It's over.";
-    clearTimeout(stoppedTimer);
-    // Nothing disposed one by one: the instance, its memory with it, is dropped whole.
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
+    // Nothing disposed one by one: the instance, its memory with it, is dropped whole, now that
+    // neither the timer nor the signal, which outlives the run, holds it.
   }
 }
 
