@@ -1,5 +1,14 @@
 ## Unreleased
 
+### Fixed
+
+- **An agent people made or changed keeps answering when the app drops one of its tools.** One saved
+  with a tool the app no longer has failed every turn ("uses unknown tool"), and its page refused a
+  change to its tools ("No tool"). rc.131 did it to those saved with `name_chat`. Such a tool is now
+  left out as the agent is read: it answers with the tools it has left, and its page shows those.
+  Nothing stored changes. An agent in the app's own code that names a tool there isn't still fails,
+  and says which.
+
 ### Changed
 
 - **The person's menu holds only what's theirs.** Where the app serves many orgs, "Organization

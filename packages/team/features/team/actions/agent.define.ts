@@ -33,7 +33,9 @@ export default defineAction({
     const made = others.length
       ? await ctx.db.collection<AgentDoc>("agent").find({ _id: { $in: others } })
       : [];
-    for (const doc of [...versions, ...made]) found[doc._id] = definitionOf(doc, declared[doc._id]);
+    for (const doc of [...versions, ...made]) {
+      found[doc._id] = definitionOf(ctx, doc, declared[doc._id]);
+    }
     return found;
   },
 });
