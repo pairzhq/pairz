@@ -1,8 +1,8 @@
 /**
  * `card.move`: moves a card, by an editor of its space (the rules say): to a
  * column (its own, unless given) and a place there: just before or after
- * another card (whose column it then joins), or at the top or bottom (the
- * bottom, unless given). It takes the midpoint of its new neighbours'
+ * another card (whose column it then joins), or at the top or bottom (unless
+ * given: the top of a finished column, the bottom of any other). It takes the midpoint of its new neighbours'
  * orders; when there's no room left between them, the whole column is read and
  * numbered again. The board and those neighbours are read in the same commit
  * as the move. A card leaves the board's first column only with what the
@@ -13,7 +13,7 @@ import type { Board, Card, Place } from "../contract.ts";
 import { leaves } from "../lib/board-fields.ts";
 import { invalid, notFound, readOnly, said } from "../lib/errors.ts";
 import { keyOf, type POSITION } from "../lib/fields.ts";
-import { between, byOrder, indexOf, orderAt } from "../lib/order.ts";
+import { between, byOrder, indexOf, orderAt, usual } from "../lib/order.ts";
 
 export default defineAction({
   description: "Moves a card: to a column, before or after another card, or to its top or bottom",
@@ -34,13 +34,6 @@ export default defineAction({
     if (input.before === input.card || input.after === input.card) {
       throw invalid("A card can't go next to itself.");
     }
-    const place: Place | undefined = input.before !== undefined
-      ? { before: input.before }
-      : input.after !== undefined
-      ? { after: input.after }
-      : input.at
-      ? { at: input.at }
-      : undefined;
     const by = keyOf(ctx.actor);
     const updated = new Date().toISOString();
     return await ctx.transaction(async (tx) => {
@@ -49,9 +42,8 @@ export default defineAction({
       if (!card) throw notFound("No such card here: it may have been deleted.");
       const board = await tx.db.collection<Board>("board").findOne({ _id: card.board });
       if (!board) throw notFound("Its board was just deleted.");
-      const neighbour = place && !("at" in place)
-        ? await cards.findOne({ _id: "before" in place ? place.before : place.after })
-        : undefined;
+      const beside = input.before ?? input.after;
+      const neighbour = beside === undefined ? undefined : await cards.findOne({ _id: beside });
       if (neighbour === null || (neighbour && neighbour.board !== board._id)) {
         throw invalid("That card isn't on this board any more.");
       }
@@ -61,6 +53,11 @@ export default defineAction({
       }
       const column = board.columns.find((c) => c.id === target);
       if (!column) throw invalid(`“${board.name}” has no column “${target}”.`);
+      const place: Place = input.before !== undefined
+        ? { before: input.before }
+        : input.after !== undefined
+        ? { after: input.after }
+        : { at: input.at ?? usual(column) };
       const first = board.columns[0].id;
       if (card.column === first && column.id !== first) leaves(board, card);
       const here = { in: board.in, board: board._id, column: column.id };
@@ -72,10 +69,10 @@ export default defineAction({
           ...(from ? { order: { [way > 0 ? "$gte" : "$lte"]: from.order } } : {}),
         }, { sort: { order: way }, limit: 1 }))[0]?.order;
       const fits = neighbour
-        ? "before" in place!
+        ? "before" in place
           ? between(await nearest(-1, neighbour), neighbour.order)
           : between(neighbour.order, await nearest(1, neighbour))
-        : input.at === "top"
+        : "at" in place && place.at === "top"
         ? between(undefined, await nearest(1))
         : between(await nearest(-1), undefined);
       const others = fits === undefined

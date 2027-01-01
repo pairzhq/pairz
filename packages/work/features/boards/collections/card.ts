@@ -29,6 +29,6 @@ interface CardFields {
 }
 
 export default defineCollection<CardFields>({
-  // By place, for its column in order and a card's neighbours; by change, for a finished one's latest.
-  indexes: [["board", "column", "order"], ["board", "column", "updated"], ["in"]],
+  // By place, for its column in order, a finished one's first cards, and a card's neighbours.
+  indexes: [["board", "column", "order"], ["in"]],
 });

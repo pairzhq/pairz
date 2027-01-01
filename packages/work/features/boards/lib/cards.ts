@@ -1,8 +1,8 @@
 /**
  * Which of a board's cards are read: its work under way whole, and of each
- * finished column (its stage is done) the latest to change, as it only ever
- * grows. Its older cards are read by asking for more of the latest, or for
- * all (`Infinity`). People's screens and agents' tools read a board so.
+ * finished column (its stage is done) its first, as it only ever grows and
+ * what's finished goes on top (lib/order.ts). Its older cards are read by asking
+ * for more of them, always from the top, or for all (`Infinity`). People's screens and agents' tools read a board so.
  */
 import type { FindOptions } from "pairz";
 import type { Board, Card } from "../contract.ts";
@@ -29,7 +29,7 @@ export function cardReads(
     ...board.columns.filter((c) => c.stage === "done").map((c) => ({
       filter: { ...on, column: c.id },
       // One more than asked for, to know whether there are older ones.
-      options: { sort: { updated: -1 as const }, limit: latest + 1 },
+      options: { sort: { order: 1 as const }, limit: latest + 1 },
     })),
   ];
 }

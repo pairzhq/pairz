@@ -5,9 +5,10 @@
  *
  * - **Columns:** the whole list in its new order, each with the id it has
  *   (renamed, moved) or none (new), and the stage of work it stands for when
- *   that changes. A column left out is removed when it's
+ *   that changes (one that becomes a finished column has its latest cards put
+ *   first). A column left out is removed when it's
  *   empty; one with cards only when `into` says which kept column they go to
- *   (at its bottom, in their order).
+ *   (where its cards go unless someone says, in their order).
  * - **Fields:** the whole list too (lib/board-fields.ts). One left out goes
  *   off the board and its cards keep its values, so adding it back shows
  *   them. One can hold something else only when every card's value fits.
@@ -35,8 +36,8 @@ import {
   type NAME,
   type OPTION_NAME,
 } from "../lib/fields.ts";
-import { boardOf } from "../lib/load.ts";
-import { byOrder, STEP } from "../lib/order.ts";
+import { boardOf, turned } from "../lib/load.ts";
+import { byOrder, STEP, usual } from "../lib/order.ts";
 import { unused, usesOf } from "../lib/uses.ts";
 
 export default defineAction({
@@ -134,6 +135,12 @@ export default defineAction({
           { code: "not_empty", cards: stranded.length },
         );
       }
+      for (const column of change?.columns ?? []) {
+        const before = was.columns.find((c) => c.id === column.id);
+        if (before && before.stage !== "done" && column.stage === "done") {
+          await turned(tx, found, column.id);
+        }
+      }
       if (!stranded.length || !into) return { ...now, moved: 0 };
       // The first column's cards, sent past the one that's first now, leave it as any card does.
       if (into.id !== now.columns[0].id) {
@@ -141,12 +148,13 @@ export default defineAction({
           leaves({ columns: was.columns, fields: now.fields }, card);
         }
       }
-      // At the bottom of where they go, in the order they had, column by column.
-      const last = await tx.db.collection<Card>("card").find(
+      // Where cards go there, in the order they had, column by column.
+      const top = usual(into) === "top";
+      const [end] = await tx.db.collection<Card>("card").find(
         { in: found.in, board: found._id, column: into.id },
-        { sort: { order: -1 }, limit: 1 },
+        { sort: { order: top ? 1 : -1 }, limit: 1 },
       );
-      let order = (last[0]?.order ?? 0) + STEP;
+      let order = top ? (end?.order ?? STEP) - stranded.length * STEP : (end?.order ?? 0) + STEP;
       const cards = tx.db.collection("card");
       for (const column of change!.removed) {
         for (const card of stranded.filter((c) => c.column === column.id)) {

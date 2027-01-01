@@ -89,22 +89,26 @@ test("a board's page shows a finished column's latest cards, and older ones when
     const { board, ids, add } = await finished(rt, 2 * LATEST + 5);
     await onPage(rt, board, {}, async () => {
       await until(counts, "0 0 1 0 0 50+");
-      assert.deepEqual(shown(), ids.slice(-LATEST));
-      // What it shows more of goes over them: so does the button.
-      const list = document.querySelector("[data-column=done] .board-list")!;
-      assert.ok(older()!.compareDocumentPosition(list) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+      const latest = ids.toReversed();
+      assert.deepEqual(shown(), latest.slice(0, LATEST), "the latest finished is on top");
       assert.match(document.querySelector(".board-count")!.textContent!, /^51\+ cards$/);
+      // Older ones show under those, as does what asks for them.
+      assert.ok(document.querySelector("[data-column=done] .board-list")!.lastElementChild!
+        .contains(older()!));
       await act(() => older()!.click());
       await until(counts, "0 0 1 0 0 100+");
-      // What's finished meanwhile shows at once.
+      assert.deepEqual(shown(), latest.slice(0, 2 * LATEST));
+      // What's finished meanwhile shows at once, and pushes the last of those shown to the older.
       let fresh = "";
       await act(async () => {
         fresh = await add("Just done", "done");
       });
-      await until(() => shown().at(-1), fresh);
+      await until(() => shown()[0], fresh);
+      assert.deepEqual(shown(), [fresh, ...latest.slice(0, 2 * LATEST - 1)]);
       await until(counts, "0 0 1 0 0 100+");
       await act(() => older()!.click());
       await until(counts, "0 0 1 0 0 106");
+      assert.deepEqual(shown(), [fresh, ...latest]);
       assert.equal(older(), undefined);
     });
     await onPage(rt, board, {}, async () => {

@@ -1,7 +1,7 @@
 /**
  * `read_board`, for agents: a board's own fields and its columns in order, with their cards, each
  * with its id and what it holds, and what a card entering one starts. A finished column's are its
- * latest, older ones read by asking for more.
+ * first, the latest finished on top, and older ones are read by asking for more.
  */
 import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
@@ -53,7 +53,8 @@ export default tool({
   description: "Read a board in this space (by its name or id; without one, the space's " +
     "first): its own fields, and its columns in order, with their cards, each with its id, " +
     "title, owner, labels, due date, fields and a line of its description, and which columns " +
-    "start work when a card enters them. Read it before you change it." + ELSEWHERE,
+    "start work when a card enters them. A finished column has its latest on top. Read it before you change it." +
+    ELSEWHERE,
   run: async ({ board: typed, latest = LATEST, in: there }: {
     in?: In;
     /** Its name or id. */
@@ -98,7 +99,7 @@ export default tool({
           ? here.map((c) => cardLine(c, fields, people, today, done, gone))
           : ["(empty)"]),
         ...(older.includes(column.id)
-          ? [`These are the latest to change. For older ones, give latest: ${latest * 2}.`]
+          ? [`There are older ones below these: to read them, give latest: ${latest * 2}.`]
           : []),
       ].join("\n");
     });

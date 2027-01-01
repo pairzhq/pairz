@@ -20,9 +20,9 @@
  * Measured 2027-01-01, in pages, with 1,000 / 20,000 finished cards on a board:
  *
  *                                                 1.0.0-rc.132    since
- *   its cards, on its page                        87 / 1,709      23 / 24
- *   finishing one more                            139 / 1,739     56 / 57
- *   a turn in its space                           180 / 1,753     85 / 96
+ *   its cards, on its page                        87 / 1,709      24 / 30
+ *   finishing one more                            139 / 1,739     56 / 58
+ *   a turn in its space                           180 / 1,753     88 / 105
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Outline } from "../../features/history/mod.ts";
@@ -219,7 +219,8 @@ const board = (url: string, n: number) =>
               in: first.space,
               board: made.board,
               column: "done",
-              order: (from + i) * 1_024,
+              // The latest finished come first.
+              order: (n - from - i) * 1_024,
               title: `Card ${from + i}`,
               description: crypto.randomUUID().repeat(10),
               at,

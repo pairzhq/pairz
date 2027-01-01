@@ -4,8 +4,7 @@
  * card, rename, move it left or right, what other features add to it
  * (`boardColumnItems`, each opening its View in a sheet, and marked by its
  * name where it has something of it), remove it: at once
- * when it's empty, or saying where its cards go), its cards (with "Show
- * older" over a finished column's latest), and a quick add at its foot. In
+ * when it's empty, or saying where its cards go), its cards, and a quick add at its foot. In
  * a side panel it folds. And the board's last column: one to add.
  */
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
@@ -64,7 +63,6 @@ export function ColumnView(
     columns,
     total,
     older,
-    onOlder,
     shown,
     can,
     compact,
@@ -89,9 +87,8 @@ export function ColumnView(
     /** Its cards, and how many of them the filters show. */
     total: number;
     shown: number;
-    /** It has older cards than those: more of them are shown on demand. */
+    /** It has older cards than those: its count says so. */
     older: boolean;
-    onOlder(): void;
     can: boolean;
     compact: boolean;
     /** A dragged card would land here. */
@@ -243,13 +240,6 @@ export function ColumnView(
           : null}
       </header>
       {error ? <p role="alert" className="board-error board-column-error">{error}</p> : null}
-      {older && !folded
-        ? (
-          <div className="board-column-older">
-            <Button size="sm" variant="ghost" onClick={onOlder}>{say("showOlder")}</Button>
-          </div>
-        )
-        : null}
       {children}
       {can && !folded
         ? (

@@ -1,8 +1,9 @@
 /**
  * A finished column only grows, so what agents' tools read of it is its
- * latest cards: they say there are older ones, and how to read them. And a
- * card's move reads its new neighbours, not its column, and lands where it
- * always did.
+ * latest cards: they say there are older ones, and how to read them. What's
+ * finished goes on top, unless someone says where; a place given by hand
+ * stays. And a card's move reads its new neighbours, not its column, and lands
+ * where it always did.
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
@@ -15,23 +16,79 @@ for (const [name, make] of Object.entries(stores)) {
     const rt = await start(make);
     try {
       const { space, ids } = await finished(rt, LATEST + 5);
-      // Changed now, the oldest is among the latest.
-      await rt.call("card.update", { card: ids[0], labels: ["kept"] }, { actor: ana });
       const chat = { in: space } as { in?: string; thread?: string };
       assert.match(await ask(rt, chat, "list_boards"), /: 51\+ cards \(Doing 1, Done 50\+\)/);
       const read = await ask(rt, chat, "read_board");
       assert.match(read, /: 6 columns, 51\+ cards\./);
       assert.match(read, /## Doing \(1\)\n/);
       assert.match(read, /## Done \(50\+\)\n/);
-      assert.match(read, /These are the latest to change\. For older ones, give latest: 100\.$/);
-      assert.match(read, /\] Done 1 · .*kept/);
-      assert.match(read, /\] Done 55 /);
-      for (const old of [2, 3, 4, 5, 6]) assert.doesNotMatch(read, new RegExp(`\\] Done ${old} `));
-      assert.match(read, /\] Done 7 /);
+      assert.match(read, /There are older ones below these: to read them, give latest: 100\.$/);
+      assert.deepEqual(
+        [...read.matchAll(/\] Done (\d+) /g)].map((m) => Number(m[1])),
+        ids.map((_, i) => LATEST + 5 - i).slice(0, LATEST),
+      );
       const all = await ask(rt, chat, "read_board", { latest: 100 });
       assert.match(all, /: 6 columns, 56 cards\./);
       assert.match(all, /\] Done 2 /);
       assert.doesNotMatch(all, /older/);
+    } finally {
+      await rt.close();
+    }
+  });
+
+  test(`${name}: what's finished goes on top, unless someone says where`, async () => {
+    const rt = await start(make);
+    const as = { actor: ana };
+    try {
+      const { space, board, ids: [one, two, three], add } = await finished(rt, 3);
+      const shown = async (column = "done") =>
+        byOrder((await peekAs(rt, ana, space)).cards.filter((c) => c.column === column))
+          .map((c) => c._id);
+      assert.deepEqual(await shown(), [three, two, one]);
+      const [under] = await shown("doing");
+      await rt.call("card.move", { card: under, column: "done" }, as);
+      assert.deepEqual(await shown(), [under, three, two, one]);
+      // A place given stays, a change to the card too.
+      await rt.call("card.move", { card: under, after: two }, as);
+      await rt.call("card.update", { card: one, labels: ["kept"] }, as);
+      assert.deepEqual(await shown(), [three, two, under, one]);
+      const last = await rt.call<{ card: string }>("card.create", {
+        board,
+        title: "Long ago",
+        column: "done",
+        at: "bottom",
+      }, as);
+      assert.deepEqual(await shown(), [three, two, under, one, last.card]);
+      // An agent's move does as a person's, and says where.
+      const asked = await add("Asked for", "review");
+      const moved = await ask(rt, { in: space }, "move_card", { card: asked, column: "Done" });
+      assert.match(moved, /from In review to Done/);
+      assert.equal((await shown())[0], asked);
+      assert.match(
+        await ask(rt, { in: space }, "move_card", { card: two, column: "Done" }),
+        /to the top of Done/,
+      );
+      const standing = [two, asked, three, under, one, last.card];
+      assert.deepEqual(await shown(), standing);
+      // Elsewhere, at the bottom.
+      const [a, b] = [await add("A", "review"), await add("B", "review")];
+      assert.deepEqual(await shown("review"), [a, b]);
+      // A removed column's cards, on top in their order.
+      const columns = (await peekAs(rt, ana, space)).boards[0].columns;
+      const without = columns.filter((c) => c.id !== "review");
+      await rt.call("board.update", { board, columns: without, into: "done" }, as);
+      assert.deepEqual(await shown(), [a, b, ...standing]);
+      // A column that becomes a finished one has its latest first.
+      const [c, d, e] = [await add("C", "todo"), await add("D", "todo"), await add("E", "todo")];
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      await rt.call("card.update", { card: d, labels: ["last"] }, as);
+      assert.deepEqual(await shown("todo"), [c, d, e]);
+      await rt.call("board.update", {
+        board,
+        columns: without.map((x) => x.id === "todo" ? { ...x, stage: "done" } : x),
+      }, as);
+      assert.deepEqual(await shown("todo"), [d, e, c]);
+      assert.deepEqual(await shown(), [a, b, ...standing]);
     } finally {
       await rt.close();
     }
@@ -47,7 +104,7 @@ for (const [name, make] of Object.entries(stores)) {
       // A sequence that's the same each time: how the cards should stand, kept here, too.
       let seed = 7;
       const any = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
-      const expected = [...ids];
+      const expected = ids.toReversed();
       for (let i = 0; i < 80; i++) {
         const card = ids[any(ids.length)];
         const others = expected.filter((c) => c !== card);

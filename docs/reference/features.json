@@ -1417,11 +1417,6 @@
               "order"
             ],
             [
-              "board",
-              "column",
-              "updated"
-            ],
-            [
               "in"
             ]
           ],
@@ -1727,6 +1722,18 @@
           },
           "helper": "people",
           "tool": "update_board"
+        },
+        {
+          "name": "board.upgradeDone",
+          "summary": "Puts the latest cards of each finished column from before first",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
         },
         {
           "name": "board.upgradeStages",
@@ -2106,7 +2113,7 @@
                   "bottom",
                   "top"
                 ],
-                "description": "Where in the column (the bottom by default)."
+                "description": "Where in the column (by default the bottom, or a finished column's top)."
               },
               "board": {
                 "type": "string",
@@ -2178,7 +2185,7 @@
         },
         {
           "name": "move_card",
-          "summary": "Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later. At the column's bottom unless you say top. A card entering some columns starts work: read_board says which. In another space you can work in, give in (its id).",
+          "summary": "Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later. At the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: read_board says which. In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -2216,7 +2223,7 @@
         },
         {
           "name": "read_board",
-          "summary": "Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. Read it before you change it. In another space you can work in, give in (its id).",
+          "summary": "Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. A finished column has its latest on top. Read it before you change it. In another space you can work in, give in (its id).",
           "input": {
             "type": "object",
             "properties": {
@@ -2472,10 +2479,10 @@
               "description": "List the boards in this conversation's space: each one's name, link, and how many cards are in each column (50+: that many and older ones). Read one with read_board. In another space you can work in, give in (its id)."
             },
             "move_card": {
-              "description": "Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later. At the column's bottom unless you say top. A card entering some columns starts work: read_board says which. In another space you can work in, give in (its id)."
+              "description": "Move a card in this space (by its id from read_board, or its title) to a column of its board, by the column's name or id: when its state changes, not later. At the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: read_board says which. In another space you can work in, give in (its id)."
             },
             "read_board": {
-              "description": "Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. Read it before you change it. In another space you can work in, give in (its id)."
+              "description": "Read a board in this space (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. A finished column has its latest on top. Read it before you change it. In another space you can work in, give in (its id)."
             },
             "update_board": {
               "description": "Change a board in this space (its first unless you name one): its name, what it's for, or its cards' own fields: add one, rename it, change what it holds or its options, move it, take it off or bring it back. Fields you don't name stay as they are. What a card entering a column starts is set by people, on the board. In another space you can work in, give in (its id)."

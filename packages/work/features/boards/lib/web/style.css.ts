@@ -91,7 +91,7 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
   padding: 2px 8px 4px; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; list-style: none;
   scrollbar-width: thin; }
 .board-list:empty::after { content: ""; display: block; min-height: 40px; }
-.board-column-older { display: grid; padding: 2px 8px; }
+.board-column-older { display: grid; }
 .board-column-foot { padding: 2px 8px 8px; }
 .board-add { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 34px; padding: 0 8px; border: 0;
   border-radius: var(--radius-md); background: transparent; color: var(--muted-foreground); font: inherit; font-size: 13px;
