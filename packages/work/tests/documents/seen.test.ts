@@ -526,3 +526,24 @@ test("a page open on a space's documents, or the org's, changes as who sees one 
     await rt.close();
   }
 });
+
+test("a contact a document is shared with reads it as it is, and not what it said before", async () => {
+  const { rt, ids } = await start();
+  const own = { actor: person("own") };
+  await rt.call("document.save", { document: ids.alpha, text: "As it is", base: 1 }, own);
+  await rt.call("t.put", {
+    docs: [["member", {
+      _id: `document:${ids.alpha}|contact:mo`,
+      on: "document",
+      space: `document:${ids.alpha}`,
+      member: "contact:mo",
+      role: "viewer",
+    }]],
+  });
+  const find = (c: string, actor: Actor) => rt.call<Doc[]>("t.find", { c }, { actor });
+  const mo: Actor = { kind: "contact", id: "mo" };
+  assert.deepEqual((await find("document", mo)).map((d) => d._id), [ids.alpha]);
+  assert.deepEqual(await find("documentVersion", mo), []);
+  assert.ok((await find("documentVersion", person("bob"))).length >= 2);
+  await rt.close();
+});

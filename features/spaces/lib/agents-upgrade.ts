@@ -47,13 +47,17 @@ export type Listed = {
   lost: string[];
 };
 
-/** The app's agents that a plugin installed for the whole org brought to every space, and to new ones. */
+/** What a plugin installed for the whole org brings to every space, and to new ones. */
+type Install = { parts?: { uses?: Record<string, string> } };
+/** Those installs. */
+const WHOLE = { in: ALL, state: { $ne: "removed" } };
+const usesOf = (installs: Install[]): string[] =>
+  installs.flatMap(({ parts }) => Object.values(parts?.uses ?? {}));
+
+/** The app's agents that they brought. */
 async function brought(ctx: Context): Promise<string[]> {
-  type Install = { _id: string; parts?: { uses?: Record<string, string> } };
   try {
-    const installs = await ctx.db.collection<Install>("pluginInstall")
-      .find({ in: ALL, state: { $ne: "removed" } });
-    return installs.flatMap(({ parts }) => Object.values(parts?.uses ?? {}));
+    return usesOf(await ctx.db.collection<Install & Doc>("pluginInstall").find(WHOLE));
   } catch (error) {
     // An app without plugins keeps none.
     if (/Unknown collection/.test((error as Error).message)) return [];
@@ -160,7 +164,10 @@ export async function seated(
 ): Promise<number> {
   const ctx = { resources };
   const declared = (resources.agents ?? {}) as Declared;
-  const starting = startingAgents(ctx);
+  const starting = [
+    ...startingAgents(ctx),
+    ...usesOf(await store.find("pluginInstall", WHOLE) as Install[]),
+  ];
   const kept = await store.find(AGENT, {}) as Before[];
   const lists = new Map<string, Seen>([
     ...Object.keys(declared).map((id): [string, Seen] => [id, listedFor(ctx, id)]),
