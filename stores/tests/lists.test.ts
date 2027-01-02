@@ -322,7 +322,8 @@ for (const [name, database] of Object.entries(reopened)) {
   });
 
   test(`${name}: what maintenance SQL writes is found through an index that holds a list`, async () => {
-    const store = await database()();
+    const { open, done } = database();
+    const store = await open();
     const { epoch } = await store.open();
     await store.index!({ things: INDEXES.slice(0, 1) });
     const docs = ["a", "b", "c"].map((_id, i) => ({ _id, in: ["alpha"], at: `t${i}` }));
@@ -341,6 +342,7 @@ for (const [name, database] of Object.entries(reopened)) {
     await store.transaction(epoch, (tx) => tx.insert("things", [{ ...docs[2], _id: "d" }]));
     assertEquals(await latest("alpha"), ["d", "a"]);
     await store.close();
+    await done?.();
   });
 }
 
