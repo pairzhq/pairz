@@ -17,7 +17,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
-import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts";
+import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { within } from "../lib/audience.ts";
@@ -457,7 +457,7 @@ async function wrongs(store: Store, c: Chance): Promise<{ wrong: string[]; asked
 const STORES: [string, () => Promise<Store>, number[]][] = [
   ["memory", () => Promise.resolve(memoryStore()), [4, 18, 30, 39, 200]],
   ["SQLite", () => sqliteStore({ path: tempFile(".db") }), [6]],
-  ["PostgreSQL", async () => postgresStore({ pool: await postgresPool({ url: ":memory:" }) }), [
+  ["PostgreSQL", async () => postgresStore({ url: ":memory:" }), [
     40,
   ]],
 ];
