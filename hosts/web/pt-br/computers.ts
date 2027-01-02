@@ -247,7 +247,6 @@ export const computers: Words = {
   "computers.putHere": "Colocar no seu espaço Pessoal",
   "computers.terminal": "Terminal",
   "computers.online": "Online",
-  "computers.seenAt": "visto por último {time}",
   "computers.flowTitle": "Conectar seus planos",
   "computers.flowConnected": "Conectado",
   "computers.flowWhere": "Onde eles devem rodar?",
