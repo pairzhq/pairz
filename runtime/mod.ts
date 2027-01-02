@@ -35,6 +35,7 @@ export {
   connect,
   type Known,
   type RemoteOptions,
+  untilAnswered,
   type Watcher,
 } from "./client.ts";
 export {

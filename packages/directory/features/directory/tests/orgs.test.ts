@@ -502,6 +502,71 @@ test("orgs: signing out ends every org's session it holds, and the directory's",
   }
 });
 
+test("orgs: a sign-in lasts while it's used; once it's over, a page asks to sign in again", async () => {
+  const app = await served();
+  const clock = globalThis.Date;
+  /** Days go by. */
+  const after = (days: number) => {
+    const now = () => clock.now() + days * 86_400_000;
+    globalThis.Date = class extends clock {
+      constructor(at: string | number = now()) {
+        super(at);
+      }
+      static override now = now;
+    } as DateConstructor;
+  };
+  try {
+    const ana = browser(app.dir);
+    await ana.signIn("ana@example.com");
+    const { org: acme } = await (await ana.send("POST", "/orgs", { name: "Acme" })).json();
+    /** What the page's own question answers, and for how long it has the browser keep its session. */
+    const asked = async () => {
+      const response = await ana.send("GET", "/orgs");
+      await response.body?.cancel();
+      const kept = response.headers.getSetCookie().find((c) => c.startsWith("dir="));
+      return [response.status, kept && /Max-Age=(\d+)/.exec(kept)?.[1]];
+    };
+    assertEquals(await asked(), [200, undefined], "signed in today: nothing to renew");
+    after(29);
+    assertEquals(await asked(), [200, String(30 * 86_400)]);
+    assertEquals(await asked(), [200, undefined], "once a day");
+    // Their session in Acme ended by then, and they go in again by themselves.
+    after(31);
+    const acmes = ana.jar.get(`s_${acme.id}`);
+    const again = await ana.page("/org?tab=billing");
+    assertEquals([again.status, again.headers.get("location")], [302, "/org?tab=billing"]);
+    assert(ana.jar.get(`s_${acme.id}`) !== acmes);
+    assert((await (await ana.page("/org")).text()).includes(`"base":"/o/${acme.id}"`));
+    assertEquals((await asked())[0], 200);
+    after(58);
+    assertEquals((await asked())[0], 200);
+
+    // Gone from the directory with a session in Acme left: the page is the sign-in page, not Acme's.
+    await ana.page("/org");
+    const left = ana.jar.get(`s_${acme.id}`)!;
+    ana.jar.delete("dir");
+    assertEquals(await asked(), [401, undefined]);
+    const out = await ana.page("/org");
+    assertEquals(out.status, 200);
+    assert(!(await out.text()).includes('"base"'));
+    // Someone else signing in there is never in Acme as Ana.
+    await ana.signIn("eve@example.com");
+    assertEquals(ana.jar.get(`s_${acme.id}`), left);
+    assert(ana.jar.get("org") !== acme.id);
+    // Ana signing in is back where she was.
+    ana.jar.set("org", acme.id);
+    await ana.signIn("ana@example.com");
+    assertEquals(ana.jar.get("org"), acme.id);
+    assert((await (await ana.page("/org")).text()).includes(`"base":"/o/${acme.id}"`));
+
+    after(58 + 31);
+    assertEquals((await asked())[0], 401, "unused for 30 days, it's over");
+  } finally {
+    globalThis.Date = clock;
+    await app.close();
+  }
+});
+
 test("orgs: signing in by name is this machine's, by its socket's address", async () => {
   const app = await served();
   try {

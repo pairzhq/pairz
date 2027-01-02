@@ -81,6 +81,10 @@ spaces feature's, in every org's runtime.
   what the directory verified about the person (`person.set`), joins them the first time, starts its
   own session (`session.start`) and sets its own cookie (`s_<org>`). Sessions stay inside the org,
   as everything else does.
+- **One sign-in says how long:** the directory's session, renewed as the page asks for the account's
+  orgs (`GET /orgs`, once a day at most), lasts until it goes 30 days unused. An org's session is
+  never renewed: it ends 30 days after they went in, and the next page goes in again, if they still
+  may. No org's page opens without the directory's session, or with another person's.
 - **The org switcher** lists the account's orgs, and creates new ones. Entering another org swaps
   which org the browser is in (the `org` cookie); each org's session is kept, so switching back is
   instant.
@@ -100,10 +104,11 @@ its body, its socket), to the org's own `runtime.fetch`, which answers it by the
 
 - **`/o/<org>/…`:** that org, by its address: 404 for no such org, 403 for a suspended one.
 - **`/*`** (matched last): the org the browser is in (`org`), with its session there. A page asked
-  for without one (signed in at the directory but in no org yet, its session there gone, the org no
-  longer theirs or suspended) goes in first: the org they were in, else their last, else their own,
-  made now; then the same page again (a 302). Anything else for someone signed in nowhere is the
-  lobby's (`directory.lobby`: the sign-in page, a runtime with the page feature).
+  for without one (signed in at the directory but in no org yet, its session there gone or someone
+  else's, the org no longer theirs or suspended) goes in first: the org they were in, else their
+  last, else their own, made now; then the same page again (a 302). Anything else for someone not
+  signed in at the directory is the lobby's (`directory.lobby`: the sign-in page, a runtime with the
+  page feature).
 - **A host an org claimed** (a route for every host but the app's own, which `hosts` names): that
   org's host routes alone; `GET /__pairz/hosts/resolve?host=` says whose a host is, for the app's
   front. A host's own claim comes first, then its first label's name (`shop.*` for `shop.pairz.app`

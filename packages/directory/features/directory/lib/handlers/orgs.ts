@@ -6,7 +6,11 @@
  * - `GET /orgs`: who's signed in, the org they're in (`current`), the orgs
  *   they belong to (the last entered first), the invitations waiting for
  *   their email, whether they're platform staff, and whether the session
- *   they hold in the org they're in is staff's (`asStaff`);
+ *   they hold in the org they're in is staff's (`asStaff`). The page asks it
+ *   as it opens, so it renews their sign-in (`session.renew`): someone who
+ *   comes back within 30 days stays signed in. Their session in each org
+ *   isn't renewed: it ends 30 days after they went in, and the directory
+ *   lets them in again, if they still may (see forward.ts);
  * - `POST /orgs` `{ name }`: makes a team org, its maker its owner (the
  *   partner's whose link brought their browser, which uses the link up: see
  *   ../partners.ts), and goes into it;
@@ -19,7 +23,7 @@
  */
 import { type Actor, jsonOf, type Route, type RouteContext } from "pairz";
 import { enter, personIn, profileOf } from "../enter.ts";
-import { CURRENT, json, orgCookie, orgsOf } from "../http.ts";
+import { CURRENT, json, orgCookie, orgsOf, SESSION } from "../http.ts";
 import { broughtBy, usedUp } from "../partners.ts";
 import { infoOf } from "../state.ts";
 
@@ -38,6 +42,15 @@ async function heldAsStaff(ctx: RouteContext, org: string): Promise<boolean> {
   return actor?.staff === true;
 }
 
+/** Renews the directory's session, its cookie with it. It can wait for the next time, if it fails. */
+async function renew({ runtime, cookies }: RouteContext): Promise<void> {
+  const secret = cookies.get(SESSION);
+  if (!secret) return;
+  const { renewed } = await runtime.call<{ renewed: boolean }>("session.renew", { secret })
+    .catch(() => ({ renewed: false }));
+  if (renewed) cookies.set(SESSION, secret);
+}
+
 /** `GET /orgs` and `POST /orgs`. */
 export const orgsRoute: Route = async (request, ctx) => {
   const { runtime } = ctx;
@@ -52,6 +65,7 @@ export const orgsRoute: Route = async (request, ctx) => {
       email
         ? runtime.call<{ invites: unknown[] }>("invite.mine", { email })
         : Promise.resolve({ invites: [] }),
+      renew(ctx),
     ]);
     const current = ctx.cookies.get(CURRENT) ?? null;
     return json({

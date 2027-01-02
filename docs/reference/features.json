@@ -16575,6 +16575,25 @@
           "helper": "inPerson"
         },
         {
+          "name": "session.renew",
+          "summary": "Renews a session in use, once a day at most: it lasts again as long as a new one",
+          "input": {
+            "type": "object",
+            "properties": {
+              "secret": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "secret"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
+        },
+        {
           "name": "session.start",
           "summary": "Starts a session for a verified person; its secret is returned once",
           "input": {

@@ -134,6 +134,40 @@
   `?mcp=connected|failed`.
 - Each conversation's first prompt is read whole by the provider once, as tools' names changed.
 
+## 1.0.0-rc.135 — 2027-01-02
+
+### Fixed
+
+- **Where an app serves many orgs, people keep their orgs for as long as they use it.** A sign-in
+  lasted 30 days from its start, and so did the session in each org from when they first went in. An
+  org entered later outlived the sign-in: the org went on working, but the page could no longer ask
+  which orgs they had, and took the refusal for an app with one. The org switcher went, and `/org`,
+  billing with it, said "One organization here" until they signed out and in again. Now:
+  - **A sign-in renews as it's used:** the page asks for the person's orgs as it opens, and as they
+    come back to it a day later or more, and that renews it, once a day at most. It ends after 30
+    days unused, or as before: signing out, a new password. There's no longest time in all.
+  - **A session in an org isn't renewed.** It ends 30 days after they went in, staff's too, and the
+    next page goes in again by itself, if they still may.
+  - **No org's page opens without the sign-in.** Someone whose sign-in is over gets the sign-in
+    page, then the page they asked for. That's also the way back for whoever has lost their orgs
+    already: their next page asks them to sign in. A session in an org that's another person's
+    doesn't open it either.
+  - **A list of orgs that doesn't come isn't "one org".** The network gone, or a server busy or
+    restarting, is waited out and asked again, and the page keeps the orgs it had meanwhile.
+- **Google's button has no white box behind it on a dark page,** and on a phone it's as wide as the
+  form, no longer past its edges.
+
+### Added
+
+- **`session.renew`, in identity:** a session in use lasts another 30 days. It's the system's: a
+  route calls it with its request's cookie, and sets the cookie again when it answers `renewed`. An
+  app that serves one org doesn't call it, and its sign-ins last 30 days as before.
+- **`untilAnswered`, in `pairz`:** sends a page's request again until it's answered, as the page
+  does for its ticket.
+
+**Upgrading.** Nothing to do. Someone whose sign-in ended before the upgrade signs in once. Going
+back to rc.134 needs nothing put back.
+
 ## 1.0.0-rc.134 — 2027-01-01
 
 ### Fixed
