@@ -77,34 +77,6 @@ const idle = said("idle", {
   "skills/plan/SKILL.md":
     "---\nname: plan\ndescription: Plans\n---\n\nPlan on {{workflow.plans}}.\n",
 });
-/** Until the team's own upgrade is here: where each agent works, from its memberships. */
-const placed = defineFeature({
-  name: "placed",
-  upgrades: ["placed.up"],
-  actions: {
-    "placed.up": {
-      record: false,
-      input: { type: "object" },
-      run: async (ctx) => {
-        const agents = ctx.db.collection("agent");
-        const member = "agent:";
-        const seats = (await ctx.db.collection("member").find({})) as Row[];
-        const ids = seats.map((seat) => String(seat.member)).filter((id) => id.startsWith(member));
-        for (const id of new Set(ids.map((one) => one.slice(member.length)))) {
-          if (id === "assistant") continue;
-          const doc = await agents.findOne({ _id: id }) as Row | null;
-          const list = seats.filter((seat) => seat.member === member + id)
-            .map((seat) => String(seat.space)).sort();
-          await agents.replaceOne({ _id: id }, {
-            at: new Date().toISOString(),
-            ...doc,
-            in: doc?.in === "*" ? ["*", "*guests"] : list,
-          }, { upsert: true });
-        }
-      },
-    },
-  },
-});
 const more = [
   reading,
   usage,
@@ -161,7 +133,7 @@ for (const [name, make] of Object.entries(stores)) {
     const open = make();
     await kept(open);
 
-    let rt = await start(open("again"), more, [placed, ...features]);
+    let rt = await start(open("again"), more, features);
     const jobsOf = (space: string) => String(KEPT.board.find((board) => board.in === space)!._id);
     try {
       assertEquals(await installs(rt), {
@@ -235,7 +207,7 @@ for (const [name, make] of Object.entries(stores)) {
     }
 
     // Opened again, nothing's left to do; and each is taken away by itself.
-    rt = await start(open("again"), more, [placed, ...features]);
+    rt = await start(open("again"), more, features);
     try {
       const reader = async () => (await one(rt, "agent", "reader"))?.in;
       await call(rt, ana, "plugin.remove", "jobs", "*");
@@ -260,7 +232,7 @@ test("going back: each install says its one space again, and the org's its team"
   const open = stores.memory();
   await kept(open);
   const store = await open();
-  const rt = await start(store, more, [placed, ...features]);
+  const rt = await start(store, more, features);
   await rt.close();
   assertEquals((await store.find("pluginInstall", { under: { $exists: true } })).length, 0);
   const { epoch } = await store.open();

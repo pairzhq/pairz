@@ -85,7 +85,7 @@ const context = (hints: Record<string, unknown> = {}) =>
     resources: {},
     viewer: { name: "ana" },
     db: {
-      collection: (name: string) => ({
+      collection: () => ({
         find: () => ({ value: [] }),
         query: (query: string) => ({
           value: query === "reached"

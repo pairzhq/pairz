@@ -17,7 +17,7 @@ import type { Context, Doc, Resources, Store } from "../../../runtime/mod.ts";
 import { undoUpgrade } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import type { Space } from "../collections/space.ts";
-import { AGENT, keepsAgents, listedFor, orgOf, startingAgents } from "./agents.ts";
+import { AGENT, keepsAgents, listedFor, startingAgents } from "./agents.ts";
 import { declaredOf } from "./declared.ts";
 import { ORG, rolesOf } from "./reach.ts";
 import { ALL, GUESTS, type Seen, sees, tidy, without } from "./seen.ts";
