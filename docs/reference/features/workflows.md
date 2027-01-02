@@ -83,10 +83,11 @@ Its named queries read for callers, as the rules let them:
 | `card.links`      | people, agents for a person, keys and routines |
 | `card.pointing`   | people, agents for a person, keys and routines |
 | `workflow.rights` | people, agents for a person, keys and routines |
+| `workflow.spaces` | people, agents for a person, keys and routines |
 
 ## What it lets callers do
 
-Of its 16 Actions, people and agents may call 7; contacts and someone signed out may call none.
+Of its 17 Actions, people and agents may call 7; contacts and someone signed out may call none.
 
 | Action            | Person | Agent | Contact | Anyone | Key | What it does                                                                                                                                          |
 | ----------------- | ------ | ----- | ------- | ------ | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,8 +102,8 @@ Of its 16 Actions, people and agents may call 7; contacts and someone signed out
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
 Only the app's own code calls `board.upgradeStages`, `card.follow`, `card.gone`, `card.link`,
-`card.linked`, `card.place`, `card.seen`, `workflow.renamed` and `workflow.seen`: its features, its
-schedules and the system.
+`card.linked`, `card.place`, `card.seen`, `workflow.renamed`, `workflow.seen` and `workflow.spaces`:
+its features, its schedules and the system.
 
 | Action the app calls  | What it does                                                                     |
 | --------------------- | -------------------------------------------------------------------------------- |
@@ -115,6 +116,7 @@ schedules and the system.
 | `card.seen`           | Says whose a card is, and so who sees it.                                        |
 | `workflow.renamed`    | Says a document as workflows are called now, or were before they had their name. |
 | `workflow.seen`       | Says who sees a workflow.                                                        |
+| `workflow.spaces`     | Names the spaces that see workflows, to who sees their every card.               |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -135,19 +137,20 @@ What each Action takes (`features.json` has each whole schema):
 | `workflow.delete`     | `workflow`                          |                                                                                    |
 | `workflow.renamed`    | `collection`, `doc`                 | `back`                                                                             |
 | `workflow.seen`       | `id`, `in`                          |                                                                                    |
+| `workflow.spaces`     | `workflows`                         |                                                                                    |
 | `workflow.update`     | `workflow`                          | `archived`, `columns`, `confirm`, `description`, `fields`, `into`, `name`, `watch` |
 
 Agents act through its 7 tools, as whoever they work for:
 
-| Tool              | What it does                                                                                                                                                                                                                                                                                               | Calls             | Offered to                          |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------- |
-| `create_card`     | Add a card to a workflow in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column.                                                                                                                                        | `card.create`     | every agent, where its `offer` says |
-| `create_workflow` | Make a workflow in this space: columns that cards go through, shown as a board, for work that takes more than one step.                                                                                                                                                                                    | `workflow.create` | every agent, where its `offer` says |
-| `list_workflows`  | List the workflows in this conversation's space (a workflow is columns that cards go through; its board shows them): each one's name, link, who else sees it, and how many of this space's cards are in each column (50+: that many and older ones).                                                       |                   | every agent, where its `offer` says |
-| `move_card`       | Move a card in this space (by its id from read_workflow, or its title) to a column of its workflow, by the column's name or id: when its state changes, not later.                                                                                                                                         | `card.move`       | every agent, where its `offer` says |
-| `read_workflow`   | Read a workflow in this space, its board (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them.    |                   | every agent, where its `offer` says |
-| `update_card`     | Change a card in this space (by its id from read_workflow, or its title): its title, description, assignee, labels (the whole set), due date, the workflow's own fields, or the spaces it's for.                                                                                                           | `card.update`     | every agent, where its `offer` says |
-| `update_workflow` | Set up a workflow in this space (its first unless you name one): its name, what it's for, its columns and its cards' own fields: add one, rename it, change it, move it, take it off or bring it back (what you don't name stays as it is); who sees it, and who sees every card; or archive or delete it. | `workflow.update` | every agent, where its `offer` says |
+| Tool              | What it does                                                                                                                                                                                                                                                                          | Calls             | Offered to                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------- |
+| `create_card`     | Add a card to a workflow in this space (its first, unless you name one): one real outcome, with its owner, what done looks like and any blocker in its description, and an honest column (the first, unless you say).                                                                 | `card.create`     | every agent, where its `offer` says |
+| `create_workflow` | Make a workflow in this space: columns that cards go through, shown as a board, for work that takes more than one step.                                                                                                                                                               | `workflow.create` | every agent, where its `offer` says |
+| `list_workflows`  | List this space's workflows (columns that cards go through, shown as a board): each one's name, link, who else sees it, and how many of this space's cards are in each column (50+: that many, and older ones). read_workflow reads one.                                              |                   | every agent, where its `offer` says |
+| `move_card`       | Move a card in this space to a column of its workflow when its state changes, not later.                                                                                                                                                                                              | `card.move`       | every agent, where its `offer` says |
+| `read_workflow`   | Read a workflow in this space (its first, unless you name one): its own fields; its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description; and which columns start work when a card enters them.                 |                   | every agent, where its `offer` says |
+| `update_card`     | Change a card in this space: its title, description, assignee, labels, due date, the workflow's own fields, or the spaces it's for.                                                                                                                                                   | `card.update`     | every agent, where its `offer` says |
+| `update_workflow` | Set up a workflow of this space (its first, unless you name one): its name, what it's for, its columns and its cards' own fields (add, rename, change, move, take off, bring back: what you don't name stays as it is), who sees it and who sees every card; or archive or delete it. | `workflow.update` | every agent, where its `offer` says |
 
 An agent gets a tool it lists in its `tools`, and one offered to it without being listed.
 

@@ -17,10 +17,10 @@ import { spaces } from "pairz/features/spaces";
 
 ## How it works
 
-- **Spaces** hold documents (a document of a shared collection is `in` one) and have members:
-  people, or other spaces, each with a role. A space that's a member of another draws on it.
-  Everyone has a Personal space (`space.personal`); shared spaces are for working with others, and
-  those who manage one rename it (`space.rename`).
+- **Spaces** see what the org has (a document of a shared collection says which see it, or the one
+  it's in: `in`), and have members: people, or other spaces, each with a role. A space that's a
+  member of another draws on it. Everyone has a Personal space (`space.personal`); shared spaces are
+  for working with others, and those who manage one rename it (`space.rename`).
 - **Invitations:** people join a shared space by accepting an invitation to the email they sign in
   with (`invitation.send`, `invitation.accept`, `invitation.decline`); sending one never says if the
   address has an account. A request someone makes to join is granted (`request.grant`).
@@ -37,9 +37,11 @@ import { spaces } from "pairz/features/spaces";
 - **Until a time:** `member.set` with `until` (ISO 8601) gives a membership an end: past it, reach
   ignores it, and a timer removes it (`member.expire`, the system's). Set again without one, it
   lasts.
-- **Rules** (the runtime's guard): reads of a shared collection only see what's reached; inserts and
-  what writes leave must be in a space you may write; a document shared on its own is reached
-  through its own members. A query naming a space it reaches is sent to the store as it is.
+- **Rules** (the runtime's guard, lib/rules.ts): what the org has is read where a space you're in
+  sees it, and worked on where you may write in one; it's made, taken away, and shown to others
+  (`seen.set`) by who may in every space that sees it: what all spaces see (`*`), by who runs the
+  org. A document shared on its own is reached through its own members. A query naming a space it
+  reaches is sent to the store as it is.
 - **Where an agent's work goes**: it reads only what both its destination and its asker reach (a
   space and what it draws on; a chat shared with a contact, and what its space lets contacts read;
   its person's own Personal space, all they reach), so its answer there shows nobody what they
@@ -73,16 +75,23 @@ Collections opt in through the `shared` resource:
 ```ts
 resources: {
   shared: {
-    note: {}
-  }
-} // documents say where: `in`
-resources: {
-  shared: {
-    workflow: {
-      field: "space";
+    note: {
+      list: true;
     }
   }
-}
+} // who sees each: `in`, a list of spaces
+resources: {
+  shared: {
+    comment: {
+      part: "note";
+    }
+  }
+} // part of one: goes with it
+resources: {
+  shared: {
+    desk: {}
+  }
+} // each in one space: `in`, a space's id
 resources: {
   roles: {
     commenter: ["read"];
@@ -119,7 +128,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 32 Actions, people may call 24; agents may call 10; contacts and someone signed out may call
+Of its 33 Actions, people may call 24; agents may call 10; contacts and someone signed out may call
 none.
 
 | Action               | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                               |
@@ -153,8 +162,8 @@ An agent works for a person, and calls what both may. A key calls only what its 
 routine is work done for a person, which they set going.
 
 Only the app's own code calls `member.expire`, `member.upgradeAgents`, `org.join`, `org.seats`,
-`org.summary`, `space.agents`, `space.keep` and `space.roster`: its features, its schedules and the
-system.
+`org.summary`, `space.agents`, `space.keep`, `space.roster` and `space.several`: its features, its
+schedules and the system.
 
 | Action the app calls   | What it does                                                                           |
 | ---------------------- | -------------------------------------------------------------------------------------- |
@@ -166,6 +175,7 @@ system.
 | `space.agents`         | Where every agent works, and in which of these spaces.                                 |
 | `space.keep`           | Makes or keeps a space the app declares, as declared.                                  |
 | `space.roster`         | Who's in a space: its agents, its default responder, and its people.                   |
+| `space.several`        | Whether the org has more than one shared space in use.                                 |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -203,6 +213,7 @@ What each Action takes (`features.json` has each whole schema):
 | `space.personal`       | nothing                    |                           |
 | `space.rename`         | `name`, `space`            |                           |
 | `space.roster`         | `space`                    |                           |
+| `space.several`        | nothing                    |                           |
 
 Agents act through its tool, as whoever they work for:
 

@@ -70,7 +70,7 @@ It keeps 2 collections, each on the record: every change to one is an event.
 | Collection   | Kept as   | Fields                                                                                                                                                                                |
 | ------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `routine`    | documents | `agent`, `at`, `by`, `changedBy`, `chatName`, `in`, `name`, `next`, `paused`, `pausedFor`, `post`, `rev`, `routine`, `runs`, `schedule`, `since`, `text`, `thread`, `tool`, `updated` |
-| `routineRun` | documents | `about`, `at`, `by`, `call`, `due`, `error`, `event`, `in`, `key`, `message`, `note`, `outcome`, `output`, `routine`, `started`, `thread`, `times`                                    |
+| `routineRun` | documents | `about`, `at`, `by`, `call`, `due`, `error`, `event`, `in`, `key`, `last`, `message`, `note`, `outcome`, `output`, `routine`, `started`, `thread`, `times`                            |
 
 The access rules cover `routine` and `routineRun`: each document is in a space, and only those who
 reach the space reach it.
@@ -86,7 +86,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 11 Actions, people and agents may call 7; contacts and someone signed out may call none.
+Of its 12 Actions, people and agents may call 7; contacts and someone signed out may call none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | What it does                                                                                                                     |
 | ---------------- | ------ | ----- | ------- | ------ | --- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,31 +100,33 @@ Of its 11 Actions, people and agents may call 7; contacts and someone signed out
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
-Only the app's own code calls `routine.fire`, `routine.go`, `routine.origin` and `routine.seen`: its
-features, its schedules and the system.
+Only the app's own code calls `routine.fire`, `routine.go`, `routine.origin`, `routine.seen` and
+`routine.upgradeLast`: its features, its schedules and the system.
 
-| Action the app calls | What it does                                                                  |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `routine.fire`       | Runs a routine when its time comes (time calls it).                           |
-| `routine.go`         | Runs a routine in one of its spaces (the runs of the others go on their own). |
-| `routine.origin`     | A routine, as what sets work going.                                           |
-| `routine.seen`       | Has a routine run in other spaces (spaces' seen.set calls it).                |
+| Action the app calls  | What it does                                                                  |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `routine.fire`        | Runs a routine when its time comes (time calls it).                           |
+| `routine.go`          | Runs a routine in one of its spaces (the runs of the others go on their own). |
+| `routine.origin`      | A routine, as what sets work going.                                           |
+| `routine.seen`        | Has a routine run in other spaces (spaces' seen.set calls it).                |
+| `routine.upgradeLast` | Marks the latest run of each routine from before, in each place it ran.       |
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action           | Required                 | Optional                                                                           |
-| ---------------- | ------------------------ | ---------------------------------------------------------------------------------- |
-| `routine.create` | `in`, `schedule`         | `agent`, `chatName`, `name`, `paused`, `post`, `routine`, `text`, `thread`, `tool` |
-| `routine.delete` | `routine`                |                                                                                    |
-| `routine.fire`   | `routine`                |                                                                                    |
-| `routine.go`     | `in`, `routine`, `start` |                                                                                    |
-| `routine.origin` | `id`                     |                                                                                    |
-| `routine.pause`  | `routine`                | `why`                                                                              |
-| `routine.resume` | `routine`                |                                                                                    |
-| `routine.run`    | `routine`                | `about`, `after`, `in`                                                             |
-| `routine.seen`   | `id`, `in`               |                                                                                    |
-| `routine.tools`  | `in`                     | `event`                                                                            |
-| `routine.update` | `routine`                | `adopt`, `agent`, `chatName`, `name`, `post`, `runs`, `schedule`, `text`, `tool`   |
+| Action                | Required                 | Optional                                                                           |
+| --------------------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| `routine.create`      | `in`, `schedule`         | `agent`, `chatName`, `name`, `paused`, `post`, `routine`, `text`, `thread`, `tool` |
+| `routine.delete`      | `routine`                |                                                                                    |
+| `routine.fire`        | `routine`                |                                                                                    |
+| `routine.go`          | `in`, `routine`, `start` |                                                                                    |
+| `routine.origin`      | `id`                     |                                                                                    |
+| `routine.pause`       | `routine`                | `why`                                                                              |
+| `routine.resume`      | `routine`                |                                                                                    |
+| `routine.run`         | `routine`                | `about`, `after`, `in`                                                             |
+| `routine.seen`        | `id`, `in`               |                                                                                    |
+| `routine.tools`       | `in`                     | `event`                                                                            |
+| `routine.update`      | `routine`                | `adopt`, `agent`, `chatName`, `name`, `post`, `runs`, `schedule`, `text`, `tool`   |
+| `routine.upgradeLast` | nothing                  |                                                                                    |
 
 Agents act through its 3 tools, as whoever they work for:
 

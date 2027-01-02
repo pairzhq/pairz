@@ -85,7 +85,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 22 Actions, people may call 14; agents may call 5; contacts and someone signed out may call
+Of its 21 Actions, people may call 14; agents may call 5; contacts and someone signed out may call
 none.
 
 | Action            | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                             |
@@ -109,46 +109,44 @@ An agent works for a person, and calls what both may. A key calls only what its 
 routine is work done for a person, which they set going.
 
 Only the app's own code calls `plugin.adopt`, `plugin.before`, `plugin.change`, `plugin.renew`,
-`plugin.seen`, `plugin.start`, `plugin.upgradeSeen` and `plugin.upgradeWorkflows`: its features, its
-schedules and the system.
+`plugin.seen`, `plugin.start` and `plugin.upgradeInstalls`: its features, its schedules and the
+system.
 
-| Action the app calls      | What it does                                                                |
-| ------------------------- | --------------------------------------------------------------------------- |
-| `plugin.adopt`            | Gives an org from before the app's default plugin, as the org is.           |
-| `plugin.before`           | Marks an org from before plugins: it starts with none by itself.            |
-| `plugin.change`           | Installs, updates or removes a plugin: all of it, or nothing.               |
-| `plugin.renew`            | Looks for newer versions of the plugins brought from outside.               |
-| `plugin.seen`             | Changes which spaces have a plugin, and what it brought with it.            |
-| `plugin.start`            | Installs the plugin a new org starts with: a partner's, or the app's.       |
-| `plugin.upgradeSeen`      | Makes what each space had of the org's plugins that space's own install.    |
-| `plugin.upgradeWorkflows` | Keeps what plugins made as nobody's change, once workflows have their name. |
+| Action the app calls     | What it does                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `plugin.adopt`           | Gives an org from before the app's default plugin, as the org is.                 |
+| `plugin.before`          | Marks an org from before plugins: it starts with none by itself.                  |
+| `plugin.change`          | Installs, updates or removes a plugin: all of it, or nothing.                     |
+| `plugin.renew`           | Looks for newer versions of the plugins brought from outside.                     |
+| `plugin.seen`            | Changes which spaces have a plugin, and what it brought with it.                  |
+| `plugin.start`           | Installs the plugin a new org starts with: a partner's, or the app's.             |
+| `plugin.upgradeInstalls` | Brings what was installed before to workflows' name and to who has it, as a list. |
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action                    | Required                | Optional                                                                                   |
-| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| `plugin.adopt`            | nothing                 |                                                                                            |
-| `plugin.approve`          | `digest`, `import`      | `agents`, `integrations`                                                                   |
-| `plugin.before`           | nothing                 |                                                                                            |
-| `plugin.change`           | `work`                  | `answers`, `confirm`, `discard`, `install`, `list`, `plugin`, `running`, `take`, `without` |
-| `plugin.check`            | `import`                |                                                                                            |
-| `plugin.get`              | `plugin`, `space`       |                                                                                            |
-| `plugin.import`           | `address`, `space`      |                                                                                            |
-| `plugin.imported`         | `import`                |                                                                                            |
-| `plugin.imports`          |                         | `space`                                                                                    |
-| `plugin.install`          | `plugin`, `space`       | `answers`, `running`                                                                       |
-| `plugin.list`             | `space`                 |                                                                                            |
-| `plugin.refuse`           | `import`                |                                                                                            |
-| `plugin.remove`           | `plugin`, `space`       | `discard`                                                                                  |
-| `plugin.renew`            | nothing                 |                                                                                            |
-| `plugin.search`           | `space`, `words`        |                                                                                            |
-| `plugin.seen`             | `id`, `in`              |                                                                                            |
-| `plugin.start`            | nothing                 |                                                                                            |
-| `plugin.started`          |                         | `in`                                                                                       |
-| `plugin.tools`            | `import`, `integration` |                                                                                            |
-| `plugin.update`           | `plugin`, `space`       | `confirm`, `take`                                                                          |
-| `plugin.upgradeSeen`      | nothing                 |                                                                                            |
-| `plugin.upgradeWorkflows` | nothing                 |                                                                                            |
+| Action                   | Required                | Optional                                                                                   |
+| ------------------------ | ----------------------- | ------------------------------------------------------------------------------------------ |
+| `plugin.adopt`           | nothing                 |                                                                                            |
+| `plugin.approve`         | `digest`, `import`      | `agents`, `integrations`                                                                   |
+| `plugin.before`          | nothing                 |                                                                                            |
+| `plugin.change`          | `work`                  | `answers`, `confirm`, `discard`, `install`, `list`, `plugin`, `running`, `take`, `without` |
+| `plugin.check`           | `import`                |                                                                                            |
+| `plugin.get`             | `plugin`, `space`       |                                                                                            |
+| `plugin.import`          | `address`, `space`      |                                                                                            |
+| `plugin.imported`        | `import`                |                                                                                            |
+| `plugin.imports`         |                         | `space`                                                                                    |
+| `plugin.install`         | `plugin`, `space`       | `answers`, `running`                                                                       |
+| `plugin.list`            | `space`                 |                                                                                            |
+| `plugin.refuse`          | `import`                |                                                                                            |
+| `plugin.remove`          | `plugin`, `space`       | `discard`                                                                                  |
+| `plugin.renew`           | nothing                 |                                                                                            |
+| `plugin.search`          | `space`, `words`        |                                                                                            |
+| `plugin.seen`            | `id`, `in`              |                                                                                            |
+| `plugin.start`           | nothing                 |                                                                                            |
+| `plugin.started`         |                         | `in`                                                                                       |
+| `plugin.tools`           | `import`, `integration` |                                                                                            |
+| `plugin.update`          | `plugin`, `space`       | `confirm`, `take`                                                                          |
+| `plugin.upgradeInstalls` | nothing                 |                                                                                            |
 
 It also adds rules every read and write keeps to (`guard`).
 

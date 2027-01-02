@@ -41,8 +41,8 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `routine`, `routine.form`, `routine.new`, `routine.palette`, `routine.step`,
-  `routines`.
+- **On the web:** `routine`, `routine.form`, `routine.has`, `routine.new`, `routine.palette`,
+  `routine.step`, `routines`.
 - **What it adds to resources:** `palette` (`routines`), `tabs` (`routines`), `toolViews`
   (`schedule_routine`).
 
