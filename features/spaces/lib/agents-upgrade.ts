@@ -3,7 +3,7 @@
  * member of every space it worked in (`agent:maya`), seated as the space was
  * made or by someone since. `listed` makes the lists and takes those
  * memberships away (an upgrade: actions/member.upgradeAgents.ts); `seated`
- * puts it all back, for that release to start on the store again.
+ * puts it all back, for that release to start on the store again (back.ts).
  *
  * Who works where stays as it was. One every new space was given (the app's
  * default agents, those a plugin brought to the whole org, the org's own) is
@@ -153,7 +153,7 @@ const called = (agent: string) => agent[0].toUpperCase() + agent.slice(1);
 
 /**
  * Seats agents again where their lists say they work, as rc.134 keeps it, for going back to it:
- * with the app stopped, before `unshape`. One of the app's default agents that works less than
+ * part of `goBack` (back.ts), before `unshape`. One of the app's default agents that works less than
  * everywhere is off the org's team, and where it's said to work.
  * Answers how many memberships it made.
  */
@@ -161,6 +161,8 @@ export async function seated(
   store: Store,
   epoch: number,
   resources: Resources,
+  /** The spaces guests read: an agent not marked for them doesn't meet them there. */
+  guests: Set<string>,
 ): Promise<number> {
   const ctx = { resources };
   const declared = (resources.agents ?? {}) as Declared;
@@ -180,7 +182,10 @@ export async function seated(
     if (!spaces.length) break;
     after = spaces.at(-1)!._id;
     const seats = spaces.flatMap(({ _id: space }) =>
-      lists.filter(([, list]) => worksIn(ctx, { in: list }, space)).map(([agent]) => ({
+      lists.filter(([, list]) =>
+        worksIn(ctx, { in: list }, space) &&
+        (list.includes(space) || list.includes(GUESTS) || !guests.has(space))
+      ).map(([agent]) => ({
         _id: `${space}|${SEAT}${agent}`,
         member: `${SEAT}${agent}`,
         space,
@@ -224,7 +229,8 @@ export async function seated(
       });
     }
     await tx.delete("org", {}, { many: true });
+    // Said with it: called again, it would take what it wrote for lists.
+    await undoUpgrade(tx, "member.upgradeAgents");
   });
-  await undoUpgrade(store, epoch, "member.upgradeAgents");
   return made;
 }
