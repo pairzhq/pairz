@@ -261,7 +261,6 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `documents.tryAgain` | Try again |
 | `documents.unchanged` | one: ⋯ {count} unchanged line / other: ⋯ {count} unchanged lines |
 | `documents.unsaved` | Unsaved changes |
-| `documents.untitled` | Untitled |
 | `documents.useLines` | Use these lines |
 | `documents.useTheirs` | Use {who}'s |
 | `documents.useYours` | Use yours |
