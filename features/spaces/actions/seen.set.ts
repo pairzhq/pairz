@@ -1,11 +1,10 @@
 import { defineAction, failure, forbidden, invalid, people } from "../../../runtime/mod.ts";
 import { appsAgent, mustFit } from "../lib/agents.ts";
 import { within } from "../lib/audience.ts";
-import { mustCover } from "../lib/can.ts";
-import { PERSONAL } from "../lib/personal.ts";
+import { listGiven, mustCover } from "../lib/can.ts";
 import { reachOf } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
-import { ALL, type Seen, spacesOn, tidy } from "../lib/seen.ts";
+import { ALL, type Seen } from "../lib/seen.ts";
 import { mayAll, onlyTheirs } from "../lib/showing.ts";
 
 /**
@@ -45,16 +44,8 @@ export default defineAction({
     if (!thing) {
       throw failure("not_found", "That isn't there, or you can't see it.", { public: true });
     }
-    const list = tidy(input.in) ?? (app && !input.in.length ? [] : undefined);
-    if (!list) throw invalid("Say who sees it: at least one space, or all of them.");
-    const named = spacesOn(list);
-    const spaces = await system.db.collection("space").find({ _id: { $in: named } });
-    if (spaces.length !== named.length) throw invalid("One of those spaces isn't there.");
-    // An agent works for someone in their Personal space; anything else there is theirs alone.
+    const list = app && !input.in.length ? [] : await listGiven(system, input.in, entry.works);
     if (entry.works) await mustFit(ctx, input.id, list);
-    else if (list.length > 1 && spaces.some((space) => space.kind === PERSONAL)) {
-      throw invalid("A Personal space is one person's: what others see too isn't kept there.");
-    }
     // Whose it is, when others only watch it: who watches isn't said here.
     const before = entry.own ? thing[entry.own] as Seen : thing.in;
     if (before.join() === list.join()) return { in: before };

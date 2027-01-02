@@ -7,6 +7,7 @@ export default {
       return say("tab");
     },
     view: "routines",
+    bySpace: true,
     icon: "refresh",
     order: 50,
   },
