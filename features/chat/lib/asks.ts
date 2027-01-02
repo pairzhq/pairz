@@ -90,7 +90,11 @@ export type PersonAsk =
   & Partial<Pick<Ask, "answers">>;
 
 /** `ask`, of the person the agent works for: yes this once or no, unless it takes other answers. */
-export const askPerson = <A extends PersonAsk>(ctx: ToolContext, person: string, asked: A) =>
+export const askPerson = <A extends PersonAsk>(
+  ctx: ToolContext,
+  person: string,
+  asked: A,
+): Promise<true | string> =>
   ask(ctx, {
     owner: person,
     for: person,
