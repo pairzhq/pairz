@@ -13,7 +13,8 @@ import { test } from "pairz/testing";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import type { ListedRoutine } from "pairz/features/routines/contract";
 import { routinesWeb } from "pairz/features/routines/web";
-import type { Card, Workflow } from "../../contract.ts";
+import type { LinkedCard, Workflow } from "../../contract.ts";
+import { session } from "../../../../hosts/web/session.ts";
 import { entering } from "../../contract.ts";
 import { columnActionsWeb } from "../../web.tsx";
 import { partsOf } from "../../features/column-actions/lib/web/actions.tsx";
@@ -34,17 +35,15 @@ const WORKFLOW: Workflow = {
     { id: "was", name: "Weight", type: "number", removed: true },
   ],
 };
-const card = (id: string, column: string, order: number): Card => ({
+const WORK = { _id: "b1", name: "Jobs" };
+/** The cards there, latest first, as `card.find` says them. */
+const CARDS: LinkedCard[] = ([["a", 0], ["b", 1], ["c", 1]] as const).map(([id, column]) => ({
   _id: id,
-  in: ["s1"],
-  own: ["s1"],
-  workflow: "b1",
-  column,
-  order,
   title: `Card ${id}`,
-  at,
-});
-const CARDS = [card("a", "todo", 1), card("b", "done", 2), card("c", "done", 1)];
+  own: ["s1"],
+  workflow: WORK,
+  column: WORKFLOW.columns[column],
+}));
 
 const routine = (more: Partial<ListedRoutine> = {}): ListedRoutine => ({
   _id: "r1",
@@ -63,7 +62,7 @@ const routine = (more: Partial<ListedRoutine> = {}): ListedRoutine => ({
 
 /** What the Views read, and what they call. */
 function here(routines: ListedRoutine[], more: {
-  can?: string[];
+  whole?: boolean;
   hints?: Record<string, unknown>;
   answer?: (action: string) => unknown;
 } = {}) {
@@ -72,15 +71,15 @@ function here(routines: ListedRoutine[], more: {
     list: routines,
     starts: [{ type: "card.updated", title: "A card changes" }],
     agents: { here: ["lead"], default: ["lead"], agents: { lead: { name: "Lead" } } },
-    reached: [{ _id: "s1", name: "Work", kind: "space", can: more.can ?? ["read", "write"] }],
+    reached: [{ _id: "s1", name: "Work", kind: "space", can: ["read", "write"] }],
     names: { ana: "Ana" },
+    rights: [{ whole: more.whole ?? true }],
   };
   const ctx = {
     db: {
       collection: () => ({
         query: (name: string) => ({ status: "ready", value: answers[name] ?? {} }),
         findOne: () => ({ status: "ready", value: WORKFLOW }),
-        find: () => ({ status: "ready", value: CARDS }),
       }),
     },
     resources: { names: { people: { collection: "profile" } } },
@@ -188,7 +187,17 @@ test("Run now is about a card of the workflow: this column's first, as it shows 
   page(async (render) => {
     const { ctx, made } = here([], { answer: () => ({ outcome: "sent", thread: "t1" }) });
     const item = { routine: "r1", workflow: "b1", column: "done" };
+    // What it reads as it shows, over the page's own connection.
+    session.client = {
+      observe: () => ({
+        ready: Promise.resolve(),
+        get: () => ({ status: "ready", value: CARDS }),
+        subscribe: () => () => {},
+        close: () => {},
+      }),
+    } as unknown as typeof session.client;
     await render(columnActionsWeb.views!["column.run"]!(item, ctx) as ReactNode);
+    await act(async () => await Promise.resolve());
     const options = [...document.querySelectorAll('[role="option"]')];
     assert.deepEqual(options.map((o) => o.textContent), ["Card b", "Card c", "Card a (To do)"]);
     await click(options[2] as HTMLElement);
@@ -197,17 +206,19 @@ test("Run now is about a card of the workflow: this column's first, as it shows 
       ["routine.run", { routine: "r1", about: { collection: "card", id: "a" } }],
     ]);
     assert.ok(document.querySelector('a[href="/thread/t1?in=s1"]'));
+    delete session.client;
   }));
 
 test("who may only look sees what a column does, and nothing to press", () =>
   page(async (render) => {
-    const { ctx } = here([routine({ editable: false })], { can: ["read"] });
+    const { ctx } = here([routine({ editable: false })], { whole: false });
     await render(actions(ctx));
     assert.ok(said().includes("Asks Lead"));
     assert.equal(document.querySelectorAll("button").length, 0);
     assert.ok(document.querySelector('a[href="/routine/r1"]'));
-    await render(actions(here([], { can: ["read"] }).ctx));
-    assert.ok(said().includes("Those who may change this workflow set it up"));
+    await render(actions(here([], { whole: false }).ctx));
+    assert.ok(said().includes("Starts nothing."));
+    assert.equal(document.querySelectorAll("button").length, 0);
   }));
 
 test("a column with actions is marked, whoever made them", () => {
@@ -237,7 +248,7 @@ test("a new action is routines' own form: when is said already, the card's parts
     const done: string[] = [];
     const { ctx, made } = here([routine()], {
       hints: {
-        in: ["s1"],
+        in: "s1",
         schedule: entering("b1", "done"),
         parts: partsOf(WORKFLOW),
         done: (id: string) => done.push(id),
@@ -272,7 +283,7 @@ test("a new action is routines' own form: when is said already, the card's parts
     assert.ok(said().includes("Saved paused"));
     await act(async () => document.querySelector("form")!.requestSubmit());
     assert.deepEqual(made, [["routine.create", {
-      in: ["s1"],
+      in: "s1",
       text: "Check {card.fields.site} now",
       agent: "lead",
       schedule: entering("b1", "done"),
