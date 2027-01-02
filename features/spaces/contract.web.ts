@@ -7,4 +7,5 @@
  */
 export { AGENT_ROLES } from "./lib/web/who.ts";
 export { Glance, type Glanced } from "./lib/web/glance.tsx";
-export { SeenBy, SeenTag } from "./lib/web/seen-by.tsx";
+export { SeenBy, SeenPick, SeenTag } from "./lib/web/seen-by.tsx";
+export type { Guests } from "./lib/web/seen-choices.tsx";

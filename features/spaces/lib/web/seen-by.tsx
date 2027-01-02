@@ -1,30 +1,341 @@
 /**
- * Seen by: who sees something, said in a few words (`SeenTag`, in lists), and
- * changed (`SeenBy`, where it's open), the same for everything that keeps a
- * list of it.
+ * Seen by: who sees something, said in a few words (`SeenTag`, in lists), changed (`SeenBy`,
+ * where it's open) and chosen as it's made (`SeenPick`), the same for everything that keeps a
+ * list of it (seen.ts). What each says and offers is in seeing.ts and seen-choices.tsx.
+ *
+ * ```tsx
+ * <SeenTag ctx={ctx} value={doc.in} here={hints.space ?? hints.in} />
+ * <SeenBy ctx={ctx} on="document" id={doc._id} name={doc.title} value={doc.in} />
+ * <SeenPick ctx={ctx} on="document" value={seen} onChange={setSeen} />
+ * ```
  */
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Seen } from "../seen.ts";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Icon,
+  message,
+  Notice,
+  Skeleton,
+} from "../../../../hosts/web/mod.ts";
+import { ALL, only, type Seen, sees } from "../seen.ts";
+import {
+  changesOf,
+  type Draft,
+  draftOf,
+  leftBy,
+  listOfDraft,
+  openTo,
+  seenWords,
+  type Spaces,
+  theirs,
+  useSeeing,
+} from "./seeing.ts";
+import { type Guests, Said, SeenChange, SeenChoices } from "./seen-choices.tsx";
+import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
-/** What a list row says of who sees it, from a page at `here` (a space's id, or `"*"`): nothing when it's that space alone. */
+const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
+
+/**
+ * What a list row says of who sees it, from a page at `here` (a space's id, or `"*"`, the org):
+ * nothing when it's that space alone. A space the reader can't see is counted, never named.
+ */
 export function SeenTag(
-  _: { ctx: ViewContext<ReactNode>; value: Seen; here?: string },
+  { value, here }: { ctx: ViewContext<ReactNode>; value: Seen; here?: string },
 ): ReactNode {
-  return null;
+  const known = useSeeing();
+  if (!known || !value.length || (here !== undefined && only(value) === here)) return null;
+  const { short, full } = seenWords(value, known);
+  return (
+    <span className="seen-tag" title={say("seenByWho", { who: full })}>
+      {style}
+      <Icon name={value.includes(ALL) ? "building" : "users"} size={12} />
+      <span className="pairz-sr">{say("seenBy")}:</span>
+      <span className="seen-tag-who">{short}</span>
+    </span>
+  );
 }
 
-/** A button that says who sees it, and changes it: `on` its collection, `id` itself, `name` as people call it. */
+/**
+ * A button that says who sees something and changes it (`seen.set`): `on` its collection, `id`
+ * itself, `name` as people call it. To whoever may change nothing of it, the words alone.
+ */
 export function SeenBy(
-  _: {
+  { ctx, on, id, name, value, about, guests }: {
     ctx: ViewContext<ReactNode>;
     on: string;
     id: string;
     name: string;
     value: Seen;
-    /** What else opening it says first (`12 messages and 3 files`): asked as someone adds to who sees it. */
+    /** What else opening it to more shows them (`12 messages and 3 files`): asked as someone adds to who sees it. */
     about?: (list: Seen) => Promise<ReactNode>;
+    /** Whether guests may see it under all spaces: false for what never goes to them, or what it means, in words. */
+    guests?: Guests;
   },
 ): ReactNode {
-  return null;
+  const known = useSeeing();
+  const [open, setOpen] = useState(false);
+  if (!known) return <Skeleton width={120} height={30} />;
+  const { short, full } = seenWords(value, known);
+  const { whole, leaves } = theirs(value, on, known);
+  const said = say("seenByWho", { who: full });
+  const icon = value.includes(ALL) ? "building" : "users";
+  if (!whole && !leaves.length) {
+    return (
+      <span className="seen-by-text" title={said}>
+        {style}
+        <Icon name={icon} size={14} />
+        <span className="pairz-sr">{say("seenBy")}:</span>
+        {short}
+      </span>
+    );
+  }
+  return (
+    <>
+      {style}
+      <Button
+        size="sm"
+        icon={icon}
+        className="seen-by"
+        aria-haspopup="dialog"
+        aria-label={say("seenByChange", { who: full })}
+        title={said}
+        onClick={() => setOpen(true)}
+      >
+        {short}
+      </Button>
+      {open
+        ? (
+          <SeenDialog
+            {...{ ctx, on, id, name, value, known, leaves }}
+            {...(about ? { about } : {})}
+            {...(guests === undefined ? {} : { guests })}
+            whole={whole}
+            close={() => setOpen(false)}
+          />
+        )
+        : null}
+    </>
+  );
+}
+
+function SeenDialog(
+  { ctx, on, id, name, value, about, guests, known, whole, leaves, close }: {
+    ctx: ViewContext<ReactNode>;
+    on: string;
+    id: string;
+    name: string;
+    value: Seen;
+    about?: (list: Seen) => Promise<ReactNode>;
+    guests?: Guests;
+    known: Spaces;
+    whole: boolean;
+    leaves: Spaces["spaces"];
+    close(): void;
+  },
+): ReactNode {
+  const [draft, setDraft] = useState<Draft>(() => draftOf(value, known));
+  const [gone, setGone] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const after = whole ? listOfDraft(draft) : gone ? leftBy(value, gone) : value;
+  const changed = !!after && after.join() !== value.join();
+  const save = async () => {
+    if (!after) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await ctx.call("seen.set", { on, id, in: after });
+      close();
+    } catch (e) {
+      setError(message(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      isolated
+      onClose={close}
+      busy={busy}
+      className="seen-dialog"
+      title={say("seenTitle", { name })}
+      footer={
+        <>
+          <Button variant="ghost" onClick={close} disabled={busy}>{say("cancel")}</Button>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!changed}
+            onClick={() => void save()}
+          >
+            {say("save")}
+          </Button>
+        </>
+      }
+    >
+      <div className="seen-body">
+        {whole
+          ? (
+            <SeenChoices
+              on={on}
+              known={known}
+              draft={draft}
+              onChange={(next) => {
+                setDraft(next);
+                setError(undefined);
+              }}
+              before={value}
+              {...(guests === undefined ? {} : { guests })}
+            />
+          )
+          : <Leaving {...{ value, known, leaves, gone, setGone }} />}
+        {after
+          ? changed
+            ? <SeenChange call={ctx.call} known={known} before={value} after={after} />
+            : null
+          : <p className="seen-change">{say("seenPickOne")}</p>}
+        {about && after && changed
+          ? <AlsoShown known={known} before={value} after={after} about={about} />
+          : null}
+        {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * For a space's admin, of what others see too: where it's seen, each as it is and why it isn't
+ * theirs to change, and taking their own space off.
+ */
+function Leaving(
+  { value, known, leaves, gone, setGone }: {
+    value: Seen;
+    known: Spaces;
+    leaves: Spaces["spaces"];
+    gone?: string;
+    setGone(space?: string): void;
+  },
+): ReactNode {
+  const own = new Set(leaves.map((space) => space._id));
+  const all = value.includes(ALL);
+  const others = known.spaces.filter((space) =>
+    !all && sees(value, space._id) && !own.has(space._id)
+  );
+  return (
+    <div className="seen-choices">
+      {all
+        ? (
+          <Checkbox
+            checked
+            disabled
+            label={<Said what={seenWords(value, known).full} why={say("seenAllWho")} />}
+          />
+        )
+        : null}
+      {others.map((space) => (
+        <Checkbox
+          key={space._id}
+          checked
+          disabled
+          label={<Said what={space.called} why={say("seenLocked")} />}
+        />
+      ))}
+      {leaves.map((space) => (
+        <div key={space._id} className="seen-leave">
+          <Checkbox checked={gone !== space._id} disabled label={space.called} />
+          <Button
+            size="sm"
+            onClick={() => setGone(gone === space._id ? undefined : space._id)}
+          >
+            {say(gone === space._id ? "seenKeepOn" : "seenTakeOff", { space: space.called })}
+          </Button>
+        </div>
+      ))}
+      {gone ? <p className="seen-note">{say(all ? "seenBackAll" : "seenBack")}</p> : null}
+    </div>
+  );
+}
+
+/** What else opening it shows them (a channel's messages and files), asked as more spaces see it. */
+function AlsoShown(
+  { known, before, after, about }: {
+    known: Spaces;
+    before: Seen;
+    after: Seen;
+    about(list: Seen): Promise<ReactNode>;
+  },
+): ReactNode {
+  const [also, setAlso] = useState<ReactNode>();
+  const opens = !!changesOf(before, after, known).gains;
+  const key = after.join();
+  useEffect(() => {
+    let current = true;
+    setAlso(undefined);
+    if (opens) {
+      about(after).then((found) => current && setAlso(found), () => {});
+    }
+    return () => {
+      current = false;
+    };
+  }, [key, opens]);
+  return also
+    ? <Notice tone="warning" icon="eye">{say.nodes("seenAlso", { what: also })}</Notice>
+    : null;
+}
+
+/**
+ * The same choices as `SeenBy`'s, for something being made (on the org's page, say): `value` is
+ * the list chosen so far, and `onChange` hears each choice, undefined while it names nobody.
+ * Given none, it starts from all spaces for who runs the org, else the only space that could see
+ * it, and says so at once.
+ */
+export function SeenPick(
+  { ctx, on, value, onChange, guests }: {
+    ctx: ViewContext<ReactNode>;
+    /** The collection of what's made: whether it takes managing a space to make one. */
+    on: string;
+    value?: Seen;
+    onChange(list: Seen | undefined): void;
+    guests?: Guests;
+  },
+): ReactNode {
+  const known = useSeeing();
+  const [draft, setDraft] = useState<Draft>();
+  useEffect(() => {
+    if (!known || draft) return;
+    const open = openTo(on, known);
+    const start = value?.length
+      ? value
+      : known.all
+      ? [ALL]
+      : open.length === 1
+      ? [open[0]._id]
+      : [];
+    setDraft(draftOf(start, known));
+    if (!value?.length && start.length) onChange(start);
+  }, [known, draft]);
+  if (!known || !draft) return <Skeleton height={60} />;
+  const list = listOfDraft(draft);
+  return (
+    <div className="seen-body">
+      {style}
+      <SeenChoices
+        on={on}
+        known={known}
+        draft={draft}
+        onChange={(next) => {
+          setDraft(next);
+          onChange(listOfDraft(next));
+        }}
+        {...(guests === undefined ? {} : { guests })}
+      />
+      {list
+        ? <SeenChange call={ctx.call} known={known} after={list} />
+        : <p className="seen-change">{say("seenPickOne")}</p>}
+    </div>
+  );
 }

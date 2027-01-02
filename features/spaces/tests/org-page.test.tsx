@@ -8,27 +8,18 @@
  * opens its tab.
  */
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
-import { Window } from "happy-dom";
 import { act } from "react";
-import {
-  type Actor,
-  createRuntime,
-  defineFeature,
-  type Resources,
-  type Runtime,
-} from "../../../runtime/mod.ts";
+import { type Actor, createRuntime, defineFeature, type Resources } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
-import { LazyView } from "../../../hosts/web/mod.ts";
-import { session } from "../../../hosts/web/session.ts";
 import { test } from "../../../testing/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { usage } from "../../usage/mod.ts";
 import { usageWeb } from "../../usage/web.ts";
-import { restand } from "../../web-shell/contract.ts";
 import { webShell } from "../../web-shell/mod.ts";
 import { spaces } from "../mod.ts";
 import { spacesWeb } from "../web.ts";
+import { all, at, said } from "./page.tsx";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 
@@ -110,65 +101,6 @@ async function acme() {
   return { rt, plans, launch, old };
 }
 
-/** An address open in the app (or one View there, with its hints), as someone, until `run` is done with it. */
-async function at(
-  rt: Runtime,
-  who: string,
-  address: string,
-  run: () => void | Promise<void>,
-  [kind, hints]: [string, Record<string, unknown>] = ["web.shell", {}],
-) {
-  const url = new URL(address, "https://app.test");
-  const window = new Window({ url: url.href });
-  Object.assign(window.HTMLElement.prototype, { showPopover() {}, hidePopover() {} });
-  const globals = {
-    window,
-    document: window.document,
-    location: window.location,
-    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const before = Object.getOwnPropertyDescriptors(globalThis);
-  for (const [key, value] of Object.entries(globals)) {
-    Object.defineProperty(globalThis, key, { configurable: true, value, writable: true });
-  }
-  const actor = person(who);
-  session.viewer = { name: who, kind: "person" };
-  session.client = {
-    observe: (kind: string, item: unknown, options: Record<string, unknown>) =>
-      rt.observe(kind, item, { ...options, actor }),
-  } as unknown as typeof session.client;
-  // The page asks where its person stands once: this is a page of its own.
-  await restand((action, input) => rt.call(action, input, { actor }) as never);
-  const { createRoot } = await import("react-dom/client");
-  const root = createRoot(document.body.appendChild(document.createElement("main")));
-  const where = { path: url.pathname, query: Object.fromEntries(url.searchParams) };
-  try {
-    await act(() => root.render(<LazyView kind={kind} item={where} hints={hints} />));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    for (let i = 0; i < 100 && document.querySelector("[aria-busy=true], .pairz-loading"); i++) {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    }
-    await run();
-  } finally {
-    await act(() => root.unmount());
-    delete session.client;
-    delete session.viewer;
-    await window.happyDOM.close();
-    for (const key of Object.keys(globals)) {
-      if (before[key]) Object.defineProperty(globalThis, key, before[key]);
-      else Reflect.deleteProperty(globalThis, key);
-    }
-  }
-}
-
-/** What an element says, but its faces' letters. */
-const said = (element: Element) => {
-  const copy = element.cloneNode(true) as Element;
-  for (const face of copy.querySelectorAll(".pairz-avatar")) face.remove();
-  return copy.textContent?.trim() ?? "";
-};
-const all = (selector: string) => [...document.querySelectorAll(selector)].map(said);
 /** The page's tabs; and the sections of the one open, in its menu. */
 const tabs = () => all(".space-tabs [role=tab]");
 const sections = () => all(".space-sections-menu .pairz-nav-label");
