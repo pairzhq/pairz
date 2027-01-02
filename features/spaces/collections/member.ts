@@ -7,6 +7,7 @@
  * cached.
  */
 import { defineCollection, people } from "../../../runtime/mod.ts";
+import { type Everyone, everyone } from "../lib/who.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MemberFields {
@@ -31,6 +32,12 @@ export type Counted = { space: string; people: number; agents: number };
 export default defineCollection<MemberFields>({
   indexes: [["member"], ["space"]],
   queries: {
+    /** Who's in the org, people and agents, each with where they are (lib/who.ts); `in`: in that space. */
+    who: {
+      description: "Who's in the org, or in a space (`in`): people and agents, with their roles",
+      allow: people,
+      run: (_members, input: { in?: string }, ctx): Promise<Everyone> => everyone(ctx, input.in),
+    },
     /** How many people and agents each space has, of those whose members the asker reads. */
     counts: {
       description: "How many people and agents each space the asker reads the members of has",

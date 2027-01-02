@@ -1,265 +1,433 @@
 /**
- * A space's members (kind `space.members`, its Members tab): who's in it, by
- * kind, each with their role: its people (you at the top), with those
- * invited and not joined yet under them; its agents (as chat's `thread.agents`
- * shows them: see agents.tsx); and the spaces that draw on it. Those who
- * manage it invite people, take an invitation back, change roles, take
- * someone out (never its last manager), let in or turn down who asked to
- * join, and add agents (the invite surface, at Agents). Other front ends add
- * to its agents (`spaceAgents`): above them, and on each agent's row (tiers:
- * the space's models); and sections of their own below them
- * (`spaceMembers`: developer keys). A Personal space is
- * just you and your agents, and says how to work with others; an archived
- * one invites no one.
+ * Who works here (kind `members`, item `{ _id }`): one screen for the org and each of its spaces.
+ * People, you first, then agents, each once: their role (in the org, or in the space shown) and
+ * where else they are; one opens their sheet (member-sheet.tsx), where those who may change them
+ * do. Over them, for those who manage it, who's waiting to join, and inviting people; after them,
+ * who was invited and hasn't joined, and the spaces that draw on this one. On the org's page, a
+ * space chosen (hint `space`) shows that space's.
+ *
+ * Other front ends add to a space's agents (`spaceAgents`): above them, and on each one's row
+ * (tiers: the models); and sections of their own (`spaceMembers`: developer keys). A Personal
+ * space is just you and your agents, and says how to work with others; an archived one invites
+ * no one. In an app of one org, people join by being invited to a space.
  */
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   Avatar,
   Badge,
   Button,
   Card,
-  IconButton,
+  Icon,
+  Input,
   message,
   Notice,
   Select,
   Skeleton,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type {
-  Invitation,
-  Member,
-  Reached,
-  Request,
-  SpaceAgents,
-  SpaceMembers,
-} from "../../contract.ts";
-import { Agents, type Roster } from "./agents.tsx";
+import { sayText } from "../../../../hosts/web/words.ts";
+import { orgRoleName, useOrg } from "../../../web-shell/contract.ts";
+import type { Invitation, Reached, Request, SpaceAgents, SpaceMembers } from "../../contract.ts";
+import { namesIn, picturesIn } from "../names.ts";
+import { ORG } from "../reach.ts";
+import type { Everyone, Someone } from "../who.ts";
 import { InviteDialog } from "./invite-dialog.tsx";
-import { InviteForm } from "./invite.tsx";
-import { Pending } from "./pending.tsx";
+import { InviteForm, inviteToOrg, inviteToSpace } from "./invite.tsx";
+import { MemberSheet } from "./member-sheet.tsx";
+import { Pending, type Waiting, waitingIn } from "./pending.tsx";
 import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
-import { byKind, byMember, lastManager, roleName, ROLES, type Who, whoOf } from "./who.ts";
+import {
+  type AgentShown,
+  ownersOf,
+  roleName,
+  ROLES,
+  type Roster,
+  spaceName,
+  whoOf,
+} from "./who.ts";
 import { say } from "./words.ts";
-import { namesIn, picturesIn } from "../names.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
+/** What the org knows of its people beside their name here, as `org.people` answers. */
+export type Known = { person: string; name?: string; email?: string; picture?: string };
+
+/** Someone as they're listed: who they are, as people say it, and what changing them needs. */
+export type Listed = Someone & {
+  kind: string;
+  id: string;
+  name: string;
+  email?: string;
+  picture?: string;
+  agent?: AgentShown;
+};
+
+/** What the list and the sheet know of where they show. */
+export type Where = {
+  /** The space shown; none: the whole org. */
+  space?: Reached;
+  /** Every space the person reaches, as they're called. */
+  spaces: (Reached & { called: string })[];
+  me?: string;
+  /** The org's people change, and its owners, by who's looking. */
+  runs: boolean;
+  owns: boolean;
+  /** What the org is called, where it's known. */
+  org?: string;
+  /** The space's default responder. */
+  responder?: string;
+  call: Call;
+};
+
+const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
+
+const Loading = () => (
+  <div className="space-members" aria-busy="true">
+    {style}
+    {[0, 1, 2].map((i) => <Skeleton key={i} height={52} radius="lg" />)}
+  </div>
+);
+
 export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const id = item._id ?? "";
+  const place = item._id ?? "";
+  const whole = place === ORG;
+  const chosen = typeof ctx.hints.space === "string" ? ctx.hints.space : undefined;
+  const id = whole ? chosen : place;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
-  const members = ctx.db.collection<Member>("member").find({ space: id }).value;
-  const requests = ctx.db.collection<Request>("request").find({ space: id }, { sort: { at: 1 } })
-    .value ?? [];
-  const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
-  const compact = ctx.hints.mode === "panel";
-  if (spaces === undefined || members === undefined) {
-    return (
-      <div className="space-members" aria-busy="true">
-        {style}
-        {[0, 1, 2].map((i) => <Skeleton key={i} height={52} radius="lg" />)}
-      </div>
-    );
-  }
+  const found = ctx.db.collection("member").query<Everyone>("who", id ? { in: id } : {}).value;
+  if (!spaces || !found) return <Loading />;
   const space = spaces.find((s) => s._id === id);
-  if (!space) return null;
-  // Only those who manage it read its invitations (the rules say so too).
-  const invitations = space.can.includes("manage")
-    ? ctx.db.collection<Invitation>("invitation").find({ space: id }, { sort: { at: -1 } })
-      .value ?? []
+  if (id && !space) return null;
+  const me = ctx.viewer?.name;
+  const manages = space ? space.can.includes("manage") : found.runs;
+  const by = space ? { space: space._id } : {};
+  // Only those who manage a space read who waits to join it, and its invitations (the rules).
+  const requests = manages
+    ? ctx.db.collection<Request>("request").find(by, { sort: { at: 1 } }).value ?? []
     : [];
-  // People by name: members, who asked to join (and for whom), who invited whom.
+  const invitations = manages
+    ? ctx.db.collection<Invitation>("invitation").find(by, { sort: { at: -1 } }).value ?? []
+    : [];
+  const people = found.people.filter((one) => one.key.startsWith("person:"));
+  const agents = found.people.flatMap((one) =>
+    one.key.startsWith("agent:") ? [one.key.slice(6)] : []
+  );
   const names = namesIn(ctx, [
-    ...members.map((m) => m.member),
+    ...people.map((one) => one.key),
     ...requests.flatMap((r) => [r.member, ...(r.by ? [r.by] : [])]),
     ...invitations.map((i) => i.by),
+    ...ownersOf(spaces, me),
   ]);
-  // And faces, for the people listed.
-  const pictures = picturesIn(ctx, byKind(members).people.map((m) => m.member));
+  const pictures = picturesIn(ctx, people.map((one) => one.key));
   // Agents can be added where the app has them (chat adds the invite surface's Agents).
-  const adds = kindsOf(ctx.resources.spaceInvite, space.kind === "personal")
-    .some((k) => k.key === "agents");
-  // What each agent here is, as chat says (only when there are agents, or can be).
-  const roster = adds || byKind(members).agents.length
-    ? ctx.db.collection("thread").query<Roster>("agents", { in: id }).value
+  const adds = !!space &&
+    kindsOf(ctx.resources.spaceInvite, space.kind === "personal").some((k) => k.key === "agents");
+  // What each agent is, as chat says (only when there are agents, or can be).
+  const roster = adds || agents.length
+    ? ctx.db.collection("thread").query<Roster>("agents", {
+      ...(space ? { in: space._id } : {}),
+      names: agents,
+    }).value
     : undefined;
-  // What other front ends add to its agents (`spaceAgents`): above them, and on each one's row.
-  const extras = Object.entries((ctx.resources.spaceAgents ?? {}) as Record<string, SpaceAgents>)
-    .filter(([, extra]) => extra?.view || extra?.row)
-    .sort(([a, x], [b, y]) => (x.order ?? 0) - (y.order ?? 0) || a.localeCompare(b));
-  const hints = {
-    in: id,
-    manage: space.can.includes("manage"),
-    mode: compact ? "panel" : "page",
-  };
-  const above = extras.flatMap(([key, extra]) =>
-    extra.view ? [<Fragment key={key}>{ctx.show(extra.view, { _id: id }, hints)}</Fragment>] : []
-  );
-  // Members of other kinds, as the front ends that know them show them (`spaceMembers`: keys).
-  const sections = Object.entries(
-    (ctx.resources.spaceMembers ?? {}) as Record<string, SpaceMembers>,
-  )
-    .filter(([, section]) => section?.view)
-    .sort(([a, x], [b, y]) => (x.order ?? 0) - (y.order ?? 0) || a.localeCompare(b))
-    .map(([key, section]) => (
-      <Fragment key={key}>{ctx.show(section.view, { _id: id }, hints)}</Fragment>
-    ));
-  const lines = Object.fromEntries(
-    byKind(members).agents.map((m) => {
-      const agent = whoOf(m.member).id;
-      return [
-        agent,
-        extras.flatMap(([key, extra]) =>
-          extra.row
-            ? [<Fragment key={key}>{ctx.show(extra.row, { _id: agent }, hints)}</Fragment>]
-            : []
-        ),
-      ];
-    }),
-  );
+  const compact = ctx.hints.mode === "panel";
+  const hints = { in: place, manage: manages, mode: compact ? "panel" : "page" };
+  // What other front ends add to a space's own tab.
+  const added = <T extends { order?: number }>(given: unknown): [string, T][] =>
+    whole ? [] : Object.entries((given ?? {}) as Record<string, T | null>)
+      .flatMap(([key, one]): [string, T][] => one ? [[key, one]] : [])
+      .sort(([a, x], [b, y]) => (x.order ?? 0) - (y.order ?? 0) || a.localeCompare(b));
+  const draw = (key: string, view: string | undefined, _id: string) =>
+    view ? [<Fragment key={key}>{ctx.show(view, { _id }, hints)}</Fragment>] : [];
+  const extras = added<SpaceAgents>(ctx.resources.spaceAgents);
   return (
     <>
       {style}
       <Members
-        space={space}
-        spaces={spaces}
-        members={byMember(members, ctx.viewer?.name, names)}
-        roster={roster}
-        above={above}
-        lines={lines}
-        sections={sections}
+        orgs={ctx.resources.orgs}
+        whole={whole}
+        manages={manages}
+        where={{
+          ...(space ? { space } : {}),
+          spaces: spaces.map((s) => ({ ...s, called: spaceName(s, me, names) })),
+          ...(me ? { me } : {}),
+          runs: found.runs,
+          owns: found.owns,
+          ...(space && roster?.default[0] ? { responder: roster.default[0] } : {}),
+          call: ctx.call,
+        }}
+        people={found.people.map((one): Listed => {
+          const who = whoOf(one.key, names);
+          const agent = who.kind === "agent" ? roster?.agents[who.id] : undefined;
+          return {
+            ...one,
+            ...who,
+            name: agent?.name || (who.kind === "space"
+              ? spaces.find((s) => s._id === who.id)?.name ?? who.name
+              : who.name),
+            ...(pictures[who.id] ? { picture: pictures[who.id] } : {}),
+            ...(agent ? { agent } : {}),
+          };
+        })}
         adds={adds}
+        above={extras.flatMap(([key, extra]) => draw(key, extra.view, place))}
+        lines={Object.fromEntries(
+          agents.map((agent) => [
+            agent,
+            extras.flatMap(([key, extra]) => draw(key, extra.row, agent)),
+          ]),
+        )}
+        sections={added<SpaceMembers>(ctx.resources.spaceMembers)
+          .flatMap(([key, section]) => draw(key, section.view, place))}
         requests={requests}
         invitations={invitations}
-        me={ctx.viewer?.name}
-        compact={compact}
-        call={ctx.call}
         names={names}
-        pictures={pictures}
+        compact={compact}
       />
     </>
   );
 };
 
+/** What the org says of its people (their email), and who it invited: asked again as `asked` changes. */
+function useOrgPeople(
+  { whole, team, call }: { whole: boolean; team: boolean; call: Call },
+  asked: string,
+): { known: Map<string, Known>; invites: Waiting[]; again(): void; error?: string } {
+  const [known, setKnown] = useState(new Map<string, Known>());
+  const [invites, setInvites] = useState<
+    { id: string; email: string; role: string; at: string }[]
+  >([]);
+  const [error, setError] = useState<string>();
+  const [times, ask] = useState(0);
+  const again = () => ask((n) => n + 1);
+  useEffect(() => {
+    if (!whole) return;
+    let current = true;
+    call<{ people: Known[] }>("org.people", {}).then(
+      (found) => current && setKnown(new Map(found.people.map((p) => [p.person, p]))),
+      (e) => current && setError(message(e)),
+    );
+    if (team) {
+      call<{ invites: typeof invites }>("org.invites", {})
+        .then((found) => current && setInvites(found.invites), () => {});
+    }
+    return () => {
+      current = false;
+    };
+  }, [whole, team, asked, times]);
+  return {
+    known,
+    again,
+    ...(error ? { error } : {}),
+    invites: invites.map((i) => ({
+      id: i.id,
+      email: i.email,
+      role: orgRoleName(i.role),
+      note: say.nodes("invitedTime", { time: <Time at={i.at} long /> }),
+      takeBack: () => call("org.uninvite", { email: i.email }).then(again),
+    })),
+  };
+}
+
+/** Past this many, a search shows. */
+const SEARCHED = 8;
+
 function Members(
   {
-    space,
-    spaces: reached,
-    members,
-    roster,
+    orgs,
+    whole,
+    manages,
+    where: at,
+    people: given,
+    adds,
     above,
     lines,
     sections,
-    adds,
     requests,
     invitations,
-    me,
-    compact,
-    call,
     names,
-    pictures,
+    compact,
   }: {
-    space: Reached;
-    spaces: Reached[];
-    members: Member[];
-    roster?: Roster;
-    /** What other front ends show above its agents, and on each agent's row. */
+    /** The `orgs` resource, which says what the org is called now, in an app of many. */
+    orgs: unknown;
+    /** On the org's page, whether one of its spaces is chosen or not. */
+    whole: boolean;
+    /** Whether the person manages what's shown: the space, or the org. */
+    manages: boolean;
+    where: Where;
+    people: Listed[];
+    /** Whether agents can be added here. */
+    adds: boolean;
     above: ReactNode[];
     lines: Record<string, ReactNode[]>;
-    /** What other front ends show of members of their own kinds (`spaceMembers`). */
     sections: ReactNode[];
-    adds: boolean;
     requests: Request[];
     invitations: Invitation[];
-    me?: string;
-    compact: boolean;
-    call: Call;
     names: Record<string, string>;
-    /** Faces by id (`picturesIn`), for those who have one. */
-    pictures: Record<string, string>;
+    compact: boolean;
   },
 ): ReactNode {
+  const org = useOrg(orgs, at.call)?.org;
+  const where = { ...at, ...(org ? { org: org.name } : {}) };
+  const { space, me, call } = where;
   const [adding, setAdding] = useState(false);
-  const personal = space.kind === "personal";
-  const manage = space.can.includes("manage");
-  const { people, agents, spaces } = byKind(members);
-  const rows = (list: Member[]) =>
-    list.map((m) => (
-      <Row
-        key={m._id}
-        member={m}
-        space={space}
-        me={me}
-        manage={manage && !personal}
-        last={lastManager(members, m.member)}
-        call={call}
-        names={names}
-        picture={pictures[whoOf(m.member).id]}
-      />
-    ));
+  const [open, setOpen] = useState<string>();
+  const [note, setNote] = useState<string>();
+  const [words, setWords] = useState("");
+  const personal = space?.kind === "personal";
+  const team = whole && !space && where.runs && org?.kind === "team";
+  const asked = given.map((one) => `${one.key}=${one.role}`).join();
+  const { known, invites, again, error } = useOrgPeople({ whole, team, call }, asked);
+  const all = given.map((one): Listed => {
+    const more = one.kind === "person" ? known.get(one.id) : undefined;
+    return more
+      ? {
+        ...one,
+        name: more.name || more.email || one.name,
+        ...(more.email ? { email: more.email } : {}),
+        ...(more.picture ? { picture: more.picture } : {}),
+      }
+      : one;
+  });
+  const typed = words.trim().toLowerCase();
+  const shown = all.filter((one) =>
+    `${one.name} ${one.email ?? ""} ${one.id}`.toLowerCase().includes(typed)
+  )
+    .sort((a, b) =>
+      Number(b.id === me) - Number(a.id === me) ||
+      Number(b.id === where.responder) - Number(a.id === where.responder) ||
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    );
+  const of = (kind: string) => shown.filter((one) => one.kind === kind);
+  const list = (rows: Listed[]) => (
+    <ul className="space-rows">
+      {rows.map((one) => (
+        <Row
+          key={one.key}
+          one={one}
+          where={where}
+          line={one.kind === "agent" ? lines[one.id] : undefined}
+          onOpen={() => setOpen(one.key)}
+        />
+      ))}
+    </ul>
+  );
+  const [people, agents, drawing] = [of("person"), of("agent"), of("space")];
+  const called = (id: string) => where.spaces.find((s) => s._id === id)?.called ?? id;
+  const waiting = [
+    ...waitingIn(invitations, { me, call, names, ...(space ? {} : { where: called }) }),
+    ...(team ? invites : []),
+  ];
+  const invites_ = space
+    ? manages && !personal && !space.archived ? inviteToSpace(space._id, call) : undefined
+    : team
+    ? inviteToOrg(org!.name, call, again)
+    : undefined;
+  const opened = all.find((one) => one.key === open);
   return (
     <div className={`space-members${compact ? " space-members-compact" : ""}`}>
-      {personal
-        ? (
-          <Notice tone="neutral" icon="person">
-            {say("membersPersonal")}
-          </Notice>
-        )
+      {personal ? <Notice tone="neutral" icon="person">{say("membersPersonal")}</Notice> : null}
+      {whole && !space && org?.kind === "personal"
+        ? <Notice tone="neutral" icon="person">{say("orgPersonalAlone")}</Notice>
         : null}
-      {!personal && manage && requests.length
+      {whole && !space && where.runs && org?.kind === "app"
+        ? <Notice tone="neutral" icon="invite">{say("orgJoinBySpace")}</Notice>
+        : null}
+      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      {note ? <Notice tone="success" role="status">{note}</Notice> : null}
+      {!personal && requests.length
         ? (
           <section className="space-section" aria-labelledby="space-requests">
             <h3 id="space-requests" className="space-section-title">
               {say("waitingToJoin")} <Badge tone="warning">{requests.length}</Badge>
             </h3>
             <ul className="space-rows">
-              {requests.map((r) => <Asking key={r._id} request={r} call={call} names={names} />)}
+              {requests.map((r) => (
+                <Asking
+                  key={r._id}
+                  request={r}
+                  {...(space ? {} : { space: called(r.space) })}
+                  call={call}
+                  names={names}
+                />
+              ))}
             </ul>
           </section>
         )
         : null}
-      {!personal && manage && !space.archived
+      {invites_
         ? (
           <section className="space-section" aria-labelledby="space-invite">
             <h3 id="space-invite" className="space-section-title">{say("invitePeople")}</h3>
-            <InviteForm space={space} call={call} compact={compact} />
+            <InviteForm key={space?._id ?? ORG} to={invites_} compact={compact} />
           </section>
         )
         : null}
-      <section className="space-section" aria-labelledby="space-people">
-        <h3 id="space-people" className="space-section-title">
-          {say("people")} <span className="space-count">{people.length}</span>
-        </h3>
-        <ul className="space-rows">{rows(people)}</ul>
-      </section>
-      {!personal && manage
-        ? <Pending invitations={invitations} me={me} call={call} names={names} />
+      {all.length > SEARCHED
+        ? (
+          <Input
+            icon="search"
+            type="search"
+            aria-label={say("searchMembers")}
+            placeholder={say("searchMembers")}
+            autoComplete="off"
+            value={words}
+            onChange={(event) => setWords(event.target.value)}
+          />
+        )
         : null}
-      <Agents
-        space={space}
-        spaces={reached}
-        members={agents}
-        roster={roster}
-        above={above}
-        lines={lines}
-        manage={manage}
-        adds={adds}
-        onAdd={() => setAdding(true)}
-        call={call}
-      />
+      {shown.length || !typed
+        ? null
+        : <p className="overview-none">{say("noMemberNamed", { search: words.trim() })}</p>}
+      {people.length
+        ? (
+          <section className="space-section" aria-labelledby="space-people">
+            <h3 id="space-people" className="space-section-title">
+              {say("people")} <span className="space-count">{people.length}</span>
+            </h3>
+            {list(people)}
+          </section>
+        )
+        : null}
+      <Pending waiting={waiting} />
+      {agents.length || (adds && !typed)
+        ? (
+          <section className="space-section" aria-labelledby="space-agents">
+            <div className="space-section-head">
+              <h3 id="space-agents" className="space-section-title">
+                {say("agents")} <span className="space-count">{agents.length}</span>
+              </h3>
+              {manages && adds && !space?.archived
+                ? (
+                  <Button size="sm" variant="ghost" icon="plus" onClick={() => setAdding(true)}>
+                    {say("addAgent")}
+                  </Button>
+                )
+                : null}
+            </div>
+            <p className="space-section-about">
+              {agents.length
+                ? say(personal ? "agentsAboutPersonal" : "agentsAboutShared")
+                : say("noAgents")}
+            </p>
+            {agents.length ? above : null}
+            {agents.length ? list(agents) : null}
+          </section>
+        )
+        : null}
       {sections}
-      {spaces.length
+      {drawing.length
         ? (
           <section className="space-section" aria-labelledby="space-drawing">
             <h3 id="space-drawing" className="space-section-title">
-              {say("spacesDrawing")} <span className="space-count">{spaces.length}</span>
+              {say("spacesDrawing")} <span className="space-count">{drawing.length}</span>
             </h3>
-            <ul className="space-rows">{rows(spaces)}</ul>
+            {list(drawing)}
           </section>
         )
         : null}
-      {manage && adds
+      {space && manages && adds
         ? (
           <InviteDialog
             open={adding}
@@ -269,96 +437,110 @@ function Members(
           />
         )
         : null}
+      {opened
+        ? (
+          <MemberSheet
+            key={opened.key}
+            one={opened}
+            all={all}
+            where={where}
+            close={() => setOpen(undefined)}
+            removed={(said) => {
+              setOpen(undefined);
+              setNote(said);
+            }}
+          />
+        )
+        : null}
     </div>
   );
 }
 
-/** How someone shows in the list: their face (their picture, if they have one). */
-function Face({ who, picture }: { who: Who; picture?: string }): ReactNode {
-  return (
-    <Avatar
-      name={who.name}
-      kind={who.kind === "space" ? "space" : "person"}
-      picture={picture}
-      size={32}
-    />
-  );
+/** At most this many spaces are named on a row; the rest are counted. */
+const NAMED = 3;
+
+/** Where someone is besides the space shown, as people say it; nothing when that's all. */
+function placesSaid(one: Listed, { space, spaces }: Where): string {
+  const ids = new Set(one.in.map((seat) => seat.space).filter((id) => id !== space?._id));
+  const names = spaces.filter((s) => ids.has(s._id)).map((s) => s.called);
+  if (!names.length) return space ? "" : say("memberNowhere");
+  const more = names.length - NAMED;
+  const said = names.slice(0, NAMED).join(", ") + (more > 0 ? ` +${more}` : "");
+  return say(space ? "memberAlso" : "memberIn", { spaces: said });
 }
 
-const whatOf = (who: Who) => who.kind === "space" ? say("spaceMembersIn") : say("person");
-
+/** Someone in the list: who they are, their role here, and the way to all there is to say of them. */
 function Row(
-  { member: m, space, me, manage, last, call, names, picture }: {
-    member: Member;
-    space: Reached;
-    me?: string;
-    manage: boolean;
-    last: boolean;
-    call: Call;
-    names: Record<string, string>;
-    picture?: string;
+  { one, where, line, onOpen }: {
+    one: Listed;
+    where: Where;
+    /** What other front ends say of an agent here (its model). */
+    line?: ReactNode[];
+    onOpen(): void;
   },
 ): ReactNode {
-  const who = whoOf(m.member, names);
-  const mine = who.kind === "person" && who.id === me;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const act = async (action: string, input: Record<string, unknown>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await call(action, { space: space._id, member: { kind: who.kind, id: who.id }, ...input });
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { space, me, responder } = where;
+  const agent = one.kind === "agent";
+  const seat = space ? one.in.find((each) => each.space === space._id) : undefined;
+  const role = agent || space
+    ? seat && space?.kind !== "personal" ? roleName(seat.role) : ""
+    : orgRoleName(one.role);
+  const about = agent && one.agent?.description
+    ? sayText(one.agent.description)
+    : one.kind === "space"
+    ? say("spaceMembersIn")
+    : [
+      space && one.role === "guest" ? orgRoleName(one.role) : one.email ?? "",
+      placesSaid(one, where),
+    ]
+      .filter((each) => each && each !== one.name).join(" · ");
   return (
-    <Card as="li" padding="none" className="space-row">
-      <Face who={who} picture={picture} />
-      <div className="space-row-text">
-        <p className="space-row-name">
-          {who.name}
-          {mine ? <Badge tone="primary">{say("you")}</Badge> : null}
-        </p>
-        <p className="space-row-what">{error ?? whatOf(who)}</p>
-      </div>
-      <div className="space-row-end">
-        {manage && !(mine && last)
-          ? (
-            <Select
-              size="sm"
-              value={m.role}
-              disabled={busy}
-              aria-label={say("roleOf", { name: who.name })}
-              onChange={(event) => void act("member.set", { role: event.target.value })}
-            >
-              {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </Select>
-          )
-          : space.kind === "personal"
-          ? null
-          : <Badge variant="outline">{roleName(m.role)}</Badge>}
-        {manage && !last
-          ? (
-            <IconButton
-              icon="close"
-              label={mine ? say("leaveThisSpace") : say("takeOut", { name: who.name })}
-              size="sm"
-              loading={busy}
-              onClick={() => void act("member.remove", {})}
-            />
-          )
-          : null}
-      </div>
+    <Card as="li" padding="none" className="member">
+      <button
+        type="button"
+        className="space-row member-open"
+        aria-haspopup="dialog"
+        onClick={onOpen}
+      >
+        <Avatar
+          name={one.name}
+          kind={agent ? "agent" : one.kind === "space" ? "space" : "person"}
+          {...(one.agent?.icon ? { icon: one.agent.icon } : {})}
+          {...(one.picture ? { picture: one.picture } : {})}
+          size={32}
+        />
+        <span className="space-row-text">
+          <span className="space-row-name">
+            <span className="member-name">{one.name}</span>
+            {agent ? <span className="space-row-handle">@{one.id}</span> : null}
+            {one.kind === "person" && one.id === me
+              ? <Badge tone="primary">{say("you")}</Badge>
+              : null}
+            {agent && one.id === responder
+              ? <Badge tone="primary">{say("responder")}</Badge>
+              : null}
+          </span>
+          {about ? <span className="space-row-what">{about}</span> : null}
+        </span>
+        <span className="space-row-end">
+          {role ? <Badge variant="outline">{role}</Badge> : null}
+          <Icon name="chevron" size={16} className="member-chevron" />
+        </span>
+      </button>
+      {line?.length ? <div className="space-row-more">{line}</div> : null}
     </Card>
   );
 }
 
 /** Someone who asked to join, and why: let them in (with a role) or turn them down. */
 function Asking(
-  { request: r, call, names }: { request: Request; call: Call; names: Record<string, string> },
+  { request: r, space, call, names }: {
+    request: Request;
+    /** What they asked to join, where more than one space is shown. */
+    space?: string;
+    call: Call;
+    names: Record<string, string>;
+  },
 ): ReactNode {
   const who = whoOf(r.member, names);
   const [role, setRole] = useState("viewer");
@@ -382,6 +564,7 @@ function Asking(
       <div className="space-row-text">
         <p className="space-row-name">
           {who.name}
+          {space ? <Badge variant="outline">{space}</Badge> : null}
           <Time at={r.at} />
         </p>
         <p className="space-row-what">

@@ -25,13 +25,10 @@ import {
   AGENT_ROLES,
   apart,
   aRole,
-  byKind,
-  byMember,
   bySpace,
   destinations,
   EMAIL,
   invitedNote,
-  lastManager,
   listed,
   peopleIn,
   roleName,
@@ -133,7 +130,7 @@ test("spaces as the sidebar lists them: Personal first, then by name", () => {
   assertEquals(spaceName({ name: "Launch", kind: "shared" }), "Launch");
 });
 
-test("who a member is, members in a list's order, and the last manager", () => {
+test("who a member is, and what each role is called", () => {
   assertEquals(whoOf("person:ana"), { kind: "person", id: "ana", name: "ana" });
   assertEquals(whoOf("agent:maya"), { kind: "agent", id: "maya", name: "maya" });
   assertEquals(whoOf("space:launch:eu"), { kind: "space", id: "launch:eu", name: "launch:eu" });
@@ -164,18 +161,7 @@ test("who a member is, members in a list's order, and the last manager", () => {
     m("person:ana", "manager"),
     m("person:bob"),
   ];
-  assertEquals(byMember(members, "bob").map((x) => x.member), [
-    "person:bob",
-    "person:ana",
-    "person:zoe",
-    "agent:maya",
-    "agent:north",
-    "space:sales",
-  ]);
   assertEquals(peopleIn(members).map((x) => x.member), ["person:zoe", "person:ana", "person:bob"]);
-  assertEquals(lastManager(members, "person:ana"), true);
-  assertEquals(lastManager(members, "person:bob"), false);
-  assertEquals(lastManager([...members, m("person:zoe2", "manager")], "person:ana"), false);
   assertEquals([roleName("viewer"), roleName("manager"), roleName("commenter")], [
     "Viewer",
     "Manager",
@@ -205,19 +191,6 @@ test("archived spaces apart, and where something may move: spaces in use you may
   assertEquals(archived.map((s) => s.name), ["Old"]);
   assertEquals(destinations(spaces, "launch").map((s) => s._id), ["personal:ana", "design"]);
   assertEquals(destinations(spaces).map((s) => s._id), ["personal:ana", "design", "launch"]);
-});
-
-test("members by kind: people, agents, and spaces drawing on it", () => {
-  const m = (member: string): Member => ({
-    _id: `s|${member}`,
-    space: "s",
-    member,
-    role: "editor",
-  });
-  const kinds = byKind([m("person:ana"), m("agent:maya"), m("space:sales"), m("agent:north")]);
-  assertEquals(kinds.people.map((x) => x.member), ["person:ana"]);
-  assertEquals(kinds.agents.map((x) => x.member), ["agent:maya", "agent:north"]);
-  assertEquals(kinds.spaces.map((x) => x.member), ["space:sales"]);
 });
 
 test("inviting in words: roles with their article, several addresses, and never who has an account", () => {

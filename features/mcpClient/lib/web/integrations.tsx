@@ -494,7 +494,7 @@ function Integration(
                 id={row.server}
                 name={row.name}
                 value={row.in}
-                about={() => Promise.resolve(say("seenAbout"))}
+                guests={say("seenGuests")}
               />
             )
             : null}

@@ -17,6 +17,7 @@ export default {
     view: "members",
     icon: "users",
     order: 85,
+    bySpace: true,
     roles: ["owner", "admin", "finance", "member"],
   },
   // Settings: what the place itself is, then what other front ends set there, in a menu beside them.

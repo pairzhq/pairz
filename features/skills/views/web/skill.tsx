@@ -185,10 +185,17 @@ function SkillPage(
       back={space && (place || space === ORG)
         ? { href: skillsTab(space), label: place ? `${placeName(place)} · Skills` : "Skills" }
         : undefined}
-      badges={app
-        ? <Badge>Part of the app</Badge>
-        : skill.in
-        ? <SeenBy ctx={ctx} on="skill" id={skill._id} name={skill.name} value={skill.in} />
+      badges={app ? <Badge>Part of the app</Badge> : skill.in
+        ? (
+          <SeenBy
+            ctx={ctx}
+            on="skill"
+            id={skill._id}
+            name={skill.name}
+            value={skill.in}
+            guests="Agents follow it when they work for guests, in any of your spaces, and guests can read it."
+          />
+        )
         : null}
       description={skill.description}
       actions={editing ? null : (

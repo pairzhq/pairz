@@ -55,12 +55,18 @@ const members: Member[] = [
   { _id: `launch|person:${BOB}`, space: "launch", member: `person:${BOB}`, role: "editor" },
 ] as Member[];
 
+const who = {
+  people: members.map((m) => ({ key: m.member, in: [{ space: "launch", role: m.role }] })),
+  runs: false,
+  owns: false,
+};
+
 test("the Members tab lists people by name, never by a sign-in's id", () => {
   const shown = text(membersView(
     { _id: "launch" },
     ctxOf({
       "space.reached": [space],
-      member: members,
+      "member.who": who,
       "profile.names": { [ANA]: "Ana Lima" },
     }),
   ));
@@ -77,7 +83,7 @@ test("the Members tab shows a person's picture, when they have one", () => {
         { _id: "launch" },
         ctxOf({
           "space.reached": [space],
-          member: members,
+          "member.who": who,
           "profile.names": { [ANA]: "Ana Lima", [BOB]: "Bob Silva" },
           "profile.pictures": { [ANA]: "https://example.com/ana.png" },
         }),

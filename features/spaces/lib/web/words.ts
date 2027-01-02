@@ -72,21 +72,16 @@ export const say = defineWords("spaces", {
   addNamed: "Add a chat",
   moreOf: "{name}: more",
 
-  // A space's agents (agents.tsx)
+  // A space's agents (members.tsx)
   agents: "Agents",
   addAgent: "Add an agent",
   agentsAboutPersonal: "They work here for you. The default responder answers; @name asks another.",
   agentsAboutShared:
     "They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another.",
   noAgents: "No agent works here yet: chats here have no one to answer them.",
-  madeIn: "Made in {space}",
-  madeElsewhere: "Made in another space",
-  appAgent: "One of the app's agents",
-  anAgent: "An agent",
   makeAnswer: "Make it the default responder",
   edit: "Edit {name}",
   view: "View {name}",
-  removeFromSpace: "Remove from this space",
   responder: "Default responder",
   roleOf: "{name}'s role",
 
@@ -126,7 +121,17 @@ export const say = defineWords("spaces", {
   managersAddThis: "Those who manage this space add people to it.",
   whoToAdd: "Who to add",
 
-  // The Members tab (members.tsx)
+  // The Members tab, of a space and the org (members.tsx, member-sheet.tsx)
+  searchMembers: "Search people and agents",
+  noMemberNamed: "Nobody here matches “{search}”.",
+  memberIn: "In {spaces}",
+  memberAlso: "Also in {spaces}",
+  memberNowhere: "In no space yet",
+  inTheOrg: "In the organization",
+  roleIn: "{role} in {space}",
+  roleOfIn: "{name}'s role in {space}",
+  leaveThisSpace: "Leave this space",
+  takeOutOf: "Take {name} out of {space}",
   membersPersonal:
     "Personal is yours alone: you, and the agents that work for you. To work with others, make a shared space (New space, in the sidebar) and invite them there.",
   waitingToJoin: "Waiting to join",
@@ -134,10 +139,7 @@ export const say = defineWords("spaces", {
   people: "People",
   spacesDrawing: "Spaces drawing on it",
   spaceMembersIn: "A space whose members are in this one",
-  person: "Person",
   you: "You",
-  leaveThisSpace: "Leave this space",
-  takeOut: "Take {name} out",
   askedBy: "{by} asked for them to join.",
   askedByWhy: "{by} asked for them: “{reason}”",
   asked: "They asked to join.",
@@ -243,7 +245,6 @@ export const say = defineWords("spaces", {
   save: "Save",
   orgSaved: "Saved. Everyone in it sees the new name.",
 
-  // The org's Members (org-members.tsx)
   orgPersonalAlone:
     "A personal org is yours alone. To work with others, make a team org (New organization, in the switcher) and invite them there.",
   invitedHeading: "Invited",
@@ -355,6 +356,60 @@ export const say = defineWords("spaces", {
   noAgent: "No agent",
   answersNow: "{name} is the default responder here now.",
   answersNowNone: "No agent answers here now, unless one is asked with @name.",
+
+  // Who sees something: its label, and the control (seen-by.tsx, seen-choices.tsx)
+  seenBy: "Seen by",
+  seenByWho: "Seen by {who}",
+  seenByChange: "Seen by {who}. Change it",
+  seenMore: { one: "{count} more space", other: "{count} more spaces" },
+  seenUnseen: { one: "{count} space you're not in", other: "{count} spaces you're not in" },
+  seenAll: "All spaces",
+  seenAllBut: "All but {spaces}",
+  seenAllButUnseen: "All but {count} you can't see",
+  seenWithGuests: "{who}, guests too",
+  seenWithGuestsOf: "{who}, and the guests of {spaces}",
+  seenTitle: "Who sees “{name}”",
+  seenAllNew: "All spaces, and new ones",
+  seenAllWho: "Only the org's owners and admins say what all spaces see.",
+  seenSome: "Only these spaces",
+  seenOnlyYou: "Only you, in your Personal space",
+  seenLeaveOut: "Untick a space to leave it out",
+  seenWhich: "Which spaces",
+  seenOthers: "Spaces where you can't do this aren't listed.",
+  seenGuestsToo: "Guests too",
+  seenGuestsMean: "People from outside the org, in any of its spaces, can read it.",
+  seenNoGuests: "This stays with the org's own people.",
+  seenGuestsOf: "Guests of {space} too",
+  seenPickOne: "Pick at least one space.",
+  seenLocked: "You don't manage this space, so you can't change it here.",
+  seenTakeOff: "Take {space} off",
+  seenKeepOn: "Keep {space} on",
+  seenBack: "To put it back, ask someone who manages every space that sees it.",
+  seenBackAll: "To put it back, ask one of the org's owners or admins.",
+  seenCounting: "Counting who will see it…",
+  seenGains: {
+    one: "{spaces}: {count} person will see it{guests}.",
+    other: "{spaces}: {count} people will see it{guests}.",
+  },
+  seenOfThemGuests: { one: ", {count} of them a guest", other: ", {count} of them guests" },
+  seenGainsAll: {
+    one: "Everyone in the org will see it: {count} person{guests}, and whoever joins.",
+    other: "Everyone in the org will see it: {count} people{guests}, and whoever joins.",
+  },
+  seenGainsMost: {
+    one: "{count} person{guests} will see it, and whoever joins.",
+    other: "{count} people{guests} will see it, and whoever joins.",
+  },
+  seenAndGuests: { one: " and {count} guest", other: " and {count} guests" },
+  seenGainsYou: "Only you will see it.",
+  seenLost: {
+    one: "{spaces} won't see it any more.",
+    other: "{spaces} won't see it any more.",
+  },
+  seenAlso: "They'll also see what's in it already: {what}.",
+
+  // The org's page, by space (by-space.tsx)
+  bySpace: "Show what one space sees",
 
   // The sidebar tree (tree.tsx)
   orgHint: "{name}: everything its spaces share",

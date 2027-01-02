@@ -81,9 +81,9 @@ export const say = defineWords("mcpClient", {
   toolsOn: "{on} of {count} tools on",
   noTools: "No tools listed",
 
-  // Who sees one: what opening it to more people means
-  seenAbout:
-    "Agents use it in every space that sees it, for guests there too when it's theirs. Each person still signs in with their own account.",
+  // Who sees one: what opening it to guests means
+  seenGuests:
+    "Agents use it for guests in any of your spaces too. Where each person signs in, they do so with an account of their own.",
 
   // One integration's screen
   tools: "Tools",

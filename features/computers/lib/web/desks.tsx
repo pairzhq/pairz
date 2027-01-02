@@ -1,11 +1,14 @@
 /**
- * A space's computers (its desks), as its Computer tab lists them: each with
+ * A space's computers (its desks), as its Computers tab lists them: each with
  * whether it's online (a cloud computer: its state, from its kind's View),
  * whose it is, and whether it's the default (when there are several: agents
- * use it unless they name another), picked to work on below; its menu (make
- * it the default, ask its
- * owner first, open its page, move it to another space, through the command
- * palette's space picker; take it out of the space, which asks first). Then
+ * use it unless they name another); its menu (make it the default, ask its
+ * owner first, rename it, open its page, share it with another space or move
+ * it there, through the command palette's space picker; take it out of the
+ * space, which asks first). On the org's page (no `space`), those of every
+ * space, each saying its own; adding one asks which space first. In the
+ * person's own Personal space (`yours`), every computer of theirs, wherever
+ * it is, each with the plans it runs and what it cost this month. Then
  * adding one: where the app has kinds of computer that make one (a cloud
  * computer), the ways to add one as a choice, in a dialog (and as cards
  * while there's none yet); else connecting a computer to this space; or
@@ -23,6 +26,7 @@ import {
   Card,
   Checkbox,
   Dialog,
+  EmptyState,
   Icon,
   LazyView,
   Menu,
@@ -38,11 +42,13 @@ import type { Desk } from "../../collections/desk.ts";
 import { AddChoices, AddDialog, type AddStep } from "./add.tsx";
 import type { Kind } from "./kinds.ts";
 import { ComputerMark } from "./mark.tsx";
-import { moveStep } from "./move.ts";
+import { moveStep, pickStep, renameStep } from "./move.ts";
 import { folderPath, nameOf } from "./names.ts";
 import { nameOf as personName } from "../../../spaces/contract.ts";
 import { SignedInNotice } from "./plan-shared.tsx";
-import { signedPlan } from "./plan-states.ts";
+import { type Machine, signedPlan } from "./plan-states.ts";
+import type { PlansData } from "./plans-data.ts";
+import { Runs } from "./runs.tsx";
 import { ItemLink } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
@@ -57,21 +63,22 @@ export function ShareWarning(
 ): ReactNode {
   return (
     <Notice tone="warning" icon="alert" title={`${called(space)}'s members will work on ${name}`}>
-      {kept
-        ? "They, and the agents working for them, run commands, start jobs and change files " +
-          "there, in a folder of its own. It all runs as you: share it with people you trust."
-        : say("shareOwnWarning", { space: called(space), computer: name })}
+      {say(kept ? "shareKeptWarning" : "shareOwnWarning", {
+        space: called(space),
+        computer: name,
+      })}
     </Notice>
   );
 }
 
 export function Desks(
   {
-    space,
+    space: here,
+    spaces = here ? [here] : [],
     desks,
     mine,
-    chosen,
-    choose,
+    yours,
+    seen,
     opens,
     me,
     call,
@@ -80,14 +87,18 @@ export function Desks(
     kindOf = {},
     names = {},
   }: {
-    space: Reached;
+    /** The space whose page it's on; none, the org's page. */
+    space?: Reached;
+    /** The spaces these are in, on the org's page. */
+    spaces?: Reached[];
     desks: Desk[];
     /** The person's computers. */
     mine: Computer[];
-    /** The desk worked on below. */
-    chosen?: string;
-    choose(desk: string): void;
-    /** Several: each opens as an item of the tab (`ItemLink`), not picked to work on below. */
+    /** In their own Personal space: what every computer of theirs runs, and where each is. */
+    yours?: PlansData;
+    /** What a row says of whose it is, on the org's page: its space. */
+    seen?(desk: Desk): ReactNode;
+    /** Each opens as an item of the tab (`ItemLink`); one alone is worked on right below. */
     opens?: boolean;
     me?: string;
     call: Call;
@@ -99,14 +110,22 @@ export function Desks(
     names?: Record<string, string>;
   },
 ): ReactNode {
-  const [adding, setAdding] = useState<AddStep>();
-  const [sharing, setSharing] = useState<Computer>();
+  const [adding, setAdding] = useState<{ step: AddStep; to: Reached }>();
+  const [sharing, setSharing] = useState<{ computer: Computer; to: Reached }>();
   const [removing, setRemoving] = useState<Desk>();
   const [error, setError] = useState<unknown>();
-  const shared = space.kind !== "personal";
-  const manage = space.can.includes("manage");
-  const others = mine.filter((c) => !desks.some((d) => d.computer === c._id));
+  const shared = here?.kind !== "personal";
+  const inSpace = (id: string) => desks.filter((d) => d.in === id);
+  /** The person's computers that aren't in a space (from the org's page, a Personal one's aren't known). */
+  const elsewhere = (to: Reached) =>
+    !here && to.kind === "personal"
+      ? []
+      : mine.filter((c) => !inSpace(to._id).some((d) => d.computer === c._id));
+  const others = here ? elsewhere(here) : [];
   const makers = kinds.filter((k) => k.add);
+  const add = (step: AddStep) => here && setAdding({ step, to: here });
+  const pick = (title: string, then: (to: Reached) => void, from?: string) =>
+    openPalette(pickStep({ title, pick: then, ...(from ? { from } : {}) }));
   const act = async (action: string, input: unknown) => {
     setError(undefined);
     try {
@@ -115,12 +134,30 @@ export function Desks(
       setError(e);
     }
   };
-  const share = (computer: Computer) =>
-    shared
-      ? setSharing(computer)
-      : void act("computer.share", { computer: computer._id, in: space._id });
+  const share = (computer: Computer, to: Reached) =>
+    to.kind === "personal"
+      ? void act("computer.share", { computer: computer._id, in: to._id })
+      : setSharing({ computer, to });
+  /** What its owner does with a computer wherever it is: its name, and another space. */
+  const owned = (computer: Computer, from?: string): MenuItem[] => [
+    {
+      label: say("rename"),
+      icon: "pencil",
+      onSelect: () => openPalette(renameStep({ computer, name: nameOf(computer), call })),
+    },
+    {
+      label: say("shareWith"),
+      icon: "share",
+      onSelect: () =>
+        pick(
+          say("shareWithTitle", { computer: nameOf(computer) }),
+          (to) => share(computer, to),
+          from,
+        ),
+    },
+  ];
   /** One of yours, as a menu says it: a kind's, or offline. */
-  const yours = (c: Computer) =>
+  const mineAs = (c: Computer) =>
     `${nameOf(c)}${
       kindOf[c._id] ? ` (${kindOf[c._id].title.toLowerCase()})` : c.online ? "" : " (offline)"
     }`;
@@ -128,22 +165,27 @@ export function Desks(
     ...makers.map((k): MenuItem => ({
       label: `${k.add!.heading ?? k.add!.title}…`,
       icon: k.icon ?? "server",
-      onSelect: () => setAdding(`kind:${k.key}`),
+      onSelect: () => add(`kind:${k.key}`),
     })),
     {
       label: makers.length ? "Connect your own machine…" : "Connect a computer",
       icon: makers.length ? "computer" : "plus",
-      onSelect: () => setAdding("connect"),
+      onSelect: () => add("connect"),
     },
     ...(others.length ? ["separator" as const] : []),
     ...others.map((c): MenuItem => ({
-      label: `Add ${yours(c)}`,
+      label: `Add ${mineAs(c)}`,
       icon: kindOf[c._id]?.icon ?? "computer",
-      onSelect: () => share(c),
+      onSelect: () => here && share(c, here),
     })),
   ];
+  const machine = (id: string) => yours?.machines.find((m) => m.computer._id === id);
+  // A person's own, in their Personal space: each with what it runs; and those elsewhere too.
+  const away = yours?.machines.filter((m) => !desks.some((d) => d.computer === m.computer._id)) ??
+    [];
+  const rows = !here || !!yours;
   return (
-    <div className={`desks${compact ? " desks-compact" : ""}`}>
+    <div className={`desks${compact ? " desks-compact" : ""}${rows ? " desks-rows" : ""}`}>
       {error
         ? (
           <Notice
@@ -158,59 +200,116 @@ export function Desks(
           </Notice>
         )
         : null}
-      {desks.length
+      {desks.length || away.length
         ? (
-          <ul className="desks-list" aria-label={`${called(space)}'s computers`}>
-            {desks.map((d) => (
-              <DeskCard
-                key={d._id}
-                desk={d}
-                space={space}
-                several={desks.length > 1}
-                chosen={d._id === chosen}
-                choose={() => choose(d._id)}
-                opens={opens}
-                mine={d.owner === me}
-                owner={personName(d.owner, names)}
-                manage={manage}
-                act={act}
-                remove={() => setRemoving(d)}
-                move={() =>
-                  openPalette(moveStep({ desk: d._id, name: nameOf(d), from: space._id, call }))}
-                kind={kindOf[d.computer] ?? kinds.find((k) => k.key === d.status?.kind)}
-              />
-            ))}
+          <ul
+            className="desks-list"
+            aria-label={here ? `${called(here)}'s computers` : say("computersTab")}
+          >
+            {desks.flatMap((d) => {
+              const space = here ?? spaces.find((s) => s._id === d.in);
+              if (!space) return [];
+              const of = machine(d.computer);
+              const own = mine.find((c) => c._id === d.computer);
+              return [
+                <DeskCard
+                  key={d._id}
+                  desk={d}
+                  space={space}
+                  several={inSpace(space._id).length > 1}
+                  opens={opens}
+                  mine={d.owner === me}
+                  owner={personName(d.owner, names)}
+                  manage={space.can.includes("manage")}
+                  act={act}
+                  remove={() => setRemoving(d)}
+                  owned={own ? owned(own, space._id) : []}
+                  move={() =>
+                    openPalette(moveStep({ desk: d._id, name: nameOf(d), from: space._id, call }))}
+                  kind={kindOf[d.computer] ?? kinds.find((k) => k.key === d.status?.kind)}
+                  {...(seen ? { seen: seen(d) } : {})}
+                  {...(of && yours ? { runs: <Runs machine={of} plans={yours.plans} here /> } : {})}
+                />,
+              ];
+            })}
+            {here
+              ? away.map((m) => (
+                <AwayCard
+                  key={m.computer._id}
+                  machine={m}
+                  plans={yours!.plans}
+                  kind={kindOf[m.computer._id]}
+                  items={[
+                    {
+                      label: say("putHere"),
+                      icon: "plus",
+                      onSelect: () => share(m.computer, here),
+                    },
+                    ...owned(m.computer),
+                  ]}
+                />
+              ))
+              : null}
             <li className="desks-add">
-              <Menu
-                label="Add a computer to this space"
-                text="Add a computer"
-                variant={compact ? "ghost" : "outline"}
-                size="sm"
-                items={menu}
-              />
+              {here
+                ? (
+                  <Menu
+                    label="Add a computer to this space"
+                    text="Add a computer"
+                    variant={compact ? "ghost" : "outline"}
+                    size="sm"
+                    items={menu}
+                  />
+                )
+                : (
+                  <Button
+                    size="sm"
+                    icon="plus"
+                    onClick={() => pick(say("addWhere"), (to) => setAdding({ step: "choose", to }))}
+                  >
+                    {say("addComputer")}
+                  </Button>
+                )}
             </li>
           </ul>
+        )
+        : !here
+        ? (
+          <EmptyState
+            icon="computer"
+            tone="primary"
+            title={say("orgNone")}
+            action={
+              <Button
+                variant="primary"
+                icon="plus"
+                onClick={() => pick(say("addWhere"), (to) => setAdding({ step: "choose", to }))}
+              >
+                {say("addComputer")}
+              </Button>
+            }
+          >
+            {say("orgNoneAbout")}
+          </EmptyState>
         )
         : (
           <div className={`desks-none${makers.length ? " desks-none-choices" : ""}`}>
             <span className="desks-none-icon">
               <Icon name="computer" size={26} />
             </span>
-            <h3>{shared ? `No computer in ${space.name} yet` : "No computer here yet"}</h3>
+            <h3>{shared ? `No computer in ${here.name} yet` : "No computer here yet"}</h3>
             <p>
               {makers.length ? "Add one" : "Connect one"}, and agents in{" "}
               {shared ? "this space's" : "your"}{" "}
               chats run commands and jobs, read and write files, browse and search on it, in a
               folder of its own. They ask before they change anything.
             </p>
-            {makers.length
-              ? <AddChoices kinds={makers} pick={setAdding} compact={compact} />
-              : null}
+            {makers.length ? <AddChoices kinds={makers} pick={add} compact={compact} /> : null}
             <div className="desks-none-actions">
               {makers.length
                 ? null
                 : (
-                  <Button variant="primary" icon="plus" onClick={() => setAdding("connect")}>
+                  <Button variant="primary" icon="plus" onClick={() => add("connect")}>
                     Connect a computer
                   </Button>
                 )}
@@ -222,9 +321,9 @@ export function Desks(
                     icon="computer"
                     variant={makers.length ? "ghost" : "outline"}
                     items={others.map((c) => ({
-                      label: yours(c),
+                      label: mineAs(c),
                       icon: kindOf[c._id]?.icon ?? "computer",
-                      onSelect: () => share(c),
+                      onSelect: () => share(c, here),
                     }))}
                   />
                 )
@@ -232,37 +331,62 @@ export function Desks(
             </div>
           </div>
         )}
-      {shared && !compact && desks.length
-        ? <Whose desks={desks} space={space} me={me} names={names} />
+      {here && shared && !compact && desks.length
+        ? <Whose desks={desks} space={here} me={me} names={names} />
         : null}
-      <AddDialog
-        {...(adding ? { step: adding } : {})}
+      <Adding
+        adding={adding}
+        here={here}
         go={setAdding}
-        onClose={() => setAdding(undefined)}
-        call={call}
-        computers={mine}
-        space={space._id}
-        where={called(space)}
-        {...(shared ? { notice: <ShareWarning space={space} name="it" /> } : {})}
-        kinds={kinds}
-        kindOf={kindOf}
-        others={others}
-        share={share}
+        {...{ call, mine, kinds, kindOf, elsewhere, share }}
       />
       <ShareDialog
-        computer={sharing}
-        space={space}
+        {...(sharing ? { computer: sharing.computer, space: sharing.to } : {})}
         onClose={() => setSharing(undefined)}
         call={call}
-        kept={!!sharing && !!kindOf[sharing._id]}
+        kept={!!sharing && !!kindOf[sharing.computer._id]}
       />
       <RemoveDialog
         desk={removing}
-        space={space}
+        space={here ?? spaces.find((s) => s._id === removing?.in)}
         onClose={() => setRemoving(undefined)}
         call={call}
       />
     </div>
+  );
+}
+
+/** Adding one, in the space picked (the page's own, or one chosen on the org's page). */
+function Adding(
+  { adding, here, go, call, mine, kinds, kindOf, elsewhere, share }: {
+    adding?: { step: AddStep; to: Reached };
+    here?: Reached;
+    go(next?: { step: AddStep; to: Reached }): void;
+    call: Call;
+    mine: Computer[];
+    kinds: Kind[];
+    kindOf: Record<string, Kind>;
+    elsewhere(to: Reached): Computer[];
+    share(computer: Computer, to: Reached): void;
+  },
+): ReactNode {
+  const to = adding?.to ?? here;
+  if (!to) return null;
+  return (
+    <AddDialog
+      {...(adding ? { step: adding.step } : {})}
+      go={(step) => go({ step, to })}
+      onClose={() => go(undefined)}
+      call={call}
+      computers={mine}
+      space={to._id}
+      where={called(to)}
+      {...(to.kind === "personal" ? {} : { notice: <ShareWarning space={to} name="it" /> })}
+      kinds={kinds}
+      kindOf={kindOf}
+      others={elsewhere(to)}
+      share={(computer) => share(computer, to)}
+    />
   );
 }
 
@@ -314,26 +438,111 @@ function Whose(
   );
 }
 
+/** How a computer is now: a kind's, as its View says; else online, or when it was last seen. */
+function State(
+  { computer, online, seen, status, kind }: {
+    computer: string;
+    online: boolean;
+    seen?: string;
+    status?: Desk["status"];
+    kind?: Kind;
+  },
+): ReactNode {
+  if (kind) {
+    return (
+      <LazyView
+        kind={kind.view}
+        item={{ _id: computer, ...(status ? { status } : {}) }}
+        hints={{ mode: "badge" }}
+        fallback={<span>{kind.title}</span>}
+      />
+    );
+  }
+  if (online) return <span className="desk-online">{say("online")}</span>;
+  return seen
+    ? (
+      <span>
+        Seen <Time at={seen} />
+      </span>
+    )
+    : <span>{say("offline")}</span>;
+}
+
+/** One of the person's computers that isn't in their Personal space: where it is, and its page. */
+function AwayCard(
+  { machine, plans, kind, items }: {
+    machine: Machine;
+    plans: PlansData["plans"];
+    kind?: Kind;
+    items: MenuItem[];
+  },
+): ReactNode {
+  const { computer, name } = machine;
+  const href = `/computer/${encodeURIComponent(computer._id)}`;
+  return (
+    <Card as="li" padding="none" className="desk">
+      <a className="desk-pick" href={href}>
+        <ComputerMark online={computer.online} icon={kind?.icon} />
+        <span className="desk-text">
+          <span className="desk-name">
+            <span className="desk-name-text">{name}</span>
+          </span>
+          <span className="desk-meta">
+            <State
+              computer={computer._id}
+              online={computer.online}
+              {...(computer.seen ? { seen: computer.seen } : {})}
+              {...(kind ? { kind } : {})}
+            />
+          </span>
+          <Runs machine={machine} plans={plans} />
+        </span>
+        <Icon name="chevron" size={14} className="desk-open" />
+      </a>
+      <Menu label={`${name}: more`} items={items} align="end" size="sm" />
+    </Card>
+  );
+}
+
 function DeskCard(
-  { desk: d, space, several, chosen, choose, opens, mine, owner, manage, act, remove, move, kind }:
-    {
-      desk: Desk;
-      space: Reached;
-      several: boolean;
-      chosen: boolean;
-      choose(): void;
-      opens?: boolean;
-      mine: boolean;
-      /** Whose it is, by name. */
-      owner: string;
-      manage: boolean;
-      act(action: string, input: unknown): Promise<void>;
-      remove(): void;
-      /** Moves it to another space (its owner only). */
-      move(): void;
-      /** Its kind, a cloud computer's: its state shows instead of online or not. */
-      kind?: Kind;
-    },
+  {
+    desk: d,
+    space,
+    several,
+    opens,
+    mine,
+    owner,
+    manage,
+    act,
+    remove,
+    owned,
+    move,
+    kind,
+    seen,
+    runs,
+  }: {
+    desk: Desk;
+    space: Reached;
+    /** Its space has others: one is the default. */
+    several: boolean;
+    opens?: boolean;
+    mine: boolean;
+    /** Whose it is, by name. */
+    owner: string;
+    manage: boolean;
+    act(action: string, input: unknown): Promise<void>;
+    remove(): void;
+    /** Renaming it, and sharing it with another space (its owner only). */
+    owned: MenuItem[];
+    /** Moves it to another space (its owner only). */
+    move(): void;
+    /** Its kind, a cloud computer's: its state shows instead of online or not. */
+    kind?: Kind;
+    /** Its space, on the org's page. */
+    seen?: ReactNode;
+    /** What it runs, in its owner's Personal space. */
+    runs?: ReactNode;
+  },
 ): ReactNode {
   const name = nameOf(d);
   const shared = space.kind !== "personal";
@@ -360,11 +569,15 @@ function DeskCard(
       }]
       : []),
     ...(mine
-      ? [{
-        label: kind ? "Open it" : "Open its page",
-        icon: "external" as const,
-        href: `/computer/${encodeURIComponent(d.computer)}?in=${encodeURIComponent(space._id)}`,
-      }, { label: "Move to another space…", icon: "move" as const, onSelect: move }]
+      ? [
+        {
+          label: kind ? "Open it" : "Open its page",
+          icon: "external" as const,
+          href: `/computer/${encodeURIComponent(d.computer)}?in=${encodeURIComponent(space._id)}`,
+        },
+        ...owned,
+        { label: "Move to another space…", icon: "move" as const, onSelect: move },
+      ]
       : []),
     ...(mine || manage
       ? [
@@ -382,24 +595,13 @@ function DeskCard(
     <span className="desk-meta">
       <span>{mine ? "Yours" : `${owner}'s`}</span>
       <span aria-hidden="true">·</span>
-      {kind
-        ? (
-          <LazyView
-            kind={kind.view}
-            item={{ _id: d.computer, ...(d.status ? { status: d.status } : {}) }}
-            hints={{ mode: "badge" }}
-            fallback={<span>{kind.title}</span>}
-          />
-        )
-        : d.online
-        ? <span className="desk-online">Online</span>
-        : d.seen
-        ? (
-          <span>
-            Seen <Time at={d.seen} />
-          </span>
-        )
-        : <span>Offline</span>}
+      <State
+        computer={d.computer}
+        online={d.online}
+        {...(d.seen ? { seen: d.seen } : {})}
+        {...(d.status ? { status: d.status } : {})}
+        {...(kind ? { kind } : {})}
+      />
       {shared && d.answers === "owner"
         ? (
           <>
@@ -408,6 +610,7 @@ function DeskCard(
           </>
         )
         : null}
+      {seen}
     </span>
   );
   const inside = (
@@ -425,12 +628,13 @@ function DeskCard(
             : null}
         </span>
         {facts}
+        {runs}
       </span>
     </>
   );
   return (
-    <Card as="li" padding="none" className="desk" data-chosen={(several && chosen) || undefined}>
-      {several && opens
+    <Card as="li" padding="none" className="desk">
+      {opens
         ? (
           // Each opens as an item of the tab (its terminal, jobs and files), at an address of its own.
           <ItemLink
@@ -442,18 +646,6 @@ function DeskCard(
             <Icon name="chevron" size={14} className="desk-open" />
           </ItemLink>
         )
-        : several
-        ? (
-          <button
-            type="button"
-            className="desk-pick"
-            aria-pressed={chosen}
-            title={`Work on ${name}: ${folderPath(d, d.folder) ?? d.folder}`}
-            onClick={choose}
-          >
-            {inside}
-          </button>
-        )
         : <span className="desk-pick">{inside}</span>}
       {items.length ? <Menu label={`${name}: more`} items={items} align="end" size="sm" /> : null}
     </Card>
@@ -464,7 +656,7 @@ function DeskCard(
 function ShareDialog(
   { computer, space, onClose, call, kept }: {
     computer?: Computer;
-    space: Reached;
+    space?: Reached;
     onClose(): void;
     call: Call;
     /** Whether it's one the app keeps (a cloud computer), not the person's machine. */
@@ -482,6 +674,7 @@ function ShareDialog(
     setError(undefined);
     onClose();
   };
+  if (!space) return null;
   return (
     <Dialog
       open={!!computer}
@@ -539,7 +732,7 @@ function ShareDialog(
 function RemoveDialog(
   { desk, space, onClose, call }: {
     desk?: Desk;
-    space: Reached;
+    space?: Reached;
     onClose(): void;
     call: Call;
   },
@@ -551,6 +744,7 @@ function RemoveDialog(
     setError(undefined);
     onClose();
   };
+  if (!space) return null;
   return (
     <Dialog
       open={!!desk}
