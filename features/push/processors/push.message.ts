@@ -10,7 +10,8 @@
  * the devices and the tabs, which no actor reads.
  */
 import type { ProcessorDef } from "../../../runtime/mod.ts";
-import { chatUrl, deliver, fresh, gist, looking, nameOf } from "../lib/deliver.ts";
+import { threadPath } from "../../chat/contract.ts";
+import { deliver, fresh, gist, looking, nameOf } from "../lib/deliver.ts";
 
 type Said = {
   thread?: string;
@@ -42,7 +43,7 @@ const messageProcessor: ProcessorDef = {
       await deliver(ctx, person, {
         title: sender,
         body: words,
-        url: chatUrl(m.thread, m.in),
+        url: threadPath(m.thread, m.in),
         tag: `chat:${m.thread}`,
       });
     }

@@ -68,9 +68,9 @@ test("a call: a contact in a chat of its own, the tool run as it, a step, the ag
     const { contact, thread } = await chatOf("conv-1", "user-1");
     const [found] = await s.docs<{ _id: string; in: string; via: string }>("contact");
     assertEquals([found._id, found.in, found.via], [contact, "line", "mcp"]);
-    const [chat] = (await s.docs<{ _id: string; in: string; title: string }>("thread"))
+    const [chat] = (await s.docs<{ _id: string; in: string[]; title: string }>("thread"))
       .filter((t) => t._id === thread);
-    assertEquals([chat.in, chat.title], ["line", "ChatGPT"]);
+    assertEquals([chat.in, chat.title], [["line"], "ChatGPT"]);
     // The step, as an agent's: private, from the client, the call with what it returned.
     const [step] = await s.steps(thread);
     assertEquals([step.from, step.private, step.in, step.to], ["ChatGPT", true, "line", []]);

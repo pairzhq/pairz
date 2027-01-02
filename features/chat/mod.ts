@@ -721,9 +721,6 @@ export const chat: Feature = defineFeature({
           "hops": {
             "type": "integer"
           },
-          "in": {
-            "type": "string"
-          },
           "of": {
             "type": "string"
           },

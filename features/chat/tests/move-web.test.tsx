@@ -20,10 +20,10 @@ const ME = "sam";
 const launch = { _id: "s2", name: "Launch", kind: "shared" };
 
 /** What moving to a space says, as Sam reads it, when `thread.moving` answers `moving`. */
-function said(moving: Moving | null): string {
+function said(moving: Omit<Moving, "messages" | "files"> | null): string {
   const ctx = {
     name: "chat.moving",
-    hints: { to: moving?.to._id ?? "s9" },
+    hints: { to: moving?.to?._id ?? "s9" },
     resources: { names: { people: { collection: "profile" } } },
     viewer: { name: ME },
     call: () => Promise.resolve(),

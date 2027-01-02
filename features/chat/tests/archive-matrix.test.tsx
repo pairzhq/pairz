@@ -201,6 +201,7 @@ function row(name: string, of: (p: Place) => string, shows: Landing[]): Source {
         thread: listed,
         latest: rowLatest(listed, list),
         compact: false,
+        ctx,
         call: ctx.call,
       });
       if (!before) await landed();

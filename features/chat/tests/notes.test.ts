@@ -176,7 +176,7 @@ test("a contact's chat keeps its notes apart: one, made on first use, never the 
     // Its title is the chat's, as it is: what they are (`about`) views say around it.
     assertEquals(
       [notes.about, notes.in, notes.title, notes.agents],
-      [carlas, shop, "Carla", undefined],
+      [carlas, [shop], "Carla", undefined],
     );
     // Asked again, or about the notes themselves: the same ones.
     for (const thread of [carlas, opened.thread]) {
@@ -313,11 +313,11 @@ test("moving says who'll see it there, and what it drew on, as the mover reaches
         },
       ],
     });
-    const moving = await runtime.query<Moving>("thread.moving", { thread, to: launch }, {
+    const moving = await runtime.query<Moving>("thread.moving", { thread, in: [launch] }, {
       actor: ana,
     });
     assertEquals(
-      [moving.to.name, moving.people, moving.drew.map((p) => p.name), moving.elsewhere],
+      [moving.to?.name, moving.people, moving.drew.map((p) => p.name), moving.elsewhere],
       ["Launch", 2, ["Finance"], 1],
     );
     assertEquals(
@@ -326,7 +326,7 @@ test("moving says who'll see it there, and what it drew on, as the mover reaches
     );
     // Nowhere it can't go.
     assertEquals(
-      await runtime.query("thread.moving", { thread, to: "nowhere" }, { actor: ana }),
+      await runtime.query("thread.moving", { thread, in: ["nowhere"] }, { actor: ana }),
       null,
     );
   });

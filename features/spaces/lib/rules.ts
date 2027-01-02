@@ -173,7 +173,9 @@ async function sight(
     };
   }
   return {
-    places: [...new Set([...all, ...own, at])],
+    // What's part of what several see says so; in one space, only where its work reaches it (not
+    // from a contact's chat).
+    places: [...new Set([...all, ...own, ...(list.length > 1 ? [at] : [])])],
     listed: own.length ? { $or: [there, on("in", { $in: own })] } : there,
   };
 }

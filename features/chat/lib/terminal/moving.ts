@@ -14,7 +14,7 @@ const listed = (names: string[]) =>
  * those the mover doesn't reach, as others). Nothing drawn on, nothing said.
  */
 export function movingWords(
-  moving: Moving,
+  moving: Omit<Moving, "messages" | "files">,
   me: string,
   names: Record<string, string> = {},
 ): string {

@@ -99,7 +99,7 @@ function conversationOf(conversation: Record<string, unknown>) {
         findOne: () => ({
           status: "ready",
           value: name === "thread"
-            ? { _id: "c1", in: "s1", title: "Order 12", agents: [], at: "" }
+            ? { _id: "c1", in: ["s1"], title: "Order 12", agents: [], at: "" }
             : name === "space"
             ? { _id: "s1", name: "Support", kind: "shared" }
             : null,

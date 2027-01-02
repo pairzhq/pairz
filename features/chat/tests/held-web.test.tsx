@@ -129,7 +129,7 @@ test("agents are told where it went, in English; WhatsApp and voice have nothing
 /** Threads as lists have them: a chat, its staff notes, what was held from it. */
 const listed = (more: Partial<Listed>): Listed => ({
   _id: "x",
-  in: "s1",
+  in: ["s1"],
   agents: [],
   messages: 2,
   at,

@@ -36,7 +36,7 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(sub, subthreadOf(answer._id));
       const thread = await k.thread(sub);
       assertEquals(thread?.parent, { thread: channel, message: answer._id });
-      assertEquals([thread?.fork, thread?.in, thread?.agents], [true, k.shop, ["lead"]]);
+      assertEquals([thread?.fork, thread?.in, thread?.agents], [true, [k.shop], ["lead"]]);
       assertEquals(
         (await k.messages(sub)).map((m) => [m.from, m.text]),
         [[bob.id, "more?"], ["lead", "lead heard: more?"]],
@@ -102,11 +102,11 @@ for (const [store, make] of Object.entries(stores)) {
           await code(k.runtime.call("chat.move", { thread, to: k.personal }, { actor: ana })),
           "invalid",
         );
-        assertEquals((await k.thread(thread))?.in, k.shop);
+        assertEquals((await k.thread(thread))?.in, [k.shop]);
       }
       await k.runtime.call("chat.move", { thread: channel, to: k.personal }, { actor: ana });
       for (const thread of [channel, sub, deeper]) {
-        assertEquals((await k.thread(thread))?.in, k.personal);
+        assertEquals((await k.thread(thread))?.in, [k.personal]);
       }
     }, { store: make });
   });

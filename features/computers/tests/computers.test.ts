@@ -9,6 +9,7 @@ import { type Actor, createRuntime, defineAction, defineFeature } from "../../..
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
 import { chat, type Message, type Prompt, tool, type ToolContext } from "../../chat/mod.ts";
+import { placeIn } from "../../chat/contract.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
@@ -50,9 +51,9 @@ const app = defineFeature({
       run: async (ctx, input) =>
         tools[input.tool!].run(input.input ?? {}, {
           // As a turn's tools run: where its chat is (`in`, on the actor).
-          ...await ctx.as().db.collection<{ in?: string }>("thread")
+          ...await ctx.as().db.collection<{ _id: string; in?: string[] }>("thread")
             .findOne({ _id: input.thread! })
-            .then((t) => t?.in ? ctx.as({ ...ctx.actor!, in: t.in }) : ctx),
+            .then((t) => t?.in ? ctx.as({ ...ctx.actor!, in: placeIn(t) }) : ctx),
           agent: "assistant",
           thread: input.thread!,
           trigger: "test",

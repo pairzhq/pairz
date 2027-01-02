@@ -36,6 +36,8 @@ export { notesOf } from "./lib/notes.ts";
  * the person to send (`handDraft(thread, text)`).
  */
 export { handDraft } from "./lib/web/handed.ts";
+/** Where a conversation opens, by its id and place: in its space, or the org. */
+export { threadPath } from "./lib/web/here.ts";
 /** How a page shows threads, as chats or as channels (the `threads` resource). */
 export type { ThreadsSettings } from "./lib/threads.ts";
 export type {

@@ -192,7 +192,7 @@ const TEAM = {
 };
 const said = (id: string, thread: string, more: Partial<Message> = {}) =>
   ({ _id: id, thread, in: "s1", from: "ana", to: [], at, ...more }) as Message;
-const CHANNEL = { _id: "c1", in: "s1", title: "launch", channel: true, agents: ["maya"], at };
+const CHANNEL = { _id: "c1", in: ["s1"], title: "launch", channel: true, agents: ["maya"], at };
 const M1 = said("m1", "c1", {
   from: "maya",
   turn: "t1",
@@ -210,7 +210,7 @@ const THREADS: Record<string, unknown> = {
   c1: CHANNEL,
   "m1:sub": {
     _id: "m1:sub",
-    in: "s1",
+    in: ["s1"],
     fork: true,
     parent: { thread: "c1", message: "m1" },
     agents: ["maya"],
@@ -219,7 +219,7 @@ const THREADS: Record<string, unknown> = {
   },
   "r1:sub": {
     _id: "r1:sub",
-    in: "s1",
+    in: ["s1"],
     fork: true,
     parent: { thread: "m1:sub", message: "r1" },
     agents: ["maya"],
@@ -547,6 +547,7 @@ test("a thread's page: called by its name, the way down, its channel archived; r
     "Rename…",
     "Default responder: Maya…",
     "Threads",
+    "Details",
   ]);
   assert(
     !html(conversationView({ _id: "m1:sub" }, world({}, {}, QUIET).ctx)).includes("is archived"),
@@ -621,7 +622,7 @@ const LISTED = [
   },
   {
     _id: "c0:sub",
-    in: "s1",
+    in: ["s1"],
     fork: true,
     parent: { thread: "c1", message: "c0" },
     title: "Standup notes",
