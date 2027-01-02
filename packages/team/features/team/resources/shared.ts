@@ -1,3 +1,3 @@
-// With the access feature: an agent belongs where it was made, its managers change it, and it's
-// read where it works.
-export default { agent: { member: "agent", write: "manage" } };
+// With the access feature: an agent works in the spaces its list says, and who manages them all
+// changes it.
+export default { agent: { list: true, write: "manage", works: true } };

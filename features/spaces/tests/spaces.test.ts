@@ -23,6 +23,7 @@ import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { join } from "./join.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
+import { leaves, placed, works } from "./placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -85,7 +86,7 @@ const each = (name: string, fn: (runtime: Runtime) => Promise<void>) => {
     test(`${kind}: ${name}`, async () => {
       const runtime = await createRuntime({
         store: await make(),
-        features: [spaces, identity, contacts, app],
+        features: [spaces, placed, identity, contacts, app],
       });
       try {
         await fn(runtime);
@@ -162,29 +163,30 @@ each("an agent acting for someone reaches what both reach", async (rt) => {
   await rt.call("space.create", { id: "finance", name: "Finance" }, { actor: ana });
   await rt.call("note.add", { in: "launch", text: "plan" }, { actor: ana });
   await rt.call("note.add", { in: "finance", text: "salaries" }, { actor: ana });
-  // An agent works only where it's a member: North, nowhere yet.
+  // An agent works only where its list says: North, nowhere yet.
   assertEquals(await list(rt, north(ana)), []);
   for (const space of ["launch", "finance"]) {
-    await rt.call("member.set", { space, member: { kind: "agent", id: "north" }, role: "viewer" }, {
-      actor: ana,
-    });
+    await works(rt, "north", space);
   }
   assertEquals(await list(rt, north(ana)), ["plan", "salaries"]);
   // Taken out of Finance, for Ana, North sees Launch, not Finance.
-  await rt.call("member.remove", { space: "finance", member: { kind: "agent", id: "north" } }, {
-    actor: ana,
-  });
+  await leaves(rt, "north", "finance", ana);
   assertEquals(await list(rt, north(ana)), ["plan"]);
-  // Agents never manage.
+  // Agents never manage, and aren't members.
+  await assertRejects(
+    () => rt.call("space.rename", { space: "launch", name: "Ours" }, { actor: north(ana) }),
+    Error,
+    "don't manage",
+  );
   await assertRejects(
     () =>
       rt.call("member.set", {
         space: "launch",
         member: { kind: "agent", id: "north" },
-        role: "manager",
+        role: "editor",
       }, { actor: ana }),
     Error,
-    "viewers or editors",
+    "isn't a member",
   );
   // For Bob, who reaches neither, nothing.
   assertEquals(await list(rt, north(bob)), []);
@@ -216,7 +218,7 @@ each("someone's Personal space is theirs alone; Views show what you reach", asyn
   assertEquals(notes.get(), { status: "ready", value: ["diary"] });
   notes.close();
   assertEquals(await list(rt, bob), ["plan"]);
-  // Nobody joins it but agents: not Bob, not a space drawing on it.
+  // Nobody joins it: not Bob, not a space drawing on it.
   for (const member of [bob, { kind: "space", id: "launch" }]) {
     await assertRejects(
       () => rt.call("member.set", { space: mine.space, member, role: "viewer" }, { actor: ana }),
@@ -224,13 +226,9 @@ each("someone's Personal space is theirs alone; Views show what you reach", asyn
       "Personal space is its person's alone",
     );
   }
-  await rt.call("member.set", {
-    space: mine.space,
-    member: { kind: "agent", id: "north" },
-    role: "editor",
-  }, {
-    actor: ana,
-  });
+  // An agent works there for her.
+  await works(rt, "north", mine.space);
+  assertEquals(await list(rt, north(ana)), ["diary"]);
   assertEquals(await list(rt, bob), ["plan"]);
 });
 

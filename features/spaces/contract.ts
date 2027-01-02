@@ -79,9 +79,9 @@
  * }
  * ```
  *
- * The agents that join new spaces are the org's team: the app's defaults, and
- * those the `orgTeams` resource's collections say (`OrgTeam`), but the ones
- * the org took off (`broughtTo`).
+ * An agent works where its list says (`seen.set` with `on: "agent"`, the list
+ * with a space more or less: `joining`, `leaving`): `agentsAt` says who works
+ * at a place.
  */
 import type { IconName } from "../../hosts/web/mod.ts";
 
@@ -123,6 +123,8 @@ export {
   ALL,
   either,
   GUESTS,
+  joining,
+  leaving,
   listedAt,
   listOf,
   only,
@@ -152,8 +154,7 @@ export {
   seesOrgUsage,
   verbsOn,
 } from "./lib/reach.ts";
-export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
-export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
+export { agentsAt, listedFor, placesOf } from "./lib/agents.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL, personalOf } from "./lib/personal.ts";

@@ -17,6 +17,7 @@ import { spaces } from "../mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { test } from "../../../testing/mod.ts";
+import { placed, works } from "./placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const eve: Actor = { kind: "person", id: "eve" };
@@ -87,7 +88,7 @@ async function setup(
   const store = memoryStore();
   const rt = await createRuntime({
     store,
-    features: [models, chat, spaces, identity, contacts, app],
+    features: [models, chat, spaces, placed, identity, contacts, app],
   });
   try {
     await fn(rt, store);
@@ -138,7 +139,7 @@ test("a document never passes for a space with the same id", async () => {
       ),
       "forbidden",
     );
-    // No agent manages a document either.
+    // No agent is a member of a document either.
     assertEquals(
       await code(rt.call("member.set", {
         space: launch,
@@ -174,9 +175,7 @@ test("a key reaches only its space, at its membership's role, within what its pe
     );
     assertEquals(
       await code(
-        rt.call("member.set", { space: two, member: { kind: "agent", id: "a" }, role: "editor" }, {
-          actor: key,
-        }),
+        rt.call("seen.set", { on: "agent", id: "a", in: [two] }, { actor: key }),
       ),
       "forbidden",
     );
@@ -197,13 +196,7 @@ test("a key reaches only its space, at its membership's role, within what its pe
     );
     // An agent working for that key is limited with it.
     const agent: Actor = { kind: "agent", id: "x", for: key };
-    await rt.call(
-      "member.set",
-      { space: two, member: { kind: "agent", id: "x" }, role: "editor" },
-      {
-        actor: ana,
-      },
-    );
+    await works(rt, "x", two);
     assertEquals(await can(two, agent, "read"), false);
     // Her own, without the key, still reaches both.
     assertEquals(await canIn(rt, two, ana), true);
@@ -219,9 +212,7 @@ test("an agent asked by another works as itself, for the same person", async () 
       actor: cy,
     });
     for (const id of ["a", "b"]) {
-      await rt.call("member.set", { space, member: { kind: "agent", id }, role: "editor" }, {
-        actor: cy,
-      });
+      await works(rt, id, space, cy);
     }
     await rt.call("chat.send", { text: "go", in: space, to: ["a"] }, { actor: cy });
     await rt.idle();
@@ -264,22 +255,14 @@ test("a role is given the same way however it's given", async () => {
     const { space } = await rt.call<{ space: string }>("space.create", { name: "L" }, {
       actor: ana,
     });
-    assertEquals(
-      await code(rt.call("member.set", {
-        space,
-        member: { kind: "agent", id: "x" },
-        role: "nonsense",
-      }, { actor: ana })),
-      "invalid",
-    );
-    // A request granted: no role that doesn't exist, and no agent managing.
+    // A request granted: no role that doesn't exist, and a key never manages.
     const request = async (member: string) => {
       await rt.call("test.ask", { space, member });
       return `${space}|${member}`;
     };
-    const agent = await request("agent:x");
+    const key = await request("key:x");
     assertEquals(
-      await code(rt.call("request.grant", { id: agent, role: "manager" }, { actor: ana })),
+      await code(rt.call("request.grant", { id: key, role: "manager" }, { actor: ana })),
       "invalid",
     );
     const bob = await request("person:bob");

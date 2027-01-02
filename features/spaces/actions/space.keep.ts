@@ -1,7 +1,7 @@
 /**
  * `space.keep`: a space the app declares (see lib/declared.ts), made, or
- * kept, as declared: its name, and its agents as editors (the first
- * its default responder, unless its people chose). Nothing changes when it's as declared already;
+ * kept, as declared: its name, and who answers there (the first of its
+ * agents, unless its people chose). Nothing changes when it's as declared already;
  * a space the app doesn't declare is left alone. Trusted code calls it when
  * it needs the space (a line the app declares, before its first chat).
  *
@@ -10,7 +10,6 @@
  * app keeps there. Give the declared space another id, or archive that one.
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import type { Member } from "../collections/member.ts";
 import type { Space } from "../collections/space.ts";
 import { declaredOf } from "../lib/declared.ts";
 
@@ -24,10 +23,8 @@ export default defineAction({
     if (!declared) return { space: null };
     const system = ctx.as();
     const agents = declared.agents ?? [];
-    const [space, members] = await Promise.all([
-      system.db.collection<Space & { declared?: boolean }>("space").findOne({ _id: input.id }),
-      system.db.collection<Member>("member").find({ space: input.id, on: { $exists: false } }),
-    ]);
+    const spaces = system.db.collection<Space>("space");
+    const space = await spaces.findOne({ _id: input.id });
     if (space && !space.declared) {
       throw Object.assign(
         new Error(
@@ -36,32 +33,20 @@ export default defineAction({
         { code: "conflict" },
       );
     }
-    const seated = (agent: string) =>
-      members.some((m) => m.member === `agent:${agent}` && m.role === "editor");
     const answers = space?.agent === null || (space?.agent && agents.includes(space.agent))
       ? space.agent
       : agents[0];
-    if (
-      space?.declared && space.name === declared.name && space.agent === answers &&
-      agents.every(seated)
-    ) return { space: input.id };
-    await system.transaction(async (tx) => {
-      await tx.db.collection("space").updateOne({ _id: input.id }, {
-        $set: {
-          name: declared.name,
-          kind: "shared",
-          declared: true,
-          ...(answers !== undefined ? { agent: answers } : {}),
-        },
-      }, { upsert: true });
-      for (const agent of agents.filter((a) => !seated(a))) {
-        await tx.db.collection("member").replaceOne(
-          { _id: `${input.id}|agent:${agent}` },
-          { member: `agent:${agent}`, space: input.id, role: "editor" },
-          { upsert: true },
-        );
-      }
-    });
+    if (space?.declared && space.name === declared.name && space.agent === answers) {
+      return { space: input.id };
+    }
+    await spaces.updateOne({ _id: input.id }, {
+      $set: {
+        name: declared.name,
+        kind: "shared",
+        declared: true,
+        ...(answers !== undefined ? { agent: answers } : {}),
+      },
+    }, { upsert: true });
     return { space: input.id };
   },
 });

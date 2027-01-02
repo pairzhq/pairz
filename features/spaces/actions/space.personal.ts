@@ -1,7 +1,6 @@
 /** `space.personal`: your Personal space (one per person), made the first time it's asked for. */
 import { defineAction, forbidden, people, personOf } from "../../../runtime/mod.ts";
 import { PERSONAL, personalOf } from "../lib/personal.ts";
-import { seat } from "../lib/agents.ts";
 import { memberKey } from "../lib/reach.ts";
 import { keepProfileOf } from "../lib/profile.ts";
 
@@ -23,13 +22,11 @@ export default defineAction({
           space: id,
           role: "manager",
         });
-        // The app's default agents work for you here.
         await tx.db.collection("space").insertOne({
           _id: id,
           name: "Personal",
           kind: PERSONAL,
           owner: person,
-          ...await seat(tx, ctx, id),
         });
       });
     }

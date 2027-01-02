@@ -1,219 +1,230 @@
 /**
- * Agents as members (with the chat feature): each one a member of its own,
- * `agent:<name>`, with a role (never manager): an editor answers there, a
- * viewer only reads it (for chats elsewhere). A new space starts with the
- * org's team, the first its default responder (the space's `agent`): the
- * app's default agents (its `agents` resource's), those something installed
- * for the whole org brings (the `orgTeams` resource: a plugin), but the ones
- * the org took off (its document of that name, `in: "*"`, `off`), then the
- * org's own agents (`in: "*"`).
- * Agents people make are documents (the `shared` resource marks their
- * collection `member: "agent"`): a manager adds one they've met (where it
- * belongs, or works in a space they reach), or one the app declares.
+ * Where agents work (with the chat feature). Each says so in its own list
+ * (`in`, seen.ts), like anything else the org has: it works in the spaces
+ * that see it, and what it's used for is theirs. One people made is a
+ * document (the `agent` collection, `works` in the `shared` resource). One
+ * the app declares (its `agents` resource) needs none: its defaults work
+ * everywhere, guests' chats too, the rest nowhere, until the org or a space
+ * says otherwise, which its document then does. So a new space has the org's
+ * agents at once, and nothing is copied into it.
+ *
+ * The app's own spaces (declared.ts) have the agents it declares there, and
+ * of the others only those that name them.
  */
-import {
-  type Context,
-  forbidden,
-  type ReadContext,
-  type TransactionScope,
-} from "../../../runtime/mod.ts";
+import { type Context, forbidden, invalid, type ReadContext } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import type { Space } from "../collections/space.ts";
+import { declaredOf, type DeclaredSpace } from "./declared.ts";
 import { PERSONAL } from "./personal.ts";
-import { live, ORG, rolesOf } from "./reach.ts";
+import { live, narrows, ORG, reachOf, verbsOn } from "./reach.ts";
 import type { Shared } from "./rules.ts";
+import {
+  ALL,
+  GUESTS,
+  isPersonal,
+  listOf,
+  only,
+  OUT,
+  type Seen,
+  sees,
+  spacesOn,
+  tidy,
+} from "./seen.ts";
 
-type Declared = Record<string, { default?: boolean; outside?: boolean }>;
+/** The collection of agents people made, and what the org says of the app's. */
+export const AGENT = "agent";
+
+type Declared = Record<string, { default?: boolean; outside?: boolean; name?: string }>;
+type Reads = Pick<ReadContext, "db" | "resources">;
+
+/** An agent and the list of who it works for. */
+export type Placed = { id: string; in: Seen };
+/** What's kept of one that says where it works. */
+type Kept = { _id: string; in: Seen; name?: string; outside?: boolean };
+
+const declaredBy = (ctx: Pick<ReadContext, "resources">) =>
+  (ctx.resources.agents ?? {}) as Declared;
+
+/** Whether this app keeps agents (the team feature does): with none, they work where it declares. */
+export const keepsAgents = (ctx: Pick<ReadContext, "resources">): boolean =>
+  !!(ctx.resources.shared as Shared | undefined)?.[AGENT]?.works;
 
 /**
- * An `orgTeams` resource: who else brings agents to the org's team, by name.
- * `collection` keeps a document for each thing that does, the whole org's
- * (`space: "*"`), whose `team` lists its agents, the one to answer by
- * default first.
+ * The app's agents that work everywhere unless someone says otherwise, in order: its defaults, or
+ * the first it declares that doesn't say `default: false`; none from outside.
  */
-export type OrgTeam = { collection: string };
-
-/** One of the agents brought to the org's team, and whether the org took it off. */
-export type Brought = { agent: string; off: boolean };
-
-/**
- * The app's agents that join new spaces by themselves: its defaults, or the
- * first it declares that doesn't say `default: false`; none from outside.
- */
-export function startingAgents(ctx: Pick<Context, "resources">): string[] {
-  const declared = Object.entries((ctx.resources.agents ?? {}) as Declared)
-    .filter(([, a]) => !a.outside);
+export function startingAgents(ctx: Pick<ReadContext, "resources">): string[] {
+  const declared = Object.entries(declaredBy(ctx)).filter(([, a]) => !a.outside);
   const chosen = declared.filter(([, a]) => a.default);
   return (chosen.length ? chosen : declared.filter(([, a]) => a.default !== false).slice(0, 1))
     .map(([name]) => name);
 }
 
-/** An agent document the org keeps for itself (`in: "*"`): one of its own, or its version of the app's. */
-type OrgAgent = {
-  _id: string;
-  in?: string;
-  off?: boolean;
-  outside?: boolean;
-  at?: string;
-};
+/** The app's own spaces that have this agent, as it declares. */
+const appsPlaces = (ctx: Pick<ReadContext, "resources">, agent: string): string[] =>
+  Object.keys(ctx.resources.spaces ?? {}).filter((space) =>
+    declaredOf(ctx, space)?.agents?.includes(agent)
+  );
 
 /**
- * The agents the app and what's installed for the whole org bring to its
- * team, in order, those it took off among them (its own document of one says
- * so: `in: "*"`, `off`). `db` reads as the system.
+ * An agent's list: what its document says, else as the app has it while nobody said otherwise
+ * (its default agents everywhere, the rest nowhere); and the app's own spaces that have it.
  */
-export async function broughtTo(
-  db: Pick<TransactionScope["db"], "collection">,
-  ctx: Pick<Context, "resources">,
-): Promise<Brought[]> {
-  const brought = startingAgents(ctx);
-  const others = (ctx.resources.orgTeams ?? {}) as Record<string, OrgTeam | null>;
-  for (const other of Object.values(others).filter((one) => one !== null)) {
-    const kept = await db.collection<{ team?: string[] }>(other.collection)
-      .find({ space: ORG }, { sort: { at: 1 } });
-    brought.push(...kept.flatMap((doc) => doc.team ?? []));
-  }
-  const documents = brought.length ? backing(ctx, "agent") : undefined;
-  const off = documents
-    ? (await db.collection<OrgAgent>(documents).find({ in: ORG, off: true })).map((a) => a._id)
+export function listedFor(
+  ctx: Pick<ReadContext, "resources">,
+  agent: string,
+  said?: Seen,
+): Seen {
+  const list = said ?? (startingAgents(ctx).includes(agent) ? [ALL, GUESTS] : []);
+  const its = appsPlaces(ctx, agent);
+  return its.length ? tidy([...list, ...its])! : list;
+}
+
+/** Where an agent works, by its list (none: nowhere). `ctx` reads as the system. */
+export async function placesOf(ctx: Reads, agent: string): Promise<Seen> {
+  const kept = keepsAgents(ctx)
+    ? await ctx.db.collection<Kept>(AGENT).findOne({ _id: agent })
+    : null;
+  return listedFor(ctx, agent, kept?.in);
+}
+
+/** Every agent there is, each with its list, in the order people see them. As the system. */
+export async function everyAgent(ctx: Reads): Promise<Placed[]> {
+  const declared = declaredBy(ctx);
+  const first = startingAgents(ctx);
+  const kept = keepsAgents(ctx)
+    ? await ctx.db.collection<Kept>(AGENT).find({}, { projection: { in: 1, name: 1 } })
     : [];
-  return [...new Set(brought)].map((agent) => ({ agent, off: off.includes(agent) }));
+  const lists = new Map<string, Seen>([
+    ...Object.keys(declared).map((id): [string, Seen] => [id, listedFor(ctx, id)]),
+    // What only says where one of the app's works is no agent once the app has it no more.
+    ...kept.filter((a) => declared[a._id] || a.name)
+      .map((a): [string, Seen] => [a._id, listedFor(ctx, a._id, a.in)]),
+  ]);
+  const rank = (id: string) =>
+    first.includes(id) ? first.indexOf(id) : first.length + (declared[id] ? 0 : 1);
+  return [...lists].map(([id, list]) => ({ id, in: list }))
+    .sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
 }
 
-/** Whether the org took one off its team. */
-export async function takenOff(ctx: Context, agent: string): Promise<boolean> {
-  const documents = backing(ctx, "agent");
-  const mine = { _id: agent, in: ORG, off: true };
-  return !!documents && !!await ctx.as().db.collection<OrgAgent>(documents).findOne(mine);
+/** Whether an agent works in `space`. */
+export function worksIn(
+  ctx: Pick<ReadContext, "resources">,
+  { in: list }: Pick<Placed, "in">,
+  space: string,
+): boolean {
+  return declaredOf(ctx, space) ? list.includes(space) : sees(list, space);
 }
 
-/** The org's team: the agents that join its new spaces, those brought first, then the org's own, oldest first. */
-export async function teamOf(
-  db: TransactionScope["db"],
-  ctx: Pick<Context, "resources">,
-): Promise<string[]> {
-  const declared = (ctx.resources.agents ?? {}) as Declared;
-  const collection = backing(ctx, "agent");
-  const made = collection ? await db.collection<OrgAgent>(collection).find({ in: ORG }) : [];
-  const own = made.filter((a) => !declared[a._id])
-    .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? "") || a._id.localeCompare(b._id))
-    .map((a) => a._id);
-  const brought = (await broughtTo(db, ctx)).filter((one) => !one.off).map((one) => one.agent)
-    .filter((agent) => declared[agent] || own.includes(agent));
-  return [...new Set([...brought, ...own])];
+/**
+ * Whether an agent works where a list says: in every space on it. Where all spaces see something,
+ * in all of them; one person's Personal space left without it doesn't take it from everyone.
+ */
+export function worksAt(ctx: Pick<ReadContext, "resources">, agent: Placed, list: Seen): boolean {
+  return spacesOn(list).every((space) => worksIn(ctx, agent, space)) &&
+    (list.includes(ALL)
+      ? agent.in.includes(ALL) &&
+        (!agent.in.includes(OUT) ||
+          agent.in.every((one) => !one.startsWith(OUT) || isPersonal(one) || list.includes(one)))
+      : list.length > 0);
 }
 
-/** A new space's agents, as members (editors), and its `agent` field: its default responder. */
-export async function seat(tx: TransactionScope, ctx: Pick<Context, "resources">, space: string) {
-  const agents = await teamOf(tx.db, ctx);
-  for (const agent of agents) {
-    await tx.db.collection("member").insertOne({
-      _id: `${space}|agent:${agent}`,
-      member: `agent:${agent}`,
-      space,
-      role: "editor",
-    });
-  }
-  return agents[0] ? { agent: agents[0] } : {};
+/**
+ * Who works at a place (a space, `*`, or a thing several spaces see: `thread:t1`): the agents
+ * whose list every space that sees it sees. To a guest, those open to guests alone.
+ */
+export async function agentsAt(ctx: Context, place: string): Promise<string[]> {
+  const system = ctx.as();
+  const [list, all] = await Promise.all([listOf(place, system), everyAgent(system)]);
+  const here = all.filter((agent) => worksAt(ctx, agent, list));
+  const { actor } = ctx;
+  if (!actor || actor.kind !== "person" || narrows(actor)) return here.map(({ id }) => id);
+  const reach = await reachOf(actor, system);
+  return here.filter((agent) => verbsOn(agent.in, reach).has("read")).map(({ id }) => id);
 }
 
-/** The collection whose documents are members of kind `kind` (`agent`), if one is. */
-export function backing(ctx: Pick<ReadContext, "resources">, kind: string): string | undefined {
-  const shared = (ctx.resources.shared ?? {}) as Shared;
-  return Object.keys(shared).find((name) => shared[name].member === kind);
+/** What the org says of itself, in one document (`org`, its id `*`). */
+export type Org = { _id: string; agent?: string | null };
+/** The org's own document, for reading as the system. */
+export const orgOf = (ctx: Reads): Promise<Org | null> =>
+  ctx.db.collection<Org>("org").findOne({ _id: ORG });
+
+/** Who's at a place, for chat: its agents, who answers there by default, and its people. */
+export type Roster = { agents: string[]; default?: string; people?: string[] };
+
+/**
+ * Who works at a place and answers there: the space's default responder, else the org's, which
+ * answers where several spaces see it; else the first agent there. `null` is no agent, and one
+ * chosen that doesn't work there now is passed over.
+ */
+export async function rosterAt(ctx: Context, place: string, people: boolean): Promise<Roster> {
+  const system = ctx.as();
+  const list = await listOf(place, system);
+  const space = only(list);
+  const [agents, said, org, members] = await Promise.all([
+    agentsAt(ctx, place),
+    space ? system.db.collection<Space>("space").findOne({ _id: space }) : null,
+    orgOf(system),
+    people ? peopleAt(system, list) : undefined,
+  ]);
+  const chosen = [said?.agent, org?.agent].find((one) =>
+    one === null || (one !== undefined && agents.includes(one))
+  );
+  const answers = chosen === undefined ? agents[0] : chosen ?? undefined;
+  return {
+    agents,
+    ...(answers ? { default: answers } : {}),
+    ...(members ? { people: members } : {}),
+  };
 }
 
-/** The ids of `kind` members of `spaces` (the agents working there). */
-export async function membersOf(
-  ctx: Pick<ReadContext, "db">,
-  spaces: string[],
-  kind: string,
-): Promise<string[]> {
-  if (!spaces.length) return [];
-  const found = await ctx.db.collection<Member>("member").find({ space: { $in: spaces } });
-  const prefix = `${kind}:`;
+/** The people who are where a list says, by their ids: everyone in the org, for all its spaces. */
+async function peopleAt(ctx: Reads, list: Seen): Promise<string[]> {
+  const spaces = [...spacesOn(list), ...(list.includes(ALL) ? [ORG] : [])];
+  const members = await ctx.db.collection<Member>("member").find(
+    spaces.length === 1 ? { space: spaces[0] } : { space: { $in: spaces } },
+  );
   return [
     ...new Set(
-      found.filter((m) => !m.on && m.member.startsWith(prefix))
-        .map((m) => m.member.slice(prefix.length)),
+      members.filter((m) =>
+        !m.on && m.member.startsWith("person:") && live(m) &&
+        (m.space !== ORG || m.role !== "guest" || list.includes(GUESTS))
+      ).map((m) => m.member.slice("person:".length)),
     ),
-  ];
+  ].sort();
 }
 
-/**
- * Throws unless the caller may add agent `id`: one the app declares, or one
- * people made that they read (the rules: where it belongs, or works in a
- * space they reach). An app with neither (no chat) adds any.
- */
-export async function mustKnow(ctx: Context, id: string) {
-  const declared = (ctx.resources.agents ?? {}) as Declared;
-  if (declared[id]) return;
-  const collection = backing(ctx, "agent");
-  if (!collection && !Object.keys(declared).length) return;
-  if (collection && await ctx.db.collection(collection).findOne({ _id: id })) return;
-  throw Object.assign(new Error(`No agent "${id}" that you know of.`), { code: "invalid" });
-}
-
-/**
- * Throws where an agent from outside would join a Personal space: it reaches
- * nothing there (lib/outside.ts), so it couldn't even read what it's asked.
- */
-export async function mustFit(
-  ctx: Context,
+/** One of the app's agents, as what has a list, whether or not it has a document yet. As the system. */
+export async function appsAgent(
+  ctx: Reads,
   id: string,
-  space: Record<string, unknown> | null | undefined,
-) {
-  if (space?.kind !== PERSONAL) return;
-  const collection = backing(ctx, "agent");
-  const made = collection &&
-    await ctx.as().db.collection<OrgAgent>(collection).findOne({ _id: id });
-  const declared = ((ctx.resources.agents ?? {}) as Declared)[id];
-  if (!declared?.outside && !(made && made.outside)) return;
-  throw forbidden("An agent from outside doesn't work in a Personal space.");
+): Promise<{ _id: string; in: Seen; name?: string } | undefined> {
+  const declared = declaredBy(ctx);
+  if (!Object.hasOwn(declared, id)) return undefined;
+  return {
+    _id: id,
+    in: await placesOf(ctx, id),
+    ...(declared[id].name ? { name: declared[id].name } : {}),
+  };
 }
 
 /**
- * After agent `id` left `spaces` (or answers there no more): where it
- * was the default responder, the next agent answering there is (the app's
- * defaults first), or none.
+ * Throws where an agent can't work as `list` says: one from outside, in all spaces or a Personal
+ * one, where it reaches nothing (outside.ts); one the app declares in a space of its own, out of it.
  */
-export async function unseat(system: Context, id: string, spaces: string[]) {
-  const answered = await system.db.collection<{ _id: string; agent?: string }>("space").find({
-    _id: { $in: spaces },
-    agent: id,
-  });
-  for (const space of answered) {
-    const roster = await rosterIn(system, space._id);
-    if (roster.includes(id)) continue;
-    const [next] = roster;
-    await system.db.collection("space").updateOne(
-      { _id: space._id },
-      next ? { $set: { agent: next } } : { $unset: { agent: "" } },
-    );
+export async function mustFit(ctx: Context, id: string, list: Seen): Promise<void> {
+  const kept = await ctx.as().db.collection<Kept>(AGENT).findOne({ _id: id });
+  if (declaredBy(ctx)[id]?.outside || kept?.outside) {
+    if (list.includes(ALL)) {
+      throw invalid("An agent from outside works in the spaces it's given, not in all of them.");
+    }
+    const mine = await ctx.as().db.collection("space").findOne({
+      _id: { $in: spacesOn(list) },
+      kind: PERSONAL,
+    });
+    if (mine) throw forbidden("An agent from outside doesn't work in a Personal space.");
   }
-}
-
-/**
- * The agents that answer in `space`: those whose role there lets them
- * write (editors); a viewer reads it for chats elsewhere. The app's
- * defaults first, then its others, then those people made; each by name.
- */
-export async function rosterIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
-  return (await peopledIn(ctx, space)).agents;
-}
-
-/** `rosterIn`, with the space's people (their ids), in the same read. */
-export async function peopledIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
-  const roles = rolesOf(ctx);
-  const starting = startingAgents(ctx);
-  const declared = (ctx.resources.agents ?? {}) as Declared;
-  const rank = (agent: string) => starting.includes(agent) ? 0 : declared[agent] ? 1 : 2;
-  const members = await ctx.db.collection<Member>("member").find({ space });
-  const agents = members
-    .filter((m) => !m.on && m.member.startsWith("agent:") && roles[m.role]?.includes("write"))
-    .map((m) => m.member.slice("agent:".length))
-    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-  const people = members
-    .filter((m) => !m.on && m.member.startsWith("person:") && live(m))
-    .map((m) => m.member.slice("person:".length)).sort();
-  return { agents, people };
+  if (appsPlaces(ctx, id).some((space) => !list.includes(space))) {
+    throw forbidden(`${id} works where the app declares too: its settings keep it there.`);
+  }
 }

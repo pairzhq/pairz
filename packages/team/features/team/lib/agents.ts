@@ -6,19 +6,13 @@
  * (`from`, to start from what it is); `agent.update` changes it,
  * `agent.delete` removes it; `agent.draft` writes instructions from what
  * it should do, for a person to read before making it. Who may make or
- * change one where it belongs is the rules' business (with the access
- * feature: those who manage that space).
+ * change one is the rules' business (with the access feature: those who
+ * manage every space it works in).
  *
- * The org's team, by its owners and admins: one made for the org (`in: "*"`)
- * joins every space in use, and new ones as they're made; it can work `like`
- * one of the app's agents (that one's model, where the app chooses). One of
- * the app's agents changed (`agent.update`) is the org's version of it, its
- * model still the app's to choose, and its `tools` (the whole list, as for
- * any agent) kept as what they change of the app's, so tools the app adds
- * later reach it; deleted (`agent.delete`), it's off the team: it leaves
- * every space and joins no new one. `agent.restore` puts it back, as the
- * org had it; `agent.reset` drops the org's changes, back to the app's, on
- * the team.
+ * One of the app's agents changed (`agent.update`), by the org's owners and
+ * admins, is the org's version of it: what they changed, over the app's;
+ * `agent.reset` drops it. Where each works is its list (`seen.set`), which
+ * who manages a space changes for that space.
  */
 import { type Context, invalid } from "pairz";
 import type { ModelRef } from "pairz/features/models/contract";
@@ -62,7 +56,7 @@ export interface AgentFields {
 }
 
 export const forbidden = (agent: string) =>
-  Object.assign(new Error(`Only those who manage where "${agent}" belongs change it.`), {
+  Object.assign(new Error(`Only those who manage every space "${agent}" works in change it.`), {
     code: "forbidden",
   });
 
@@ -88,38 +82,10 @@ export function draftingModel(ctx: Pick<Context, "resources">): string | undefin
 
 /** Throws unless the caller runs the org: its team is its owners' and admins'. */
 export const runsTeam = (ctx: Context) =>
-  must(ctx, "manage", ORG, "Only the org's owners and admins change its team.");
+  must(ctx, "manage", ORG, "Only the org's owners and admins change what all its spaces have.");
 
 /** What one of the app's agents is shown as: its name, else its id with a capital. */
 export const nameOf = (id: string, agent: Agent) => agent.name ?? id[0].toUpperCase() + id.slice(1);
-
-/** The org's version of one of the app's agents, as it starts: the app's, the org's from now on. */
-export async function versionOf(
-  ctx: Context,
-  id: string,
-  agent: Agent,
-  more: Record<string, unknown> = {},
-) {
-  await ctx.db.collection("agent").insertOne({
-    _id: id,
-    name: nameOf(id, agent),
-    ...(agent.description ? { description: agent.description } : {}),
-    instructions: agent.instructions ?? "",
-    ...(agent.icon ? { icon: agent.icon } : {}),
-    in: ORG,
-    by: `${ctx.actor!.kind}:${ctx.actor!.id}`,
-    at: new Date().toISOString(),
-    ...more,
-  });
-}
-
-/** Takes one of the app's agents off the org's team, on the org's document of it. */
-export async function takeOff(ctx: Context, id: string) {
-  const agents = ctx.db.collection("agent");
-  if (await agents.findOne({ _id: id })) {
-    await agents.updateOne({ _id: id }, { $set: { off: true } });
-  } else await versionOf(ctx, id, agentsOf(ctx)[id], { off: true });
-}
 
 /** The kind of work it does, by name (the tiers say which there are; an unknown one is the first). */
 export function likeOf(_ctx: Context, like?: string): string | undefined {
