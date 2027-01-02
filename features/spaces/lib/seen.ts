@@ -11,7 +11,7 @@
  * than one does, the thing itself (`thread:t1`), whose list then says. So
  * changing who sees a long channel doesn't rewrite it.
  */
-import type { Doc, Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
+import type { Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
 
 /** Who sees something: spaces, and the marks below. */
 export type Seen = string[];

@@ -15,7 +15,7 @@ import { type Context, forbidden, invalid, type ReadContext } from "../../../run
 import type { Member } from "../collections/member.ts";
 import type { Space } from "../collections/space.ts";
 import { readersOf } from "./audience.ts";
-import { declaredOf, type DeclaredSpace } from "./declared.ts";
+import { declaredOf } from "./declared.ts";
 import { PERSONAL } from "./personal.ts";
 import { live, narrows, ORG, reachOf, verbsOn } from "./reach.ts";
 import type { Shared } from "./rules.ts";

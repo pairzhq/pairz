@@ -1,8 +1,8 @@
 /**
  * Someone, opened from Members: a person's role in the org and in each space the reader sees
- * them in, an agent's in each, and what whoever may does about it: changes a role, takes them
- * out of a space or out of the org (saying who gets the spaces only they managed), makes an agent
- * the one that answers. The same sheet on the org's page and on a space's; to whoever may change
+ * them in, where an agent works, and what whoever may does about it: changes a role, takes them
+ * out of a space or out of the org (saying who gets the spaces only they managed), says where an
+ * agent works, makes it the one that answers. The same sheet on the org's page and on a space's; to whoever may change
  * nothing, it says what there is.
  */
 import { type ReactNode, useState } from "react";
@@ -21,7 +21,10 @@ import { sayText } from "../../../../hosts/web/words.ts";
 import { ORG_ROLES, orgRoleName } from "../../../web-shell/contract.ts";
 import type { Seat } from "../who.ts";
 import type { Listed, Where } from "./members.tsx";
-import { AGENT_ROLES, listed, roleName, ROLES } from "./who.ts";
+import { ORG } from "../reach.ts";
+import { ALL, leaving, OUT, type Seen, sees } from "../seen.ts";
+import { SeenBy } from "./seen-by.tsx";
+import { listed, roleName, ROLES, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
 /** Runs one change at a time, and keeps what went wrong to say it. */
@@ -64,7 +67,6 @@ export function MemberSheet(
   const seats = [...one.in].sort((a, b) =>
     Number(b.space === space?._id) - Number(a.space === space?._id)
   );
-  const home = one.agent?.in ? where.spaces.find((s) => s._id === one.agent?.in) : undefined;
   if (leaving) {
     return <RemoveDialog {...{ one, all, where, close: () => setLeaving(false), removed }} />;
   }
@@ -91,12 +93,10 @@ export function MemberSheet(
             ? (
               <Button
                 variant="ghost"
-                icon={home?.can.includes("manage") ? "pencil" : "bot"}
-                href={`/agent/${encodeURIComponent(one.id)}${
-                  home?.can.includes("manage") ? "?edit=1" : ""
-                }`}
+                icon="bot"
+                href={`/agent/${encodeURIComponent(one.id)}`}
               >
-                {say(home?.can.includes("manage") ? "edit" : "view", { name: one.name })}
+                {say("view", { name: one.name })}
               </Button>
             )
             : null}
@@ -129,6 +129,7 @@ export function MemberSheet(
             </Field>
           )
           : null}
+        {one.seen ? <Works one={one} seen={one.seen} where={where} busy={busy} act={act} /> : null}
         {seats.length
           ? (
             <section className="member-seats" aria-label={say("spacesGroup")}>
@@ -154,6 +155,78 @@ export function MemberSheet(
 const roleLets = (one: Listed) =>
   one.last ? say("onlyOwner") : ORG_ROLES.find((r) => r.value === one.role)?.lets;
 
+/**
+ * Where an agent works: its list, changed by who may; and, in a space the person manages, taking
+ * it out of there and having it answer there by default.
+ */
+function Works(
+  { one, seen, where, busy, act }: {
+    one: Listed;
+    seen: Seen;
+    where: Where;
+    busy: boolean;
+    act(change: () => Promise<unknown>): void;
+  },
+): ReactNode {
+  const { space, call, ctx } = where;
+  const manages = space ? space.can.includes("manage") && !space.archived : where.runs;
+  // One that works here, or everywhere for the org, may answer by default.
+  const answers = where.responder !== one.id && (space ? sees(seen, space._id) : everywhere(seen));
+  const less = space ? leaving(seen, space._id) : [];
+  // In this space alone, one people made is taken away on its own page, for good.
+  const leaves = !!space && sees(seen, space._id) && (less.length > 0 || !!one.agent?.from);
+  return (
+    <>
+      <section className="member-works" aria-label={say("worksIn")}>
+        <h3 className="space-section-title">{say("worksIn")}</h3>
+        <SeenBy
+          ctx={ctx}
+          on="agent"
+          id={one.id}
+          name={one.name}
+          value={seen}
+          guests={say("agentGuests")}
+        />
+      </section>
+      {manages && (leaves || answers)
+        ? (
+          <div className="member-here">
+            {answers
+              ? (
+                <Button
+                  size="sm"
+                  icon="chat"
+                  disabled={busy}
+                  onClick={() =>
+                    act(() => call("space.agent", { space: space?._id ?? ORG, agent: one.id }))}
+                >
+                  {say(space ? "makeAnswer" : "makeAnswerOrg")}
+                </Button>
+              )
+              : null}
+            {leaves
+              ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="close"
+                  disabled={busy}
+                  onClick={() => act(() => call("seen.set", { on: "agent", id: one.id, in: less }))}
+                >
+                  {say("takeOutHere", { space: spaceName(space!) })}
+                </Button>
+              )
+              : null}
+          </div>
+        )
+        : null}
+    </>
+  );
+}
+
+/** Whether a list says all spaces, none but someone's Personal one left out. */
+const everywhere = (list: Seen) => list.includes(ALL) && !list.includes(OUT);
+
 /** One space they're in: their role there, and, for who manages it, changing it and taking them out. */
 function SeatRow(
   { one, seat, where, busy, mine, act }: {
@@ -169,11 +242,9 @@ function SeatRow(
   const space = where.spaces.find((s) => s._id === seat.space);
   const called = space?.called ?? seat.space;
   const personal = space?.kind === "personal";
-  const agent = one.kind === "agent";
   const member = { space: seat.space, member: { kind: one.kind, id: one.id } };
-  // A Personal space is its person's: only its agents change.
-  const manages = !!space?.can.includes("manage") && (agent || !personal);
-  const roles = agent ? AGENT_ROLES : ROLES;
+  // A Personal space is its person's.
+  const manages = !!space?.can.includes("manage") && !personal;
   const leaves = !seat.last && (manages || (mine && !personal));
   return (
     <li className="member-seat">
@@ -190,8 +261,8 @@ function SeatRow(
               act(() => call("member.set", { ...member, role }));
             }}
           >
-            {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            {roles.some((r) => r.value === seat.role)
+            {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            {ROLES.some((r) => r.value === seat.role)
               ? null
               : <option value={seat.role}>{roleName(seat.role)}</option>}
           </Select>
@@ -215,21 +286,6 @@ function SeatRow(
           />
         )
         : <span aria-hidden="true" />}
-      {agent && manages && seat.role === "editor" && where.space?._id === seat.space &&
-          where.responder !== one.id
-        ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon="chat"
-            className="member-answer"
-            disabled={busy}
-            onClick={() => act(() => call("space.agent", { space: seat.space, agent: one.id }))}
-          >
-            {say("makeAnswer")}
-          </Button>
-        )
-        : null}
     </li>
   );
 }

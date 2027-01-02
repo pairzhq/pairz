@@ -10,7 +10,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Button, go, message, Notice, Title } from "../../../../hosts/web/mod.ts";
-import type { Member, Reached, Request } from "../../contract.ts";
+import type { Counted, Member, Reached, Request } from "../../contract.ts";
 import { namesIn } from "../names.ts";
 import { placePath } from "../places.ts";
 import { SpaceHeader } from "./header.tsx";
@@ -26,6 +26,7 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
   const members = ctx.db.collection<Member>("member").find({ space: id }).value;
   const requests = ctx.db.collection<Request>("request").find({ space: id }, { sort: { at: 1 } })
     .value;
+  const counted = ctx.db.collection("member").query<Counted[]>("counts", { in: id }).value;
   const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
   if (spaces === undefined || members === undefined) return <PageLoading>{style}</PageLoading>;
   const space = spaces.find((s) => s._id === id);
@@ -50,6 +51,7 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
     <SpaceHeader
       space={space}
       members={members}
+      agents={counted?.find((one) => one.space === id)?.agents ?? 0}
       manage={manage}
       me={ctx.viewer?.name}
       call={ctx.call}

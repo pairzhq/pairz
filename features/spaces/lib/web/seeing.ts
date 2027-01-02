@@ -59,6 +59,7 @@ export const outOf = (list: Seen): string[] =>
  */
 export function seenWords(list: Seen, known: Spaces): { short: string; full: string } {
   const both = (text: string) => ({ short: text, full: text });
+  if (!list.length) return both(say("seenNowhere"));
   const few = ({ names, unseen }: { names: string[]; unseen: number }) => {
     const all = unseen ? [...names, say("seenMore", { count: unseen })] : names;
     return {
@@ -160,13 +161,6 @@ export function theirs(
   );
   return { whole, leaves: whole ? [] : leaves };
 }
-
-/** A list without a space: taken off it, or left out of all of them. */
-export const leftBy = (list: Seen, space: string): Seen | undefined =>
-  tidy([
-    ...list.filter((one) => one !== space),
-    ...(list.includes(ALL) ? [without(space)] : []),
-  ]);
 
 /**
  * What a change does, to say before it's saved: whose seeing it is new (`gains`: a list to count

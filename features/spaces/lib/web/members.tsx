@@ -32,10 +32,11 @@ import type { Invitation, Reached, Request, SpaceAgents, SpaceMembers } from "..
 import { namesIn, picturesIn } from "../names.ts";
 import { ORG } from "../reach.ts";
 import type { Everyone, Someone } from "../who.ts";
-import { InviteDialog } from "./invite-dialog.tsx";
+import { AddAgent } from "./invite-dialog.tsx";
 import { InviteForm, inviteToOrg, inviteToSpace } from "./invite.tsx";
 import { MemberSheet } from "./member-sheet.tsx";
 import { Pending, type Waiting, waitingIn } from "./pending.tsx";
+import { SeenTag } from "./seen-by.tsx";
 import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
 import {
@@ -70,13 +71,14 @@ export type Where = {
   space?: Reached;
   /** Every space the person reaches, as they're called. */
   spaces: (Reached & { called: string })[];
+  ctx: ViewContext<ReactNode>;
   me?: string;
   /** The org's people change, and its owners, by who's looking. */
   runs: boolean;
   owns: boolean;
   /** What the org is called, where it's known. */
   org?: string;
-  /** The space's default responder. */
+  /** The place's default responder: the space's, or the org's. */
   responder?: string;
   call: Call;
 };
@@ -121,13 +123,15 @@ export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
     ...ownersOf(spaces, me),
   ]);
   const pictures = picturesIn(ctx, people.map((one) => one.key));
-  // Agents can be added where the app has them (chat adds the invite surface's Agents).
-  const adds = !!space &&
-    kindsOf(ctx.resources.spaceInvite, space.kind === "personal").some((k) => k.key === "agents");
+  // Agents can be added where the app has them (its front end adds the invite surface's Agents).
+  const adding = space || found.runs
+    ? kindsOf(ctx.resources.spaceInvite, !space || space.kind === "personal")
+      .find((k) => k.key === "agents")?.view
+    : undefined;
   // What each agent is, as chat says (only when there are agents, or can be).
-  const roster = adds || agents.length
+  const roster = adding || agents.length
     ? ctx.db.collection("thread").query<Roster>("agents", {
-      ...(space ? { in: space._id } : {}),
+      in: id ?? ORG,
       names: agents,
     }).value
     : undefined;
@@ -154,7 +158,8 @@ export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
           ...(me ? { me } : {}),
           runs: found.runs,
           owns: found.owns,
-          ...(space && roster?.default[0] ? { responder: roster.default[0] } : {}),
+          ...(roster?.default[0] ? { responder: roster.default[0] } : {}),
+          ctx,
           call: ctx.call,
         }}
         people={found.people.map((one): Listed => {
@@ -170,7 +175,7 @@ export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
             ...(agent ? { agent } : {}),
           };
         })}
-        adds={adds}
+        adder={adding}
         above={extras.flatMap(([key, extra]) => draw(key, extra.view, place))}
         lines={Object.fromEntries(
           agents.map((agent) => [
@@ -240,7 +245,7 @@ function Members(
     manages,
     where: at,
     people: given,
-    adds,
+    adder,
     above,
     lines,
     sections,
@@ -257,8 +262,8 @@ function Members(
     manages: boolean;
     where: Where;
     people: Listed[];
-    /** Whether agents can be added here. */
-    adds: boolean;
+    /** The View that adds an agent, where they can be. */
+    adder?: string;
     above: ReactNode[];
     lines: Record<string, ReactNode[]>;
     sections: ReactNode[];
@@ -391,14 +396,14 @@ function Members(
         )
         : null}
       <Pending waiting={waiting} />
-      {agents.length || (adds && !typed)
+      {agents.length || (adder && !typed)
         ? (
           <section className="space-section" aria-labelledby="space-agents">
             <div className="space-section-head">
               <h3 id="space-agents" className="space-section-title">
                 {say("agents")} <span className="space-count">{agents.length}</span>
               </h3>
-              {manages && adds && !space?.archived
+              {manages && adder && !space?.archived
                 ? (
                   <Button size="sm" variant="ghost" icon="plus" onClick={() => setAdding(true)}>
                     {say("addAgent")}
@@ -408,7 +413,13 @@ function Members(
             </div>
             <p className="space-section-about">
               {agents.length
-                ? say(personal ? "agentsAboutPersonal" : "agentsAboutShared")
+                ? say(
+                  !space
+                    ? "agentsAboutOrg"
+                    : personal
+                    ? "agentsAboutPersonal"
+                    : "agentsAboutShared",
+                )
                 : say("noAgents")}
             </p>
             {agents.length ? above : null}
@@ -427,13 +438,14 @@ function Members(
           </section>
         )
         : null}
-      {space && manages && adds
+      {manages && adder
         ? (
-          <InviteDialog
+          <AddAgent
+            view={adder}
             open={adding}
             onClose={() => setAdding(false)}
-            space={space}
-            tab="agents"
+            place={space?._id ?? ORG}
+            name={space ? spaceName(space) : org?.name ?? say("organization")}
           />
         )
         : null}
@@ -482,7 +494,9 @@ function Row(
   const { space, me, responder } = where;
   const agent = one.kind === "agent";
   const seat = space ? one.in.find((each) => each.space === space._id) : undefined;
-  const role = agent || space
+  const role = agent
+    ? ""
+    : space
     ? seat && space?.kind !== "personal" ? roleName(seat.role) : ""
     : orgRoleName(one.role);
   const about = agent && one.agent?.description
@@ -521,6 +535,11 @@ function Row(
               : null}
           </span>
           {about ? <span className="space-row-what">{about}</span> : null}
+          {one.seen
+            ? one.seen.length
+              ? <SeenTag ctx={where.ctx} value={one.seen} {...(space ? { here: space._id } : {})} />
+              : <span className="space-row-what">{say("agentNowhere")}</span>
+            : null}
         </span>
         <span className="space-row-end">
           {role ? <Badge variant="outline">{role}</Badge> : null}

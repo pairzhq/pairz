@@ -98,6 +98,7 @@ test("a space's header shows its people by name", () => {
     <SpaceHeader
       space={space}
       members={members}
+      agents={2}
       manage
       me={ANA}
       call={() => Promise.resolve({} as never)}

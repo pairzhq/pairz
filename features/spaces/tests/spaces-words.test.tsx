@@ -118,7 +118,7 @@ const roster: Roster = {
   default: ["maya"],
   agents: {
     maya: { name: "Maya", icon: "🦊", description: "Writes the plans" },
-    north: { name: "North", in: "home" },
+    north: { name: "North", in: ["home"] },
   },
 };
 
@@ -163,7 +163,7 @@ function draw(): string {
     ),
   );
   view(
-    <SpaceHeader space={launch} members={members} manage me="ana" call={noCall}>
+    <SpaceHeader space={launch} members={members} agents={2} manage me="ana" call={noCall}>
       {null}
     </SpaceHeader>,
   );
@@ -171,6 +171,7 @@ function draw(): string {
     <SpaceHeader
       space={{ ...launch, archived: at }}
       members={members.slice(0, 2)}
+      agents={1}
       manage={false}
       me="bob"
       call={noCall}
@@ -182,6 +183,7 @@ function draw(): string {
     <SpaceHeader
       space={home}
       members={[member("person:ana", "manager", "home")]}
+      agents={0}
       manage
       me="ana"
       call={noCall}

@@ -1,9 +1,8 @@
 /**
  * Spaces in a terminal: `/spaces` lists those you reach, `/space <name>`
  * makes one and works there, `/work <n|id>` works in another, and
- * `/invite <email> [role]` invites someone where you work (an agent joins
- * at once: `/invite agent:north editor`), `/remove agent:north` takes one
- * out. `/invitations` lists those to you, to `/accept <n>` or `/decline <n>`.
+ * `/invite <email> [role]` invites someone where you work (an agent works
+ * there at once: `/invite agent:north`), `/remove agent:north` takes one out. `/invitations` lists those to you, to `/accept <n>` or `/decline <n>`.
  * Agents (with the chat feature): `/agents` lists who works here, `/agent
  * Maya: what it does` makes one here, `/default maya` makes it the default responder.
  */
@@ -11,6 +10,7 @@ import { command, type Commands, dim, type Terminal } from "../../../../hosts/te
 import type { Invitation } from "../../collections/invitation.ts";
 import type { Request } from "../../collections/request.ts";
 import { nameOf } from "../../lib/names.ts";
+import { joining, leaving, type Seen } from "../../lib/seen.ts";
 
 /** People by name, as their profiles say. */
 const namesOf = (term: Terminal, ids: string[]) =>
@@ -22,8 +22,12 @@ type Space = { _id: string; name: string; kind: string };
 type Here = {
   here: string[];
   default: string[];
-  agents: Record<string, { name?: string; description?: string }>;
+  agents: Record<string, { name?: string; description?: string; in?: Seen }>;
 };
+/** Where an agent works, by its list. */
+const listOf = async (term: Terminal, space: string, id: string): Promise<Seen> =>
+  (await term.runtime.query<Here>("thread.agents", { in: space, names: [id] })).agents[id]?.in ??
+    [];
 
 const commands: Commands = {
   "/spaces": command({
@@ -111,10 +115,12 @@ const commands: Commands = {
       }
       if (who.startsWith("agent:")) {
         const id = who.slice("agent:".length);
-        await term.runtime.call("member.set", { space, member: { kind: "agent", id }, role });
-        return await term.print(
-          dim(`${id} is ${role === "editor" ? "an" : "a"} ${role} here now.`),
-        );
+        await term.runtime.call("seen.set", {
+          on: "agent",
+          id,
+          in: joining(await listOf(term, space, id), space),
+        });
+        return await term.print(dim(`${id} works here now.`));
       }
       await term.runtime.call("invitation.send", { space, email: who, role });
       await term.print(dim(`Invited ${who}; they join once they accept.`));
@@ -131,7 +137,13 @@ const commands: Commands = {
       const [kind, id] = who.startsWith("agent:") || who.startsWith("person:")
         ? [who.slice(0, who.indexOf(":")), who.slice(who.indexOf(":") + 1)]
         : ["person", who];
-      await term.runtime.call("member.remove", { space, member: { kind, id } });
+      if (kind === "agent") {
+        await term.runtime.call("seen.set", {
+          on: "agent",
+          id,
+          in: leaving(await listOf(term, space, id), space),
+        });
+      } else await term.runtime.call("member.remove", { space, member: { kind, id } });
       await term.print(dim(`${id} is out of this space.`));
     },
   }),
@@ -175,11 +187,6 @@ const commands: Commands = {
         in: space,
         name,
         ...(description ? { description } : {}),
-      });
-      await term.runtime.call("member.set", {
-        space,
-        member: { kind: "agent", id: agent },
-        role: "editor",
       });
       await term.print(dim(`${name} works here now: @${agent}.`));
     },

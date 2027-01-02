@@ -7,6 +7,7 @@
  */
 import type { Member, Reached, Space } from "../../contract.ts";
 import { nameOf } from "../names.ts";
+import type { Seen } from "../seen.ts";
 import { say } from "./words.ts";
 
 /** Someone, as a space's name says them: their name, else an email's name part. */
@@ -106,36 +107,6 @@ export const ROLES = [
   },
 ] as const;
 
-/**
- * The roles an agent works in (never manager), editor first, each with what
- * it lets: an editor answers chats there and adds to what's there; a viewer
- * only reads it, for chats where it's an editor. Labels are read when shown,
- * so they follow the app's words.
- */
-export const AGENT_ROLES: readonly [
-  { readonly value: "editor"; readonly label: string; readonly lets: string },
-  { readonly value: "viewer"; readonly label: string; readonly lets: string },
-] = [
-  {
-    value: "editor",
-    get label() {
-      return say("roleEditor");
-    },
-    get lets() {
-      return say("agentEditorLets");
-    },
-  },
-  {
-    value: "viewer",
-    get label() {
-      return say("roleViewer");
-    },
-    get lets() {
-      return say("agentViewerLets");
-    },
-  },
-] as const;
-
 /** A role with its article, as a sentence says it: "an editor", "a viewer". */
 export const aRole = (role: string) => {
   const name = roleName(role).toLowerCase();
@@ -167,16 +138,18 @@ export const invitedNote = (emails: string[]) =>
 export const roleName = (role: string) =>
   ROLES.find((r) => r.value === role)?.label ?? role[0]?.toUpperCase() + role.slice(1);
 
-/** The agents among them. */
-export const agentsIn = (members: Member[]) =>
-  members.filter((m) => whoOf(m.member).kind === "agent");
-
 /** The people among them. */
 export const peopleIn = (members: Member[]) =>
   members.filter((m) => whoOf(m.member).kind === "person");
 
-/** What chat's `thread.agents` says of an agent: what it's shown as, does, and where it belongs. */
-export type AgentShown = { name?: string; icon?: string; description?: string; in?: string };
+/** What chat's `thread.agents` says of an agent: what it's shown as, does, where it works, and whether the app declares it. */
+export type AgentShown = {
+  name?: string;
+  icon?: string;
+  description?: string;
+  in?: Seen;
+  from?: "app" | "changed";
+};
 
 /** Who answers in a space, as `thread.agents` says, and what each agent asked about is. */
 export type Roster = { here: string[]; default: string[]; agents: Record<string, AgentShown> };
