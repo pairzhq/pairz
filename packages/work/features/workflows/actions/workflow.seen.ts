@@ -10,6 +10,8 @@ import { workflowOf } from "../lib/load.ts";
 
 export default defineAction({
   description: "Says who sees a workflow",
+  // Its caller may take their own space off, and no other: `seen.set` has said so.
+  as: "workflows",
   // No `allow`: only code calls it (`seen.set`).
   atomic: true,
   run: async (ctx, { id, in: list }: { id: string; in: Seen }) => {

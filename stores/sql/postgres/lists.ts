@@ -22,7 +22,8 @@ import {
   type Lists,
   valueColumn,
 } from "../shared/lists.ts";
-import type { Scalars } from "../shared/filter.ts";
+import type { ScalarType } from "../../../runtime/store.ts";
+import type { Bind, Scalars } from "../shared/filter.ts";
 import { held, postgres } from "./dialect.ts";
 import { constant, ident, type Row, type Session } from "./layout.ts";
 
@@ -31,6 +32,7 @@ const PAGE = 5_000;
 
 const literal = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const TYPES = { string: 'text COLLATE "C"', number: "numeric", boolean: "boolean" };
+const ARRAYS = { string: "text", number: "numeric", boolean: "boolean" };
 const CASTS = { string: 'COLLATE "C"', number: "::numeric", boolean: "::boolean" };
 
 /** The tables of a schema's list indexes, tenants' entries in them and up to when they're kept. */
@@ -75,8 +77,16 @@ export function listsOf(at: {
   const t = (table: string) => `${ident(schema)}.${table}`;
   const documents = (collection: string, as: string) =>
     `${t("nodes")} ${as} WHERE ${as}.tenant = ${T} AND ${as}.collection = ${literal(collection)}`;
+  const array = (values: unknown[], type: ScalarType) => (bind: Bind) =>
+    `${bind(values.map(String))}::${ARRAYS[type]}[]`;
   const sql: Lists = {
-    dialect: postgres,
+    dialect: {
+      ...postgres,
+      // An array, not rows: the planner then looks the entries up by each value, and never goes
+      // through them all for a few.
+      oneOf: (expression, type, values, bind) =>
+        `${expression} = ANY (${array(values, type)(bind)})`,
+    },
     scope: `tenant = ${T} AND `,
     table: t,
     documents,
@@ -99,9 +109,9 @@ export function listsOf(at: {
     },
     each: (values, type, columns, _table, top, bind) =>
       `SELECT DISTINCT ${columns.map((c) => `e.${c}`).join(", ")} FROM ` +
-      `unnest(${bind(values.map(String))}::${
-        type === "string" ? "text" : type === "number" ? "numeric" : "boolean"
-      }[]) q(v) CROSS JOIN LATERAL (${top(columns.join(", "), "q.v")}) e`,
+      `unnest(${array(values, type)(bind)}) q(v) CROSS JOIN LATERAL (${
+        top(columns.join(", "), "q.v")
+      }) e`,
   };
   /** Every index declared that holds a list; and each collection's scalars, for its `where`. */
   let declared: ListIndex[] = [];

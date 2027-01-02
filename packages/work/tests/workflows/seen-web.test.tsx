@@ -165,6 +165,11 @@ test("Setup is one page: columns, their stages and actions, fields, who sees it,
       assert.match(page(), /can't be brought back/);
     });
     await at(rt, "rita", `/workflow/${workflow}?in=mgmt`, () => assert.equal(tiles().length, 5));
+    // By space there too, for who reaches them.
+    await at(rt, "ana", `/workflow/${workflow}?in=mgmt`, async () => {
+      await click("alpha3", ".board-option");
+      assert.deepEqual(tiles(), ["Home page", "Launch day", "New site"]);
+    });
     // One space's editor reads it: it's every space's.
     await at(rt, "bob", `/workflow/${workflow}?in=alpha&setup=`, () => {
       assert.match(page(), /Several spaces see this workflow/);

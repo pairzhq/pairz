@@ -16,6 +16,7 @@ import { NewWorkflow } from "../../features/workflows/lib/web/workflow-head.tsx"
 import { BoardView } from "../../features/workflows/lib/web/board-view.tsx";
 import { CardSheet } from "../../features/workflows/lib/web/card-sheet.tsx";
 import { columnItems } from "../../features/workflows/lib/web/column.tsx";
+import { SetupView } from "../../features/workflows/lib/web/setup.tsx";
 import { FieldsSetup } from "../../features/workflows/lib/web/fields-editor.tsx";
 
 const WORKFLOW: Workflow = {
@@ -456,6 +457,32 @@ test("a workflow from before shows as it did: no fields, no filter for them", ()
   const shown = renderToStaticMarkup(view({ workflow: OLD }));
   assert.doesNotMatch(shown, /board-card-fields|>Fields</);
   assert.match(shown, /Another/);
+});
+
+test("while every card comes to say who sees it, Setup says how far it is", () => {
+  const places = ["s1", "s2"].map((id) => ({
+    _id: id,
+    name: `Space ${id}`,
+    kind: "shared",
+    can: ["read", "write"],
+  }));
+  const shown = (more: Partial<Workflow>) =>
+    renderToStaticMarkup(
+      <SetupView
+        ctx={ctx}
+        workflow={{ ...WORKFLOW, in: ["s1", "s2"], watch: ["s2"], ...more }}
+        workflows={[]}
+        place="*"
+        places={places}
+        can={false}
+        items={[]}
+        counts={{}}
+        onDelete={() => {}}
+      />,
+    );
+  assert.match(shown({ watching: 1_000 }), /role="status"[^]*Under way: 1,?000 cards so far\./);
+  assert.match(shown({}), /Space s2/);
+  assert.doesNotMatch(shown({}), /Under way/);
 });
 
 test("what other features set for a column, in their order: a mark that leads to Setup", () =>

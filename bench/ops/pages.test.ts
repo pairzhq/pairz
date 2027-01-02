@@ -28,15 +28,31 @@
  *
  *                                                 1.0.0-rc.134    since
  *   the latest 50 a space sees                    120 / 2,231     182 / 187
+ *
+ * Measured 2027-01-02, in pages, once a card says every space that sees it: a workflow of one space
+ * with 1,000 / 20,000 finished cards, and one that ten spaces see with 10,000 / 50,000 cards:
+ *
+ *   one space's: its cards, on its page           376 / 370
+ *     finishing one more                          73 / 73
+ *     a turn in its space                         117 / 115
+ *   ten spaces': its cards, in one of them        436 / 575
+ *     all of them, in the org                     46 / 53
+ *     those someone of one space sees there       432 / 577
+ *     finishing one                               74 / 87
+ *     choosing a card: the latest                 135 / 181
+ *     by a title few have (it looks in them all)  3,251 / 21,222
+ *
+ * (Choosing one of 20,000 by its title took at most 71 ms the first time, PostgreSQL 16.)
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Outline } from "../../features/history/mod.ts";
-import { defineFeature, type Store, type ViewContext } from "../../runtime/mod.ts";
+import { type Actor, defineFeature, type Store, type ViewContext } from "../../runtime/mod.ts";
 import { type PostgresPool, postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { env, test } from "../../testing/mod.ts";
 import { workflows } from "../../packages/work/mod.ts";
 import type { Card, Workflow } from "../../packages/work/contract.ts";
 import { cardReads } from "../../packages/work/features/workflows/lib/cards.ts";
+import { listedAt } from "../../features/spaces/contract.ts";
 import { ana, start } from "./app.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
@@ -182,11 +198,11 @@ const charged = (url: string, days: number) =>
     return seen.pages;
   });
 
-/** What a workflow's page reads of its cards. */
-const cards = (item: { _id: string }, ctx: ViewContext) => {
+/** What a workflow's page reads of its cards, where it's looked at from (a space, or `*`). */
+const cards = (item: { _id: string; from: string }, ctx: ViewContext) => {
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id }).value;
   return workflow &&
-    cardReads(workflow).map((r) =>
+    cardReads(workflow, listedAt(item.from)).map((r) =>
       ctx.db.collection<Card>("card").find(r.filter, r.options).value?.length
     );
 };
@@ -221,7 +237,8 @@ const workflow = (url: string, n: number) =>
             const at = new Date(Date.now() - (n - from - i) * 60_000).toISOString();
             return {
               _id: `old-${from + i}`,
-              in: first.space,
+              in: [first.space],
+              own: [first.space],
               workflow: made.workflow,
               column: "done",
               order: (from + i + 1) * 1_024,
@@ -240,7 +257,7 @@ const workflow = (url: string, n: number) =>
     const { runtime } = await start(features, postgresStore({ pool, schema }));
     await runtime.idle();
     seen.pages = 0;
-    const page = runtime.observe("cards", { _id: made.workflow }, as);
+    const page = runtime.observe("cards", { _id: made.workflow, from: first.space }, as);
     assertEquals((await page.ready).status, "ready");
     page.close();
     const shown = seen.pages;
@@ -253,6 +270,93 @@ const workflow = (url: string, n: number) =>
     const turn = seen.pages;
     await runtime.close();
     return { shown, moved, turn };
+  });
+
+/**
+ * The pages a workflow that ten spaces see takes, with `n` cards (20 of each space's under way, the
+ * rest finished): its board in one space, all of it in the org, what someone of one space sees of
+ * it there, finishing a card, and choosing a card to point to, the latest first or by its title.
+ */
+const sharedWorkflow = (url: string, n: number) =>
+  within(url, async (base, schema) => {
+    const features = [workflows, defineFeature({ name: "page", views: { cards } })];
+    const first = await start(features, postgresStore({ pool: base, schema }));
+    const { workflow } = await first.runtime.call<{ workflow: string }>(
+      "workflow.create",
+      { in: first.space, name: "Delivery" },
+      { actor: ana },
+    );
+    await first.runtime.close();
+    const spaces = Array.from({ length: 10 }, (_, i) => `space-${i}`);
+    const one = { actor: { kind: "person" as const, id: "one" } };
+    const store = await postgresStore({ pool: base, schema });
+    const { epoch } = await store.open();
+    const member = (space: string, who: string, role: string) => ({
+      _id: `${space}|person:${who}`,
+      space,
+      member: `person:${who}`,
+      role,
+    });
+    await store.transaction(epoch, async (tx) => {
+      await tx.insert("space", spaces.map((_id) => ({ _id, name: _id, kind: "shared" })));
+      await tx.insert("member", [
+        member("*", "ana", "owner"),
+        member("*", "one", "member"),
+        member("space-3", "one", "editor"),
+      ]);
+      await tx.update("workflow", { _id: workflow }, { $set: { in: spaces } });
+    });
+    for (let from = 0; from < n; from += 1_000) {
+      await store.transaction(epoch, (tx) =>
+        tx.insert(
+          "card",
+          Array.from({ length: 1_000 }, (_, i) => {
+            const k = from + i;
+            const own = k % 50 ? [spaces[k % 10]] : [spaces[k % 10], "space-9"];
+            const at = new Date(1.8e12 + k * 60_000).toISOString();
+            return {
+              _id: `card-${k}`,
+              in: own,
+              own,
+              workflow,
+              column: k < 200 ? k % 2 ? "doing" : "backlog" : "done",
+              order: (k + 1) * 1_024,
+              title: `Card ${k} ${crypto.randomUUID().slice(0, 8)}`,
+              description: crypto.randomUUID().repeat(10),
+              at,
+            };
+          }),
+        ));
+    }
+    await store.close();
+    await base.writes.query(`ANALYZE "${schema}".nodes`);
+    const { seen, pool } = counting(base);
+    const { runtime } = await start(features, postgresStore({ pool, schema }));
+    await runtime.idle();
+    const reads = async (work: () => Promise<unknown>) => {
+      seen.pages = 0;
+      await work();
+      return seen.pages;
+    };
+    const board = (from: string, as: { actor: Actor }, count: number) =>
+      reads(async () => {
+        const page = runtime.observe("cards", { _id: workflow, from }, as);
+        const out = await page.ready as { value: number[] };
+        assertEquals(out.value.reduce((all, one) => all + one, 0), count);
+        page.close();
+      });
+    const found = {
+      space: await board("space-3", one, 20 + 51),
+      org: await board("*", { actor: ana }, 200 + 51),
+      member: await board("*", one, 20 + 51),
+      finished: await reads(() =>
+        runtime.call("card.move", { card: "card-3", column: "done" }, one)
+      ),
+      latest: await reads(() => runtime.query("card.find", {}, one)),
+      titled: await reads(() => runtime.query("card.find", { typed: `card ${n - 7}` }, one)),
+    };
+    await runtime.close();
+    return found;
   });
 
 /** The pages it takes to find the latest 50 of `n` documents that one of 20 spaces sees. */
@@ -302,6 +406,16 @@ for (const [name, url] of Object.entries(databases)) {
       assert(
         many[what] < few[what] * 1.5,
         `${what}: ${many[what]} pages at 20,000 cards, ${few[what]} at 1,000`,
+      );
+    }
+  });
+
+  test(`${name}: a workflow ten spaces see reads as much among many cards as among few`, async () => {
+    const [few, many] = [await sharedWorkflow(url, 10_000), await sharedWorkflow(url, 50_000)];
+    for (const what of ["space", "org", "member", "finished", "latest"] as const) {
+      assert(
+        many[what] < few[what] * 1.5,
+        `${what}: ${many[what]} pages at 50,000 cards, ${few[what]} at 10,000`,
       );
     }
   });

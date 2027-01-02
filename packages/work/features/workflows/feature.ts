@@ -63,12 +63,12 @@ export default {
   // Everything stored that said `board`, this feature's and others', says `workflow`.
   reshapes,
   upgrades: ["board.upgradeStages"],
-  // Links name two cards, and their reader may see only one: nobody reads them as they are
-  // (`card.links` says what each may see), or writes them but through the Actions.
-  // Only the Actions change them: a write from outside (`direct`) could leave a card in a column
-  // its workflow doesn't have, or two at one place.
   guard: (_actor, { collection, access, direct }) => {
+    // A link names two cards, and its reader may see only one: nobody reads it as it is
+    // (`card.links` says what each may see), or writes it but through the Actions.
     if (collection === "cardLink") return NONE;
+    // Only the Actions change them: a write from outside (`direct`) could leave a card in a
+    // column its workflow doesn't have, or two at one place.
     if ((collection === "workflow" || collection === "card") && direct && access === "write") {
       throw failure("forbidden", "Workflows and cards change through their Actions.", {
         public: true,
