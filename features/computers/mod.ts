@@ -117,7 +117,8 @@ export * from "./contract.server.ts";
  * proven by a DNS TXT record (`domain.claim`, `domain.verify`: see
  * lib/domains.ts). A space's environment (variables and secrets, its
  * managers' `env.set`) is what its jobs and shells run with, and its apps
- * (see collections/envVar.ts); secrets are sealed with `computers: { key }`.
+ * (see collections/envVar.ts); one may be several spaces', or all the org's,
+ * and a name is there once in each. Secrets are sealed with `computers: { key }`.
  *
  * Files cross between a chat and its space's computer: an agent saves one
  * sent in the chat into the folder (`save_file`, a write like any other) and
