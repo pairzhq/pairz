@@ -227,4 +227,4 @@ const pathOf = (workflow: string, query: Record<string, string | undefined>) => 
 };
 
 /** The Workflows tab of a space, or of the org (`*`). */
-export const workflowsTab = (space: string) => placePath(space, "workflows");
+export const workflowsTab = (space: string): string => placePath(space, "workflows");
