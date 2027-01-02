@@ -28,7 +28,7 @@ import {
   readsLarge,
 } from "./prices.ts";
 import { createExecutor, type Executor } from "./executor.ts";
-import { pendingUpgrades, upgradeCall, upgradeFailed, UPGRADES } from "./upgrades.ts";
+import { pendingUpgrades, upgradeFailed, UPGRADES } from "./upgrades.ts";
 import { reshape } from "./reshape.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
@@ -3114,14 +3114,14 @@ export async function createOwner(
     };
     try {
       await executor.ready;
-      for (const action of upgrades) {
+      for (const { action, call } of upgrades) {
         try {
-          await begin(action, {}, upgradeCall(action), true);
+          await begin(action, {}, call, true);
         } catch (error) {
           throw upgradeFailed(action, error);
         }
         await commit((tx) =>
-          tx.insert(UPGRADES, [{ _id: action, at: new Date().toISOString() }], { ifAbsent: true })
+          tx.replace(UPGRADES, { _id: action }, { at: new Date().toISOString() }, { upsert: true })
         );
       }
     } catch (error) {

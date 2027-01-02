@@ -236,10 +236,7 @@ export async function readersOf(
     }
     for (const [one, spaces] of places) {
       const role = roles.get(one);
-      if (role === "guest") {
-        if (list.includes(GUESTS)) people.add(one);
-        continue;
-      }
+      if (role === "guest" && !list.includes(GUESTS)) continue;
       const hidden = spaces.some((s) => list.includes(`${OUT}${s}`)) &&
         spaces.every((s) => out.has(s));
       if (runsOrg(role) || !hidden) people.add(one);

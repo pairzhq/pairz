@@ -108,10 +108,11 @@ type Sight = { places: string[]; listed: Filter };
 /** The spaces among `places` that being left out of "all spaces" is said of. */
 const shownTo = (places: string[], reach: Reach) => places.filter((key) => inASpace(key, reach));
 
-/** What those at `places` see, by its list: it names one, and if all spaces see it, one isn't left out. */
+/** What those at `places` see, by its list: it names one, and if all spaces see it (guests too), one isn't left out. */
 function among(places: string[], reach: Reach): Filter {
   const named = on("in", { $in: places });
-  if (!places.includes(ORG) || reach.get(ORG)?.can.has("manage")) return named;
+  const all = places.includes(ORG) || places.includes(GUESTS);
+  if (!all || reach.get(ORG)?.can.has("manage")) return named;
   const spaces = shownTo(places, reach);
   if (spaces.length === 1) return on("in", { $in: places, $ne: without(spaces[0]) });
   return spaces.length

@@ -9,6 +9,7 @@ import actionInvitationSend from "./actions/invitation.send.ts";
 import actionMemberExpire from "./actions/member.expire.ts";
 import actionMemberRemove from "./actions/member.remove.ts";
 import actionMemberSet from "./actions/member.set.ts";
+import actionMemberUpgradeAgents from "./actions/member.upgradeAgents.ts";
 import actionOrgInvite from "./actions/org.invite.ts";
 import actionOrgInvites from "./actions/org.invites.ts";
 import actionOrgJoin from "./actions/org.join.ts";
@@ -292,6 +293,13 @@ export const spaces: Feature = defineFeature({
           "role",
           "space"
         ],
+        "additionalProperties": false
+      },
+    },
+    "member.upgradeAgents": {
+      ...actionMemberUpgradeAgents,
+      input: {
+        "type": "object",
         "additionalProperties": false
       },
     },

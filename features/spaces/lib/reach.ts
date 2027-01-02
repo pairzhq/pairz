@@ -665,12 +665,10 @@ export function verbsOn(list: Seen, reach: Reach): Set<Verb> {
   const has = (key: string, verb: Verb) => !!reach.get(key)?.can.has(verb);
   const spaces = [...reach.keys()].filter((key) => inASpace(key, reach));
   const all = (verb: Verb) =>
-    has(ORG, verb) && list.includes(ORG) &&
+    ((has(ORG, verb) && list.includes(ORG)) || (has(GUESTS, verb) && list.includes(GUESTS))) &&
     (!list.includes(OUT) || has(ORG, "manage") || !spaces.length ||
       spaces.some((space) => has(space, verb) && !list.includes(without(space))));
-  const some = (verb: Verb) =>
-    spacesOn(list).some((space) => has(space, verb)) || all(verb) ||
-    (list.includes(GUESTS) && has(GUESTS, verb));
+  const some = (verb: Verb) => spacesOn(list).some((space) => has(space, verb)) || all(verb);
   const manages = has(ORG, "manage") ||
     (!list.includes(ORG) && !!list.length && list.every((space) => has(space, "manage")));
   return new Set<Verb>([

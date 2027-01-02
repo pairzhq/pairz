@@ -83,6 +83,8 @@ export default {
   // Invitations match people by the email they signed in with.
   requires: ["identity"],
   guard: rules,
+  // Up to rc.134 agents were members of the spaces they worked in.
+  upgrades: ["member.upgradeAgents"],
   labels,
   // The people an app names in its org (`orgPeople`) join with an org role, in an app serving one.
   check(merged) {

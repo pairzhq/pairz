@@ -23,10 +23,29 @@
  * features: [models, chat, ...access, team, app]
  * ```
  */
-import { failure, type Feature } from "pairz";
+import { failure, type Feature, type Reshape } from "pairz";
+import { ALL, GUESTS } from "pairz/features/spaces/contract";
+
+/**
+ * Where an agent belonged, up to rc.134 (a space, or the org, as one that said nothing), as a list
+ * (spaces' lib/seen.ts). Where it works, spaces' `member.upgradeAgents` says then.
+ */
+const seen: Reshape = {
+  collection: "agent",
+  doc: (doc) =>
+    Array.isArray(doc.in)
+      ? undefined
+      : { ...doc, in: doc.in === undefined || doc.in === ALL ? [ALL, GUESTS] : [doc.in] },
+  // One that works in no space says one there isn't: who runs the org finds it.
+  back: (doc) => {
+    if (!Array.isArray(doc.in)) return undefined;
+    return { ...doc, in: doc.in.includes(ALL) ? ALL : doc.in[0] ?? "none" };
+  },
+};
 
 export default {
   requires: ["chat"],
+  reshapes: { "agent.seen": seen },
   // An agent is a member of spaces, with its tools and model: its Actions check what it's given.
   guard: (_actor, { collection, access, direct }) => {
     if (collection === "agent" && direct && access === "write") {

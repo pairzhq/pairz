@@ -309,6 +309,14 @@ test("seen by: guests see what names a space of theirs, and what's open to them"
   const set = (id: string) =>
     runtime.call<number>("t.set", { c: "thing", id, set: { n: 1 } }, { actor: person("gus") });
   assertEquals([await set("open"), await set("orgAlpha"), await set("org")], [0, 1, 0]);
+  // Left out of what all spaces see, a space's guests don't see it, unless another of theirs does.
+  const out = { _id: "noAlpha", in: ["*", "*guests", "-", "-alpha"] };
+  await runtime.call("t.put", { docs: [["thing", out]] });
+  const noAlpha = async () => (await sees(person("gus"))).split(" ").includes("noAlpha");
+  assertEquals(await noAlpha(), false);
+  await runtime.call("t.put", { docs: [member("beta", "person:gus", "viewer")] });
+  assertEquals(await noAlpha(), true);
+  await runtime.call("t.put", { docs: [["thing", { ...out, in: ["hr"] }]] });
   // Guests read what North says in Alpha: what isn't theirs to read, it doesn't bring up. What it
   // works with (`manage`) is as ever.
   assertEquals(await sees(north("bob", "alpha")), "alpha bobs both open orgAlpha");

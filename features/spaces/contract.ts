@@ -162,6 +162,8 @@ export {
   verbsOn,
 } from "./lib/reach.ts";
 export { agentsAt, listedFor, placesOf } from "./lib/agents.ts";
+/** Agents as members of their spaces again, for going back to rc.134 (`unshape` after it). */
+export { seated } from "./lib/agents-upgrade.ts";
 export { mayAll } from "./lib/showing.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
