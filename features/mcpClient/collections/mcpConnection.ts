@@ -1,7 +1,8 @@
 /**
  * A person's connection to an MCP server, with their own sign-in: whose it
- * is, where it works (a space, a personal server `SELF`, or the org `ORG`), its server
- * and its catalog entry (`server`; none for one from before the catalog), how
+ * is, its catalog entry (`server`), which says where it works, and the spaces
+ * it was made for (`in`): where it's everyone's, once its person lends it
+ * (`shared`), and where one from before the catalog, with no entry, works; how
  * it stands, and its tools as the server last listed them. Its tokens (and a
  * client secret, when it has one) are private fields, sealed with the feature's
  * key. Its changes record no events (a lifecycle event copies the document).
@@ -18,11 +19,11 @@ import type {
 // Its document as the schema says it; `Connection` below is how code reads one.
 interface ConnectionFields {
   person: string;
-  in: string;
+  in: string[];
   name: string;
   url: string;
   status: McpStatus;
-  // Shared with its space by its manager: anyone's there (a service account).
+  // Lent to its spaces by who manages them: anyone's there (a service account).
   shared?: boolean;
   off?: string[];
   // Its catalog entry.
@@ -66,11 +67,11 @@ export default defineCollection<ConnectionFields>({
 export type Connection = {
   _id: string;
   person: string;
-  in: string;
+  in: string[];
   name: string;
   url: string;
   status: McpStatus;
-  // Shared with its space by its manager: anyone's there (a service account).
+  // Lent to its spaces by who manages them: anyone's there (a service account).
   shared?: boolean;
   off?: string[];
   server?: string;

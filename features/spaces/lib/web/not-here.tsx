@@ -13,9 +13,8 @@ import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Avatar, Button, message, Notice } from "../../../../hosts/web/mod.ts";
 import type { Member, Reached } from "../../contract.ts";
-import type { Roster } from "./agents.tsx";
 import STYLE from "./style.css.ts";
-import { listed, spaceName } from "./who.ts";
+import { listed, type Roster, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;

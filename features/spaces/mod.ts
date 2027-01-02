@@ -48,8 +48,13 @@ import resourceToolsRequestAccess from "./resources/tools/request_access.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import viewContextElsewhere from "./views/context/elsewhere.ts";
 import viewContextWhere from "./views/context/where.ts";
+import type { JSONSchema, QueryDef } from "../../runtime/mod.ts";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * Spaces: who reaches what, for every collection that shares its documents.
@@ -728,6 +733,18 @@ export const spaces: Feature = defineFeature({
           "role",
           "space"
         ]
+      },
+      queries: {
+        ...collectionMember.queries,
+        "who": withInput(collectionMember.queries?.["who"], {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }),
       },
     },
     "profile": {

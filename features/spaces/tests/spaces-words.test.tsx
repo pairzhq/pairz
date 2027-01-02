@@ -14,19 +14,17 @@ import { englishLeft, pseudoWords } from "../../../testing/words.ts";
 import type { Invitation, Member, Reached, Request } from "../contract.ts";
 import type { OrgHere, Standing } from "../../web-shell/contract.ts";
 import { spacesWeb } from "../web.ts";
-import { Agents, type Roster } from "../lib/web/agents.tsx";
 import { SpaceHeader } from "../lib/web/header.tsx";
 import { InvitationCard } from "../lib/web/invitation.tsx";
-import { InviteForm } from "../lib/web/invite.tsx";
+import { InviteForm, inviteToSpace } from "../lib/web/invite.tsx";
 import { NewSpace } from "../lib/web/new-space.tsx";
-import { Pending } from "../lib/web/pending.tsx";
+import { Pending, waitingIn } from "../lib/web/pending.tsx";
 import { SpaceTree } from "../lib/web/tree.tsx";
 import { invitationsRailView, invitationsView } from "../lib/web/invitations.tsx";
 import { invitingView } from "../lib/web/inviting.tsx";
 import { membersView } from "../lib/web/members.tsx";
 import { notHereView } from "../lib/web/not-here.tsx";
 import { orgAboutView } from "../lib/web/org-about.tsx";
-import { orgMembersView } from "../lib/web/org-members.tsx";
 import { OrgShown } from "../lib/web/org.tsx";
 import { overviewView, peopleView } from "../lib/web/overview.tsx";
 import { NotTheirs } from "../lib/web/page.tsx";
@@ -39,7 +37,7 @@ import { settingsView } from "../lib/web/settings.tsx";
 import { spaceView } from "../lib/web/space.tsx";
 import { spacesRailView } from "../lib/web/spaces.tsx";
 import { archiveStep, leaveStep, newSpaceStep, renameStep } from "../lib/web/steps.ts";
-import { aRole, invitedNote, listed, roleName, spaceName } from "../lib/web/who.ts";
+import { aRole, invitedNote, listed, roleName, type Roster, spaceName } from "../lib/web/who.ts";
 import { say } from "../lib/web/words.ts";
 
 const noCall = () => Promise.resolve({} as never);
@@ -129,6 +127,11 @@ const reads = {
   "invitation.mine": invitations,
   "thread.agents": roster,
   member: members,
+  "member.who": {
+    people: members.map((m) => ({ key: m.member, in: [{ space: "launch", role: m.role }] })),
+    runs: true,
+    owns: true,
+  },
   request: requests,
   invitation: invitations,
 };
@@ -189,7 +192,10 @@ function draw(): string {
   // Members, settings, inviting, the panel.
   view(membersView({ _id: "launch" }, spaces()));
   view(
-    membersView({ _id: "home" }, spaces({}, { member: [member("person:ana", "manager", "home")] })),
+    membersView(
+      { _id: "home" },
+      spaces({}, { "member.who": { people: [{ key: "person:ana", in: [] }], runs: true } }),
+    ),
   );
   view(membersView({ _id: "launch" }, spaces({}, { "space.reached": undefined })));
   view(settingsView({ _id: "launch" }, spaces()));
@@ -203,41 +209,6 @@ function draw(): string {
   view(spacePanelView({ _id: "home" }, spaces()));
   view(spacePanelView({ _id: "nope" }, spaces()));
   // Agents, invitations, requests.
-  view(
-    <Agents
-      space={launch}
-      spaces={[home, launch]}
-      members={members.filter((m) => m.member.startsWith("agent:"))}
-      roster={roster}
-      manage
-      adds
-      onAdd={() => {}}
-      call={noCall}
-    />,
-  );
-  view(
-    <Agents
-      space={home}
-      spaces={[home]}
-      members={[]}
-      manage
-      adds
-      onAdd={() => {}}
-      call={noCall}
-    />,
-  );
-  view(
-    <Agents
-      space={launch}
-      spaces={[launch]}
-      members={[member("agent:maya", "viewer")]}
-      roster={roster}
-      manage={false}
-      adds={false}
-      onAdd={() => {}}
-      call={noCall}
-    />,
-  );
   view(
     <ul>
       <InvitationCard invitation={invitations[0]} call={noCall} />
@@ -261,8 +232,8 @@ function draw(): string {
   // On the rail, the sidebar folded.
   view(invitationsRailView({}, ctxOf(reads, { path: "/chat" })));
   view(spacesRailView({}, spaces({ in: "launch", path: "/" })));
-  view(<Pending invitations={invitations} me="ana" call={noCall} />);
-  view(<InviteForm space={launch} call={noCall} />);
+  view(<Pending waiting={waitingIn(invitations, { me: "ana", call: noCall, names: {} })} />);
+  view(<InviteForm to={inviteToSpace("launch", noCall)} />);
   view(<NewSpace create={() => Promise.resolve()} />);
   view(
     <SpaceTree
@@ -319,7 +290,7 @@ function draw(): string {
     ),
   );
   view(orgAboutView({}, ctxOf(reads, { org, role: null, staff: true })));
-  view(orgMembersView({}, ctxOf(reads, { org, role: "owner" })));
+  view(membersView({ _id: "*" }, ctxOf(reads, { org, role: "owner" })));
   // A tab's sections, as tabs above.
   const settings = tabsOf(spacesWeb.resources!.tabs, "launch").find((t) => t.key === "settings")!;
   view(<TabSections tab={settings} picked menu="top">{null}</TabSections>);
@@ -410,7 +381,7 @@ test("with every word replaced, no English of spaces is left", () => {
     for (
       const key of [
         "agents",
-        "addAgent",
+        "agentsAboutShared",
         "workBoth",
         "invitePeople",
         "waitingToJoin",
@@ -457,7 +428,6 @@ test("with none given, spaces say what they always did", () => {
       "Invite people",
       "Waiting to join",
       "Default responder",
-      "Add an agent",
       "Let in",
       "Turn down",
       "Take back",

@@ -21,11 +21,10 @@ import {
   Time,
 } from "../../../../hosts/web/mod.ts";
 import type { Member, Reached } from "../../contract.ts";
-import type { Roster } from "./agents.tsx";
 import { InviteDialog } from "./invite-dialog.tsx";
 import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
-import { byKind, peopleIn, roleName, spaceName, whoOf } from "./who.ts";
+import { agentsIn, peopleIn, roleName, type Roster, spaceName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -49,7 +48,7 @@ export const settingsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   const adds = kindsOf(ctx.resources.spaceInvite, space.kind === "personal")
     .some((k) => k.key === "agents");
   // What each of its agents is, as chat says (only when it has agents).
-  const roster = byKind(members).agents.length
+  const roster = agentsIn(members).length
     ? ctx.db.collection("thread").query<Roster>("agents", { in: id }).value
     : undefined;
   return (
@@ -103,7 +102,7 @@ function Settings(
             ? <Input value={say("personal")} disabled aria-label={say("spaceNameLabel")} />
             : <Rename space={space} manage={manage} call={call} />}
         </Setting>
-        {adds || byKind(members).agents.length
+        {adds || agentsIn(members).length
           ? (
             <Answers
               space={space}
@@ -348,7 +347,7 @@ function Answers(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
-  const agents = byKind(members).agents;
+  const agents = agentsIn(members);
   const answering = agents.filter((m) => m.role === "editor").map((m) => whoOf(m.member).id);
   const current = (roster ? roster.default[0] : space.agent) ?? "";
   const name = (id: string) => roster?.agents[id]?.name || id;

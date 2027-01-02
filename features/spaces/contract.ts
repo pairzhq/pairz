@@ -35,7 +35,8 @@
  *   front end sets there, in a menu beside them (`menu: "side"`), its channels
  *   under a heading (`group`: "Channels"); Plugins take skills and
  *   integrations, and Computers their environment, as tabs above. A section's
- *   key opens its tab there (`?tab=billing`).
+ *   key opens its tab there (`?tab=billing`). One that lists things by who sees
+ *   them says so (`bySpace`): the org's page then offers a space to show it by.
  * - `overview`: what a front end shows at a glance on the org's first tab: a
  *   View with item `{ _id: "*" }` and hints `{ in: "*", mode: "overview" }`,
  *   drawn as a `Glance` (the web entry's), or nothing when there's nothing.
@@ -133,8 +134,11 @@ export {
   type Seen,
   seenIn,
   sees,
+  shared,
   spacesOn,
+  thingAt,
   tidy,
+  usedIn,
   without,
 } from "./lib/seen.ts";
 export {
@@ -149,12 +153,13 @@ export {
   ROLES,
   runsOrg,
   seesOrgUsage,
+  verbsOn,
 } from "./lib/reach.ts";
 export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
 export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
-export { PERSONAL } from "./lib/personal.ts";
+export { PERSONAL, personalOf } from "./lib/personal.ts";
 export { placePath } from "./lib/places.ts";
 
 /**
@@ -184,6 +189,11 @@ export type PageTab = {
    * once as the page opens; what it says no to shows to nobody, staff included.
    */
   when?: string;
+  /**
+   * It lists things by who sees them: on the org's page, a choice of a space shows over it, and
+   * its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `listedAt("*")`).
+   */
+  bySpace?: boolean;
   /** A section of this tab (its key), listed in its menu rather than among the tabs. */
   under?: string;
   /** Among its tab's sections, the heading it's listed under ("Channels"). */

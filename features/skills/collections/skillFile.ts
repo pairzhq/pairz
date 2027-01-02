@@ -1,7 +1,7 @@
 /**
  * What a skill people made says: its instructions (`SKILL.md`) and each of
- * its other files, one document each (`<skill>:<path>`), in its space like
- * the skill, so agents read one only when they need it.
+ * its other files, one document each (`<skill>:<path>`), part of the skill and
+ * seen with it, so agents read one only when they need it.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
 
@@ -9,8 +9,8 @@ import { defineCollection } from "../../../runtime/mod.ts";
 interface SkillFileFields {
   // The skill it belongs to.
   skill: string;
-  // Its space, as the skill's.
-  in?: string;
+  // The skill's place: the space that sees it, or itself, when several do.
+  in: string;
   // Where it is in the skill: `SKILL.md` for its instructions, `templates/plan.md`.
   path: string;
   text: string;

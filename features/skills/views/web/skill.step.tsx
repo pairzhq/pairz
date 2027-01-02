@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Icon, Spinner } from "../../../../hosts/web/mod.ts";
 import type { ShownCall, Thread } from "../../../chat/contract.ts";
-import { spaceIn } from "../../../chat/contract.ts";
+import { placeIn } from "../../../chat/contract.ts";
 import type { Shown } from "../../lib/skills.ts";
 import { skillPath } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
@@ -21,7 +21,8 @@ const skillStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): ReactNode 
   const thread = typeof ctx.hints.thread === "string"
     ? ctx.db.collection<Thread>("thread").findOne({ _id: ctx.hints.thread }).value
     : undefined;
-  const space = spaceIn(thread);
+  // Where the conversation is: what every space that sees it has is what its agents do.
+  const space = placeIn(thread);
   const listed = space
     ? ctx.db.collection("skill").query<Shown[]>("list", { in: space }).value
     : undefined;

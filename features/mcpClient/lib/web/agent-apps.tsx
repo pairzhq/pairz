@@ -18,6 +18,7 @@ import {
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
 import type { Agent } from "../../../chat/contract.ts";
+import { only, ORG } from "../../../spaces/contract.ts";
 import type { McpIntegration } from "../../contract.ts";
 import { type Call, problemOf, useHere } from "./here.ts";
 import STYLE from "./style.css.ts";
@@ -33,8 +34,8 @@ export const agentView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
     save?: (integrations: string[] | null) => Promise<unknown>;
   };
   if (!agent) return null;
-  // Where it belongs says what there is to use; one of the org's, what's installed for everyone.
-  const space = agent.in && agent.in !== "*" ? agent.in : undefined;
+  // Where it works says what there is to use: a space's, or, in several, all the person sees.
+  const space = only([agent.in ?? ORG].flat()) ?? ORG;
   return (
     <>
       <style href="mcp-client-web" precedence="pairz">{STYLE}</style>
@@ -46,7 +47,7 @@ export const agentView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
 export function AgentApps(
   { agent, space, call, save }: {
     agent: Pick<Agent, "integrations" | "outside">;
-    space?: string;
+    space: string;
     call: Call;
     /** Keeps what's chosen; none, and it only shows. */
     save?: (integrations: string[] | null) => Promise<unknown>;
