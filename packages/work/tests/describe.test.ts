@@ -38,7 +38,10 @@ test("describe: workflows' collections, Actions and tools; listable", async () =
 test("describe: documents' Actions are people's, and it's listable", async () => {
   const d = await describe(documents);
   assertEquals(d.requires, ["chat", "spaces"]);
-  for (const a of d.actions) assertEquals([a.callers?.contact, a.callers?.anonymous], ["no", "no"]);
+  // `document.seen` is the code's own: who sees a doc is set by `seen.set`.
+  for (const a of d.actions.filter((a) => a.name !== "document.seen")) {
+    assertEquals([a.callers?.contact, a.callers?.anonymous], ["no", "no"], a.name);
+  }
   assert(d.listing.listable);
 });
 

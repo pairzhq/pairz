@@ -32,10 +32,12 @@ export function scheduleOf(p: Picking, now = Date.now()): Schedule | { problem: 
 }
 
 export function SchedulePicker(
-  { value, starts, onChange, disabled }: {
+  { value, starts, several, onChange, disabled }: {
     value: Picking;
     /** The events that may start it: none, and it's only on time. */
     starts: Starts[];
+    /** It runs in several spaces. */
+    several?: boolean;
     onChange(patch: Partial<Picking>): void;
     disabled?: boolean;
   },
@@ -218,10 +220,12 @@ export function SchedulePicker(
 
 /** What starts it: which of the app's events, and a filter on what happened, for experts. */
 function Events(
-  { id, value, starts, onChange, disabled }: {
+  { id, value, starts, several, onChange, disabled }: {
     id: string;
     value: Picking;
     starts: Starts[];
+    /** It runs in several spaces. */
+    several?: boolean;
     onChange(patch: Partial<Picking>): void;
     disabled?: boolean;
   },
@@ -243,7 +247,7 @@ function Events(
               })}
           />
         ))}
-        <p className="picker-help">{say("startsOnHere")}</p>
+        <p className="picker-help">{say(several ? "startsOnSeveral" : "startsOnHere")}</p>
       </div>
       <div className="routine-field">
         <label className="routine-label" htmlFor={`${id}-where`}>{say("filter")}</label>

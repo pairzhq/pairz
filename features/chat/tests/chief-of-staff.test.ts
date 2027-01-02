@@ -190,7 +190,7 @@ test("from Personal, a routine kept in another space waits for its person's yes;
     // With her yes, it's made as the tool makes it (as her, for her agent there): kept there.
     assertEquals(await yesToShares(rt, ana), 1);
     const [kept] = await rt.query<Routine[]>("routine.list", { in: launch }, { actor: ana });
-    assertEquals([kept.name, kept.in, kept.by], ["Launch check", launch, "ana"]);
+    assertEquals([kept.name, kept.in, kept.by], ["Launch check", [launch], "ana"]);
   });
 });
 

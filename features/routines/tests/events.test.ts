@@ -1143,7 +1143,7 @@ each("what a routine answers to is gone: it isn't turned on, whoever's it is", a
     await s.settle();
     assertEquals(await outcomes(s, routine), []);
     gone = "Its list was deleted.";
-    assertEquals(asked, [s.space], "once");
+    assertEquals(asked, [[s.space]], "once");
     const refuses = async (promise: Promise<unknown>) => {
       const error = await assertRejects(() => promise);
       assertStringIncludes((error as Error).message, "Its list was deleted. Bring it back");
@@ -1158,7 +1158,7 @@ each("what a routine answers to is gone: it isn't turned on, whoever's it is", a
     await s.rt.call("routine.update", { routine, schedule: daily }, { actor: ana });
     await s.rt.call("routine.resume", { routine }, { actor: ana });
     assert((await listed(s, routine)).next);
-    assertEquals(new Set(asked), new Set([s.space]));
+    assertEquals(new Set(asked.flat()), new Set([s.space]));
   } finally {
     await s.rt.close();
   }
