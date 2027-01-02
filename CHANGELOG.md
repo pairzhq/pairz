@@ -1,15 +1,62 @@
-## Unreleased
+## 1.0.0-rc.135 — 2027-01-02
 
 ### Fixed
 
+- **Where an app serves many orgs, people keep their orgs for as long as they use it.** A sign-in
+  lasted 30 days from its start, and so did the session in each org from when they first went in. An
+  org entered later outlived the sign-in: the org went on working, but the page could no longer ask
+  which orgs they had, and took the refusal for an app with one. The org switcher went, and `/org`,
+  billing with it, said "One organization here" until they signed out and in again. Now:
+  - **A sign-in renews as it's used:** the page asks for the person's orgs as it opens, and as they
+    come back to it a day later or more, and that renews it, once a day at most. It ends after 30
+    days unused, or as before: signing out, a new password. There's no longest time in all.
+  - **A session in an org isn't renewed.** It ends 30 days after they went in, staff's too, and the
+    next page goes in again by itself, if they still may.
+  - **No org's page opens without the sign-in.** Someone whose sign-in is over gets the sign-in
+    page, then the page they asked for. That's also the way back for whoever has lost their orgs
+    already: their next page asks them to sign in. A session in an org that's another person's
+    doesn't open it either.
+  - **A list of orgs that doesn't come isn't "one org".** The network gone, or a server busy or
+    restarting, is waited out and asked again, and the page keeps the orgs it had meanwhile.
+- **Google's button has no white box behind it on a dark page,** and on a phone it's as wide as the
+  form, no longer past its edges.
 - **On PostgreSQL, two upserts that make one new document at the same moment both succeed.** One
   makes it and the other updates it, as on the other stores. The later one failed as the first's
   duplicate (`duplicate_key`), which showed as an error on someone's first page in an org: as they
   came in, two steps kept their new profile at once. The store now asks a second time, and finds the
   document. An upsert whose filter misses the document that has its `_id` is still refused as its
   duplicate.
+- **A conversation whose summaries stop still gets its answers.** When an org's credits ran out and
+  its agents went on working on people's own plans, messages waited for their summaries (rc.120).
+  After some hours they were more than one read may carry (16 MiB): summaries failed from then on,
+  credit or not, where prompts start stopped moving, and then each message was answered with
+  "something went wrong". A summarizer that failed for hours ended the same way. Now:
+  - **Where prompts start moves whether or not the summaries can be written.** As before, a prompt
+    takes up to twice the tail's maximum, and says how many earlier messages it leaves out.
+  - **What waits is read from the conversation,** 64 messages at a time and each one alone, so no
+    run or read grows with it. With no credit, an exchange in a conversation of 1,500 messages read
+    135 documents, not 1,800.
+  - **Nothing said is left out.** A message that a failed run never counted gets its line in its
+    place, and so does a step whose tools ran for so long that the summaries had gone past its time.
+  - **Prompts change once when it catches up,** as the last line is written, so the provider's cache
+    holds as it did: on a test conversation the share read from it is what rc.134 had, with credit
+    and without.
+- **A turn of several hundred heavy steps no longer fails the message after it.** One read answers
+  up to 64 MiB (it was Oxian's 16).
+- **Memory notes that wait for credit are read 40 at a time,** not all at once first.
 
-**Upgrading.** Nothing to do. Going back to rc.134 needs nothing put back.
+### Added
+
+- **`session.renew`, in identity:** a session in use lasts another 30 days. It's the system's: a
+  route calls it with its request's cookie, and sets the cookie again when it answers `renewed`. An
+  app that serves one org doesn't call it, and its sign-ins last 30 days as before.
+- **`untilAnswered`, in `pairz`:** sends a page's request again until it's answered, as the page
+  does for its ticket.
+
+**Upgrading.** Nothing to do. Someone whose sign-in ended before the upgrade signs in once. A
+conversation already stuck answers the next message, and has its summaries written meanwhile, which
+the org's credit pays for. Going back to rc.134 needs nothing put back, but messages still waiting
+for a summary then never get one.
 
 ## 1.0.0-rc.134 — 2027-01-01
 

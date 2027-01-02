@@ -86,7 +86,8 @@ const STYLE = `
 .pairz-signin-card h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: 24px; font-weight: 700;
   line-height: 1.2; letter-spacing: -.025em; }
 .pairz-signin-lede { margin: 0 0 24px; color: var(--muted-foreground); }
-.pairz-signin-google { display: flex; justify-content: center; min-height: 44px; }
+.pairz-signin-google { display: flex; justify-content: center; min-height: 44px;
+  color-scheme: light; /* Google's frame is: in a dark page, a browser paints white behind it. */ }
 .pairz-signin-or { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: var(--muted-foreground);
   font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 .pairz-signin-or::before, .pairz-signin-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
@@ -206,7 +207,8 @@ export function SignIn(
         theme: dark ? "filled_black" : "outline",
         size: "large",
         shape: "pill",
-        width: 336,
+        // As wide as the form on a phone, never past its edges.
+        width: Math.min(336, button.current!.clientWidth),
         // Its words in the page's language (`page.lang`), as the rest of it.
         locale: document.documentElement.lang || "en",
       });

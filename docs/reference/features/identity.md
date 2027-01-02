@@ -29,10 +29,11 @@ await runtime.call("chat.send", { text }, { actor });
 
 A browser keeps its session in an httpOnly, Secure cookie (`session`, `__Host-session` wherever it's
 Secure): a sign-in route sets it from a sign-in's session (`signedIn`), this feature's `who` says
-who it is (`credential.actor`), and `POST /signout` ends it. Secrets are kept only as hashes;
-deleting a credential revokes it. People and credentials change only through these Actions, never
-directly from outside (`direct`): a session proves someone, and an email is what invitations find
-people by.
+who it is (`credential.actor`), and `POST /signout` ends it. It lasts 30 days, and again from each
+`session.renew`, for an app that renews a session in use (the directory does). Secrets are kept only
+as hashes; deleting a credential revokes it. People and credentials change only through these
+Actions, never directly from outside (`direct`): a session proves someone, and an email is what
+invitations find people by.
 
 A sign-in method keeps what it verified about someone (`person.set`: their email), and features that
 match people by email ask for it (`person.email`). A person sets the name they go by themselves
@@ -57,7 +58,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 6 Actions, people may call 2; agents, contacts and someone signed out may call none.
+Of its 7 Actions, people may call 2; agents, contacts and someone signed out may call none.
 
 | Action          | Person | Agent | Contact | Anyone | Key | Routine | What it does                                     |
 | --------------- | ------ | ----- | ------- | ------ | --- | ------- | ------------------------------------------------ |
@@ -67,15 +68,16 @@ Of its 6 Actions, people may call 2; agents, contacts and someone signed out may
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `credential.revoke`, `person.email`, `person.set` and `session.start`:
-its features, its schedules and the system.
+Only the app's own code calls `credential.revoke`, `person.email`, `person.set`, `session.renew` and
+`session.start`: its features, its schedules and the system.
 
-| Action the app calls | What it does                                                             |
-| -------------------- | ------------------------------------------------------------------------ |
-| `credential.revoke`  | Ends every session of a person: they're out, wherever they're signed in. |
-| `person.email`       | The email a person proved when they signed in, if any.                   |
-| `person.set`         | Keeps what a sign-in verified about a person: their email, their name.   |
-| `session.start`      | Starts a session for a verified person; its secret is returned once.     |
+| Action the app calls | What it does                                                                      |
+| -------------------- | --------------------------------------------------------------------------------- |
+| `credential.revoke`  | Ends every session of a person: they're out, wherever they're signed in.          |
+| `person.email`       | The email a person proved when they signed in, if any.                            |
+| `person.set`         | Keeps what a sign-in verified about a person: their email, their name.            |
+| `session.renew`      | Renews a session in use, once a day at most: it lasts again as long as a new one. |
+| `session.start`      | Starts a session for a verified person; its secret is returned once.              |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -86,6 +88,7 @@ What each Action takes (`features.json` has each whole schema):
 | `person.rename`     | `name`   |                            |
 | `person.set`        | `person` | `email`, `name`, `picture` |
 | `session.end`       | `secret` |                            |
+| `session.renew`     | `secret` |                            |
 | `session.start`     | `person` | `ms`, `staff`              |
 
 It answers 2 routes over HTTP:
@@ -109,7 +112,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.134`.
+It ships with `pairz@1.0.0-rc.135`.
 
 ## Listing
 

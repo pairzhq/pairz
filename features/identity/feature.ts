@@ -15,6 +15,8 @@
  * `__Host-session` wherever it's Secure): a sign-in route sets it from a
  * sign-in's session (`signedIn`), this feature's `who` says who it is
  * (`credential.actor`), and `POST /signout` ends it (see routes/signout.ts).
+ * It lasts 30 days, and again from each `session.renew`, for an app that
+ * renews a session in use (the directory does).
  * Secrets are kept only as hashes; deleting a credential revokes it. People
  * and credentials change only through these Actions, never directly from
  * outside (`direct`): a session proves someone, and an email is what

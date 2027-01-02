@@ -4,7 +4,7 @@
  * has weighed them all and not yet cut (`""`), from where it cut after that.
  * A thread whose outline came later (or has none yet) gets chat's own window
  * (`undefined`); `null` while the outline is still being read. While older
- * messages wait for credit to be summarized, from where they're sent.
+ * messages wait for their lines, from where they're sent.
  */
 import type { ViewContext } from "../../../runtime/mod.ts";
 import type { Outline } from "../collections/outline.ts";

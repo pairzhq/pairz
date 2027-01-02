@@ -34,6 +34,7 @@
  * REST API (`/api/actions/<name>`), as the staff member signed in (see
  * ../staff.ts).
  */
+import { untilAnswered } from "pairz";
 import { useSyncExternalStore } from "react";
 import { onOrgsChanged } from "pairz/features/web-shell/contract";
 import type { Client } from "pairz/web";
@@ -93,6 +94,8 @@ export type OrgsState =
 
 let state: OrgsState = { status: "loading" };
 let asked: Promise<OrgsState> | undefined;
+/** When the server last answered them. */
+let known = Infinity;
 const listeners = new Set<() => void>();
 const set = (next: OrgsState) => {
   state = next;
@@ -107,46 +110,51 @@ const store = {
   get: () => state,
 };
 
-/** Asks the server, once (again with `refreshOrgs`); a server that serves one org answers none. */
+/**
+ * Asks the server, once (again with `refreshOrgs`), until it answers: meanwhile the orgs stay as
+ * they were. A server that serves one org answers none.
+ */
 export function loadOrgs(): Promise<OrgsState> {
-  return asked ??= fetch("/orgs", { headers: { accept: "application/json" } }).then(
-    async (response) => {
-      const json = response.headers.get("content-type")?.includes("application/json");
-      // One org: the server answers its page (or nothing) where many would answer JSON.
-      if (!response.ok || !json) {
-        set({ status: "none" });
-        return state;
-      }
-      const value = await response.json() as Orgs;
-      // Staff in an org of someone else's: its name is the console's.
-      const here = currentOrg(value) ??
-        (value.staff && value.current
-          ? (await consoleOrgs().catch(() => [])).find((o) => o.id === value.current)
-          : undefined);
-      const next: OrgsState = {
-        status: "ready",
-        value,
-        ...(here
-          ? {
-            here: {
-              id: here.id,
-              name: here.name,
-              kind: here.kind,
-              ...(here.suspended ? { suspended: true as const } : {}),
-            },
-          }
-          : {}),
-      };
-      set(next);
-      return next;
-    },
-    () => {
-      asked = undefined;
-      const next: OrgsState = { status: "none" };
-      set(next);
-      return next;
-    },
+  return asked ??= askOrgs();
+}
+
+async function askOrgs(): Promise<OrgsState> {
+  const response = await untilAnswered(() =>
+    fetch("/orgs", { headers: { accept: "application/json" } })
   );
+  // Their sign-in ended since the page opened: it starts over, where they sign in.
+  if (response.status === 401 && state.status === "ready") {
+    location.reload();
+    return state;
+  }
+  const json = response.headers.get("content-type")?.includes("application/json");
+  // One org: the server answers its page (or nothing) where many would answer JSON.
+  if (!response.ok || !json) {
+    set({ status: "none" });
+    return state;
+  }
+  const value = await response.json() as Orgs;
+  // Staff in an org of someone else's: its name is the console's.
+  const here = currentOrg(value) ??
+    (value.staff && value.current
+      ? (await consoleOrgs().catch(() => [])).find((o) => o.id === value.current)
+      : undefined);
+  set({
+    status: "ready",
+    value,
+    ...(here
+      ? {
+        here: {
+          id: here.id,
+          name: here.name,
+          kind: here.kind,
+          ...(here.suspended ? { suspended: true as const } : {}),
+        },
+      }
+      : {}),
+  });
+  known = Date.now();
+  return state;
 }
 
 /** Asks the server again: after renaming an org, or answering an invitation. */
@@ -157,6 +165,12 @@ export function refreshOrgs(): Promise<OrgsState> {
 
 // An org changed elsewhere in the page (its owners renamed it in spaces' About): ask again.
 onOrgsChanged(() => void refreshOrgs());
+
+// Come back to a day later or more, the page asks again: a page left open for weeks is signed in
+// for as long as it's used (the server renews a sign-in as it answers).
+globalThis.document?.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && Date.now() - known > 86_400_000) void refreshOrgs();
+});
 
 /** The orgs, as they stand, kept current. */
 export function useOrgs(): OrgsState {

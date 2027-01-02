@@ -2270,6 +2270,9 @@ export async function createOwner(
       maxPerConnection: 1_024,
       // As long as work sent on to a worker lasts (see `WORK_MS`); a storage op ends sooner.
       timeoutMs: WORK_MS,
+      // The most one read answers: what a turn of over a thousand steps left, more than any model
+      // reads at once (Oxian's own is 16 MiB).
+      maxResponseBytes: 64 * 1024 * 1024,
       admit: (context) => {
         const job = context.parent?.operationId;
         // Only executors, in a job, reach storage or send work on: browsers and features'

@@ -92,6 +92,57 @@ test("a session proves its person until it ends or expires", async () => {
   }
 });
 
+test("a session in use is renewed, once a day at most; one that's over never is", async () => {
+  const rt = await start();
+  const clock = globalThis.Date;
+  /** Days go by. */
+  const after = (days: number) => {
+    const now = () => clock.now() + days * 86_400_000;
+    globalThis.Date = class extends clock {
+      constructor(at: string | number = now()) {
+        super(at);
+      }
+      static override now = now;
+    } as DateConstructor;
+  };
+  const started = async (ms?: number) =>
+    (await rt.call<{ session: string }>("session.start", {
+      person: "ana",
+      ...(ms === undefined ? {} : { ms }),
+    })).session;
+  const renew = async (secret: string) =>
+    (await rt.call<{ renewed: boolean }>("session.renew", { secret })).renewed;
+  const proves = async (secret: string) => !!await rt.query("credential.actor", { secret });
+  try {
+    const [used, unused, ended, short] = [
+      await started(),
+      await started(),
+      await started(),
+      await started(5 * 86_400_000),
+    ];
+    assertEquals(await renew(used), false, "a new one");
+    after(2);
+    assertEquals([await renew(used), await renew(used)], [true, false], "once a day");
+    // One its sign-in made shorter ends when it said.
+    assertEquals([await renew(short), await proves(short)], [false, true]);
+    // Only the system renews: a person can't.
+    await assertRejects(() => rt.call("session.renew", { secret: used }, { actor: ana }));
+    await rt.call("session.end", { secret: ended }, { actor: ana });
+    assertEquals([await renew(ended), await proves(ended)], [false, false]);
+    after(31);
+    assertEquals([await proves(used), await renew(used)], [true, true]);
+    assertEquals([await renew(unused), await proves(unused)], [false, false], "unused 30 days");
+    assertEquals(await proves(short), false);
+    after(60);
+    assertEquals(await proves(used), true);
+    await rt.call("credential.revoke", { person: "ana" });
+    assertEquals([await renew(used), await proves(used)], [false, false], "revoked");
+  } finally {
+    globalThis.Date = clock;
+    await rt.close();
+  }
+});
+
 test("Google sign-in: a verified token makes a person and a session, once", async () => {
   const rt = await start();
   try {

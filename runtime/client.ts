@@ -216,6 +216,32 @@ export function pause(ms: number): Promise<void> {
 export const backoff = (tries: number) =>
   Math.round(Math.min(250 * 2 ** tries, BACK_MS) * (0.8 + Math.random() * 0.4));
 
+/** Answers that say to ask again later: the server busy, restarting, or slow to answer. */
+const busy = (status: number) => status >= 500 || status === 429 || status === 408;
+
+/**
+ * What a page's request is answered, once it is: what keeps it from an answer
+ * for now it waits out, asking again soon, then up to 5 s apart, and at once
+ * when the browser is back online or its page is shown again: the network
+ * gone (a fetch that fails), or the server busy or restarting (5xx, 429,
+ * 408). After `most` tries (none: until it's answered), it gives what the
+ * last one did.
+ */
+export async function untilAnswered(
+  send: () => Promise<Response>,
+  most = Infinity,
+): Promise<Response> {
+  for (let tries = 0;; tries++) {
+    const last = tries + 1 >= most;
+    const response = await send().catch((error) => {
+      if (last) throw error;
+    });
+    if (response && (last || !busy(response.status))) return response;
+    await response?.body?.cancel().catch(() => {});
+    await pause(backoff(tries));
+  }
+}
+
 /** How many tickets a client never let in tries, each refused, before it stays out. */
 const FIRST_TRIES = 3;
 
