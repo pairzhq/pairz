@@ -1,7 +1,7 @@
 /**
  * Installing a plugin: what's wrong with it said all together, before
  * anything is made; then its parts, made as whoever installs it would by
- * hand (./settle.ts). One that was removed finds the boards it left, with
+ * hand (./settle.ts). One that was removed finds the workflows it left, with
  * their cards, and its prices keep the names they had, so what was charged
  * for a card once isn't again. In `*`, it's the whole org's (./org.ts), and
  * each space then turns it on: an install there of only what's the space's.
@@ -96,7 +96,7 @@ async function noneOfTheirOwn(ctx: Context, { manifest: { name, title } }: Plugi
   throw failure(
     "invalid",
     `“${title}” is installed by itself in ${spaces.map((space) => space.name).join(", ")}: ` +
-      "remove it there first. Its boards stay, and it finds them once it's turned on there again.",
+      "remove it there first. Its workflows stay, and it finds them once it's turned on there again.",
     { public: true },
   );
 }

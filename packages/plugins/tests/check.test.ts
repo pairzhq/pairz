@@ -2,7 +2,7 @@
  * A plugin read from its files and checked against an app, with no runtime:
  * a whole one passes, and one that's wrong everywhere is told everything at
  * once, each problem once, with where it is. The app here is described by
- * hand, with what later features add: boards with fields, routines that
+ * hand, with what later features add: workflows with fields, routines that
  * start on an event, prices.
  */
 import { assert, assertEquals } from "@std/assert";
@@ -52,7 +52,7 @@ const app: App = {
       }, ["name"]),
     },
     "member.set": {},
-    "board.create": {
+    "workflow.create": {
       input: closed({
         in: text,
         name: text,
@@ -93,12 +93,12 @@ const app: App = {
   },
   events: ["card.created", "card.updated", "action.completed"],
   starts: ["card.created", "card.updated"],
-  tools: ["read_board", "update_card", "send_message"],
+  tools: ["read_workflow", "update_card", "send_message"],
   agents: ["assistant"],
 };
 
 const entering = (column: string) => ({
-  "doc.board": "{{board.jobs}}",
+  "doc.workflow": "{{workflow.jobs}}",
   "doc.column": column,
   $or: [{ changed: { $exists: false } }, { changed: "column" }],
 });
@@ -113,7 +113,7 @@ const MANIFEST = {
   agents: ["reader", "checker"],
   uses: ["assistant"],
   integrations: [{ name: "search", url: "https://search.example.com/mcp", tools: ["search"] }],
-  boards: [{
+  workflows: [{
     key: "jobs",
     name: "Reviews",
     columns: ["To do", "Reading it", "Done"],
@@ -169,9 +169,9 @@ const FILES: Record<string, string> = {
   "skills/triage/SKILL.md": "---\nname: triage\ndescription: Sorting\n---\nAsk @{{agent.checker}}.",
   "skills/triage/templates/reply.md": "Hello {{customer}}",
   "agents/reader.md":
-    "---\nname: Reader\ndescription: Reads\ntools: [read_board, 'update_card']\n---\n" +
-    "Use {{skill.triage}} on {{board.jobs}}.",
-  "agents/checker.md": "---\nname: Checker\ntools:\n  - read_board\n---\nCheck.",
+    "---\nname: Reader\ndescription: Reads\ntools: [read_workflow, 'update_card']\n---\n" +
+    "Use {{skill.triage}} on {{workflow.jobs}}.",
+  "agents/checker.md": "---\nname: Checker\ntools:\n  - read_workflow\n---\nCheck.",
 };
 
 /** The plugin with its manifest and files changed. */
@@ -194,11 +194,11 @@ test("a plugin read from its files, or a folder: its skills, agents and manifest
     },
   });
   // A list of tools reads the same however it's written.
-  assertEquals(plugin.agents.reader.tools, ["read_board", "update_card"]);
+  assertEquals(plugin.agents.reader.tools, ["read_workflow", "update_card"]);
   assertEquals(plugin.agents.checker, {
     name: "Checker",
     instructions: "Check.",
-    tools: ["read_board"],
+    tools: ["read_workflow"],
   });
   assertEquals(plugin.manifest.title, "Reviews");
 
@@ -224,7 +224,7 @@ test("everything wrong is told together, each thing once, with where it is", () 
     agents: ["reader"],
     uses: ["nobody", "reader"],
     integrations: [{ name: "search", url: "http://plain.example.com", tools: ["a"] }],
-    boards: [{
+    workflows: [{
       key: "jobs",
       name: "Reviews",
       columns: ["To do", "to  do", "x".repeat(41)],
@@ -243,7 +243,7 @@ test("everything wrong is told together, each thing once, with where it is", () 
         name: "A",
         schedule: { kind: "daily" },
         agent: "ghost",
-        text: "Hi {{board.none}}",
+        text: "Hi {{workflow.none}}",
         post: "wall",
       },
       {
@@ -269,23 +269,23 @@ test("everything wrong is told together, each thing once, with where it is", () 
       'agents/reader.md: this app has no tool "fly"',
       "agents/reader.md: name: it is too short (0 < 1)",
       'plugin.json: answers: the plugin has no agent "ghost": it\'s one of agents or uses',
-      'plugin.json: boards[0].columns: two are called "to  do"',
-      "plugin.json: boards[0].columns[2].name: it is too long (41 > 40)",
-      'plugin.json: boards[0].fields: two are called "size"',
-      "plugin.json: boards[0].fields[0]: a choice has options, and only a choice",
-      "plugin.json: boards[0].fields[1].type: it's one of " +
+      'plugin.json: workflows[0].columns: two are called "to  do"',
+      "plugin.json: workflows[0].columns[2].name: it is too long (41 > 40)",
+      'plugin.json: workflows[0].fields: two are called "size"',
+      "plugin.json: workflows[0].fields[0]: a choice has options, and only a choice",
+      "plugin.json: workflows[0].fields[1].type: it's one of " +
       '"text", "number", "date", "choice", "checkbox", "link"',
-      'plugin.json: boards[1].fields: two are called "note!"',
-      "plugin.json: boards[1].fields[0]: a choice has options, and only a choice",
+      'plugin.json: workflows[1].fields: two are called "note!"',
+      "plugin.json: workflows[1].fields[0]: a choice has options, and only a choice",
       "plugin.json: colour: there's no such field",
       "plugin.json: integrations[0].url: it's an https address",
       'plugin.json: routines[0].agent: the plugin has no agent "ghost": it\'s one of agents or uses',
       'plugin.json: routines[0].post: it\'s one of "same", "new", "card"',
-      "plugin.json: routines[0].text: nothing in the plugin is called {{board.none}}",
+      "plugin.json: routines[0].text: nothing in the plugin is called {{workflow.none}}",
       "plugin.json: routines[1].routine: it ends up running itself",
       'plugin.json: routines[1].schedule.on: in this app, "action.completed" doesn\'t start routines',
       'plugin.json: routines[1].schedule.on: this app has no event "card.gone"',
-      'plugin.json: routines[1].schedule.where: say which board: "doc.board": "{{board.<key>}}"',
+      'plugin.json: routines[1].schedule.where: say which workflow: "doc.workflow": "{{workflow.<key>}}"',
       "plugin.json: routines[2].routine: it ends up running itself",
       'plugin.json: routines[3].routine: the plugin has no routine "z"',
       'plugin.json: routines[3].tool: this app has no tool "fly"',
@@ -311,7 +311,7 @@ test("names every object has, and paths out of a skill, change nothing but what 
   const plugin = made({
     skills: ["triage", "constructor"],
     agents: ["reader", "checker", "constructor"],
-    boards: [...MANIFEST.boards, { key: "constructor", name: "Built", columns: ["One"] }],
+    workflows: [...MANIFEST.workflows, { key: "constructor", name: "Built", columns: ["One"] }],
   }, {
     "skills/__proto__/keys": "x",
     "skills/__proto__/SKILL.md": "x",
@@ -328,7 +328,7 @@ test("names every object has, and paths out of a skill, change nothing but what 
   const no = '"constructor" can\'t be a name: pick another';
   assertEquals(said(check(plugin, app)), [
     "skills/__proto__/SKILL.md: plugin.json doesn't name it in skills",
-    `plugin.json: boards[1]: ${no}`,
+    `plugin.json: workflows[1]: ${no}`,
     'skills/triage/SKILL.md: files: "../../../etc/hosts" isn\'t a plain path inside the skill ' +
     "(folders/name.md)",
     `skills/constructor/SKILL.md: ${no}`,
@@ -346,7 +346,7 @@ test("a manifest that goes on and on is one thing wrong, whatever reads it", () 
 });
 
 test("prices that can't work are told: events, filters, what ties them, formulas", () => {
-  const base = { on: "card.updated", where: { "doc.board": "{{board.jobs}}" } };
+  const base = { on: "card.updated", where: { "doc.workflow": "{{workflow.jobs}}" } };
   const wrong = (price: Record<string, unknown>) =>
     said(check(made({ prices: [{ name: "one", ...price }] }), app))
       .map((line) => line.replace("plugin.json: prices[0]", ""));
@@ -359,12 +359,13 @@ test("prices that can't work are told: events, filters, what ties them, formulas
   assertEquals(wrong({ where: base.where, price: 5 }), [
     ".on: say which events, or which usage (use), it prices",
   ]);
-  // Tied to the plugin's own board or agents, always: not to any board, nor only in one case of several.
+  // Tied to the plugin's own workflow or agents, always: not to any workflow, nor only in one case
+  // of several.
   const untied = [
     { on: "card.updated", price: 5 },
-    { on: "card.updated", where: { "doc.board": "b1" }, price: 5 },
+    { on: "card.updated", where: { "doc.workflow": "b1" }, price: 5 },
     { on: "card.updated", where: { $or: [base.where, {}] }, price: 5 },
-    { on: "card.updated", where: { "doc.board": { $ne: "{{board.jobs}}" } }, price: 5 },
+    { on: "card.updated", where: { "doc.workflow": { $ne: "{{workflow.jobs}}" } }, price: 5 },
     { use: { type: "llm" }, price: 0 },
     { use: { "tags.agent": "assistant" }, price: 0 },
     { use: { "tags.agent": "{{agent.assistant}}" }, price: 0 },
@@ -376,10 +377,10 @@ test("prices that can't work are told: events, filters, what ties them, formulas
   // Columns and fields by their ids, wherever the filter names them.
   const either = { ...base.where, $or: [{ "doc.column": "gone" }] };
   assertEquals(wrong({ ...base, where: either, price: 5 }), [
-    '.where["doc.column"]: the board "jobs" has no column "gone": it has to-do, reading-it, done',
+    '.where["doc.column"]: the workflow "jobs" has no column "gone": it has to-do, reading-it, done',
   ]);
   assertEquals(wrong({ ...base, where: { ...base.where, "doc.fields.color": "red" }, price: 5 }), [
-    '.where["doc.fields.color"]: the board "jobs" has no field "color": it has page, pages-read, size',
+    '.where["doc.fields.color"]: the workflow "jobs" has no field "color": it has page, pages-read, size',
   ]);
   assertEquals(wrong({ ...base, where: { ...base.where, a: { $where: "1" } }, price: 5 }), [
     ".where: Unsupported filter operator $where",
@@ -396,7 +397,7 @@ test("prices that can't work are told: events, filters, what ties them, formulas
     '.price.$add[1].$multiply[0]: "$doc.fields.page": "Page" is a link, not a number',
   ]);
   assertEquals(formula("$doc.fields.none"), [
-    '.price: "$doc.fields.none": the board has no field "none"',
+    '.price: "$doc.fields.none": the workflow has no field "none"',
   ]);
   assertEquals(formula("$doc.order"), []);
   assertEquals(formula("$doc.title"), [
@@ -425,7 +426,7 @@ test("prices that can't work are told: events, filters, what ties them, formulas
 
 test("what the app can't make yet is said, kind by kind: nothing is left out in silence", () => {
   const { "mcp.add": _, "agent.create": __, ...actions } = app.actions;
-  const board = {
+  const workflow = {
     input: closed({
       in: text,
       name: text,
@@ -445,7 +446,7 @@ test("what the app can't make yet is said, kind by kind: nothing is left out in 
   };
   const less: App = {
     ...app,
-    actions: { ...actions, "board.create": board, "routine.create": routine },
+    actions: { ...actions, "workflow.create": workflow, "routine.create": routine },
     collections: { card: app.collections.card },
   };
   const lines = said(check(pluginOf(FILES), less));
@@ -454,7 +455,7 @@ test("what the app can't make yet is said, kind by kind: nothing is left out in 
       "plugin.json: integrations: this app can't install integrations yet",
       "plugin.json: agents: this app can't install agents yet",
       "plugin.json: prices: this app can't install prices yet",
-      "plugin.json: boards[0].fields: this app's boards don't take it yet",
+      "plugin.json: workflows[0].fields: this app's workflows don't take it yet",
       'plugin.json: routines[0].schedule.kind: it\'s one of "daily"',
       "plugin.json: routines[1].routine: this app's routines don't take it yet",
     ]
@@ -469,7 +470,7 @@ test("a manifest that isn't one says so, and nothing more", () => {
   assertEquals(bad("{").length, 1);
   // Shapes no reader expects are problems, not faults.
   const odd = made({
-    boards: [null, 3],
+    workflows: [null, 3],
     routines: {},
     prices: ["x"],
     agents: "reader",
@@ -480,7 +481,7 @@ test("a manifest that isn't one says so, and nothing more", () => {
 
 test("names in braces: filled whole or in words, others left as they're written", () => {
   const names = {
-    board: { jobs: "b1" },
+    workflow: { jobs: "b1" },
     agent: { reader: "reader-2" },
     skill: {},
     routine: {},
@@ -488,7 +489,7 @@ test("names in braces: filled whole or in words, others left as they're written"
   };
   assertEquals<unknown>(
     filled({
-      a: "{{board.jobs}}",
+      a: "{{workflow.jobs}}",
       b: { $in: "{{agents}}" },
       c: ["{{ agent.reader }} and {{who}}"],
     }, names),
@@ -498,7 +499,7 @@ test("names in braces: filled whole or in words, others left as they're written"
   assertEquals(namesIn("{{a}} {b} {{ c.d }}"), ["a", "c.d"]);
 });
 
-test("the ids a board makes of names, as a plugin's prices say them", () => {
+test("the ids a workflow makes of names, as a plugin's prices say them", () => {
   assertEquals(idsOf(["To do", "In  review", "Não começado", "✨", "to-do", "A & B"], "column"), [
     "to-do",
     "in-review",
@@ -508,4 +509,27 @@ test("the ids a board makes of names, as a plugin's prices say them", () => {
     "a-b",
   ]);
   assertEquals(idsOf(["✨", "constructor"], "field"), ["field", "constructor-2"]);
+});
+
+test("a plugin made when workflows went by board is told what to write, everywhere it says it", () => {
+  const { workflows, ...manifest } = MANIFEST;
+  const asBefore = (text: string) =>
+    text.replaceAll("{{workflow.", "{{board.").replaceAll("doc.workflow", "doc.board")
+      .replaceAll("read_workflow", "read_board");
+  const old = pluginOf({
+    ...FILES,
+    "plugin.json": asBefore(JSON.stringify({ ...manifest, boards: workflows })),
+    "agents/reader.md": asBefore(FILES["agents/reader.md"]),
+  });
+  const none = "nothing in the plugin is called {{board.jobs}}";
+  assertEquals(said(check(old, app)).slice(0, 6), [
+    "plugin.json: boards: it's called `workflows` now: `{{workflow.<key>}}` is one's id, and " +
+    "`doc.workflow` a card's",
+    `plugin.json: routines[0].schedule.where["doc.board"]: ${none}`,
+    `plugin.json: prices[0].where["doc.board"]: ${none}`,
+    `agents/reader.md: ${none}`,
+    'agents/reader.md: this app has no tool "read_board"',
+    'plugin.json: routines[0].schedule.where: say which workflow: "doc.workflow": ' +
+    '"{{workflow.<key>}}"',
+  ]);
 });

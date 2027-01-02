@@ -1,6 +1,6 @@
 /**
  * Installing a plugin in an app that has it all (team's agents, work's
- * boards, skills, routines, integrations), on every store: what it makes and
+ * workflows, skills, routines, integrations), on every store: what it makes and
  * how its parts name each other, names that are taken, installs that stop at
  * any point and go on, two at once, who may, what's refused before anything
  * is made, and what another space, or another org, sees of it: nothing.
@@ -35,8 +35,8 @@ import {
   stores,
 } from "./harness.ts";
 
-const WHOLE = { agents: 2, skills: 1, boards: 1, routines: 1, installs: 1 };
-const NOTHING = { agents: 0, skills: 0, boards: 0, routines: 0, installs: 0 };
+const WHOLE = { agents: 2, skills: 1, workflows: 1, routines: 1, installs: 1 };
+const NOTHING = { agents: 0, skills: 0, workflows: 0, routines: 0, installs: 0 };
 
 for (const [store, make] of Object.entries(stores)) {
   test(`${store}: one press makes every part, each naming the others rightly`, async () => {
@@ -46,22 +46,22 @@ for (const [store, make] of Object.entries(stores)) {
       const done = await install(rt, space);
       assertEquals(done.state, "installed");
       assertEquals(done.answers, "reader");
-      assertEquals(done.start, "Paste a review and ask reader to add it to the board.");
+      assertEquals(done.start, "Paste a review and ask reader to add it to the workflow.");
       assertEquals(await counts(rt), WHOLE);
 
-      const board = done.parts.boards!.jobs;
-      const [kept] = await everything(rt, "board");
-      assertEquals([kept._id, kept.in], [board, space]);
+      const workflow = done.parts.workflows!.jobs;
+      const [kept] = await everything(rt, "workflow");
+      assertEquals([kept._id, kept.in], [workflow, space]);
       assertEquals([kept.name, kept.by], ["Reviews", "person:ana"]);
       const agents = await everything(rt, "agent");
       const reader = agents.find((a) => a._id === "reader")!;
       const checker = agents.find((a) => a._id === "checker")!;
-      assertStringIncludes(String(reader.instructions), `board\n${board} for each`);
+      assertStringIncludes(String(reader.instructions), `workflow\n${workflow} for each`);
       assertStringIncludes(String(reader.instructions), "Follow the skill triage");
       // Each names the other, whichever was made first.
       assertStringIncludes(String(reader.instructions), "ask @checker");
       assertStringIncludes(String(checker.instructions), "@reader wrote");
-      assertEquals(checker.tools, ["read_board", "update_card"]);
+      assertEquals(checker.tools, ["read_workflow", "update_card"]);
       // They work there, as the space's own.
       const team = await rt.query<{ here: string[] }>("thread.agents", { in: space }, {
         actor: ana,
@@ -76,7 +76,7 @@ for (const [store, make] of Object.entries(stores)) {
       const [routine] = await everything(rt, "routine");
       assert(routine.paused);
       assertEquals([routine.agent, routine.by], ["reader", "ana"]);
-      assertStringIncludes(String(routine.text), `the board ${board}.`);
+      assertStringIncludes(String(routine.text), `the workflow ${workflow}.`);
 
       const [record] = await everything(rt, "pluginInstall") as unknown as Install[];
       assertEquals(
@@ -225,10 +225,14 @@ test("a bad plugin lists everything wrong with it, and makes nothing", async () 
   }, {
     name: "bad",
     color: "red",
-    boards: [{ key: "jobs", name: "Reviews", columns: ["To do", "to do"] }],
+    workflows: [{ key: "jobs", name: "Reviews", columns: ["To do", "to do"] }],
     routines: [{
       name: "On a card",
-      schedule: { kind: "event", on: "card.created", where: { "doc.board": "{{board.jobs}}" } },
+      schedule: {
+        kind: "event",
+        on: "card.created",
+        where: { "doc.workflow": "{{workflow.jobs}}" },
+      },
       agent: "reader",
       text: "Look.",
     }],
@@ -247,7 +251,7 @@ test("a bad plugin lists everything wrong with it, and makes nothing", async () 
         '- agents/reader.md: "mood" isn\'t something an agent has',
         '- agents/reader.md: this app has no tool "fly"',
         "- agents/reader.md: nothing in the plugin is called {{agent.nobody}}",
-        '- plugin.json: boards[0].columns: two are called "to do"',
+        '- plugin.json: workflows[0].columns: two are called "to do"',
         "- plugin.json: prices: this app can't install prices yet",
         "- plugin.json: prices[0]: it isn't tied to the plugin",
       ]
@@ -278,7 +282,7 @@ test("a part already there is used as it is; prices are kept where it takes them
         name: "finished",
         title: "A finished review",
         on: ["card.created", "card.updated"],
-        where: { "doc.board": "{{board.jobs}}", "doc.column": "done" },
+        where: { "doc.workflow": "{{workflow.jobs}}", "doc.column": "done" },
         once: "doc._id",
         cost: 1,
         price: 5,
@@ -322,7 +326,7 @@ test("a part already there is used as it is; prices are kept where it takes them
         url: "https://files.example.com/mcp",
         tools: ["read"],
       }],
-      tools: ["create_card", "move_card", "read_board", "read_skill", "update_card"],
+      tools: ["create_card", "move_card", "read_skill", "read_workflow", "update_card"],
       agents: ["Assistant", "Helper"],
     });
     // What it charges, and never what it costs the business, nor a price that would tell.
@@ -347,7 +351,7 @@ test("a part already there is used as it is; prices are kept where it takes them
       ...its,
       order: 0,
       on: ["card.created", "card.updated"],
-      where: { "doc.board": done.parts.boards!.jobs, "doc.column": "done" },
+      where: { "doc.workflow": done.parts.workflows!.jobs, "doc.column": "done" },
       once: "doc._id",
       cost: 1,
       price: 5,
@@ -396,18 +400,18 @@ test("one no longer offered is still listed where it is; a new version doesn't r
   }
 });
 
-test("the ids a plugin's prices name are those a board gives its columns", async () => {
+test("the ids a plugin's prices name are those a workflow gives its columns", async () => {
   const long = "Ready to ship to the customer";
   const names = ["To do", "In review", "In review!", "Revisão final", "2 Days!", "✓", long];
   const rt = await start(memoryStore(), [reading]);
   try {
-    const { board } = await rt.call<{ board: string }>("board.create", {
+    const { workflow } = await rt.call<{ workflow: string }>("workflow.create", {
       in: await spaceOf(rt, ana),
       name: "Jobs",
       columns: names.map((name) => ({ name })),
     }, { actor: ana });
-    const [{ columns }] = (await everything(rt, "board")).filter(({ _id }) =>
-      _id === board
+    const [{ columns }] = (await everything(rt, "workflow")).filter(({ _id }) =>
+      _id === workflow
     ) as unknown as {
       columns: { id: string }[];
     }[];

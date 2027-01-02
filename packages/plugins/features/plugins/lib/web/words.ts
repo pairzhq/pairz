@@ -5,8 +5,8 @@ export const PHRASES = {
   // Its tab, on a space's page and on the org's page
   tab: "Plugins",
   // The list
-  intro: "Agents, skills and boards that go together, added to this space in one step.",
-  introOrg: "Agents, skills and boards that go together, added for every space in one step.",
+  intro: "Agents, skills and workflows that go together, added to this space in one step.",
+  introOrg: "Agents, skills and workflows that go together, added for every space in one step.",
   emptyTitle: "No plugins to install",
   empty: "When this app offers plugins, they're listed here.",
   open: "Open {name}",
@@ -24,7 +24,7 @@ export const PHRASES = {
   newer: "New version",
   // What it brings, counted
   integrations: { one: "{count} integration", other: "{count} integrations" },
-  boards: { one: "{count} board", other: "{count} boards" },
+  workflows: { one: "{count} workflow", other: "{count} workflows" },
   uses: { one: "{count} agent of the app's", other: "{count} agents of the app's" },
   agents: { one: "{count} agent", other: "{count} agents" },
   skills: { one: "{count} skill", other: "{count} skills" },
@@ -47,13 +47,13 @@ export const PHRASES = {
   charges: "What it charges",
   kindAgent: "Agent",
   kindSkill: "Skill",
-  kindBoard: "Board",
+  kindWorkflow: "Workflow",
   kindRoutine: "Routine",
   kindIntegration: "Outside service",
   kindTools: "Tools of this app",
   kindUses: "Agents of this app",
-  boardHas: "Columns: {columns}",
-  boardFields: "Fields: {fields}",
+  workflowHas: "Columns: {columns}",
+  workflowFields: "Fields: {fields}",
   routinePaused: "Arrives paused, unless you turn it on as you install.",
   integrationTools: "Its agents may use: {tools}",
   noToolsYet: "None of its tools is let yet: whoever approved it names them.",
@@ -121,14 +121,15 @@ export const PHRASES = {
   remove: "Remove",
   removeTitle: "Remove {name} from this space?",
   removeNote:
-    "Its agents, skills, routines, prices and integrations go. Boards, cards, documents and chats stay.",
+    "Its agents, skills, routines, prices and integrations go. Workflows, cards, documents and chats stay.",
   removeEdited: "Someone changed these. Keep them as your own:",
   removeTitleOrg: "Remove {name} from the whole org?",
   removeNoteOrg: "Its agents, skills, routines, prices and integrations go from every space. " +
-    "Boards, cards, documents and chats stay.",
+    "Workflows, cards, documents and chats stay.",
   turnOff: "Turn off here",
   removeTitleOn: "Turn {name} off in this space?",
-  removeNoteOn: "Its routines and prices go from this space. Boards, cards, documents and chats " +
+  removeNoteOn:
+    "Its routines and prices go from this space. Workflows, cards, documents and chats " +
     "stay, and so do its agents and skills: they're the whole org's.",
   keep: "Keep {name} ({kind})",
   // Brought from outside
@@ -209,7 +210,8 @@ export const PHRASES = {
   nothingNewer: "This is the newest.",
   // A new space, once it's named
   startTitle: "Start with a plugin",
-  startNote: "Agents, skills and boards that go together, ready in this space. You can add one " +
+  startNote:
+    "Agents, skills and workflows that go together, ready in this space. You can add one " +
     "later, too.",
   startWithout: "Start without one",
   startWith: "Start with {name}",

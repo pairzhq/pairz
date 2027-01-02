@@ -1,5 +1,5 @@
 /**
- * Boards' and documents' tools on an MCP server: each has its `tool:<name>` View (what a model
+ * Workflows' and documents' tools on an MCP server: each has its `tool:<name>` View (what a model
  * outside reads of a call), so a server offering them starts.
  */
 import { assertEquals } from "@std/assert";
@@ -12,9 +12,9 @@ import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { mcp } from "pairz/features/mcp";
 import { test } from "pairz/testing";
-import { boards, documents } from "../mod.ts";
+import { documents, workflows } from "../mod.ts";
 
-test("an MCP server offers boards' and documents' tools", async () => {
+test("an MCP server offers workflows' and documents' tools", async () => {
   const line = defineFeature({
     name: "line",
     resources: {
@@ -22,20 +22,20 @@ test("an MCP server offers boards' and documents' tools", async () => {
       mcp: {
         roadmap: {
           in: "roadmap",
-          tools: { list_boards: {}, read_board: {}, list_documents: {}, read_document: {} },
+          tools: { list_workflows: {}, read_workflow: {}, list_documents: {}, read_document: {} },
         },
         // A public server offers only tools that only read: these do.
         open: {
           in: "roadmap",
           public: true,
-          tools: { list_boards: {}, read_board: {}, list_documents: {}, read_document: {} },
+          tools: { list_workflows: {}, read_workflow: {}, list_documents: {}, read_document: {} },
         },
       },
     },
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, mcp, boards, documents, line],
+    features: [models, chat, spaces, identity, contacts, mcp, workflows, documents, line],
   });
   try {
     // It started: without a tool's View, the MCP server refuses to (its check).

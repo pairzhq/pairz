@@ -26,13 +26,13 @@ import { wordsList } from "../../../testing/words.ts";
 /**
  * Every front end's words, by key, with its English: what `knownWords` holds, less the words a
  * test defines for itself (`demo`, in words.test.ts) and a package's, which lists its own
- * (`plugins`, in examples/plugins/page.test.tsx, and work's, in examples/boards/page.test.tsx).
+ * (`plugins`, in examples/plugins/page.test.tsx, and work's, in examples/workflows/page.test.tsx).
  * On Bun, test files share one process, so the tests after those know their words too.
  */
 export const frontEndWords = (): Record<string, Phrase> =>
   Object.fromEntries(
     Object.entries(knownWords()).filter(([key]) =>
-      !/^(demo|plugins|boards|columnActions|documents)\./.test(key)
+      !/^(demo|plugins|workflows|columnActions|documents)\./.test(key)
     ),
   );
 

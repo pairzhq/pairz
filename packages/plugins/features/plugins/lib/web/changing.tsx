@@ -24,7 +24,7 @@ const Parts = ({ title, parts }: { title: string; parts: Named[] }): ReactNode =
 
 /** What it reaches or charges past what was agreed to. */
 export function Asked({ asks, shown }: { asks: Asks; shown: Shown }): ReactNode {
-  const said = (charge: Asks["usual"][number]) => chargeSaid(charge, shown.adds.boards);
+  const said = (charge: Asks["usual"][number]) => chargeSaid(charge, shown.adds.workflows);
   const more = [...asks.tools, ...asks.agents, ...asks.events];
   return (
     <Notice tone="warning" title={say("asksMore")}>

@@ -55,13 +55,13 @@ export type Install = {
   /** The space it's in; `*`, the whole org. */
   space: string;
   by: string;
-  /** `removed`, it's what a plugin left: its boards, for the next install to find. */
+  /** `removed`, it's what a plugin left: its workflows, for the next install to find. */
   state: "installed" | "removed";
   /** Each part's id: `parts.agents.checker` is `checker-2`. */
   parts: ByPart<string>;
   /** Each part's hash as the plugin wrote it: one that has another now, someone changed. */
   hashes: ByPart<string>;
-  /** What each was written from (a hash; a board's, whole): another version's differs, or doesn't. */
+  /** What each was written from (a hash; a workflow's, whole): another version's differs, or doesn't. */
   said: ByPart<unknown>;
   /** What it reaches and charges, as someone last said yes to. */
   agreed: Terms;
@@ -285,7 +285,7 @@ export type Shown = Omit<Listed, "adds" | "charges" | "newer"> & {
   adds: {
     skills: { name: string; description: string; id?: string }[];
     agents: { name: string; description?: string; icon?: string; tools: string[]; id?: string }[];
-    boards: {
+    workflows: {
       name: string;
       columns: string[];
       fields: { id: string; name: string }[];

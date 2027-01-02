@@ -6,8 +6,8 @@
  * the event is about.
  */
 import type { App } from "./app.ts";
-import type { BoardSaid, Formula, PriceSaid } from "./manifest.ts";
-import { boardsHeld } from "./filters.ts";
+import type { Formula, PriceSaid, WorkflowSaid } from "./manifest.ts";
+import { workflowsHeld } from "./filters.ts";
 import { idsOf } from "./ids.ts";
 
 type Schema = { type?: unknown; properties?: Record<string, Schema> };
@@ -18,7 +18,7 @@ const NUMERIC = ["number", "integer"];
 function unreadable(
   path: string,
   rule: PriceSaid,
-  boards: BoardSaid[],
+  workflows: WorkflowSaid[],
   app: App,
 ): string | undefined {
   const [root, ...rest] = path.split(".");
@@ -32,10 +32,10 @@ function unreadable(
   }
   if (root !== "doc") return "a rule reads `$doc`, `$use`, `$cost` and `$price`";
   if (rest[0] === "fields") {
-    const board = boards.find((b) => b.key === boardsHeld(rule.where)[0]);
-    const fields = board?.fields ?? [];
+    const workflow = workflows.find((b) => b.key === workflowsHeld(rule.where)[0]);
+    const fields = workflow?.fields ?? [];
     const field = fields[idsOf(fields.map((f) => f.name), "field").indexOf(rest[1])];
-    if (!field) return `the board has no field "${rest[1]}"`;
+    if (!field) return `the workflow has no field "${rest[1]}"`;
     return field.type === "number" ? undefined : `"${field.name}" is a ${field.type}, not a number`;
   }
   const fits = [rule.on ?? []].flat().every((type) => {
@@ -50,7 +50,7 @@ function unreadable(
 export function lookOver(
   formula: unknown,
   rule: PriceSaid,
-  boards: BoardSaid[],
+  workflows: WorkflowSaid[],
   app: App,
   tell: (at: string, message: string) => void,
   at = "",
@@ -61,7 +61,7 @@ export function lookOver(
   }
   if (typeof formula === "string") {
     const why = formula.startsWith("$")
-      ? unreadable(formula.slice(1), rule, boards, app)
+      ? unreadable(formula.slice(1), rule, workflows, app)
       : "a field starts with $";
     if (why) tell(at, `${JSON.stringify(formula)}: ${why}`);
     return;
@@ -73,7 +73,7 @@ export function lookOver(
     return tell(at, "it's a number, a field, or a list of those in one $add or $multiply");
   }
   if (!terms.length) tell(at, `${op} needs something to work on`);
-  terms.forEach((term, i) => lookOver(term, rule, boards, app, tell, `${at}.${op}[${i}]`));
+  terms.forEach((term, i) => lookOver(term, rule, workflows, app, tell, `${at}.${op}[${i}]`));
 }
 
 /** The fields a formula reads: `$doc.fields.pages`. */

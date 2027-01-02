@@ -1,19 +1,22 @@
 /**
- * Boards', column actions' and documents' declarations, as `describe` reads them (`pairz/describe`): their
- * collections under the access rules, their Actions for people (an agent working for one too,
- * never a contact or someone signed out), their tools for agents, and the listing's rules kept.
+ * Workflows', column actions' and documents' declarations, as `describe` reads them
+ * (`pairz/describe`): their collections under the access rules, their Actions for people (an agent
+ * working for one too, never a contact or someone signed out), their tools for agents, and the
+ * listing's rules kept.
  */
 import { assert, assertEquals } from "@std/assert";
 import { describe } from "pairz/describe";
 import { test } from "pairz/testing";
-import { boards, columnActions, documents } from "../mod.ts";
+import { columnActions, documents, workflows } from "../mod.ts";
 
-test("describe: boards' collections, Actions and tools; listable", async () => {
-  const b = await describe(boards);
+test("describe: workflows' collections, Actions and tools; listable", async () => {
+  const b = await describe(workflows);
   assertEquals(b.requires, ["chat", "spaces"]);
-  assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["board", true], ["card", true]]);
-  // The upgrades are a deploy's: nobody calls them.
-  for (const a of b.actions.filter((a) => !a.name.startsWith("board.upgrade"))) {
+  assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["card", true], ["workflow", true]]);
+  // An upgrade is a deploy's, and what says a document the other way, other features': nobody calls
+  // them.
+  const own = ["board.upgradeStages", "workflow.renamed"];
+  for (const a of b.actions.filter((a) => !own.includes(a.name))) {
     assertEquals(
       [
         a.name,
@@ -27,7 +30,7 @@ test("describe: boards' collections, Actions and tools; listable", async () => {
     );
   }
   assertEquals(b.actions.find((a) => a.name === "card.create")!.tool, "create_card");
-  assert(b.tools.some((t) => t.name === "read_board"));
+  assert(b.tools.some((t) => t.name === "read_workflow"));
   assertEquals(b.powers, ["guard"]);
   assert(b.listing.listable);
 });
@@ -41,7 +44,7 @@ test("describe: documents' Actions are people's, and it's listable", async () =>
 
 test("describe: column actions keep nothing of their own, and are listable", async () => {
   const c = await describe(columnActions);
-  assertEquals(c.requires, ["boards", "routines"]);
+  assertEquals(c.requires, ["workflows", "routines"]);
   assertEquals([c.keeps, c.actions, c.tools], [[], [], []]);
   assert(c.listing.listable);
 });

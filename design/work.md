@@ -92,8 +92,8 @@ reaches all they do. So Ana's Personal chat is her chief of staff, with her team
 her across her spaces:
 
 - **Tools take a space** (`in`, an id the `elsewhere` context lists): conversations
-  (`list_conversations`, `read_conversation`), boards, documents, routines, `recall`. `workIn` (in
-  chat's contract) checks it with `space.can`, so a refusal says what to do instead of reading
+  (`list_conversations`, `read_conversation`), workflows, documents, routines, `recall`. `workIn`
+  (in chat's contract) checks it with `space.can`, so a refusal says what to do instead of reading
   empty.
 - **`send_message`'s `thread`** says something in a conversation that's there already, in any space
   its person can write in: who answers there gets it, it says where it came from, and the answer
@@ -179,15 +179,15 @@ machine agreed, medians within 3%.)
   | trust                 | `agent.create/update/delete`, `api_key.*`, `computer.code`, `computer.work`, `computer.approve`, `computer.allowOrigin`, `computer.forgetGrant`, `contact.forget`, `voice.block/unblock`, `whatsapp.*` |
   | money                 | `tiers.choose`, `tiers.pick`, `billing.setPlan/grant/waive/pay/budget/redeem/checkout/portal`                                                                                                          |
 
-  Everything else is `people` (or `peopleOrContacts`), boards and documents included: they said "a
-  person", which kept their own tools' agents out. Code that took the actor's id for its person's
+  Everything else is `people` (or `peopleOrContacts`), workflows and documents included: they said
+  "a person", which kept their own tools' agents out. Code that took the actor's id for its person's
   now asks `personOf`; an environment changes only by a manager of its space, whoever asks.
 
 ## Simplified
 
-- **Tools know where they are** (`ctx.in`): documents, boards, computers (`whereFor`, `whereAwake`,
-  `computer.allowed`, `preview`), cloud computers, apps, memory, skills, routines and an API's files
-  no longer read their chat to find its space.
+- **Tools know where they are** (`ctx.in`): documents, workflows, computers (`whereFor`,
+  `whereAwake`, `computer.allowed`, `preview`), cloud computers, apps, memory, skills, routines and
+  an API's files no longer read their chat to find its space.
 - **The mcp feature:** a listed tool without its `tool:<name>` View stops the app from starting (it
   was left out quietly, said once in the log); its security note now says what reaches past a
   contact (internal Actions, grants, unruled collections), since every `allow` is asked.

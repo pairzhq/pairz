@@ -42,7 +42,7 @@ export type Plugin = {
   problems?: Problem[];
   /**
    * It was brought from outside (./outside/): its agents are held to less
-   * (chat's `Agent.outside`), and it has no prices, boards or routines.
+   * (chat's `Agent.outside`), and it has no prices, workflows or routines.
    */
   outside?: true;
 };

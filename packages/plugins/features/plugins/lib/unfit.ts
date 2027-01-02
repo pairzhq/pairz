@@ -2,7 +2,7 @@
  * Everything a value gets wrong against a JSON Schema, not only the first
  * thing (as the runtime's own check, `validator`, answers a caller): a
  * plugin's maker fixes them in one go. Each says where, as a path
- * (`.boards[0].columns`), and what, in words.
+ * (`.workflows[0].columns`), and what, in words.
  */
 import { Validator } from "@cfworker/json-schema";
 import type { Problem } from "./plugin.ts";

@@ -335,11 +335,11 @@ import { memoryStore } from "copilotz/stores/memory";
 import models from "copilotz/features/models";
 import { chat, type Message } from "copilotz/features/chat";
 import { COPILOTZ_ABOUT } from "copilotz/web";
-import { boards } from "@copilotz/work";
+import { workflows } from "@copilotz/work";
 ${names.map((name, i) => `import * as e${i} from "${name}";`).join("\n")}
 
 if (createRuntime !== pairz.createRuntime) throw new Error("copilotz isn't pairz");
-if (!COPILOTZ_ABOUT.headline || typeof boards !== "object") throw new Error("an old name is missing");
+if (!COPILOTZ_ABOUT.headline || typeof workflows !== "object") throw new Error("an old name is missing");
 const app = defineFeature({
   name: "app",
   resources: { agents: { assistant: { default: true, instructions: "Be brief.", model: "fake/echo" } } },

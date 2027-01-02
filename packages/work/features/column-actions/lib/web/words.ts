@@ -12,7 +12,7 @@ export const PHRASES = {
   // What it does, with none yet
   about: "What happens when a card is added to this column or moved into it, whoever does it.",
   none: "Nothing yet.",
-  noneYours: "Nothing. Those who may change this board set it up.",
+  noneYours: "Nothing. Those who may change this workflow set it up.",
   add: "Add an action",
   another: "Add another",
 
@@ -42,7 +42,7 @@ export const PHRASES = {
   // Now, about a card
   runNow: "Run now",
   card: "About which card",
-  noCards: "There's no card on this board to run it about.",
+  noCards: "There's no card in this workflow to run it about.",
   cardIn: "{title} ({column})",
   started: "It started.",
   openChat: "Open its chat",

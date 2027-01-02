@@ -2,7 +2,7 @@
  * A plugin that charges, whole: installed in a space with a press, its
  * finished cards take from the org's credits, once each, and its agents' AI
  * is as it says; Billing and Usage name it, and only staff see a cost; what
- * its prices read of a board isn't taken off without asking; one that nobody
+ * its prices read of a workflow isn't taken off without asking; one that nobody
  * approved isn't installed; and another org's credits are its own. On every
  * store. (Each rule of prices alone: runtime/tests/prices.test.ts.)
  */
@@ -60,18 +60,18 @@ const stores: Record<string, () => Promise<{ orgs: Store[]; done?: () => Promise
 };
 
 const DONE = {
-  "doc.board": "{{board.jobs}}",
+  "doc.workflow": "{{workflow.jobs}}",
   "doc.column": "done",
   $or: [{ changed: { $exists: false } }, { changed: "column" }],
 };
 /** The example's plugin, with a field and prices. */
 const priced = (manifest: Record<string, unknown> = {}): Plugin => {
-  const [board] = reviews.manifest.boards!;
+  const [workflow] = reviews.manifest.workflows!;
   return pluginOf({
     ...reviews.files,
     "plugin.json": JSON.stringify({
       ...reviews.manifest,
-      boards: [{ ...board, fields: [{ name: "Pages", type: "number" }] }],
+      workflows: [{ ...workflow, fields: [{ name: "Pages", type: "number" }] }],
       prices: [
         {
           name: "long",
@@ -171,9 +171,11 @@ for (const [store, make] of Object.entries(stores)) {
     try {
       const { parts, install } = await installed(rt, space);
       const theirs = await installed(other.rt, other.space);
-      const board = parts.boards!.jobs;
+      const workflow = parts.workflows!.jobs;
       const add = async (title: string, more: Record<string, unknown> = {}) =>
-        (await rt.call<{ card: string }>("card.create", { board, title, ...more }, { actor: ana }))
+        (await rt.call<{ card: string }>("card.create", { workflow, title, ...more }, {
+          actor: ana,
+        }))
           .card;
       const move = (card: string, column: string) =>
         rt.call("card.move", { card, column }, { actor: ana });
@@ -236,7 +238,7 @@ for (const [store, make] of Object.entries(stores)) {
       // The other org has a card of its own, whatever happened here.
       assertEquals((await billing(other.rt)).balance, 100);
       await other.rt.call("card.create", {
-        board: theirs.parts.boards!.jobs,
+        workflow: theirs.parts.workflows!.jobs,
         title: "One",
         column: "done",
       }, { actor: ana });
@@ -258,9 +260,9 @@ for (const [store, make] of Object.entries(stores)) {
       const call = <R>(action: string, input: object) => rt.call<R>(action, input, { actor: ana });
       const plugin = "reviews";
       const { parts, install } = await installed(rt, space);
-      const board = parts.boards!.jobs;
+      const workflow = parts.workflows!.jobs;
       const add = async (title: string) =>
-        (await call<{ card: string }>("card.create", { board, title, column: "done" })).card;
+        (await call<{ card: string }>("card.create", { workflow, title, column: "done" })).card;
       const again = async (card: string) => {
         await call("card.move", { card, column: "to-do" });
         await call("card.move", { card, column: "done" });
@@ -275,12 +277,12 @@ for (const [store, make] of Object.entries(stores)) {
       await again(first);
       assertEquals(await balance(), 95);
 
-      // Back, now as the whole org's: the same board, and what it charged for stays charged for.
+      // Back, now as the whole org's: the same workflow, and what it charged for stays charged for.
       await call("plugin.install", { plugin, space: "*" });
       await add("Three");
       assertEquals(await balance(), 95, "not on here yet");
       const back = await installed(rt, space);
-      assertEquals([back.install, back.parts.boards!.jobs], [install, board]);
+      assertEquals([back.install, back.parts.workflows!.jobs], [install, workflow]);
       await again(first);
       assertEquals(await balance(), 95);
       await again(between);
@@ -289,7 +291,7 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(await balance(), 85);
 
       // Another org has none of it.
-      for (const collection of ["pluginInstall", "priceRule", "skill", "agent", "board"]) {
+      for (const collection of ["pluginInstall", "priceRule", "skill", "agent", "workflow"]) {
         assertEquals(await other.rt.call("test.all", { collection }), [], collection);
       }
       const { plugins } = await other.rt.call<{ plugins: { state: string; everywhere?: true }[] }>(
@@ -391,16 +393,22 @@ const one = async (
   }
 };
 
-test("a column or a field a price reads isn't taken off its board without asking", async () => {
+test("a column or a field a price reads isn't taken off its workflow without asking", async () => {
   await one(async (rt, space) => {
     const { parts } = await installed(rt, space);
-    const board = parts.boards!.jobs;
-    type Board = { _id: string; columns: { id: string; name: string }[]; fields: { id: string }[] };
+    const workflow = parts.workflows!.jobs;
+    type Workflow = {
+      _id: string;
+      columns: { id: string; name: string }[];
+      fields: { id: string }[];
+    };
     const now = async () =>
-      (await rt.call<Board[]>("test.all", { collection: "board" })).find((b) => b._id === board)!;
+      (await rt.call<Workflow[]>("test.all", { collection: "workflow" })).find((b) =>
+        b._id === workflow
+      )!;
     const { columns, fields } = await now();
     const without = async (change: Record<string, unknown>) =>
-      await failed(rt.call("board.update", { board, ...change }, { actor: ana }));
+      await failed(rt.call("workflow.update", { workflow, ...change }, { actor: ana }));
     const column = await without({ columns: columns.filter((c) => c.id !== "done") });
     assertEquals(column.code, "in_use");
     assertStringIncludes(column.message, "“Done” is used by the prices of “Reviews”.");
@@ -408,10 +416,10 @@ test("a column or a field a price reads isn't taken off its board without asking
     assertStringIncludes(field.message, "“Pages” is used by the prices of “Reviews”.");
     // One no price reads goes; and that one too, once they say so.
     const rest = columns.filter((c) => c.id !== "reading");
-    await rt.call("board.update", { board, columns: rest }, { actor: ana });
-    await rt.call("board.update", { board, fields: [], confirm: true }, { actor: ana });
+    await rt.call("workflow.update", { workflow, columns: rest }, { actor: ana });
+    await rt.call("workflow.update", { workflow, fields: [], confirm: true }, { actor: ana });
     // Its cards go on, and nobody is charged by what isn't there.
-    await rt.call("card.create", { board, title: "One", column: "done" }, { actor: ana });
+    await rt.call("card.create", { workflow, title: "One", column: "done" }, { actor: ana });
     assertEquals((await uses(rt)).map((use) => use.price), [5]);
   });
 });
@@ -440,7 +448,7 @@ test("a plugin with prices nobody approved isn't installed, and changes nothing"
         message,
         "plugin.json: prices: the prices of this version aren't approved",
       );
-      for (const collection of ["pluginInstall", "priceRule", "board", "agent"]) {
+      for (const collection of ["pluginInstall", "priceRule", "workflow", "agent"]) {
         assertEquals(await rt.call("test.all", { collection }), [], collection);
       }
     };
@@ -518,7 +526,7 @@ test("staff see charges that couldn't be worked out, and prices of two plugins o
     prices: [{
       name: "page",
       on: "card.created",
-      where: { "doc.board": "{{board.jobs}}" },
+      where: { "doc.workflow": "{{workflow.jobs}}" },
       price: { $multiply: ["$doc.fields.pages", 0.4] },
     }],
   });
@@ -527,11 +535,11 @@ test("staff see charges that couldn't be worked out, and prices of two plugins o
       // The org's plan starts, the first time anyone looks.
       assertEquals((await billing(rt)).plugins, []);
       const { parts, install } = await installed(rt, space);
-      const board = parts.boards!.jobs;
+      const workflow = parts.workflows!.jobs;
       const add = (more = {}) =>
-        rt.call("card.create", { board, title: "One", ...more }, { actor: ana });
+        rt.call("card.create", { workflow, title: "One", ...more }, { actor: ana });
       await add();
-      // Another plugin's rule, on the same board.
+      // Another plugin's rule, on the same workflow.
       await rt.call("test.rule", {
         _id: "later@x/any",
         plugin: "later",

@@ -1,7 +1,7 @@
 /**
- * The ids a board gives its columns and fields, made from their names: a
+ * The ids a workflow gives its columns and fields, made from their names: a
  * plugin's prices and routines name them (`"doc.column": "in-review"`,
- * `$doc.fields.pages`) before the board is there. Made as `board.create`
+ * `$doc.fields.pages`) before the workflow is there. Made as `workflow.create`
  * makes them, which examples/plugins/plugins.test.ts holds this to.
  */
 

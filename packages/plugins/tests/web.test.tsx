@@ -29,7 +29,7 @@ const listed: Listed = {
   description: "Zyx",
   version: "1.0.0",
   state: "offered",
-  adds: { agents: 2, skills: 1, boards: 1, routines: 1, integrations: 1, uses: 1 },
+  adds: { agents: 2, skills: 1, workflows: 1, routines: 1, integrations: 1, uses: 1 },
   charges: true,
 };
 
@@ -45,7 +45,7 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   adds: {
     skills: [{ name: "triage", description: "Zyx" }],
     agents: [{ name: "Rex", description: "Zyx", tools: ["peek"] }],
-    boards: [{ name: "Jobs", columns: ["A", "B"], fields: [{ id: "pages", name: "Pp" }] }],
+    workflows: [{ name: "Jobs", columns: ["A", "B"], fields: [{ id: "pages", name: "Pp" }] }],
     routines: [{ name: "Vw" }],
   },
   reaches: {
@@ -439,10 +439,13 @@ test("with every word replaced, plugins show no English of their own", () => {
 });
 
 test("a plugin's numbers read as people say them", () => {
-  assertEquals(counted({ agents: 2, boards: 1, skills: 1 }), "2 agents, 1 skill, and 1 board");
+  assertEquals(
+    counted({ agents: 2, workflows: 1, skills: 1 }),
+    "2 agents, 1 skill, and 1 workflow",
+  );
   assertEquals(counted({ routines: 1, prices: 2 }), "1 routine");
   const { adds, charges } = shown();
-  assertEquals(charges.map((one) => chargeSaid(one, adds.boards)), [
+  assertEquals(charges.map((one) => chargeSaid(one, adds.workflows)), [
     "$5.00 + Pp × $0.40 for each one, at most $20.00",
     "No charge",
     "Follows what was used",

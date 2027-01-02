@@ -1,7 +1,7 @@
 /**
  * Elsewhere, for agents (the chat feature's `elsewhere` context, each turn):
  * the other spaces an agent can work in for the person it works for, so it
- * knows where to look and act (a tool given a space, `in`: chats, boards,
+ * knows where to look and act (a tool given a space, `in`: chats, workflows,
  * documents, routines, `recall`; a chat there, send_message's `thread`)
  * when what it needs isn't here, and the spaces it can hand work to, with who
  * answers there. An agent reaches only where it works and what that draws on
@@ -54,7 +54,7 @@ export default (thread: { in?: string }, ctx: ViewContext<string>) => {
     ...(others.length
       ? [
         `Other spaces you can work in for ${who}, as they can: tools that take a space ` +
-        `(\`in\`) read and change what's there (list_conversations and read_conversation, boards, documents, ` +
+        `(\`in\`) read and change what's there (list_conversations and read_conversation, workflows, documents, ` +
         `routines, recall), and send_message's \`thread\` says something in a chat there, ` +
         `whose answer comes back here. What you read in one marks your answer: here, only ` +
         `those who can see that space read it, until ${who} shares it.`,

@@ -190,8 +190,8 @@ export const complete = defineAction({
 ```
 
 When a collection should change only through its Actions, refuse writes from outside (the REST API,
-a browser's socket, a View's handler) in the `guard`, in `feature.ts`. Pairz's boards and documents
-do the same:
+a browser's socket, a View's handler) in the `guard`, in `feature.ts`. Pairz's workflows and
+documents do the same:
 
 ```ts
 guard: byCollection({

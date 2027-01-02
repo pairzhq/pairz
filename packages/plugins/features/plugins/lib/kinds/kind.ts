@@ -1,6 +1,6 @@
 /**
- * What a kind of part is (an agent, a board…): the one shape `check`, the
- * install and the screens work with, so none of them knows what a board is.
+ * What a kind of part is (an agent, a workflow…): the one shape `check`, the
+ * install and the screens work with, so none of them knows what a workflow is.
  * A kind makes its parts by the Actions a person would call by hand, as the
  * person installing, so a plugin never does more than they could.
  */
@@ -12,7 +12,7 @@ import type { Plugin } from "../plugin.ts";
 /** The kinds, as an install record keeps them. */
 export type KindName =
   | "integrations"
-  | "boards"
+  | "workflows"
   | "uses"
   | "agents"
   | "skills"
@@ -25,7 +25,7 @@ export type Part = {
   key: string;
   /** What people call it. */
   title: string;
-  /** Where the plugin says it: `agents/checker.md`, `plugin.json: boards[0]`. */
+  /** Where the plugin says it: `agents/checker.md`, `plugin.json: workflows[0]`. */
   at: string;
   /** What the plugin says of it, names in braces and all: another version's differs, or doesn't. */
   said: unknown;

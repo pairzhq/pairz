@@ -277,7 +277,7 @@ export function InstallDialog(
     integrations: reaches.integrations.length,
   };
   // What a space has its own of, wherever the rest is.
-  const own = { boards: adds.boards.length, routines: adds.routines.length };
+  const own = { workflows: adds.workflows.length, routines: adds.routines.length };
   const parts = counted({ ...where === "part" ? {} : kept, ...where === "org" ? {} : own });
   const services = where === "part"
     ? ""
@@ -324,7 +324,7 @@ const Charges = ({ shown }: { shown: Shown }): ReactNode => (
     {shown.charges.map((charge) => (
       <div key={charge.name}>
         <dt>{sayText(charge.title)}</dt>
-        <dd>{chargeSaid(charge, shown.adds.boards)}</dd>
+        <dd>{chargeSaid(charge, shown.adds.workflows)}</dd>
       </div>
     ))}
   </dl>
@@ -368,7 +368,7 @@ export function PluginScreen(
             <StateBadge state={state} everywhere={shown.everywhere} />
             <span>{about}</span>
           </span>
-          {shown.spaces && adds.boards.length + adds.routines.length
+          {shown.spaces && adds.workflows.length + adds.routines.length
             ? (
               <p className="plugins-about">
                 {shown.spaces.length
@@ -468,7 +468,7 @@ export function PluginScreen(
       {offers.length
         ? <Offers offers={offers} onTake={onTake} {...(busy ? { busy } : {})} />
         : null}
-      {adds.agents.length + adds.skills.length + adds.boards.length + adds.routines.length
+      {adds.agents.length + adds.skills.length + adds.workflows.length + adds.routines.length
         ? (
           <Section title={say("adds")}>
             {adds.agents.map((one) => (
@@ -491,19 +491,19 @@ export function PluginScreen(
                 {...page("skill", one.id)}
               />
             ))}
-            {adds.boards.map((one) => (
+            {adds.workflows.map((one) => (
               <Item
-                key={`board:${one.name}`}
-                kind={say("kindBoard")}
+                key={`workflow:${one.name}`}
+                kind={say("kindWorkflow")}
                 icon="check-circle"
                 name={one.name}
                 about={[
-                  say("boardHas", { columns: formatList(one.columns) }),
+                  say("workflowHas", { columns: formatList(one.columns) }),
                   one.fields.length
-                    ? say("boardFields", { fields: formatList(one.fields.map((f) => f.name)) })
+                    ? say("workflowFields", { fields: formatList(one.fields.map((f) => f.name)) })
                     : "",
                 ].filter(Boolean).join(". ")}
-                {...page("board", one.id)}
+                {...page("workflow", one.id)}
               />
             ))}
             {adds.routines.map((one) => (

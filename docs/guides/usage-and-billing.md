@@ -87,7 +87,7 @@ that gets to Done:
 {
   "on": ["card.created", "card.updated"],
   "where": {
-    "doc.board": "b5f…",
+    "doc.workflow": "b5f…",
     "doc.column": "done",
     "$or": [{ "changed": { "$exists": false } }, { "changed": "column" }]
   },

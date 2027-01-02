@@ -92,13 +92,13 @@ export const routines: PartKind<Its> = {
     }
     lookAt(
       where,
-      manifest.boards ?? [],
+      manifest.workflows ?? [],
       names,
       (at, message) => tell(`.schedule.where${at}`, message),
     );
-    // Its space's events are the ones it's for: a filter on a board keeps it to the plugin's.
-    if (types.some((type) => type.startsWith("card.")) && !heldTo(where, "doc.board").length) {
-      tell(".schedule.where", 'say which board: "doc.board": "{{board.<key>}}"');
+    // Its space's events are the ones it's for: a filter on a workflow keeps it to the plugin's.
+    if (types.some((type) => type.startsWith("card.")) && !heldTo(where, "doc.workflow").length) {
+      tell(".schedule.where", 'say which workflow: "doc.workflow": "{{workflow.<key>}}"');
     }
   },
   create: async (ctx, part, place) => ({

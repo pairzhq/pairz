@@ -1,14 +1,14 @@
 /**
  * Views observed for what they return, not drawn, as the page's person
  * (`web()`'s connection), while a component is shown: the palette's lists,
- * or what a page reads only once it's asked for (a board's older cards).
+ * or what a page reads only once it's asked for (a workflow's older cards).
  * Given new hints (what's typed), a View is observed again, and keeps its
  * last answer until the new one is ready, so nothing blinks (what both read
  * stays watched, and answers at once); one no longer asked for, or its
  * component gone, stops.
  *
  * ```tsx
- * const { values: [older] } = useOutputs(asked ? [{ kind: "board.cards", item: { _id } }] : []);
+ * const { values: [older] } = useOutputs(asked ? [{ kind: "workflow.cards", item: { _id } }] : []);
  * ```
  */
 import { useEffect, useReducer, useRef } from "react";

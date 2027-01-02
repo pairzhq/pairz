@@ -114,7 +114,7 @@ export type Tool<I = Record<string, unknown>> = {
    */
   always?: boolean;
   /**
-   * What it's listed under where it's found by search ("board", a server's name): else the
+   * What it's listed under where it's found by search ("workflow", a server's name): else the
    * word its name ends with (`create_card`: card).
    */
   group?: string;

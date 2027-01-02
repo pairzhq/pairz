@@ -1,12 +1,12 @@
 /**
  * What a column does when a card enters it (kind `column.actions`, item
- * `{ board, column }`, hints `{ in }`), in a sheet over the board: its
+ * `{ workflow, column }`, hints `{ in }`), in a sheet over the board: its
  * actions, each a routine with what it does, whether it's on (turned on and
  * off here), how its last run went, its page (its runs), and "Run now" about
- * a card of the board (kind `column.run`: its cards are read once it's
+ * a card of the workflow (kind `column.run`: its cards are read once it's
  * pressed); and routines' own form (`routine.form`) to add one or
  * change one, which starts at this column and offers the card's parts, the
- * board's own fields too. Live. Who may only look sees what the column does.
+ * workflow's own fields too. Live. Who may only look sees what the column does.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
@@ -27,46 +27,46 @@ import {
   routinePath,
 } from "pairz/features/routines/contract";
 import { nameOf, namesIn } from "pairz/features/spaces/contract";
-import { type Board, type Card, shownIn } from "../../../boards/contract.ts";
-import { columnsOf, entering, onBoard } from "../entering.ts";
+import { type Card, shownIn, type Workflow } from "../../../workflows/contract.ts";
+import { columnsOf, entering, onWorkflow } from "../entering.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Team = { agents: Record<string, { name?: string }> };
 
-/** What may be filled in of a card: its own parts, then the board's fields. */
-export const partsOf = (board: Pick<Board, "fields">): RoutineFormHints["parts"] => [
+/** What may be filled in of a card: its own parts, then the workflow's fields. */
+export const partsOf = (workflow: Pick<Workflow, "fields">): RoutineFormHints["parts"] => [
   { name: say("cardTitle"), part: "{card.title}" },
   { name: say("cardDescription"), part: "{card.description}" },
   { name: say("cardAssignee"), part: "{card.assignee}" },
   { name: say("cardDue"), part: "{card.due}" },
   { name: say("cardLabels"), part: "{card.labels}" },
-  ...(board.fields ?? []).filter((f) => !f.removed)
+  ...(workflow.fields ?? []).filter((f) => !f.removed)
     .map((f) => ({ name: f.name, part: `{card.fields.${f.id}}` })),
 ];
 
 export const columnActionsView = (
-  item: { board?: string; column?: string },
+  item: { workflow?: string; column?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const { board: id = "", column = "" } = item;
-  const board = ctx.db.collection<Board>("board").findOne({ _id: id }).value;
-  const space = board?.in ?? "";
+  const { workflow: id = "", column = "" } = item;
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
+  const space = workflow?.in ?? "";
   const all = ctx.db.collection("routine").query<ListedRoutine[]>("list", { in: space }).value;
   const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
   const places = ctx.db.collection("space")
     .query<{ _id: string; can?: string[]; archived?: string }[]>("reached", {}).value;
-  if (board === null) return null;
-  if (!board || !all || !team || !places) return <Skeleton height={160} radius="lg" />;
+  if (workflow === null) return null;
+  if (!workflow || !all || !team || !places) return <Skeleton height={160} radius="lg" />;
   const place = places.find((p) => p._id === space);
-  const routines = all.filter((r) => onBoard(r, id) && columnsOf(r).includes(column));
+  const routines = all.filter((r) => onWorkflow(r, id) && columnsOf(r).includes(column));
   const names = namesIn(ctx, routines.map((r) => r.by));
   return (
     <>
       <style href="column-actions-web" precedence="pairz">{STYLE}</style>
       <ColumnActions
-        board={board}
+        workflow={workflow}
         column={column}
         routines={routines}
         titles={Object.fromEntries(all.map((r) => [r._id, r.name]))}
@@ -82,8 +82,8 @@ export const columnActionsView = (
 };
 
 export function ColumnActions(
-  { board, column, routines, titles, agents, names, can, call }: {
-    board: Board;
+  { workflow, column, routines, titles, agents, names, can, call }: {
+    workflow: Workflow;
     /** Its id. */
     column: string;
     /** Those that start at this column. */
@@ -108,9 +108,9 @@ export function ColumnActions(
         kind="routine.form"
         item={forming.routine ? { _id: forming.routine } : {}}
         hints={{
-          in: board.in,
-          schedule: entering(board._id, column),
-          parts: partsOf(board),
+          in: workflow.in,
+          schedule: entering(workflow._id, column),
+          parts: partsOf(workflow),
           done: back,
           cancel: back,
         } satisfies RoutineFormHints}
@@ -133,7 +133,7 @@ export function ColumnActions(
                   ? titles[r.routine] ? say("runs", { name: titles[r.routine] }) : say("runsGone")
                   : say("asks", { agent: agents[r.agent!] ?? r.agent!, text: r.text! })}
                 by={nameOf(r.by, names)}
-                board={board}
+                workflow={workflow}
                 column={column}
                 call={call}
                 onChange={() => setForming({ routine: r._id })}
@@ -170,11 +170,11 @@ const HOW = {
 
 /** One action: what it does and how it goes; for who may change it, on or off, and run now. */
 function Action(
-  { routine: r, does, by, board, column, call, onChange }: {
+  { routine: r, does, by, workflow, column, call, onChange }: {
     routine: ListedRoutine;
     does: string;
     by: string;
-    board: Board;
+    workflow: Workflow;
     column: string;
     call: Call;
     onChange(): void;
@@ -253,8 +253,8 @@ function Action(
         ? (
           <LazyView
             kind="column.run"
-            item={{ routine: r._id, board: board._id, column }}
-            hints={{ in: board.in }}
+            item={{ routine: r._id, workflow: workflow._id, column }}
+            hints={{ in: workflow.in }}
           />
         )
         : null}
@@ -263,31 +263,34 @@ function Action(
 }
 
 export const columnRunView = (
-  { routine = "", board: id = "", column = "" }: {
+  { routine = "", workflow: id = "", column = "" }: {
     routine?: string;
-    board?: string;
+    workflow?: string;
     column?: string;
   },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const board = ctx.db.collection<Board>("board").findOne({ _id: id }).value;
-  const cards = ctx.db.collection<Card>("card").find({ in: board?.in ?? "", board: id }).value;
-  if (board === null) return null;
-  if (!board || !cards) return <Skeleton height={40} radius="lg" />;
-  return <RunNow routine={routine} board={board} column={column} cards={cards} call={ctx.call} />;
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
+  const cards =
+    ctx.db.collection<Card>("card").find({ in: workflow?.in ?? "", workflow: id }).value;
+  if (workflow === null) return null;
+  if (!workflow || !cards) return <Skeleton height={40} radius="lg" />;
+  return (
+    <RunNow routine={routine} workflow={workflow} column={column} cards={cards} call={ctx.call} />
+  );
 };
 
-/** Runs it about a card they pick: this column's first, then the board's others. */
+/** Runs it about a card they pick: this column's first, then the workflow's others. */
 function RunNow(
-  { routine, board, column, cards, call }: {
+  { routine, workflow, column, cards, call }: {
     routine: string;
-    board: Board;
+    workflow: Workflow;
     column: string;
     cards: Card[];
     call: Call;
   },
 ): ReactNode {
-  const placed = board.columns.flatMap((c) =>
+  const placed = workflow.columns.flatMap((c) =>
     shownIn(c, cards.filter((card) => card.column === c.id)).map((card) => ({
       value: card._id,
       here: c.id === column,
@@ -342,7 +345,7 @@ function RunNow(
                   size="sm"
                   icon="chat"
                   href={`/thread/${encodeURIComponent(said.thread)}?in=${
-                    encodeURIComponent(board.in)
+                    encodeURIComponent(workflow.in)
                   }`}
                 >
                   {say("openChat")}

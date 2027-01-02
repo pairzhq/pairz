@@ -1,7 +1,7 @@
 /**
  * "When a card enters", on the web (rendered, on Deno and Bun): what a
  * column does, turned on and off, run now about a card, for who may change
- * it and who only looks; its mark on the board; routines' own form for a new
+ * it and who only looks; its mark on the workflow; routines' own form for a new
  * one, with the card's parts to fill in; and every word the app's to say.
  */
 import assert from "node:assert/strict";
@@ -13,13 +13,13 @@ import { test } from "pairz/testing";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
 import type { ListedRoutine } from "pairz/features/routines/contract";
 import { routinesWeb } from "pairz/features/routines/web";
-import type { Board, Card } from "../../contract.ts";
+import type { Card, Workflow } from "../../contract.ts";
 import { entering } from "../../contract.ts";
 import { columnActionsWeb } from "../../web.tsx";
 import { partsOf } from "../../features/column-actions/lib/web/actions.tsx";
 
 const at = "2026-11-02T09:00:00.000Z";
-const BOARD: Board = {
+const WORKFLOW: Workflow = {
   _id: "b1",
   in: "s1",
   name: "Jobs",
@@ -37,7 +37,7 @@ const BOARD: Board = {
 const card = (id: string, column: string, order: number): Card => ({
   _id: id,
   in: "s1",
-  board: "b1",
+  workflow: "b1",
   column,
   order,
   title: `Card ${id}`,
@@ -78,7 +78,7 @@ function here(routines: ListedRoutine[], more: {
     db: {
       collection: () => ({
         query: (name: string) => ({ status: "ready", value: answers[name] ?? {} }),
-        findOne: () => ({ status: "ready", value: BOARD }),
+        findOne: () => ({ status: "ready", value: WORKFLOW }),
         find: () => ({ status: "ready", value: CARDS }),
       }),
     },
@@ -135,7 +135,7 @@ const said = () =>
   );
 
 const actions = (ctx: ViewContext<ReactNode>) =>
-  columnActionsWeb.views!["column.actions"]!({ board: "b1", column: "done" }, ctx) as ReactNode;
+  columnActionsWeb.views!["column.actions"]!({ workflow: "b1", column: "done" }, ctx) as ReactNode;
 const form = (ctx: ViewContext<ReactNode>, item = {}) =>
   routinesWeb.views!["routine.form"]!(item, ctx) as ReactNode;
 
@@ -153,7 +153,7 @@ test("a column's actions: what each does and how it went, turned on and off", ()
         pausedFor: "Its column was taken off “Jobs”.",
       }),
       routine({ _id: "r3", name: "Elsewhere", schedule: entering("b1", "todo") }),
-      routine({ _id: "r4", name: "Another board's", schedule: entering("b2", "done") }),
+      routine({ _id: "r4", name: "Another workflow's", schedule: entering("b2", "done") }),
     ], {
       answer: (action) => action === "routine.run" ? { outcome: "sent", thread: "t1" } : {},
     });
@@ -183,10 +183,10 @@ test("a column's actions: what each does and how it went, turned on and off", ()
     assert.ok(button("Add another"));
   }));
 
-test("Run now is about a card of the board: this column's first, as it shows them", () =>
+test("Run now is about a card of the workflow: this column's first, as it shows them", () =>
   page(async (render) => {
     const { ctx, made } = here([], { answer: () => ({ outcome: "sent", thread: "t1" }) });
-    const item = { routine: "r1", board: "b1", column: "done" };
+    const item = { routine: "r1", workflow: "b1", column: "done" };
     await render(columnActionsWeb.views!["column.run"]!(item, ctx) as ReactNode);
     const options = [...document.querySelectorAll('[role="option"]')];
     assert.deepEqual(options.map((o) => o.textContent), ["Card b", "Card c", "Card a (To do)"]);
@@ -206,13 +206,13 @@ test("who may only look sees what a column does, and nothing to press", () =>
     assert.equal(document.querySelectorAll("button").length, 0);
     assert.ok(document.querySelector('a[href="/routine/r1"]'));
     await render(actions(here([], { can: ["read"] }).ctx));
-    assert.ok(said().includes("Those who may change this board set it up"));
+    assert.ok(said().includes("Those who may change this workflow set it up"));
   }));
 
 test("a column with actions is marked, whoever made them", () => {
-  const items = columnActionsWeb.resources!.boardColumnItems as Record<string, {
+  const items = columnActionsWeb.resources!.workflowColumnItems as Record<string, {
     title: string;
-    marks(board: Board, ctx: ViewContext): Record<string, string>;
+    marks(workflow: Workflow, ctx: ViewContext): Record<string, string>;
   }>;
   const { ctx } = here([
     routine(),
@@ -221,14 +221,14 @@ test("a column with actions is marked, whoever made them", () => {
       schedule: {
         kind: "event",
         on: ["card.updated"],
-        where: { $and: [{ "doc.board": { $eq: "b1" } }, { "doc.column": { $in: ["done"] } }] },
+        where: { $and: [{ "doc.workflow": { $eq: "b1" } }, { "doc.column": { $in: ["done"] } }] },
       },
     }),
     routine({ _id: "r3", schedule: { kind: "hours", every: 1 } }),
     routine({ _id: "r4", schedule: { ...entering("b1", "todo"), on: ["job.updated"] } }),
   ]);
   assert.equal(items.actions.title, "When a card enters");
-  assert.deepEqual(items.actions.marks(BOARD, ctx), { done: "2 actions" });
+  assert.deepEqual(items.actions.marks(WORKFLOW, ctx), { done: "2 actions" });
 });
 
 test("a new action is routines' own form: when is said already, the card's parts are offered", () =>
@@ -238,7 +238,7 @@ test("a new action is routines' own form: when is said already, the card's parts
       hints: {
         in: "s1",
         schedule: entering("b1", "done"),
-        parts: partsOf(BOARD),
+        parts: partsOf(WORKFLOW),
         done: (id: string) => done.push(id),
         cancel: () => done.push("cancelled"),
       },
@@ -249,7 +249,7 @@ test("a new action is routines' own form: when is said already, the card's parts
     });
     await render(form(ctx));
     assert.ok(!said().includes("When something happens"));
-    // The board's fields too, but one that's off it.
+    // The workflow's fields too, but one that's off it.
     assert.deepEqual(
       [...document.querySelectorAll(".routine-parts button")].map((b) => b.textContent),
       ["Title", "Description", "Owner", "Due date", "Labels", "Site"],

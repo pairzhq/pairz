@@ -113,7 +113,7 @@ export const counts = async (rt: Runtime) => {
   return {
     agents: await n("agent"),
     skills: await n("skill"),
-    boards: await n("board"),
+    workflows: await n("workflow"),
     routines: await n("routine"),
     installs: await n("pluginInstall"),
   };
@@ -123,7 +123,7 @@ const PARTS = [
   "agent",
   "skill",
   "skillFile",
-  "board",
+  "workflow",
   "routine",
   "priceRule",
   "member",
@@ -162,13 +162,13 @@ async (again) => {
   };
 };
 
-const [jobs] = reviews.manifest.boards!;
+const [jobs] = reviews.manifest.workflows!;
 const [weekly] = reviews.manifest.routines!;
 export const done = {
   name: "done",
   title: "A finished review",
   on: "card.updated",
-  where: { "doc.board": "{{board.jobs}}", "doc.column": "done" },
+  where: { "doc.workflow": "{{workflow.jobs}}", "doc.column": "done" },
   once: "doc._id",
   price: 5,
 };
@@ -176,8 +176,8 @@ const ai = { name: "ai", use: { "tags.agent": { $in: "{{agents}}" } }, price: 0 
 
 export const first = changed({}, { prices: [done, ai] });
 
-const WRITER = "---\nname: Writer\ndescription: Answers a review\ntools: read_board\n---\n\n" +
-  "Answer what @{{agent.reader}} read, on {{board.jobs}}.\n";
+const WRITER = "---\nname: Writer\ndescription: Answers a review\ntools: read_workflow\n---\n\n" +
+  "Answer what @{{agent.reader}} read, on {{workflow.jobs}}.\n";
 export const readers = (text: string) => reviews.files["agents/reader.md"] + text;
 
 /** Everything a version may change, at once: and no more access, nor a new price. */
@@ -190,12 +190,12 @@ export const second = changed({
 }, {
   version: "1.1.0",
   agents: ["reader", "writer"],
-  boards: [{
+  workflows: [{
     ...jobs,
     columns: ["To do", "Reading", "Asked", "In review", "Done", "Sent"],
     fields: [{ name: "Page", type: "link" }],
   }],
-  routines: [{ ...weekly, text: "Say what changed, from {{board.jobs}}." }],
+  routines: [{ ...weekly, text: "Say what changed, from {{workflow.jobs}}." }],
   prices: [{ ...done, price: 4 }, ai],
 });
 
@@ -233,6 +233,7 @@ export const here = async (rt: Runtime, space: string) =>
   [
     ...(await rt.query<{ here: string[] }>("thread.agents", { in: space }, { actor: ana })).here,
   ].sort();
-export const columnsOf = (board?: Row) => (board!.columns as { id: string }[]).map(({ id }) => id);
-export const card = async (rt: Runtime, board: string, title = "A review") =>
-  (await rt.call<{ card: string }>("card.create", { board, title }, { actor: ana })).card;
+export const columnsOf = (workflow?: Row) =>
+  (workflow!.columns as { id: string }[]).map(({ id }) => id);
+export const card = async (rt: Runtime, workflow: string, title = "A review") =>
+  (await rt.call<{ card: string }>("card.create", { workflow, title }, { actor: ana })).card;

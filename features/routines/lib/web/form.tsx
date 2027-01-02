@@ -7,7 +7,7 @@
  * are called, and how many that'd be, when it's a lot; or one for each
  * document that starts it), what it's called (from what
  * it sends, unless they say), and whether a new one that events start is on
- * at once. Where another feature says what starts it (`fixed`: a board's
+ * at once. Where another feature says what starts it (`fixed`: a workflow's
  * column), the form doesn't ask, and offers what may be filled in (`parts`). Save sends only what changed; what's wrong is
  * said where it is.
  */

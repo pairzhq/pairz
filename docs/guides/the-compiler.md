@@ -860,7 +860,7 @@ export { default } from "./add_task.ts";
 
 `resources/shared.ts`, `resources/agents.ts` and `feature.ts`. An agent gets the tools it lists in
 `tools`, and those that offer themselves (a tool's `offer`: every agent, some, or where it says).
-Some tools of Pairz's standard features offer themselves where they apply (boards', documents',
+Some tools of Pairz's standard features offer themselves where they apply (workflows', documents',
 memory's, routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
 `read_conversation`, webTools'); each feature's reference page says which:
 
