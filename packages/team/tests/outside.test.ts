@@ -73,8 +73,8 @@ test("an agent from outside: for one space, for good, with none of the tools tha
     // Tools that aren't for one, neither as it's made nor later.
     await refused(make({ outside: true, tools: ["look", "shell"] }), /can't have "shell"/);
     await refused(update(agent, { tools: ["shell"] }), /can't have "shell"/);
-    // One space: never the whole org's, nor anyone's Personal one.
-    await refused(make({ outside: true, in: "*" }), /one space/);
+    // Spaces: never all of them, nor anyone's Personal one.
+    await refused(make({ outside: true, in: "*" }), /not in all of them/);
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
       actor: ana,
     });

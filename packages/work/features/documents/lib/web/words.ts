@@ -200,7 +200,6 @@ export const PHRASES = {
     one: "“{title}”, {count} word: copy them before you go.",
     other: "“{title}”, {count} words: copy them before you go.",
   },
-  untitled: "Untitled",
   plan: "A plan",
   planTitle: "Plan",
   planText:
@@ -238,7 +237,7 @@ export const PHRASES = {
   askAgent:
     "Or ask an agent in a chat here: “draft our launch plan as a document”. It shows up here, and you'll see each change it makes.",
   editorsAdd: "Editors of {space} add documents here, and so do its agents.",
-  introOrg: "The org's documents: what all spaces see, and what the spaces you're in do.",
+  introOrg: "The org's documents that you can see. Each says who else does.",
   intro:
     "The work itself, written down: people and agents here read and improve the same documents, and every save is a version.",
   search: "Search documents",

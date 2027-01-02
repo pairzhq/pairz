@@ -137,6 +137,9 @@ test("a channel all spaces see: under the org, and what's written there says who
         assertEquals(under(), { Alpha: ["design", "launch", "notices"] });
         assertEquals(all(".chat-only-read"), ["You can read here, and not write."]);
         assertEquals(document.querySelector(".chat-composer textarea"), null);
+        // Nothing there offers what they'd be refused: changing it, or answering in a thread.
+        assertEquals(all(".chat-head [role=menuitem]"), ["Details", "New chat"]);
+        assertEquals(document.querySelector('[aria-label="Reply in thread"]'), null);
       });
     });
   } finally {

@@ -132,7 +132,7 @@ test("a channel for some spaces, or for all, in one step", async () => {
       await click("Add a chat", "button");
       assert(document.activeElement !== opener);
       await click("Cancel");
-      assertEquals(document.activeElement, opener);
+      assert(document.activeElement === opener, "the focus is not back");
     });
     // The same name again opens that one.
     await at(rt, "ana", "/channels/*?add=1", async () => {

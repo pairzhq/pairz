@@ -19,7 +19,8 @@ export function Face({ someone, size = 24 }: { someone?: Someone; size?: number 
       </span>
     );
   }
-  return <Avatar name={someone.name} kind={someone.kind} icon={someone.icon} size={size} />;
+  const { name, tint, kind, icon } = someone;
+  return <Avatar name={name} tint={tint} kind={kind} icon={icon} size={size} />;
 }
 
 /** What's typed to find an option of a popover's: the arrow down goes to the first; Enter does `enter`, if given. */

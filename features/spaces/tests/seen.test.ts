@@ -33,7 +33,7 @@ const LISTS: Record<string, string[]> = {
   orgAlpha: ["*", "alpha"],
   open: ["*", "*guests"],
   hr: ["hr"],
-  bobs: ["pbob"],
+  bobs: ["personal:bob"],
 };
 
 type In = { c: string; id?: string; f?: Filter; d?: Doc; set?: Record<string, unknown> };
@@ -119,20 +119,24 @@ async function start(store: Store): Promise<Runtime> {
         "space",
         { _id: id, name: id, kind: "shared" },
       ]),
-      ["space", { _id: "pbob", name: "Personal", kind: "personal", owner: "bob" }],
-      ["space", { _id: "pown", name: "Personal", kind: "personal", owner: "own" }],
+      ["space", { _id: "personal:bob", name: "Personal", kind: "personal", owner: "bob" }],
+      ["space", { _id: "personal:own", name: "Personal", kind: "personal", owner: "own" }],
       member("*", "person:own", "owner"),
       ...["bob", "al", "dee", "hal", "nia"].map((p) => member("*", `person:${p}`, "member")),
       member("*", "person:gus", "guest"),
-      member("pbob", "person:bob", "manager"),
-      member("pown", "person:own", "manager"),
+      member("personal:bob", "person:bob", "manager"),
+      member("personal:own", "person:own", "manager"),
       member("alpha", "person:bob", "editor"),
       member("alpha", "person:al", "manager"),
       member("alpha", "person:dee", "manager"),
       member("beta", "person:dee", "manager"),
       member("hr", "person:hal", "manager"),
-      ["agent", { _id: "north", name: "North", in: ["alpha", "beta", "hr", "pbob"] }],
-      ["agent", { _id: "south", name: "South", in: ["alpha", "beta", "hr", "pbob", "pown"] }],
+      ["agent", { _id: "north", name: "North", in: ["alpha", "beta", "hr", "personal:bob"] }],
+      ["agent", {
+        _id: "south",
+        name: "South",
+        in: ["alpha", "beta", "hr", "personal:bob", "personal:own"],
+      }],
       ...things(),
     ],
   });
@@ -207,13 +211,16 @@ const READERS: [string, Actor, {
     manages: "",
     deletes: "hr",
   }],
-  ["North in Bob's Personal space", north("bob", "pbob"), {
+  ["North in Bob's Personal space", north("bob", "personal:bob"), {
     sees: "alpha bobs both noHr open org orgAlpha",
     works: "alpha bobs both noHr open org orgAlpha",
     manages: "",
     deletes: "alpha bobs",
   }],
-  ["South in the Personal space of who runs the org", { ...north("own", "pown"), id: "south" }, {
+  ["South in the Personal space of who runs the org", {
+    ...north("own", "personal:own"),
+    id: "south",
+  }, {
     sees: "alpha beta bobs both hr noHr open org orgAlpha",
     works: "alpha beta bobs both hr noHr open org orgAlpha",
     manages: "",
@@ -378,7 +385,7 @@ test("seen.set: who may say who sees something, and what it keeps", async () => 
   // Nobody, nowhere, and a Personal space beside others, aren't lists.
   assertEquals(await set(person("own"), "beta", []), "invalid");
   assertEquals(await set(person("own"), "beta", ["nowhere"]), "invalid");
-  assertEquals(await set(person("own"), "beta", ["beta", "pbob"]), "invalid");
+  assertEquals(await set(person("own"), "beta", ["beta", "personal:bob"]), "invalid");
   // What they can't see isn't there.
   assertEquals(await set(person("bob"), "hr", ["alpha"]), "not_found");
   await assertRejects(() => runtime.call("seen.set", { on: "note", id: "n-alpha", in: ["beta"] }));
@@ -399,13 +406,13 @@ test("space.create: an id that says something else in a list or a place is no sp
   await runtime.close();
 });
 
-test("seen by: an agent from outside has nothing of the org's, in one space or where two see", async () => {
+test("seen by: an agent from outside has what names its spaces, and nothing only all spaces see", async () => {
   const runtime = await start(memoryStore());
   const reads = (at: string) =>
     runtime.call<string[]>("t.find", { c: "thing" }, {
       actor: { ...north("dee", at), outside: { integrations: [] } },
     });
   assertEquals(await reads("alpha"), ["alpha", "both", "orgAlpha"]);
-  assertEquals(await reads("thing:both"), ["both"]);
+  assertEquals(await reads("thing:both"), ["both", "orgAlpha"]);
   await runtime.close();
 });

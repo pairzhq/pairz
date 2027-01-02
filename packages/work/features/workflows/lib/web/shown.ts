@@ -70,6 +70,8 @@ export type Someone = {
   key: string;
   kind: "person" | "agent";
   name: string;
+  /** What their face's colour comes from: their name alone, as everywhere else ("Ana (you)" has another). */
+  tint?: string;
   icon?: string;
   /** A quieter line: a person's email, an agent's role. */
   note?: string;
@@ -112,7 +114,7 @@ export function someoneOf(key: string, team?: Team, me?: string, names?: Names):
   return {
     key,
     kind,
-    name: id === me ? say("andYou", { name }) : name,
+    ...(id === me ? { name: say("andYou", { name }), tint: name } : { name }),
     ...(/^[^:@\s]+@/.test(id) ? { note: id } : {}),
   };
 }

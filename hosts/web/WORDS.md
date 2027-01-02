@@ -1426,7 +1426,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.spacesArchived` | Archived |
 | `spaces.spacesDrawing` | Spaces drawing on it |
 | `spaces.spacesGroup` | Spaces |
-| `spaces.spacesPersonal` | People's Personal |
+| `spaces.spacesPersonal` | Personal spaces |
 | `spaces.spacesUnder` | {title}: spaces |
 | `spaces.staff` | Staff |
 | `spaces.staffAccess` | Staff access |
