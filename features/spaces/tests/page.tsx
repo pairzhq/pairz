@@ -55,7 +55,13 @@ export async function at(
   await restand((action, input) => rt.call(action, input, { actor }) as never);
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(document.body.appendChild(document.createElement("main")));
-  const where = { path: url.pathname, query: Object.fromEntries(url.searchParams) };
+  // As the page's entry has it: where the person works (`in`) too.
+  const space = url.searchParams.get("in");
+  const where = {
+    path: url.pathname,
+    query: Object.fromEntries(url.searchParams),
+    ...(space ? { space } : {}),
+  };
   try {
     await act(() => root.render(<LazyView kind={kind} item={where} hints={hints} />));
     await settled();

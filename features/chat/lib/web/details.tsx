@@ -139,7 +139,7 @@ export const detailsView = (t: { _id?: string }, ctx: ViewContext<ReactNode>): R
         {
           field: "messages",
           label: say("messagesLabel"),
-          value: say("messageCount", { count: Number(thread.messages ?? 0) }),
+          value: formatNumber(Number(thread.messages ?? 0)),
         },
       ]}
     />
