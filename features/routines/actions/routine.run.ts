@@ -12,9 +12,9 @@ import { defineAction, people, personOf, routinesOf } from "../../../runtime/mod
 import type { Routine } from "../collections/routine.ts";
 import { type About, changeOf, type Ref, seenOf, sharedOf } from "../lib/about.ts";
 import { start } from "../lib/fire.ts";
-import { covers, placeFor, placesOf, spacesInUse } from "../lib/places.ts";
+import { placeFor, placesOf, spacesInUse } from "../lib/places.ts";
 import { type ById, editable, invalid } from "../lib/routines.ts";
-import { listOf } from "../../spaces/contract.ts";
+import { allSee, listOf } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Runs a routine now, about a document when it's one that events start",
@@ -44,7 +44,7 @@ export default defineAction({
     if (
       input.in !== undefined &&
       !(chained
-        ? covers(await listOf(input.in, system), found.in)
+        ? allSee(await listOf(input.in, system), found.in)
         : (await placesOf(found, system)).includes(input.in))
     ) throw invalid("It doesn't run there.");
     const at = input.in ?? about?.at;

@@ -17,20 +17,10 @@ import type { Space } from "../collections/space.ts";
 import { readersOf } from "./audience.ts";
 import { declaredOf } from "./declared.ts";
 import { PERSONAL } from "./personal.ts";
-import { live, narrows, ORG, reachOf, verbsOn } from "./reach.ts";
+import { live, narrows, ORG, reachOf } from "./reach.ts";
 import type { Shared } from "./rules.ts";
-import {
-  ALL,
-  GUESTS,
-  isPersonal,
-  listOf,
-  only,
-  OUT,
-  type Seen,
-  sees,
-  spacesOn,
-  tidy,
-} from "./seen.ts";
+import { verbsOn } from "./standing.ts";
+import { ALL, allSee, GUESTS, listOf, only, type Seen, sees, spacesOn, tidy } from "./seen.ts";
 
 /** The collection of agents people made, and what the org says of the app's. */
 export const AGENT = "agent";
@@ -117,18 +107,10 @@ export function worksIn(
   return declaredOf(ctx, space) ? list.includes(space) : sees(list, space);
 }
 
-/**
- * Whether an agent works where a list says: in every space on it. Where all spaces see something,
- * in all of them; one person's Personal space left without it doesn't take it from everyone.
- */
-export function worksAt(ctx: Pick<ReadContext, "resources">, agent: Placed, list: Seen): boolean {
-  return spacesOn(list).every((space) => worksIn(ctx, agent, space)) &&
-    (list.includes(ALL)
-      ? agent.in.includes(ALL) &&
-        (!agent.in.includes(OUT) ||
-          agent.in.every((one) => !one.startsWith(OUT) || isPersonal(one) || list.includes(one)))
-      : list.length > 0);
-}
+/** Whether an agent works where a list says: in every space on it, the app's own naming it. */
+const worksAt = (ctx: Pick<ReadContext, "resources">, { in: its }: Placed, list: Seen): boolean =>
+  list.length > 0 && allSee(list, its) &&
+  spacesOn(list).every((space) => worksIn(ctx, { in: its }, space));
 
 /**
  * Who works at a place (a space, `*`, or a thing several spaces see: `thread:t1`): the agents

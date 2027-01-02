@@ -23,7 +23,8 @@ import { placeOfThread } from "./acting.ts";
 import { limitReached } from "./send.ts";
 import { chatOf, chatOfId, placeIn } from "./chat-of.ts";
 import { noted, startedWith } from "./summary.ts";
-import { beyond, spaceAt } from "../../spaces/contract.ts";
+import { threadPath } from "./web/here.ts";
+import { beyond } from "../../spaces/contract.ts";
 import { cameWith, DELEGATED, type Step, type Told, type Turn } from "./types.ts";
 
 /** What a call that never returned says, in the step a turn keeps when it ends without it. */
@@ -424,9 +425,7 @@ const shortly = (text: string) =>
 const viaOf = (reply: Pick<Message, "thread">, back: Back, space?: string) => ({
   kind: DELEGATED,
   name: (back.from ?? "Another space").slice(0, 120),
-  path: `/thread/${encodeURIComponent(reply.thread)}${
-    spaceAt(space) ? `?in=${encodeURIComponent(space!)}` : ""
-  }`,
+  path: threadPath(reply.thread, space),
 });
 
 type Back = NonNullable<Message["back"]>;

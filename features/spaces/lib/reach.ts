@@ -56,7 +56,8 @@ import type { Member } from "../collections/member.ts";
 import { placesOf, worksIn } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
 import { PERSONAL } from "./personal.ts";
-import { GUESTS, listOf, OUT, placeOf, type Seen, spacesOn, thingAt, without } from "./seen.ts";
+import { GUESTS, isAll, listOf, placeKey, placeOf, type Seen, spacesOn, thingAt } from "./seen.ts";
+import { verbsOn } from "./standing.ts";
 
 export type Verb = "read" | "write" | "manage";
 /**
@@ -76,12 +77,6 @@ type Reached = {
   open?: true;
   things?: true;
 };
-
-/**
- * Where a document shared on its own is kept among reach and memberships: its
- * own name, `note:n1`, so a document never passes for a space with the same id.
- */
-export const docKey = (on: string, id: string) => `${on}:${id}`;
 
 /** Roles by name, each a list of verbs: the `roles` resource, these by default. */
 export const ROLES: Record<string, Verb[]> = {
@@ -221,7 +216,7 @@ async function everything(ctx: ReadContext): Promise<Reach> {
 
 /** What `reach` has of spaces themselves, not of documents, the org, nor what only the public reads. */
 const inSpaces = (reach: Reach): Reached[] =>
-  [...reach].filter(([key, held]) => !held.on && !held.open && key !== ORG && key !== GUESTS)
+  [...reach].filter(([key, held]) => !held.on && !held.open && !isAll(key))
     .map(([, held]) => held);
 
 /**
@@ -258,9 +253,7 @@ async function sharedOnly(reach: Reach, ctx: ReadContext): Promise<Reach> {
       .map((s) => String(s._id)),
   );
   return new Map(
-    [...reach].filter(([key, held]) =>
-      key !== ORG && key !== GUESTS && !personal.has(at(key, held) ?? "")
-    ),
+    [...reach].filter(([key, held]) => !isAll(key) && !personal.has(at(key, held) ?? "")),
   );
 }
 
@@ -311,7 +304,9 @@ async function reaching(actor: Actor, ctx: ReadContext): Promise<Reach> {
   if (!narrows(actor) || where === undefined) return opened(reach, await openOf(ctx));
   const within = await narrowed(reach, where, worksFor(actor) ?? actor, actor, ctx);
   const thread = threadOf(actor);
-  const there = thread === undefined ? within : await conversed(within, docKey(CHAT, thread), ctx);
+  const there = thread === undefined
+    ? within
+    : await conversed(within, placeKey(CHAT, thread), ctx);
   return opened(there, await openOf(ctx));
 }
 
@@ -366,7 +361,7 @@ async function theirs(outside: string[], ctx: ReadContext): Promise<Reach> {
   const each = await Promise.all(outside.map((member) => reachOf(actorOf(member), ctx)));
   const all: Reach = new Map();
   for (const [key, held] of each[0] ?? []) {
-    if (key === ORG || key === GUESTS || !each.every((r) => r.has(key))) continue;
+    if (isAll(key) || !each.every((r) => r.has(key))) continue;
     const can = [...held.can].filter((verb) => each.every((r) => r.get(key)!.can.has(verb)));
     if (can.length) all.set(key, { ...held, can: new Set(can) });
   }
@@ -460,9 +455,7 @@ async function narrowed(
   const own = await ownPersonalOf(actor, ctx);
   const within: Reach = new Map();
   // Somewhere all spaces see, or several do: there, and what all who see it do (rules.ts).
-  const list = space === ORG || space === GUESTS || thingAt(space)
-    ? await listOf(space, ctx)
-    : undefined;
+  const list = isAll(space) || thingAt(space) ? await listOf(space, ctx) : undefined;
   if (list) {
     const can = verbsOn(list, reach);
     for (const key of [ORG, GUESTS]) {
@@ -482,7 +475,7 @@ async function narrowed(
   const all = new Set<Verb>(ALL);
   for (const [key, held] of reach) {
     // What all spaces see, it reads (what it may change of it, its person says: rules.ts).
-    if (key === ORG || key === GUESTS) {
+    if (isAll(key)) {
       if (held.can.has("read")) within.set(key, { can: new Set<Verb>(["read"]), things: true });
       continue;
     }
@@ -608,7 +601,7 @@ async function housed(reach: Reach, ctx: ReadContext): Promise<Reach> {
       wanted.length === 1 ? { _id: wanted[0] } : { _id: { $in: wanted } },
     );
     for (const doc of docs) {
-      const key = docKey(on, String(doc._id));
+      const key = placeKey(on, String(doc._id));
       const home = livesAt(on, doc, field);
       if (home !== undefined) reach.set(key, { ...reach.get(key)!, home });
     }
@@ -630,55 +623,8 @@ export async function homeOf(key: string, ctx: ReadContext): Promise<string | un
 }
 
 /** Where a document is, and what's part of it: the space it says, or its list's place. */
-export function livesAt(on: string, doc: Record<string, unknown>, field = "in") {
+function livesAt(on: string, doc: Record<string, unknown>, field = "in") {
   const home = doc[field];
   if (Array.isArray(home)) return placeOf(on, { _id: String(doc._id), in: home as string[] });
   return typeof home === "string" ? home : undefined;
 }
-
-/**
- * What whoever reaches `reach` may do with what has this list: read it where a space of theirs
- * sees it, or all do and one of theirs isn't left out; work on it (`write`) the same, where they
- * may write; manage it where they manage every space it names, and what all spaces see, only
- * where they run the org.
- */
-export function verbsOn(list: Seen, reach: Reach): Set<Verb> {
-  const has = (key: string, verb: Verb) => !!reach.get(key)?.can.has(verb);
-  const spaces = [...reach.keys()].filter((key) => inASpace(key, reach));
-  const all = (verb: Verb) =>
-    ((has(ORG, verb) && list.includes(ORG)) || (has(GUESTS, verb) && list.includes(GUESTS))) &&
-    (!list.includes(OUT) || has(ORG, "manage") || !spaces.length ||
-      spaces.some((space) => has(space, verb) && !list.includes(without(space))));
-  const some = (verb: Verb) => spacesOn(list).some((space) => has(space, verb)) || all(verb);
-  const manages = has(ORG, "manage") ||
-    (!list.includes(ORG) && !!list.length && list.every((space) => has(space, "manage")));
-  return new Set<Verb>([
-    ...(some("read") ? ["read" as const] : []),
-    ...(some("write") ? ["write" as const] : []),
-    ...(manages ? ["manage" as const] : []),
-  ]);
-}
-
-/** Whether a key of a reach is a shared space: what being left out of "all spaces" is said of. */
-export const inASpace = (key: string, reach: Reach): boolean =>
-  key !== ORG && key !== GUESTS && !reach.get(key)!.on && !reach.get(key)!.open &&
-  !reach.get(key)!.own;
-
-/** Lists made of a reach, by verb and kind: a reach is kept, so they're made once each. */
-const listed = new WeakMap<Reach, Map<string, readonly string[]>>();
-
-/** The spaces (or documents) reached where `verb` is allowed. Shared: never change it. */
-export const where = (reach: Reach, verb: Verb, on?: string): string[] => {
-  let lists = listed.get(reach);
-  if (!lists) listed.set(reach, lists = new Map());
-  const key = `${verb}\u0000${on ?? ""}`;
-  let found = lists.get(key);
-  if (!found) {
-    found = Object.freeze(
-      [...reach].filter(([, r]) => r.can.has(verb) && (on === undefined ? !r.on : r.on === on))
-        .map(([space]) => on === undefined ? space : space.slice(on.length + 1)),
-    );
-    lists.set(key, found);
-  }
-  return found as string[];
-};

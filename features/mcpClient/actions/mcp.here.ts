@@ -12,7 +12,7 @@
  * Unrecorded.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
-import { mustSee, namesFor, ORG, type Seen, verbsAt } from "../../spaces/contract.ts";
+import { must, namesFor, ORG, type Seen, verbsAt } from "../../spaces/contract.ts";
 import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
 import { letBy } from "../lib/ask.ts";
 import { mayChange } from "../lib/catalog.ts";
@@ -54,7 +54,7 @@ export default defineAction({
   }) => {
     const me = personOf(ctx.actor)!;
     const { space = ORG } = input;
-    if (space !== ORG) await mustSee(ctx, "read", space, "You can't see that space.");
+    if (space !== ORG) await must(ctx, "read", space, "You can't see that space.");
     const at = await foundAt(ctx, space);
     const { connections: found } = at;
     const owners = [...new Set(found.map((d) => d.person))];

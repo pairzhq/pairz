@@ -19,7 +19,7 @@ import { seal } from "../../accounts/contract.ts";
 import {
   inBoth,
   listOf,
-  mustSee,
+  must,
   ORG,
   personalOf,
   reachOf,
@@ -102,7 +102,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   const list = await listOf(space, ctx.as());
   const org = list.includes(ORG);
   const admin = await runsTheOrg(ctx);
-  await mustSee(
+  await must(
     ctx,
     "manage",
     space,

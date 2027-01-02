@@ -39,7 +39,7 @@ export const titled = (typed: string): Filter[] =>
     .map((word) => ({ title: { $regex: loosely(word), $options: "i" } }));
 
 export async function chosen(
-  ctx: Pick<ReadContext, "db">,
+  ctx: Pick<ReadContext, "db" | "call">,
   { typed = "", workflow, not, limit = OFFERED }: {
     typed?: string;
     /** Only this workflow's. */

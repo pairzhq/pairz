@@ -2,8 +2,8 @@
  * An install's record: where it is, what tells one version of a part from
  * another, and what it keeps of each part.
  */
-import { type Context, type Filter, type FindOptions, matches } from "pairz";
-import { ALL, type Seen, seenIn, spacesOn, usedIn } from "pairz/features/spaces/contract";
+import { type Context, type Filter, type FindOptions } from "pairz";
+import { ALL, type Seen, seenIn, spacesOn } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import type { KindName } from "./kinds/kind.ts";
 import type { Plugin } from "./plugin.ts";
@@ -31,9 +31,6 @@ export const installAt = async (
   plugin: string,
   space: string,
 ): Promise<Install | null> => (await installsIn(ctx, { plugin, ...at(space) }))[0] ?? null;
-
-/** Whether every space on a list has what has another one. */
-export const allHave = (list: Seen, its: Seen): boolean => matches({ in: its }, usedIn(list));
 
 /** JSON with its keys in one order, so equal values read the same. */
 export const plain = (value: unknown): string =>

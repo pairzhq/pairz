@@ -5,10 +5,9 @@
  * an install that was removed is used again by the next.
  */
 import type { Context } from "pairz";
-import type { Seen } from "pairz/features/spaces/contract";
+import { allSee, type Seen } from "pairz/features/spaces/contract";
 import type { WorkflowSaid } from "../manifest.ts";
 import { idsOf } from "../ids.ts";
-import { allHave } from "../record.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Workflow = {
@@ -144,7 +143,7 @@ export const workflows: PartKind<Its> = {
     },
     async again(ctx, id, list) {
       const workflow = await workflowOf(ctx, id);
-      if (!workflow || !allHave(list, workflow.in)) return false;
+      if (!workflow || !allSee(list, workflow.in)) return false;
       if (workflow.archived) await ctx.call("workflow.update", { workflow: id, archived: false });
       return true;
     },

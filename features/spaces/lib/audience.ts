@@ -21,7 +21,7 @@ import { type Actor, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { nameOf, namesFor, namesOf, PROFILE } from "./names.ts";
 import { PERSONAL } from "./personal.ts";
-import { ALL, GUESTS, listOf, only, OUT, type Seen, spacesOn, thingAt } from "./seen.ts";
+import { ALL, GUESTS, isAll, listOf, only, OUT, type Seen, spacesOn } from "./seen.ts";
 import {
   CHAT,
   coverOf,
@@ -49,16 +49,16 @@ export type Beyond = {
   contacts?: true;
 };
 
+/** Who a conversation (`thread:<id>`) is shared with on its own; nobody, for another place. */
+const outsidersOf = async (place: string, ctx: ReadContext): Promise<string[]> =>
+  place.startsWith(`${CHAT}:`) ? await sharedWith(place, ctx) : [];
+
 /**
- * Where what's written to `to` (a space, or a conversation: `thread:<id>`)
- * shows: the conversation, when it's shared on its own with someone outside
- * its space; else its space.
+ * Where what's written to a place shows: a conversation, when it's shared on its own with someone
+ * outside its space; else its space.
  */
-export async function shownAt(to: string, ctx: ReadContext): Promise<string> {
-  if (!to.startsWith(`${CHAT}:`)) return to;
-  if ((await sharedWith(to, ctx)).length) return to;
-  return await homeOf(to, ctx) ?? to;
-}
+export const shownAt = async (to: string, ctx: ReadContext): Promise<string> =>
+  (await outsidersOf(to, ctx)).length ? to : await homeOf(to, ctx) ?? to;
 
 /**
  * Whether everyone who sees what has the list `to` also sees what has the list `from`: work in a
@@ -74,56 +74,29 @@ export const within = (to: Seen, from: Seen): boolean =>
         (from.includes(GUESTS) && !from.includes(OUT))
   ) && (!from.includes(OUT) || from.every((one) => !one.startsWith(OUT) || to.includes(one)));
 
-/** Whether everyone who reaches `cover` (a place's, `coverOf`) reaches all `actor`'s work may read. */
-export async function covers(
+/**
+ * Whether everyone who sees what's written to `to` (a list; a conversation shared on its own, by
+ * its key) reaches all that `actor`'s work, at `at`, may read.
+ */
+async function covered(
   actor: Actor,
-  cover: Set<string>,
+  to: string | Seen,
+  at: string,
   ctx: ReadContext,
 ): Promise<boolean> {
-  if (!narrows(actor) || whereOf(actor) === undefined) return true;
+  const from = await listOf(at, ctx);
+  // From where several spaces see it, or all do: to who all see it there. (Contacts don't.)
+  if (!only(from)) return typeof to !== "string" && within(to, from);
+  const cover = await (typeof to === "string" ? coverOf(to, ctx) : coverOfAll(to, ctx));
   // Asked elsewhere, its person's own Personal space is theirs to say where they asked: it asks
   // nothing. Work *in* that Personal space reaches all they do, and asks as ever before it goes.
-  const where = whereOf(actor);
   const mine = await ownPersonalOf(actor, ctx);
-  const own = mine === where ? undefined : mine;
-  for (const [key, held] of await reachOf(actor, ctx)) {
+  const own = mine === at ? undefined : mine;
+  return [...await reachOf(actor, ctx)].every(([key, held]) =>
     // What the public reads, everyone there reads too.
-    if (key === ORG || key === GUESTS || key === own || held.open || cover.has(key)) continue;
-    if (held.home && (cover.has(held.home) || held.home === own)) continue;
-    return false;
-  }
-  return true;
-}
-
-/** Whether everyone `target` shows to reaches all that `actor`'s work may read. */
-export async function covered(actor: Actor, target: string, ctx: ReadContext): Promise<boolean> {
-  const at = whereOf(actor);
-  if (!narrows(actor) || at === undefined || at === target) return true;
-  const wide = (place: string) => place === ALL || place === GUESTS || thingAt(place) !== undefined;
-  // A chat shared with a contact shows to them: what several spaces see is no news of theirs.
-  if (target.startsWith(`${CHAT}:`) && (await sharedWith(target, ctx)).length) {
-    return !wide(at) && await covers(actor, await coverOf(target, ctx), ctx);
-  }
-  // To or from what all spaces see, or several do: by their lists.
-  if (wide(target) || wide(at)) {
-    const [to, from] = await Promise.all([listOf(target, ctx), listOf(at, ctx)]);
-    return await coveredBy(actor, to, from, ctx);
-  }
-  return await covers(actor, await coverOf(target, ctx), ctx);
-}
-
-/** The same, by the lists: of what it's written to, and of where the work is. */
-export async function coveredBy(
-  actor: Actor,
-  to: Seen,
-  from: Seen,
-  ctx: ReadContext,
-): Promise<boolean> {
-  if (!narrows(actor) || whereOf(actor) === undefined) return true;
-  if (!to.length) return true;
-  // From one space: as ever, by what its work may read, which every space it goes to must reach.
-  if (only(from)) return await covers(actor, await coverOfAll(to, ctx), ctx);
-  return within(to, from);
+    isAll(key) || key === own || held.open || cover.has(key) ||
+    (!!held.home && (cover.has(held.home) || held.home === own))
+  );
 }
 
 /** The people who read `space`: its own, and those of the spaces drawing on it, each once. */
@@ -170,10 +143,25 @@ export const othersAt = (space: string, ctx: ReadContext): Promise<"none" | "gue
 const listed = (names: string[]) =>
   names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-/** `target` as people say it, and who'd see what's written there. */
-export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit<Beyond, "to">> {
-  if (target.startsWith(`${CHAT}:`)) {
-    const outside = (await sharedWith(target, ctx)).filter((m) => m.startsWith("contact:"));
+/** A space, as people say it: "Launch", "Bob's Personal space". */
+async function calledOf(space: string, ctx: ReadContext): Promise<string> {
+  const found = await ctx.db.collection<{ name: string; kind: string; owner?: string }>("space")
+    .findOne({ _id: space });
+  if (!found) return "another space";
+  if (found.kind !== PERSONAL || !found.owner) return found.name;
+  const names = namesOf(
+    await ctx.db.collection<{ _id: string; name?: string }>(PROFILE).find({ _id: found.owner }),
+  );
+  return `${nameOf(found.owner, names)}'s Personal space`;
+}
+
+/** Who'd see what's written to `to` (a place, or a list), as people say it. */
+export async function audienceOf(
+  to: string | Seen,
+  ctx: ReadContext,
+): Promise<Omit<Beyond, "to">> {
+  if (typeof to === "string") {
+    const outside = (await outsidersOf(to, ctx)).filter((m) => m.startsWith("contact:"));
     if (outside.length) {
       const names = await namesFor(ctx, outside);
       return {
@@ -182,22 +170,15 @@ export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit
         contacts: true,
       };
     }
+    // Spaces, as `beyond` says them, or a place.
+    to = to.includes(" ") ? to.split(" ") : await listOf(to, ctx);
   }
-  if (target === ALL || target === GUESTS || thingAt(target)) {
-    return await seenBy(await listOf(target, ctx), ctx);
-  }
-  // A list of several, as `beyond` says it.
-  if (target.includes(" ")) return await seenBy(target.split(" "), ctx);
-  const space = await ctx.db.collection<{ name: string; kind: string; owner?: string }>("space")
-    .findOne({ _id: target });
-  if (!space) return { named: "another space", people: 0 };
-  if (space.kind === PERSONAL && space.owner) {
-    const names = namesOf(
-      await ctx.db.collection<{ _id: string; name?: string }>(PROFILE).find({ _id: space.owner }),
-    );
-    return { named: `${nameOf(space.owner, names)}'s Personal space`, people: 1 };
-  }
-  return { named: space.name, people: (await peopleOf(target, ctx)).size };
+  return {
+    named: to.includes(ALL)
+      ? to.includes(GUESTS) ? "all spaces, and their guests" : "all spaces"
+      : listed(await Promise.all(spacesOn(to).map((space) => calledOf(space, ctx)))),
+    people: (await readersOf(to, ctx)).people.size,
+  };
 }
 
 /**
@@ -247,21 +228,9 @@ export async function readersOf(
   };
 }
 
-/** A list as people say it ("Alpha and Beta", "all spaces"), and how many people see what has it. */
-export async function seenBy(list: Seen, ctx: ReadContext): Promise<Omit<Beyond, "to">> {
-  const named = await Promise.all(spacesOn(list).map((space) => audienceOf(space, ctx)));
-  return {
-    named: list.includes(ALL)
-      ? list.includes(GUESTS) ? "all spaces, and their guests" : "all spaces"
-      : listed(named.map((space) => space.named)),
-    people: (await readersOf(list, ctx)).people.size,
-  };
-}
-
 /**
- * Whether writing to `to` (a space, or a conversation: `thread:<id>`) as
- * `actor` shows its work to someone who can't see all it may read: where,
- * as people say it, and who'd see it. Undefined when everyone there could,
+ * Whether writing to `to` (a place, or a list) as `actor` shows its work to someone who can't see
+ * all it may read: where, as people say it, and who'd see it. Undefined when everyone there could,
  * or the work isn't narrowed (a person's own, the system's).
  */
 export async function beyond(
@@ -271,13 +240,13 @@ export async function beyond(
 ): Promise<Beyond | undefined> {
   const at = whereOf(actor);
   if (!narrows(actor) || at === undefined) return undefined;
-  if (typeof to !== "string") {
-    const place = to.length === 1 ? to[0] : to.includes(ALL) ? ALL : to.join(" ");
-    if (to.length === 1) return await beyond(actor, place, ctx);
-    if (await coveredBy(actor, to, await listOf(at, ctx), ctx)) return undefined;
-    return { to: place, ...await seenBy(to, ctx) };
-  }
-  const target = await shownAt(to, ctx);
-  if (await covered(actor, target, ctx)) return undefined;
-  return { to: target, ...await audienceOf(target, ctx) };
+  const target = typeof to === "string" ? await shownAt(to, ctx) : to.length === 1 ? to[0] : to;
+  if (target === at) return undefined;
+  const alone = typeof target === "string" && (await outsidersOf(target, ctx)).length > 0;
+  const sees = typeof target !== "string" || alone ? target : await listOf(target, ctx);
+  if (!sees.length || await covered(actor, sees, at, ctx)) return undefined;
+  return {
+    to: typeof target === "string" ? target : target.includes(ALL) ? ALL : target.join(" "),
+    ...await audienceOf(sees, ctx),
+  };
 }

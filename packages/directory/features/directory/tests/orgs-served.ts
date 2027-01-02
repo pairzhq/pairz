@@ -47,12 +47,12 @@ export async function served(options: {
   /** More features for each org's runtime. */
   features?: (org: OrgInfo) => Feature[];
   /** How an org's runtime is made, in place of the usual (an org that fails to open). */
-  open?: (org: OrgInfo, given: Feature[]) => Promise<Runtime>;
+  open?: (org: OrgInfo, given: Feature[], upgrading: () => void) => Promise<Runtime>;
   operations?: Operations;
 } = {}): Promise<Served> {
   const opened: [string, string][] = [];
   const stores = new Map<string, Store>();
-  const orgs = runtimes(async (id) => {
+  const orgs = runtimes(async (id, upgrading) => {
     const org = await dir.query<OrgInfo | null>("org.info", { org: id });
     if (!org) return undefined;
     opened.push([org.id, org.placement.schema]);
@@ -60,7 +60,7 @@ export async function served(options: {
     const key = `${org.placement.schema}/${org.id}`;
     if (!stores.has(key)) stores.set(key, memoryStore());
     return options.open
-      ? await options.open(org, [...given, directoryMember(dir, org)])
+      ? await options.open(org, [...given, directoryMember(dir, org)], upgrading)
       : await createRuntime({
         store: stores.get(key)!,
         features: [...given, directoryMember(dir, org)],
