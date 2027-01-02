@@ -7,7 +7,7 @@
  * causes it: the person says yes to that one first (chat's `ask`), each time.
  */
 import type { Infer } from "../../../../runtime/mod.ts";
-import { ask, tool } from "../../../chat/contract.ts";
+import { askPerson, tool } from "../../../chat/contract.ts";
 import type { Routine } from "../../collections/routine.ts";
 import { inOwnName, routinePath, started } from "../../lib/routines.ts";
 import { describe, type Given, normalize, type scheduleSchema } from "../../lib/schedule.ts";
@@ -61,17 +61,11 @@ export default tool({
     if (schedule.kind === "event") {
       const agent = input.agent ?? ctx.agent;
       const what = `${describe(schedule)}, ask @${agent}: ${input.text}`;
-      const let_ = await ask(ctx, {
-        owner: where.person,
-        for: where.person,
-        agent: ctx.agent,
-        thread: ctx.thread,
-        ...(ctx.in ? { in: ctx.in } : {}),
+      const let_ = await askPerson(ctx, where.person, {
         work: "routines",
         on: where.space,
         detail: what,
         text: `set up a routine: ${what}`,
-        answers: ["once", "deny"],
         doing: "set up a routine that starts by itself",
         question: `May I set up a routine that starts by itself, as you?\n${what}`,
       });

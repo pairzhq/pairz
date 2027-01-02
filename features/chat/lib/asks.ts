@@ -84,6 +84,23 @@ function inWords(answers: Answer[], origin?: Origin): string {
   return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")}, or ${words.at(-1)}`;
 }
 
+/** What `askPerson` is asked about: the rest is whose work it is, and where. */
+export type PersonAsk =
+  & Omit<Ask, "owner" | "for" | "agent" | "thread" | "in" | "answers">
+  & Partial<Pick<Ask, "answers">>;
+
+/** `ask`, of the person the agent works for: yes this once or no, unless it takes other answers. */
+export const askPerson = <A extends PersonAsk>(ctx: ToolContext, person: string, asked: A) =>
+  ask(ctx, {
+    owner: person,
+    for: person,
+    agent: ctx.agent,
+    thread: ctx.thread,
+    ...(ctx.in ? { in: ctx.in } : {}),
+    answers: ["once", "deny"],
+    ...asked,
+  });
+
 /**
  * True: go ahead. A string: what the agent is told instead. In an agent's
  * turn (`ask`), a call that needs a yes asks its person (a question to `for`,

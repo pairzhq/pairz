@@ -7,7 +7,7 @@
  * (`agent.update`, `seen.set`, `agent.delete`).
  */
 import { personOf } from "pairz";
-import { type Agent, ask, tool, type ToolContext } from "pairz/features/chat/contract";
+import { type Agent, askPerson, tool, type ToolContext } from "pairz/features/chat/contract";
 import { ALL, GUESTS, joining, leaving, ORG, type Seen } from "pairz/features/spaces/contract";
 import { mayChange, mayPlace, theirs } from "../../lib/for-person.ts";
 import { instructionsLimitOf } from "../../lib/limits.ts";
@@ -118,19 +118,13 @@ export default tool({
       ...(input.take_out_of ? [`take ${who} out of ${named(input.take_out_of)}`] : []),
     ].join("; ");
     const values = fields.map((field) => `${SAID[field]}: ${input[field]}`).join("\n");
-    const verdict = await ask(ctx, {
-      owner: person,
-      for: person,
-      agent: ctx.agent,
-      thread: ctx.thread,
-      ...(ctx.in ? { in: ctx.in } : {}),
+    const verdict = await askPerson(ctx, person, {
       work: "agent",
       on: `agent:${id}`,
       detail: [does, values].filter(Boolean).join("\n"),
       text: does,
       covers: `change ${who}`,
       ...(values ? { preview: values } : {}),
-      answers: ["once", "deny"],
       doing: does,
       question: `May I ${does}?`,
     });

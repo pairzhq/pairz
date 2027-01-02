@@ -105,6 +105,7 @@ export {
   type Ask,
   ask,
   type Asking,
+  askPerson,
   inCode,
   letOrigin,
   type Letting,
