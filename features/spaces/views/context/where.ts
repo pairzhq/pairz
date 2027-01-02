@@ -1,12 +1,12 @@
 /**
  * Where you are, for agents (the chat feature's `where` context): the space a
- * conversation is in, who its members are, which agents work there, what it draws on, and who it's
+ * conversation is in, who its members are, what it draws on, and who it's
  * shared with on its own (a contact: someone outside the org, who sees only
  * it), or, seen by several spaces or all of them, which; so an agent knows
  * who will see what it writes there, and what it can read.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { seenOf, spaceIn, type Team, type Thread } from "../../../chat/contract.ts";
+import { seenOf, spaceIn, type Thread } from "../../../chat/contract.ts";
 import type { Member } from "../../collections/member.ts";
 import { nameOf, namesIn } from "../../lib/names.ts";
 import { docKey } from "../../lib/reach.ts";
@@ -65,7 +65,6 @@ export default (thread: Thread, ctx: ViewContext<string>) => {
   if (!at) return thread.in ? seenByMore(thread, ctx) : undefined;
   const space = ctx.db.collection<Space>("space").findOne({ _id: at }).value;
   const members = ctx.db.collection<Member>("member").find({ space: at }).value ?? [];
-  const team = ctx.db.collection("thread").query<Team>("agents", { in: at }).value;
   const sources = ctx.db.collection<Member>("member").find({ member: `space:${at}` }).value ??
     [];
   const outside = thread._id
@@ -94,12 +93,10 @@ export default (thread: Thread, ctx: ViewContext<string>) => {
         m.kind === "person" ? "" : `${m.kind}, `
       }${m.role})`
     );
-  const agents = team?.here ?? [];
   return [
     `This conversation is in ${space.name} (${kindOf(space.kind)}). What you write here, its ` +
     `members see.`,
     people.length ? `Its members: ${people.join(", ")}.` : "",
-    agents.length ? `Agents that work here: ${agents.join(", ")}.` : "",
     sources.length
       ? `It draws on: ${sources.map((s) => `${s.space} (${s.role})`).join(", ")}.`
       : "",

@@ -7,7 +7,8 @@
  * they're present there through a document of it (a contact, in its chat):
  * who answers isn't content, so they're told, and only of the agents.
  */
-import { defineAction } from "../../../runtime/mod.ts";
+import { type Context, defineAction } from "../../../runtime/mod.ts";
+import type { Space } from "../collections/space.ts";
 import { type Roster, rosterAt } from "../lib/agents.ts";
 import { present, verbsAt } from "../lib/can.ts";
 import { listOf, only } from "../lib/seen.ts";
@@ -19,10 +20,11 @@ export default defineAction({
   run: async (ctx, input: { space: string }): Promise<Roster> => {
     const space = only(await listOf(input.space, ctx.as()));
     // Who's in a space isn't content: an agent reads it as far as its person reaches.
-    const there = space
-      ? !!await ctx.db.collection("space").findOne({ _id: space })
-      : (await verbsAt(ctx, input.space)).has("read");
+    const spaces = (reader: Context) =>
+      space ? reader.db.collection<Space>("space").findOne({ _id: space }) : Promise.resolve(null);
+    const found = await spaces(ctx);
+    const there = space ? !!found : (await verbsAt(ctx, input.space)).has("read");
     if (!there && !await present(ctx, space ?? input.space)) return { agents: [] };
-    return await rosterAt(ctx, input.space, there);
+    return await rosterAt(ctx, input.space, found ?? await spaces(ctx.as()), there);
   },
 });
