@@ -151,8 +151,7 @@ const thread = (id: string, more: Partial<Listed> = {}): Listed =>
 
 test("a list's row archives its chat; an archived one's restores it", async () => {
   const { made, call } = calls();
-  const row = (t: Listed) =>
-    itemsOf(ChatRow({ thread: t, compact: false, ctx: {} as never, call }));
+  const row = (t: Listed) => itemsOf(ChatRow({ thread: t, compact: false, call }));
   const items = row(thread("a"));
   assertEquals(items.map((i) => i.label), ["Rename…", "Move to another space…", "Archive"]);
   items[2].onSelect!();
@@ -370,8 +369,7 @@ test("a page says the newest message it draws: its notes' too while their lane i
 
 test("a list's row says the latest message it shows; none, null", async () => {
   const { made, call } = calls();
-  const row = (t: Listed) =>
-    itemsOf(ChatRow({ thread: t, compact: false, ctx: {} as never, call }))[2].onSelect!();
+  const row = (t: Listed) => itemsOf(ChatRow({ thread: t, compact: false, call }))[2].onSelect!();
   row(thread("c1:notes", { about: "c1", latest: "n4" }));
   row(thread("e", { messages: 0, latest: undefined }));
   await Promise.resolve();
