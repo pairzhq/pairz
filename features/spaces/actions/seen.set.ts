@@ -75,7 +75,7 @@ export default defineAction({
     }
     if (!within(list, before)) await mustCover(ctx, list, thing.title ?? thing.name ?? "");
     // What goes with it when who sees it changes (a chat's messages): its feature's own Action.
-    if (entry.seen) await system.call(entry.seen, { id: input.id, in: list });
+    if (entry.seen) await ctx.call(entry.seen, { id: input.id, in: list });
     else {
       await system.db.collection(input.on).updateOne(
         { _id: input.id },

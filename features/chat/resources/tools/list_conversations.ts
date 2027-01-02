@@ -5,10 +5,10 @@
  */
 import { tool } from "../../lib/types.ts";
 import { workIn } from "../../lib/where.ts";
-import { gist, type In, kindOf, type Recent, when } from "../../lib/conversations.ts";
+import { elsewhere, gist, type In, kindOf, type Recent, when } from "../../lib/conversations.ts";
 import type { Listed } from "../../collections/thread.ts";
 import { chatOfId } from "../../lib/chat-of.ts";
-import { idsIn, namesFor, withNames } from "../../../spaces/contract.ts";
+import { ALL, idsIn, namesFor, withNames } from "../../../spaces/contract.ts";
 
 export default tool({
   code: true,
@@ -44,7 +44,9 @@ export default tool({
     const others = recent.filter((t) => t._id !== ctx.thread).slice(0, most);
     const hanging = subthreads.filter((t) => t._id !== ctx.thread).slice(0, most);
     if (!others.length && !hanging.length) {
-      return `No other conversations in ${where.in === ctx.in ? "this" : "that"} space yet.`;
+      return where.in === ALL
+        ? "No other conversations in the org yet."
+        : `No other conversations in ${where.in === ctx.in ? "this" : "that"} space yet.`;
     }
     // What they open and end with, people by name (an id an agent wrote, too).
     const names = await namesFor(
@@ -58,10 +60,12 @@ export default tool({
     const said = (text?: string, most?: number) => gist(text && withNames(text, names), most);
     // A subthread by its name, else by the first words of the message it hangs from.
     const named = (t: { title?: string; root?: string }) => `“${t.title ?? said(t.root, 40)}”`;
+    // Who else sees it, when it's not only who sees what's here.
+    const seen = (t: Listed) => elsewhere(t, where.in);
     const listed = (list: Listed[]) =>
       list.map((t) =>
         [
-          `- ${t._id}${t.title ? ` “${gist(t.title, 80)}”` : ""}${kindOf(t)} · ` +
+          `- ${t._id}${t.title ? ` “${gist(t.title, 80)}”` : ""}${kindOf(t)}${seen(t)} · ` +
           `${t.messages ?? 0} messages · ` +
           `last ${when(t.at)}`,
           ...(t.root !== undefined ? [`  hangs from: ${said(t.root)}`] : []),

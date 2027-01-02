@@ -7,8 +7,7 @@
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import { tool } from "../../lib/types.ts";
-import { workIn } from "../../lib/where.ts";
-import { gist, kindOf, line, namedIn } from "../../lib/conversations.ts";
+import { elsewhere, gist, kindOf, line, namedIn } from "../../lib/conversations.ts";
 import { namesFor } from "../../../spaces/contract.ts";
 
 export default tool({
@@ -33,10 +32,7 @@ export default tool({
     before?: string;
   }, ctx) => {
     const thread = await ctx.db.collection<Thread>("thread").findOne({ _id: conversation });
-    // Here, or in a space its work reaches (and says so when it doesn't).
-    const where = thread?.in ? await workIn(ctx, thread.in) : undefined;
-    if (!thread || !where) return `No conversation "${conversation}" that you can read.`;
-    if (typeof where === "string") return where;
+    if (!thread?.in) return `No conversation "${conversation}" that you can read.`;
     const most = limit ?? 30;
     const found = await ctx.db.collection<Message>("message").find(
       {
@@ -52,9 +48,8 @@ export default tool({
       ? `\n(earlier messages: read again with before: "${shown[0].at}")`
       : "";
     const title = `${thread.title ? ` “${gist(thread.title, 80)}”` : ""}${kindOf(thread)}`;
-    const elsewhere = where.in === ctx.in ? "" : ` (in space ${where.in})`;
     const names = await namesFor(ctx, namedIn(shown));
-    return `Conversation ${conversation}${title}${elsewhere}:\n${
+    return `Conversation ${conversation}${title}${elsewhere(thread, ctx.in)}:\n${
       shown.map((m) => line(m, names)).join("\n")
     }${more}`;
   },

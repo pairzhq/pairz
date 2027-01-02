@@ -158,7 +158,6 @@ test("a conversation moves with everything in it: messages, files, subthreads", 
     assertEquals(await seen(rt, bob, thread), []);
 
     assertEquals(await rt.call("chat.move", { thread, to: "launch" }, { actor: ana }), {
-      moved: 2,
       to: "launch",
     });
     // Bob, a viewer in Launch, sees it all now: the conversation, its file, the subthread.
@@ -177,12 +176,12 @@ test("only someone who may write in both spaces moves it; agents don't", async (
     await assertRejects(
       () => rt.call("chat.move", { thread, to: "launch" }, { actor: bob }),
       Error,
-      "No conversation",
+      "isn't there",
     );
     await assertRejects(
       () => rt.call("chat.move", { thread, to: "marketing" }, { actor: ana }),
       Error,
-      "out of your reach",
+      "only show it to spaces where you may",
     );
     await assertRejects(
       () =>

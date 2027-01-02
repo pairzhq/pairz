@@ -132,7 +132,7 @@ export const labels: Labels = {
       const list = says as Seen;
       // Where it's made is where it shows: nobody else is told.
       const wider = narrow ? await beyond(actor, list, ctx) : undefined;
-      if (wider && !approved(actor, wider.to, list[0])) {
+      if (wider && !approved(actor, wider.to, wider.to)) {
         throw needsApproval(wider.to, wider.named, previewOf(doc));
       }
       return doc;

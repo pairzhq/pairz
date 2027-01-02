@@ -10,7 +10,7 @@
  * heard, as before. (An agent's turn is a Processor too: exempting every
  * Processor would exempt every tool.)
  */
-import { assertEquals } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import {
   type Actor,
   createRuntime,
@@ -133,13 +133,13 @@ async function says(rt: Runtime, thread: string, text: string) {
 
 /** Where a chat is now. */
 const spaceOf = async (store: Store, thread: string) =>
-  (await store.findOne("thread", { _id: thread }))?.in;
+  ((await store.findOne("thread", { _id: thread }))?.in as string[] | undefined)?.join();
 
 /** What the app's rule did, without ids. */
 const handoffs = async (store: Store) =>
   (await store.find("handoff", {})).map(({ _id: _, ...kept }) => kept);
 
-const REFUSED = '"chat.move" goes beyond what everyone in this conversation may see';
+const REFUSED = '"seen.set" goes beyond what everyone in this conversation may see';
 
 test("a Processor with `as` moves a contact's chat to people on its rules, on the record as its grant, answering the reply", async () => {
   await setup("handoff", async ({ rt, store, shop, carlas }) => {
@@ -149,17 +149,19 @@ test("a Processor with `as` moves a contact's chat to people on its rules, on th
     const handoffActor = { kind: "system", id: "handoff", in: shop };
     assertEquals(await handoffs(store), [{ thread: carlas, actor: handoffActor }]);
     assertEquals(await spaceOf(store, carlas), desk);
-    // On the record: the move, and the rule's own write, are the grant's, answering the reply.
+    // On the record: the move is for the grant, and the rule's own write the grant's, answering the
+    // reply.
     const log = await store.events(0);
     const heard = log.find((e) => e.type === "message.created" && e.data._id === reply._id)!;
     assertEquals(heard.actor?.kind, "agent");
     const move = log.find((e) => e.type === "action.started" && e.data.action === "chat.move")!;
-    assertEquals([move.actor, move.cause], [handoffActor, heard.id]);
+    assertEquals([move.actor?.via, move.cause], [handoffActor, heard.id]);
     const moved = log.find((e) =>
       e.type === "thread.updated" && e.data._id === carlas &&
       (e.data.changed as string[]).includes("in")
     )!;
-    assertEquals([moved.actor, moved.cause], [handoffActor, move.id]);
+    assertEquals(moved.actor?.via, handoffActor);
+    assert(moved.cause?.startsWith(`${move.id}.`), "the move did it");
     const wrote = log.find((e) => e.type === "handoff.created")!;
     assertEquals([wrote.actor, wrote.cause], [handoffActor, heard.id]);
   });

@@ -79,13 +79,14 @@ test("a chat's header archives it, saying what it showed last, or restores it", 
   assertEquals(items.map((i) => i.label), [
     "Rename…",
     "Move to another space…",
+    "Details",
     "Archive",
     "New chat",
   ]);
-  items[2].onSelect!();
+  items[3].onSelect!();
   const restoring = itemsOf(header(call, { archived: true }));
-  assertEquals(restoring[2].label, "Restore");
-  restoring[2].onSelect!();
+  assertEquals(restoring[3].label, "Restore");
+  restoring[3].onSelect!();
   await Promise.resolve();
   assertEquals(made, [
     ["chat.archive", { thread: "t1", archived: true, latest: "m9" }],
@@ -104,7 +105,7 @@ test("a refused archive, from a menu, is said: something newer, with the way to 
       fresh: "/",
       call,
       archive: { archived: false, latest: "m9", ...(open ? { open } : {}) },
-    }))[2].onSelect!();
+    }))[3].onSelect!();
     await new Promise((resolve) => setTimeout(resolve, 0));
     const toasted = toastState().toasts.at(-1)!;
     dismissToast(toasted.id);
@@ -121,7 +122,7 @@ test("a refused archive, from a menu, is said: something newer, with the way to 
     fresh: "/",
     call,
     archive: { archived: false, latest: "m9", notes: () => opened = true },
-  }))[2].onSelect!();
+  }))[3].onSelect!();
   await new Promise((resolve) => setTimeout(resolve, 0));
   const toasted = toastState().toasts.at(-1)!;
   dismissToast(toasted.id);
@@ -140,7 +141,7 @@ const thread = (id: string, more: Partial<Listed> = {}): Listed =>
     _id: id,
     title: `Chat ${id}`,
     at,
-    in: "s1",
+    in: ["s1"],
     agents: ["maya"],
     messages: 3,
     latest: `${id}-m3`,
@@ -277,8 +278,8 @@ function pageOf(
 }
 
 test("an archived chat's page says so, with Restore, as its notes' page does", () => {
-  const chat = { _id: "c1", in: "s1", title: "Order 12", latest: "m2", at, archived: at };
-  const notes = { _id: "c1:notes", in: "s1", about: "c1", title: "Order 12", latest: "n4", at };
+  const chat = { _id: "c1", in: ["s1"], title: "Order 12", latest: "m2", at, archived: at };
+  const notes = { _id: "c1:notes", in: ["s1"], about: "c1", title: "Order 12", latest: "n4", at };
   const shownOn = (id: string, threads: Record<string, unknown>) => {
     const page = pageOf(threads, id, {
       c1: [said("m2", "c1", at)],
@@ -318,8 +319,8 @@ const said = (id: string, thread: string, when: string, more: object = {}) =>
 
 // Review H2 and M4 (round 2): pages said a thread's latest they didn't draw, or less than they drew.
 test("a page says the newest message it draws: its notes' too while their lane is open; none, null", () => {
-  const chat = { _id: "c1", in: "s1", title: "Order 12", latest: "m2", at: late };
-  const notes = { _id: "c1:notes", in: "s1", about: "c1", latest: "n4", at: early };
+  const chat = { _id: "c1", in: ["s1"], title: "Order 12", latest: "m2", at: late };
+  const notes = { _id: "c1:notes", in: ["s1"], about: "c1", latest: "n4", at: early };
   const threads = { c1: chat, "c1:notes": notes };
   const transcripts = {
     // The chat's own, and a subthread's beside it; an agent's private step after them.
@@ -443,8 +444,8 @@ test("in Brazilian Portuguese", () => {
   const restore = setWords(wordsOf([ptBR]));
   try {
     const { call } = calls();
-    assertEquals(itemsOf(header(call, { archived: false }))[2].label, "Arquivar");
-    assertEquals(itemsOf(header(call, { archived: true }))[2].label, "Restaurar");
+    assertEquals(itemsOf(header(call, { archived: false }))[3].label, "Arquivar");
+    assertEquals(itemsOf(header(call, { archived: true }))[3].label, "Restaurar");
     assertStringIncludes(
       html(Shelf({ space: "s1", compact: false, search: "", open: false, fold: () => {} })),
       "Arquivadas",
