@@ -11,7 +11,7 @@
  * own page (card, invoices, cancelling).
  */
 import type { ReactNode } from "react";
-import { Badge, Button, Card, Icon, Notice } from "pairz/web";
+import { Badge, Button, Card, Icon, Notice, useAct } from "pairz/web";
 import { leavingFor, useBackFromLeaving } from "./add.tsx";
 import {
   type BillingState,
@@ -25,7 +25,7 @@ import {
   priceFor,
   seatsSaid,
 } from "./numbers.ts";
-import { type Call, useAct } from "./types.ts";
+import type { Call } from "./types.ts";
 
 export function PlanCard(
   { state, team, personal = false, call }: {
@@ -39,7 +39,7 @@ export function PlanCard(
   const plan = state.plan;
   const pay = state.pay;
   const manage = useAct();
-  useBackFromLeaving(manage.release);
+  useBackFromLeaving(manage.clear);
   if (!plan) return null;
   const pastDue = plan.status === "past_due";
   const ended = plan.status === "canceled";
@@ -47,7 +47,7 @@ export function PlanCard(
   const perSeat = plan.fixedSeats !== undefined ||
     (!personal && (!!plan.terms.seat || !!plan.terms.credits?.perSeat));
   const open = () =>
-    void manage.run(async () => {
+    void manage.act(async () => {
       const { url } = await call<{ url: string }>("billing.portal", {});
       leavingFor(url, state);
     }, true);
@@ -240,8 +240,8 @@ function OfferRow(
     back?: string;
   },
 ): ReactNode {
-  const { busy, error, run, release } = useAct();
-  useBackFromLeaving(release);
+  const { busy, error, act, clear } = useAct();
+  useBackFromLeaving(clear);
   const price = priceFor(offer.seat, state.billedSeats ?? state.seats, personal);
   const gets = includes(offer, state.seats, personal);
   return (
@@ -256,7 +256,7 @@ function OfferRow(
         className="billing-go"
         loading={busy}
         onClick={() =>
-          void run(async () => {
+          void act(async () => {
             const { url } = await call<{ url: string }>("billing.checkout", {
               plan: offer.name,
               ...(back ? { back } : {}),

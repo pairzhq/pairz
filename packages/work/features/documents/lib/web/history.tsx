@@ -17,11 +17,11 @@ import {
   Icon,
   LazyView,
   Markdown,
-  message,
   Notice,
   Skeleton,
   Tabs,
   Time,
+  useAct,
 } from "pairz/web";
 import type { DocumentVersion, Saved } from "../../contract.ts";
 import { versionId } from "../text.ts";
@@ -184,14 +184,11 @@ function Version(
 ): ReactNode {
   const [tab, setTab] = useState<"changes" | "read">(v.version === 1 ? "read" : "changes");
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const who = shown(v.by);
   const helped = v.for ? shown(v.for) : undefined;
   const restore = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       const done = await call<{ version: number; unchanged?: true }>("document.restore", {
         document: v.document,
         version: v.version,
@@ -201,10 +198,7 @@ function Version(
           detail: { document: v.document, from: v.version, version: done.version },
         }),
       );
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   return (
     <article className="doc-version" aria-label={say("version", { version: v.version })}>

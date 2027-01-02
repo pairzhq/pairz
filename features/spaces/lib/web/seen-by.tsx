@@ -18,9 +18,9 @@ import {
   Field,
   Icon,
   Input,
-  message,
   Notice,
   Skeleton,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { ALL, leaving, only, type Seen, sees } from "../seen.ts";
 import {
@@ -154,22 +154,14 @@ function SeenDialog(
 ): ReactNode {
   const [draft, setDraft] = useState<Draft>(() => draftOf(value, known));
   const [gone, setGone] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   const after = whole ? listOfDraft(draft) : gone ? leaving(value, gone) : value;
   const changed = !!after && after.join() !== value.join();
-  const save = async () => {
-    if (!after) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+  const save = () =>
+    act(async () => {
       await ctx.call("seen.set", { on, id, in: after });
       close();
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
-  };
+    });
   return (
     <Dialog
       open
@@ -201,7 +193,7 @@ function SeenDialog(
               draft={draft}
               onChange={(next) => {
                 setDraft(next);
-                setError(undefined);
+                clear();
               }}
               before={value}
               {...(guests === undefined ? {} : { guests })}
@@ -410,8 +402,7 @@ export function SeenNew(
   const form = useId();
   const [name, setName] = useState(value);
   const [list, setList] = useState<Seen>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const typed = name.trim();
   const ready = !!list && (optional || !!typed);
   return (
@@ -434,16 +425,7 @@ export function SeenNew(
         className="seen-new"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (!ready || busy) return;
-          setBusy(true);
-          setError(undefined);
-          try {
-            await make(typed, list);
-            onClose();
-          } catch (e) {
-            setError(message(e));
-            setBusy(false);
-          }
+          if (ready && !busy && await act(() => make(typed, list), true)) onClose();
         }}
       >
         <Field label={called}>

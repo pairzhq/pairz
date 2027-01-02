@@ -39,6 +39,7 @@ import {
   Notice,
   Select,
   Skeleton,
+  useAct,
 } from "pairz/web";
 import type { Agent } from "pairz/features/chat/contract";
 import { runs } from "pairz/features/web-shell/contract";
@@ -582,8 +583,7 @@ export function TierEditor(
   const [description, setDescription] = useState(tier?.description ?? "");
   const [chains, setChains] = useState<Record<string, Chain>>({});
   const [fallbacks, setFallbacks] = useState<Chain>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const [adding, setAdding] = useState<{ title: string; base: string }>();
   // Names for models chosen here, until the page shows them.
   const [names, setNames] = useState<Record<string, string>>({});
@@ -604,9 +604,7 @@ export function TierEditor(
     ...(made ?? []).filter((a) => a.like === kind).map((a) => a.name),
   ];
   const save = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("tiers.save", {
         ...(tier ? { tier: tier.name } : { from: base?.name }),
         ...(title.trim() && title.trim() !== tier?.title ? { title: title.trim() } : {}),
@@ -617,23 +615,14 @@ export function TierEditor(
         ...(fallbacks ? { fallbacks } : {}),
       });
       onClose();
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   const addKind = async () => {
     if (!adding?.title.trim()) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("tiers.kind", { title: adding.title.trim(), base: adding.base });
       setAdding(undefined);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   const appKinds = shown.kinds.filter((k) => !k.base);
   return (

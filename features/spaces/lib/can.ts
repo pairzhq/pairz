@@ -17,7 +17,6 @@ import {
 } from "../../../runtime/mod.ts";
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt, shownTo } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
-import { PERSONAL } from "./personal.ts";
 import { approved, narrows, reachOf, type Verb } from "./reach.ts";
 import { whole } from "./rules.ts";
 import { verbsOn } from "./standing.ts";

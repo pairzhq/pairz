@@ -109,6 +109,7 @@ export { TagsInput } from "./toolkit/tags-input.tsx";
 export { MultiPicker, Picker, type PickerOption } from "./toolkit/picker.tsx";
 export { FileInput } from "./toolkit/file-input.tsx";
 export { RowsEditor } from "./toolkit/rows-editor.tsx";
+export { useAct } from "./toolkit/act.ts";
 // Forms whose parts (another feature's View too) take part in one save.
 export {
   Form,

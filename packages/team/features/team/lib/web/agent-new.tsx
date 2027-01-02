@@ -8,7 +8,7 @@
  */
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import type { ViewContext } from "pairz";
-import { Avatar, Button, Icon, message, Select } from "pairz/web";
+import { Avatar, Button, Icon, Select, useAct } from "pairz/web";
 import type { Agent } from "pairz/features/chat/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { Describe, KindField, type KindOption } from "./agent-describe.tsx";
@@ -72,8 +72,7 @@ export function NewAgent(
   const [kind, setKind] = useState(kinds?.[0]?.kind ?? "");
   // Described first, unless it starts from one of the app's agents.
   const [step, setStep] = useState<"describe" | "form">(from ? "form" : "describe");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const [made, setMade] = useState<MadeAgent>();
   const name = draft.name.trim();
   const handle = name ? handleOf(name, (taken) => taken in known) : "";
@@ -124,9 +123,7 @@ export function NewAgent(
       onSubmit={async (event) => {
         event.preventDefault();
         if (!name || !seen || (!kinds?.length && !draft.model) || busy) return;
-        setBusy(true);
-        setError(undefined);
-        try {
+        await act(async () => {
           const { agent } = await call<{ agent: string }>("agent.create", {
             in: seen,
             name,
@@ -138,11 +135,7 @@ export function NewAgent(
             ...(from ? { from } : {}),
           });
           setMade({ id: agent, seen, ...shownAs(agent, { name, icon: draft.icon || undefined }) });
-        } catch (e) {
-          setError(message(e));
-        } finally {
-          setBusy(false);
-        }
+        });
       }}
     >
       {onBack || app.length
@@ -236,8 +229,7 @@ function Done(
 ): ReactNode {
   const call: Call = ctx.call;
   const [answers, setAnswers] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const org = space._id === ORG;
   return (
     <div className="agent-made" role="status">
@@ -266,18 +258,11 @@ function Done(
               icon={answers ? "check" : "chat"}
               loading={busy}
               disabled={answers}
-              onClick={async () => {
-                setBusy(true);
-                setError(undefined);
-                try {
+              onClick={() =>
+                act(async () => {
                   await call("space.agent", { space: space._id, agent: made.id });
                   setAnswers(true);
-                } catch (e) {
-                  setError(message(e));
-                } finally {
-                  setBusy(false);
-                }
-              }}
+                })}
             >
               {answers ? say("responder") : say("makeAnswer")}
             </Button>

@@ -7,7 +7,7 @@
  * puts it away.
  */
 import { type ReactNode, useId, useRef, useState } from "react";
-import { Button, Icon, message, Textarea } from "../../../../hosts/web/mod.ts";
+import { Button, Icon, Textarea, useAct } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
 /**
@@ -31,15 +31,14 @@ export function SendOn(
 ): ReactNode {
   const [state, setState] = useState<"idle" | "review" | "sent">("idle");
   const [draft, setDraft] = useState(text);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   const opener = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const id = useId();
 
   const open = () => {
     setDraft(text);
-    setError(undefined);
+    clear();
     setState("review");
     requestAnimationFrame(() => {
       field.current?.focus();
@@ -52,16 +51,10 @@ export function SendOn(
   };
   const submit = async () => {
     if (busy || !draft.trim()) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await send(draft.trim());
       setState("sent");
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   if (state === "review") {

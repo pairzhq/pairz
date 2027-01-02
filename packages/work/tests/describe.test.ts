@@ -27,6 +27,7 @@ test("describe: workflows' collections, Actions and tools; listable", async () =
     "card.seen",
     "workflow.renamed",
     "workflow.seen",
+    "workflow.spaces",
   ];
   assertEquals(
     b.actions.filter((a) => a.callers?.person !== "yes").map((a) => a.name).sort(),

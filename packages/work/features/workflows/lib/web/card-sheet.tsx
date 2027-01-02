@@ -383,7 +383,7 @@ export function CardSheet(
   const more: (MenuItem | "separator")[] = card
     ? [
       {
-        label: "Copy link",
+        label: say("copyLink"),
         icon: "copy",
         onSelect: () =>
           void navigator.clipboard?.writeText(
@@ -393,12 +393,12 @@ export function CardSheet(
       ...(can
         ? [
           {
-            label: "Move to the top",
+            label: say("toTop"),
             icon: "send" as const,
             onSelect: () => void onMove(card, card.column, "top"),
           },
           {
-            label: "Move to the bottom",
+            label: say("toBottom"),
             icon: "down" as const,
             onSelect: () => void onMove(card, card.column, "bottom"),
           },
@@ -408,7 +408,7 @@ export function CardSheet(
         ? [
           "separator" as const,
           {
-            label: "Delete card…",
+            label: say("deleteCard"),
             icon: "trash" as const,
             tone: "destructive" as const,
             onSelect: () => setDeleting(true),
@@ -425,11 +425,11 @@ export function CardSheet(
     <div className="card-sheet">
       <SheetHead
         close={onClose}
-        more={card ? <Menu label="This card: more" align="end" size="sm" items={more} /> : null}
+        more={card ? <Menu label={say("cardMore")} align="end" size="sm" items={more} /> : null}
       >
         <Glyph name="board" size={15} />
         <a href={workflowPath(workflow._id, place)}>{workflow.name}</a>
-        {making ? <span>· New card</span> : null}
+        {making ? <span>· {say("newCard")}</span> : null}
       </SheetHead>
       <div className="card-sheet-body">
         <Textarea
@@ -439,8 +439,8 @@ export function CardSheet(
           rows={1}
           maxLength={300}
           className="card-sheet-title"
-          aria-label="The card's title"
-          placeholder={making ? "What's the outcome?" : "Title"}
+          aria-label={say("cardTitle")}
+          placeholder={say(making ? "outcome" : "title")}
           readOnly={!editable}
           value={shown.title}
           onChange={(event) =>
@@ -466,13 +466,13 @@ export function CardSheet(
         <dl className="card-props" ref={props}>
           <dt>
             <StageMark stage={column.stage} size={14} />
-            Column
+            {say("column")}
           </dt>
           <dd>
             {editable
               ? (
                 <Menu
-                  label="Column"
+                  label={say("column")}
                   items={columnItems}
                   trigger={(props) => (
                     <button type="button" className="card-prop" {...props}>
@@ -521,7 +521,7 @@ export function CardSheet(
             : null}
           <dt>
             <Icon name="person" size={15} />
-            Owner
+            {say("owner")}
           </dt>
           <dd>
             {editable
@@ -538,7 +538,7 @@ export function CardSheet(
                       {...props}
                     >
                       <Face someone={owner} size={22} />
-                      <span>{owner?.name ?? "Nobody yet"}</span>
+                      <span>{owner?.name ?? say("nobody")}</span>
                     </button>
                   )}
                 />
@@ -546,7 +546,7 @@ export function CardSheet(
               : (
                 <span className="card-prop">
                   <Face someone={owner} size={22} />
-                  <span>{owner?.name ?? "Nobody yet"}</span>
+                  <span>{owner?.name ?? say("nobody")}</span>
                 </span>
               )}
             {left
@@ -559,7 +559,7 @@ export function CardSheet(
           </dd>
           <dt>
             <Glyph name="label" size={15} />
-            Labels
+            {say("labels")}
           </dt>
           <dd>
             <span className="card-prop-labels">
@@ -571,7 +571,7 @@ export function CardSheet(
                       <button
                         type="button"
                         className="card-label-x"
-                        aria-label={`Take off “${label}”`}
+                        aria-label={say("takeOff", { name: `“${label}”` })}
                         onClick={() =>
                           set({
                             labels: shown.labels.filter((l) => l !== label).length
@@ -600,23 +600,23 @@ export function CardSheet(
                         type="button"
                         className="card-prop"
                         data-empty={!shown.labels.length || undefined}
-                        aria-label={shown.labels.length ? "Change labels" : "Add labels"}
+                        aria-label={say(shown.labels.length ? "changeLabels" : "addLabels")}
                         {...props}
                       >
                         <Icon name="plus" size={14} />
-                        {shown.labels.length ? null : <span>Add labels</span>}
+                        {shown.labels.length ? null : <span>{say("addLabels")}</span>}
                       </button>
                     )}
                   />
                 )
                 : shown.labels.length
                 ? null
-                : <span className="card-due-said">None</span>}
+                : <span className="card-due-said">{say("noValue")}</span>}
             </span>
           </dd>
           <dt>
             <Glyph name="calendar" size={15} />
-            Due
+            {say("due")}
           </dt>
           <dd className="card-due">
             {editable
@@ -624,7 +624,7 @@ export function CardSheet(
                 <Input
                   type="date"
                   size="sm"
-                  aria-label="Due date"
+                  aria-label={say("dueDate")}
                   value={shown.due ?? ""}
                   onChange={(event) =>
                     set({ due: event.target.value || (making ? undefined : null) })}
@@ -632,7 +632,7 @@ export function CardSheet(
                     ? (
                       <IconButton
                         icon="close"
-                        label="Clear the due date"
+                        label={say("clearDue")}
                         size="sm"
                         onClick={() => set({ due: making ? undefined : null })}
                       />
@@ -640,7 +640,7 @@ export function CardSheet(
                     : undefined}
                 />
               )
-              : <span>{shown.due ? dayOf(shown.due, today) : "None"}</span>}
+              : <span>{shown.due ? dayOf(shown.due, today) : say("noValue")}</span>}
             {due ? <span className="card-due-said" data-tone={due.tone}>{due.title}</span> : null}
           </dd>
           <FieldValues
@@ -655,16 +655,16 @@ export function CardSheet(
         </dl>
         <section className="card-desc" aria-labelledby="card-desc-title">
           <div className="card-desc-head">
-            <h3 id="card-desc-title">Description</h3>
+            <h3 id="card-desc-title">{say("description")}</h3>
             {writing
               ? (
                 <Tabs
-                  label="Write or preview"
+                  label={say("writeOrPreview")}
                   value={tab}
                   onChange={setTab}
-                  tabs={[{ value: "write", label: "Write" }, {
+                  tabs={[{ value: "write", label: say("write") }, {
                     value: "preview",
-                    label: "Preview",
+                    label: say("preview"),
                   }]}
                 />
               )
@@ -680,8 +680,8 @@ export function CardSheet(
                       maxHeight={420}
                       rows={making ? 3 : 6}
                       maxLength={20000}
-                      aria-label="The card's description"
-                      placeholder="What's the outcome? How will we know it's done? What blocks it? (Markdown)"
+                      aria-label={say("cardDescription")}
+                      placeholder={say("descriptionHint")}
                       value={draft.description}
                       autoFocus={!making}
                       onFocus={() => making && setWriting(true)}
@@ -708,15 +708,21 @@ export function CardSheet(
                     <div className="card-desc-preview">
                       {draft.description.trim()
                         ? <Markdown text={draft.description} />
-                        : <p className="card-due-said">Nothing to preview yet.</p>}
+                        : <p className="card-due-said">{say("nothingToPreview")}</p>}
                     </div>
                   )}
                 {!making
                   ? (
                     <div className="card-desc-end">
                       <span className="board-quick-hint">
-                        <Kbd>{MOD}</Kbd>
-                        <Kbd>Enter</Kbd> saves · Markdown works
+                        {say.nodes("savesMarkdown", {
+                          keys: (
+                            <>
+                              <Kbd>{MOD}</Kbd>
+                              <Kbd>Enter</Kbd>
+                            </>
+                          ),
+                        })}
                       </span>
                       <Button
                         size="sm"
@@ -726,7 +732,7 @@ export function CardSheet(
                           setWriting(false);
                         }}
                       >
-                        Cancel
+                        {say("cancel")}
                       </Button>
                       <Button
                         size="sm"
@@ -734,7 +740,7 @@ export function CardSheet(
                         loading={busy}
                         onClick={() => void saveDescription()}
                       >
-                        Save
+                        {say("save")}
                       </Button>
                     </div>
                   )
@@ -756,8 +762,8 @@ export function CardSheet(
                 {shown.description.trim()
                   ? <Markdown text={shown.description} />
                   : editable
-                  ? "Add a description: the outcome, how we'll know it's done, any blocker…"
-                  : "No description."}
+                  ? say("addCardDescription")
+                  : say("noDescription")}
               </button>
             )}
         </section>
@@ -778,19 +784,25 @@ export function CardSheet(
             <>
               <span className="card-sheet-meta">
                 <span className="board-quick-hint">
-                  <Kbd>{MOD}</Kbd>
-                  <Kbd>Enter</Kbd> creates it
+                  {say.nodes("createsIt", {
+                    keys: (
+                      <>
+                        <Kbd>{MOD}</Kbd>
+                        <Kbd>Enter</Kbd>
+                      </>
+                    ),
+                  })}
                 </span>
               </span>
               <span className="card-sheet-end">
-                <Button variant="ghost" onClick={onClose}>Cancel</Button>
+                <Button variant="ghost" onClick={onClose}>{say("cancel")}</Button>
                 <Button
                   variant="primary"
                   loading={busy}
                   disabled={!draft.title.trim()}
                   onClick={() => void create()}
                 >
-                  Create card
+                  {say("createCard")}
                 </Button>
               </span>
             </>
@@ -799,11 +811,11 @@ export function CardSheet(
           ? (
             <>
               <span className="card-sheet-meta">
-                Delete “{card!.title}”? It can't be brought back.
+                {say("deleteCardAsk", { title: card!.title })}
               </span>
               <span className="card-sheet-end">
                 <Button size="sm" variant="ghost" onClick={() => setDeleting(false)}>
-                  Keep it
+                  {say("inUseKeep")}
                 </Button>
                 <Button
                   size="sm"
@@ -812,7 +824,7 @@ export function CardSheet(
                   loading={busy}
                   onClick={() => void remove()}
                 >
-                  Delete
+                  {say("setupDelete")}
                 </Button>
               </span>
             </>
@@ -821,12 +833,18 @@ export function CardSheet(
             <>
               <span className="card-sheet-meta">
                 <span>
-                  Made by {who(card!.by, team, me, names)} <Time at={card!.at} />
+                  {say.nodes("madeBy", {
+                    who: who(card!.by, team, me, names),
+                    time: <Time at={card!.at} />,
+                  })}
                 </span>
                 {card!.updated && card!.updatedBy
                   ? (
                     <span>
-                      changed by {who(card!.updatedBy, team, me, names)} <Time at={card!.updated} />
+                      {say.nodes("changedBy", {
+                        who: who(card!.updatedBy, team, me, names),
+                        time: <Time at={card!.updated} />,
+                      })}
                     </span>
                   )
                   : null}
@@ -840,7 +858,7 @@ export function CardSheet(
                       icon="trash"
                       onClick={() => setDeleting(true)}
                     >
-                      Delete
+                      {say("setupDelete")}
                     </Button>
                   </span>
                 )
@@ -854,7 +872,7 @@ export function CardSheet(
 
 /** Who did something, as a sentence says it: "you", "North", "bob". */
 function who(key: string | undefined, team: Team | undefined, me?: string, names?: Names): string {
-  if (!key || key === "system") return "the app";
-  if (key === `person:${me}`) return "you";
+  if (!key || key === "system") return say("theApp");
+  if (key === `person:${me}`) return say("you");
   return someoneOf(key, team, undefined, names).name;
 }

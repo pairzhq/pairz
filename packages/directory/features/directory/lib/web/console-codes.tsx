@@ -7,7 +7,7 @@
  * claimed it; and taking back one nobody has claimed.
  */
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, CopyButton, Dialog, Field, Input, Notice, Time } from "pairz/web";
+import { Badge, Button, CopyButton, Dialog, Field, Input, Notice, Time, useAct } from "pairz/web";
 import {
   type ConsoleOrg,
   createGiftCode,
@@ -16,7 +16,7 @@ import {
   revokeGiftCode,
 } from "./orgs.ts";
 import { codeStatus, dayOf, dollarsOf, newCodeOf, statusOf } from "./codes.ts";
-import { ConsoleList, Failed, useAct, useAsked } from "./console-parts.tsx";
+import { ConsoleList, Failed, useAsked } from "./console-parts.tsx";
 import { say } from "./words.ts";
 import STYLE from "./console-codes.css.ts";
 
@@ -152,11 +152,10 @@ export function NewCode(
   const go = (event?: FormEvent) => {
     event?.preventDefault();
     if ("error" in asked || busy) return;
-    let code = "";
-    void act(
-      async () => void ({ code } = await createGiftCode(asked)),
-      () => onMade(code, asked.amount),
-    );
+    void act(async () => {
+      const { code } = await createGiftCode(asked);
+      onMade(code, asked.amount);
+    });
   };
   return (
     <Dialog
@@ -259,7 +258,7 @@ export function Revoke(
           <Button
             variant="destructive"
             loading={busy}
-            onClick={() => code && void act(() => revokeGiftCode(code.id), onDone)}
+            onClick={() => code && void act(() => revokeGiftCode(code.id).then(onDone))}
           >
             {say("takeItBack")}
           </Button>

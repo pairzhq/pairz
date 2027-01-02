@@ -17,20 +17,21 @@ import {
   namesIn,
   only,
   type Place,
-  placeName,
   type Seen,
   seenIn,
   sees,
 } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Card, NamedSpace, Pointing, Workflow } from "../../contract.ts";
 import { among } from "../among.ts";
 import { cardReads, type Cards, cardsRead } from "../cards.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
+import { say } from "./words.ts";
 
 /** What a place is called in a sentence: `*` is the org. */
 export const placeSaid = (place: Place | undefined, id?: string): string =>
-  id === ALL ? "the org" : place ? placeName(place) : "this space";
+  id === ALL ? say("theOrg") : place ? placeName(place) : say("thisSpace");
 
 export const placesOf = (ctx: ViewContext<ReactNode>) =>
   ctx.db.collection("space").query<Place[]>("reached", {}).value;

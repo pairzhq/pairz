@@ -20,8 +20,8 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL, backTo, type Place, placeName } from "pairz/features/spaces/contract";
-import { SeenBy } from "pairz/features/spaces/web";
+import { ALL, backTo, type Place } from "pairz/features/spaces/contract";
+import { placeName, SeenBy } from "pairz/features/spaces/web";
 import {
   Badge,
   Button,
@@ -44,6 +44,7 @@ import {
   Time,
   Title,
   Tooltip,
+  useAct,
 } from "pairz/web";
 import type { Document, Presence, Rights } from "../../contract.ts";
 import { merge, mergeField } from "../merge.ts";
@@ -397,7 +398,7 @@ function DocumentPage(
       : []),
     ...(at
       ? [{
-        label: say("spaceDocuments", { space: where }),
+        label: at === ALL ? say("orgDocuments") : say("spaceDocuments", { space: where }),
         icon: "file" as const,
         href: documentsTab(at),
       }]
@@ -749,8 +750,7 @@ export function DeleteDialog(
     deleted?(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Dialog
       open={open}
@@ -766,17 +766,11 @@ export function DeleteDialog(
             icon="trash"
             loading={busy}
             onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await call("document.delete", { document: doc._id });
                 onClose();
                 deleted?.();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             {say("deleteDocument")}

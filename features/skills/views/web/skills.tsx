@@ -29,8 +29,8 @@ import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
 import { blank, matches, skillPath, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import { type Around, aroundOf, makesAt, ORG, placeName, tabOf } from "../../../spaces/contract.ts";
-import { SeenTag } from "../../../spaces/contract.web.ts";
+import { type Around, aroundOf, makesAt, ORG, tabOf } from "../../../spaces/contract.ts";
+import { placeName, SeenTag } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

@@ -26,7 +26,6 @@ import {
 import { channels, starterOf, threadsOf, type ThreadsSettings } from "../threads.ts";
 import { ALL, aroundOf, makesAt } from "../../../spaces/contract.ts";
 import { AddForSpaces, addStep, byName } from "./add.tsx";
-import { mayAdd } from "./here.ts";
 import { ChatRow, rowLatest } from "./chat-row.tsx";
 import { byDay, type Listed, matches } from "./listed.ts";
 import { Shelf } from "./shelf.tsx";
@@ -200,7 +199,7 @@ function namedView(
         compact={compact}
         adding={query.add === "1"}
         // In the org, whoever may add one in some space: who sees it is said as it's added.
-        may={space === ALL ? !!around && makesAt(around, ALL) : mayAdd(ctx, space)}
+        may={space !== ALL || (!!around && makesAt(around, ALL))}
         ctx={ctx}
       />
     </>

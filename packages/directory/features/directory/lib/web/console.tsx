@@ -35,6 +35,7 @@ import {
   Tabs,
   Time,
   Title,
+  useAct,
 } from "pairz/web";
 import {
   type ConsoleOrg,
@@ -48,7 +49,7 @@ import {
 } from "./orgs.ts";
 import { type ConsoleFilter, consoleList, consoleTotals, SCHEMA } from "./lists.ts";
 import { GiftCodes } from "./console-codes.tsx";
-import { Failed, useAct, useAsked } from "./console-parts.tsx";
+import { Failed, useAsked } from "./console-parts.tsx";
 import { Partners } from "./console-partners.tsx";
 import { Payouts } from "./console-payouts.tsx";
 import { Plugins } from "./console-plugins.tsx";
@@ -422,10 +423,10 @@ export function RenameDialog({ doing, close, finished }: DialogProps): ReactNode
   const save = (event?: FormEvent) => {
     event?.preventDefault();
     if (!org || !typed || typed === org.name) return;
-    void act(
-      () => updateOrg(org.id, { name: typed }),
-      () => finished(say("renamedTo", { name: typed })),
-    );
+    void act(async () => {
+      await updateOrg(org.id, { name: typed });
+      finished(say("renamedTo", { name: typed }));
+    });
   };
   return (
     <Dialog
@@ -484,13 +485,10 @@ export function SuspendDialog({ doing, close, finished }: DialogProps): ReactNod
             loading={busy}
             onClick={() =>
               org &&
-              void act(
-                () => updateOrg(org.id, { suspended: !lifting }),
-                () =>
-                  finished(
-                    say(lifting ? "openAgain" : "isSuspended", { name: org.name }),
-                  ),
-              )}
+              void act(async () => {
+                await updateOrg(org.id, { suspended: !lifting });
+                finished(say(lifting ? "openAgain" : "isSuspended", { name: org.name }));
+              })}
           >
             {lifting ? say("lift") : say("suspend")}
           </Button>
@@ -519,10 +517,10 @@ export function MoveDialog({ doing, close, finished }: DialogProps): ReactNode {
   const move = (event?: FormEvent) => {
     event?.preventDefault();
     if (!org || !typed || bad || same) return;
-    void act(
-      () => moveOrg(org.id, typed),
-      () => finished(say("nowLivesIn", { name: org.name, schema: typed })),
-    );
+    void act(async () => {
+      await moveOrg(org.id, typed);
+      finished(say("nowLivesIn", { name: org.name, schema: typed }));
+    });
   };
   return (
     <Dialog
@@ -584,7 +582,10 @@ export function DeleteDialog({ doing, close, finished }: DialogProps): ReactNode
   const remove = (event?: FormEvent) => {
     event?.preventDefault();
     if (!org || !matches) return;
-    void act(() => deleteOrg(org.id, typed), () => finished(say("isDeleted", { name: org.name })));
+    void act(async () => {
+      await deleteOrg(org.id, typed);
+      finished(say("isDeleted", { name: org.name }));
+    });
   };
   return (
     <Dialog

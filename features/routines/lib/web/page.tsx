@@ -58,16 +58,8 @@ import {
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import {
-  ALL,
-  allSee,
-  backTo,
-  nameOf,
-  namesIn,
-  type Place,
-  placeName,
-} from "../../../spaces/contract.ts";
-import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
+import { ALL, allSee, backTo, nameOf, namesIn, type Place } from "../../../spaces/contract.ts";
+import { placeName, SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import { placeIn } from "../places.ts";
 
 export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {

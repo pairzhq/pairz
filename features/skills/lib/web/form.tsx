@@ -17,9 +17,9 @@ import {
   IconButton,
   Input,
   Markdown,
-  message,
   Tabs,
   Textarea,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { ORG, type Seen } from "../../../spaces/contract.ts";
 import { SeenPick } from "../../../spaces/contract.web.ts";
@@ -104,8 +104,7 @@ export function SkillForm(
   const call: Call = ctx.call;
   const [draft, setDraft] = useState(was);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const [view, setView] = useState<"write" | "preview">("write");
   const [open, setOpen] = useState<string>();
   const [said, setSaid] = useState<{ text: string; tone?: "warning" }>();
@@ -171,9 +170,7 @@ export function SkillForm(
     setTried(true);
     if (busy || Object.keys(wrong).length || (fresh && !seen)) return;
     if (skill && !Object.keys(changed).length) return done(skill);
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       const made = skill
         ? await call<{ skill: string }>("skill.update", { skill, ...changed })
         : await call<{ skill: string }>("skill.create", {
@@ -184,10 +181,7 @@ export function SkillForm(
           files: draft.files,
         });
       done(made.skill);
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
 
   return (

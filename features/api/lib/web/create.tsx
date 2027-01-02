@@ -19,9 +19,9 @@ import {
   Field,
   Icon,
   Input,
-  message,
   Notice,
   Skeleton,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { type ApiPreset, roleOf } from "../../contract.ts";
 import { type ActionEntry, useCatalog } from "./catalog.ts";
@@ -54,8 +54,7 @@ export function CreateDialog(
   const [name, setName] = useState("");
   const [choice, setChoice] = useState(presets[0]?.[0] ?? CUSTOM);
   const [custom, setCustom] = useState(NONE);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   const [made, setMade] = useState<{ key: string; scope: Scope }>();
 
   useEffect(() => {
@@ -63,7 +62,7 @@ export function CreateDialog(
     setName("");
     setChoice(presets[0]?.[0] ?? CUSTOM);
     setCustom(NONE);
-    setError(undefined);
+    clear();
     setMade(undefined);
   }, [open]);
 
@@ -75,20 +74,14 @@ export function CreateDialog(
 
   const create = async () => {
     if (!ready) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       const { key } = await call<{ key: string }>("api_key.create", {
         in: space,
         name: name.trim(),
         scope,
       });
       setMade({ key, scope });
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   return (

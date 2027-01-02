@@ -6,7 +6,7 @@
  * give agents their models.
  */
 import { type ReactNode, useState } from "react";
-import { Button, Field, message, Notice, Select, Spinner, Textarea } from "pairz/web";
+import { Button, Field, Notice, Select, Spinner, Textarea, useAct } from "pairz/web";
 import type { ViewContext } from "pairz";
 import { sayText } from "pairz/web/words";
 import { say } from "./words.ts";
@@ -52,23 +52,17 @@ export function Describe(
   },
 ): ReactNode {
   const [asked, setAsked] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const draft = async () => {
     if (asked.trim().length < 3 || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       onDraft(
         await call<Sketch>("agent.sketch", {
           asked: asked.trim(),
           ...(kinds?.length ? { kinds } : {}),
         }),
       );
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   return (
     <div className="agent-describe">
