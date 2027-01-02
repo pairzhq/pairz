@@ -28,7 +28,7 @@ import {
   Title,
   useOutputs,
 } from "pairz/web";
-import { ALL, only } from "pairz/features/spaces/contract";
+import { ALL, mayIn, only, type Place, placeName } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";
@@ -42,16 +42,7 @@ import {
 import { BoardView } from "./board-view.tsx";
 import { type ColumnItem, columnItems } from "./column.tsx";
 import { Glyph } from "./glyphs.tsx";
-import {
-  type Loaded,
-  type Place,
-  placeName,
-  placeOn,
-  placesOf,
-  rightsOn,
-  workflowData,
-  writes,
-} from "./load.ts";
+import { type Loaded, placeOn, placeSaid, placesOf, rightsOn, workflowData } from "./load.ts";
 import { SetupView } from "./setup.tsx";
 import STYLE from "./style.css.ts";
 import { whoseOn } from "./whose.tsx";
@@ -210,11 +201,11 @@ function WorkflowScreen(
   ) as { values: (Loaded | undefined)[] };
   const data = more?.cards ? more : first;
   const at = places.find((p) => p._id === place);
-  const where = placeName(at, place);
+  const where = placeSaid(at, place);
   // Who may set it up, the same for every space that sees it; and who adds cards, here.
   const setUp = rightsOn(data.rights, workflow.in).whole;
   const whose = whoseOn(workflow, places, data.rights);
-  const can = place === ALL ? whose.all || whose.spaces.length > 0 : writes(at);
+  const can = place === ALL ? whose.all || whose.spaces.length > 0 : mayIn(at, "write");
   const menu = workflowMenu({
     workflow,
     can: setUp,
@@ -224,7 +215,7 @@ function WorkflowScreen(
     onDescribe: () => setDescribing(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
-    ...(mode !== "page" && place !== ALL && writes(at)
+    ...(mode !== "page" && place !== ALL && mayIn(at, "write")
       ? { onNewWorkflow: () => setMaking(true) }
       : {}),
     call: <R,>(action: string, input?: unknown) =>

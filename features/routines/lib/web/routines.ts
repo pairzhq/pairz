@@ -7,7 +7,7 @@
  */
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
-import { ALL, placePath, type Seen, sees, spacesOn } from "../../../spaces/contract.ts";
+import { ALL, type Place, placeName, placePath } from "../../../spaces/contract.ts";
 import { describe, type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
 import { sayText } from "../../../../hosts/web/words.ts";
 import { say } from "./words.ts";
@@ -21,24 +21,6 @@ export const threadPath = (thread: string, space?: string) =>
 
 /** The Routines tab of a space, or of the org (`"*"`). */
 export const routinesTab = (place: string) => placePath(place, "routines");
-
-/** A space as the pages read it (`space.reached`). */
-export type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-/** What a space is called where it shows: yours is "Personal". */
-export const placeName = (p: Pick<Place, "name" | "kind">) =>
-  p.kind === "personal" ? "Personal" : p.name;
-
-/**
- * Where the page of a routine with this list goes back to: where the person came from (`asked`),
- * when it runs there; else a space of theirs on it, or the org, when it's for all.
- */
-export function placeFor(list: Seen, asked: unknown, places: Place[]): string | undefined {
-  const theirs = places.filter((p) => sees(list, p._id));
-  if (asked === ALL || theirs.some((p) => p._id === asked)) return asked as string;
-  const named = spacesOn(list);
-  return theirs.find((p) => named.includes(p._id))?._id ?? (list.includes(ALL) ? ALL : undefined);
-}
 
 /** Where a run was, as its row says it: the space's name; nothing for a chat they share. */
 export const ranIn = (place: string, places: Place[]): string | undefined => {

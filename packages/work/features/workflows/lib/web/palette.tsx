@@ -12,11 +12,11 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
-import { ALL, only } from "pairz/features/spaces/contract";
+import { ALL, mayIn, only, placeName } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { placeName, placeOn, placesOf, rightsOn, rightsTo, writes } from "./load.ts";
+import { placeOn, placeSaid, placesOf, rightsOn, rightsTo } from "./load.ts";
 import { startsAs, type Whose, whoseOn } from "./whose.tsx";
 import { say } from "./words.ts";
 
@@ -160,7 +160,7 @@ export const workflowsPaletteView = (
   const groups: PaletteGroup[] = [];
   const space = open ? placeOn(open, here) : here;
   const place = places.find((p) => p._id === space);
-  const can = writes(place);
+  const can = mayIn(place, "write");
   if (open) {
     const items: PaletteItem[] = [];
     const whose = whoseOn(open, places, rights);
@@ -176,7 +176,7 @@ export const workflowsPaletteView = (
     }
     items.push({
       key: "workflow:space",
-      label: `${space === ALL ? "The org" : placeName(place)}'s workflows`,
+      label: `${space === ALL ? "The org" : placeSaid(place)}'s workflows`,
       leading: mark,
       href: workflowsTab(space!),
     });
@@ -215,7 +215,7 @@ export const workflowsPaletteView = (
         label: w.name,
         leading: mark,
         description: only(w.in)
-          ? placeName(places.find((p) => p._id === only(w.in)))
+          ? placeSaid(places.find((p) => p._id === only(w.in)))
           : w.in.includes(ALL)
           ? "All spaces"
           : places.filter((p) => w.in.includes(p._id)).map((p) => placeName(p)).join(", "),
@@ -232,9 +232,9 @@ export const workflowsPaletteView = (
         key: "workflow:new",
         label: "New workflow…",
         leading: mark,
-        description: placeName(place),
+        description: placeSaid(place),
         keywords: ["workflow", "board", "kanban", "project"],
-        step: newWorkflowStep(space, placeName(place), ctx.call),
+        step: newWorkflowStep(space, placeSaid(place), ctx.call),
       }],
     });
   }

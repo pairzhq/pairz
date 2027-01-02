@@ -32,7 +32,7 @@ import {
   Textarea,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { ALL, only, type Reached, type Seen } from "../../../spaces/contract.ts";
+import { ALL, only, type Reached, type Seen, tabOf } from "../../../spaces/contract.ts";
 import { SeenBy, SeenPick, SeenTag } from "../../../spaces/contract.web.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import type { EnvChanged } from "../../contract.ts";
@@ -43,15 +43,11 @@ import STYLE from "./style.css.ts";
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 export const envSpaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  // The space picked on the org's page, when one is: its own, as on its page.
-  const { space: picked, in: at, mode } = ctx.hints;
-  const place = typeof picked === "string"
-    ? picked
-    : item._id ?? (typeof at === "string" ? at : "");
+  const { from: place } = tabOf(item, ctx);
   const vars = ctx.db.collection("envVar").query<EnvVar[]>("here", { in: place }).value;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
   const org = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  const compact = mode === "panel";
+  const compact = ctx.hints.mode === "panel";
   const style = <style href="computers-web" precedence="pairz">{STYLE}</style>;
   if (vars === undefined || spaces === undefined || org === undefined) {
     return (

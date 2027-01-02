@@ -18,7 +18,8 @@ import {
   type PaletteStep,
 } from "../../../../hosts/web/mod.ts";
 import type { Shown } from "../../lib/skills.ts";
-import { manages, type Place, placeName, skillPath, skillsTab } from "../../lib/web/skills.ts";
+import { skillPath, skillsTab } from "../../lib/web/skills.ts";
+import { mayIn, type Place, placeName } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -56,7 +57,7 @@ const skillPaletteView = (
   const listed = ctx.db.collection("skill").query<Shown[]>("list", here ? { in: here } : {}).value;
   if (!places || !listed) return null;
   const place = places.find((p) => p._id === here);
-  const manage = manages(place);
+  const manage = mayIn(place, "manage");
   // Only this space's: one others see too is changed on its page, by who may in each.
   const own = (s: Shown) => manage && s.in?.join() === here;
   const groups: PaletteGroup[] = [];

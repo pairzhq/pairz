@@ -26,16 +26,17 @@ import {
   EmptyState,
   Icon,
   Input,
+  ItemLink,
   Menu,
   type MenuItem,
   Notice,
   Skeleton,
   Switch,
   useConfirm,
+  useItems,
 } from "../../../../hosts/web/mod.ts";
-import { ItemLink, useItems } from "../../../../hosts/web/mod.ts";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { only, ORG, PERSONAL } from "../../../spaces/contract.ts";
+import { isPersonal, only, ORG } from "../../../spaces/contract.ts";
 import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import type { McpIntegration } from "../../contract.ts";
 import { Allowed } from "./allowed.tsx";
@@ -67,24 +68,23 @@ const SEARCHED = 8;
 /** The rows a place lists, from `mcp.here`'s: the person's own, only in their Personal space. */
 const rowsOf = (here: Here, place: Place): McpIntegration[] =>
   here.integrations.filter((row) =>
-    place.personal || !(only(row.in)?.startsWith(`${PERSONAL}:`) && only(row.in) !== place.in)
+    place.personal || !isPersonal(row.in[0]) || only(row.in) === place.in
   );
 
 /** A place's list, or (with `item`) one integration's screen. */
 export function Integrations(
-  { ctx, place, picked, item, compact }: {
+  { ctx, place, from, item, compact }: {
     ctx: ViewContext<ReactNode>;
     place: Place;
-    /** On the org's page, the one space whose are listed. */
-    picked?: string;
+    /** Whose are listed: the place's, or, on the org's page, a space's. */
+    from: string;
     item?: string;
     compact?: boolean;
   },
 ): ReactNode {
   const call: Call = ctx.call;
   const org = place.in === ORG;
-  const here_ = picked ?? place.in;
-  const { here, failed, load } = useHere(call, here_);
+  const { here, failed, load } = useHere(call, from);
   const outcome = useOutcome();
   const [installing, setInstalling] = useState(0);
   const [note, setNote] = useState<string>();
@@ -191,7 +191,7 @@ export function Integrations(
                         ctx={ctx}
                         reload={load}
                         callback={here.callback}
-                        here={here_}
+                        here={from}
                         onPending={() => setNote(say("pendingNote"))}
                       />
                     ))}

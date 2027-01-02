@@ -5,7 +5,15 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import { forbidden, invalid } from "../../../runtime/mod.ts";
-import { ALL, GUESTS, listGiven, listOf, rightsTo, type Seen } from "../../spaces/contract.ts";
+import {
+  ALL,
+  clashOf,
+  GUESTS,
+  listGiven,
+  listOf,
+  rightsTo,
+  type Seen,
+} from "../../spaces/contract.ts";
 import type { EnvVar } from "../collections/envVar.ts";
 import { both, hadIn } from "./env-places.ts";
 import { fail } from "./claims.ts";
@@ -61,24 +69,19 @@ export async function mustBeFree(
     name,
     app: { $exists: false },
   });
-  for (const other of others) {
-    const twice = both(list, other.in);
-    if (!twice.length) continue;
-    const named = (await ctx.db.collection<{ _id: string; name: string }>("space").find(
-      { _id: { $in: twice } },
-      { sort: { name: 1 } },
-    )).map((space) => space.name).join(", ");
-    // Made for one space, which has it with others: that one is for more than it.
-    const more = list.length === 1 && other.in.length > 1 && named;
-    throw invalid(
-      named
-        ? `${named} ${twice.length > 1 ? "have" : "has"} ${name} already` +
-          (more
-            ? `, with other spaces. To give ${named} its own, leave it out of that one first.`
-            : `. Leave ${twice.length > 1 ? "them" : "it"} out of this one, or remove that one.`)
-        : `All spaces have ${name} already: change that one.`,
-    );
-  }
+  const clash = await clashOf(ctx, list, others, both);
+  if (!clash) return;
+  const { spaces, others: [other] } = clash;
+  if (!spaces.length) throw invalid(`All spaces have ${name} already: change that one.`);
+  const named = spaces.join(", ");
+  const several = spaces.length > 1;
+  throw invalid(
+    `${named} ${several ? "have" : "has"} ${name} already` +
+      // Made for one space, which has it with others: that one is for more than it.
+      (list.length === 1 && other.in.length > 1
+        ? `, with other spaces. To give ${named} its own, leave it out of that one first.`
+        : `. Leave ${several ? "them" : "it"} out of this one, or remove that one.`),
+  );
 }
 
 /** Its value, opened (a secret's). */

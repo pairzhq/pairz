@@ -46,9 +46,6 @@ import {
   draftOf,
   eventSaid,
   picking,
-  type Place,
-  placeFor,
-  placeName,
   ranIn,
   routinePath,
   routinesTab,
@@ -60,7 +57,7 @@ import {
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { ALL, nameOf, namesIn } from "../../../spaces/contract.ts";
+import { ALL, backTo, nameOf, namesIn, type Place, placeName } from "../../../spaces/contract.ts";
 import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import { covers, placeIn } from "../places.ts";
 
@@ -71,7 +68,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   const editing = query.edit === "1";
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const at = found && places
-    ? placeFor(found.in, query.in ?? ctx.hints.in, places) ?? ALL
+    ? backTo(found.in, query.in ?? ctx.hints.in, places) ?? ALL
     : undefined;
   const listed = at
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: at, routine: id }).value

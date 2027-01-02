@@ -4,13 +4,13 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { listedAt } from "pairz/features/spaces/contract";
+import { listedAt, tabOf } from "pairz/features/spaces/contract";
 import type { Install } from "../../contract.ts";
 import { Plugins } from "../../lib/web/plugins.tsx";
 import STYLE from "../../lib/web/style.css.ts";
 
 const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const { place: space, from } = tabOf(item, ctx);
   if (!space) return null;
   const records = ctx.db.collection<Install>("pluginInstall").find(listedAt(space)).value;
   return (
@@ -19,7 +19,7 @@ const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
       <Plugins
         ctx={ctx}
         space={space}
-        {...(typeof ctx.hints.space === "string" ? { picked: ctx.hints.space } : {})}
+        from={from}
         {...(typeof ctx.hints.item === "string" ? { item: ctx.hints.item } : {})}
         records={records as Install[] | undefined}
         compact={ctx.hints.mode === "panel"}

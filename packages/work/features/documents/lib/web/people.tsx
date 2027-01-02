@@ -8,40 +8,12 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL, namesIn, type Seen, sees, spacesOn } from "pairz/features/spaces/contract";
+import { namesIn } from "pairz/features/spaces/contract";
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { Avatar } from "pairz/web";
 import { personName, whoOf } from "../who.ts";
 
 export type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-
-/** A space as `space.reached` answers. */
-export type Place = {
-  _id: string;
-  name: string;
-  kind: string;
-  owner?: string;
-  can?: string[];
-  archived?: string;
-};
-
-/** What a space is called where it shows: yours is "Personal". */
-export const placeName = (p: Pick<Place, "name" | "kind">) =>
-  p.kind === "personal" ? "Personal" : p.name;
-
-/**
- * Where the page of something with this list goes back to: where the person came from (`asked`),
- * when it's seen there; else a space of theirs on the list, or the org, when all spaces see it.
- */
-export function placeFor(list: Seen, asked: unknown, places: Place[]): string | undefined {
-  const theirs = places.filter((p) => sees(list, p._id));
-  if (asked === ALL || theirs.some((p) => p._id === asked)) return asked as string;
-  const named = spacesOn(list);
-  return theirs.find((p) => named.includes(p._id))?._id ?? (list.includes(ALL) ? ALL : undefined);
-}
-
-/** Whether the person may change what's in a space. */
-export const writes = (p?: Place) => !!p?.can?.includes("write") && !p.archived;
 
 /** Someone, as a page shows them. */
 export type Shown = { key: string; kind: string; id: string; name: string; icon?: string };

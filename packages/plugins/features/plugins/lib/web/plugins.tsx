@@ -74,11 +74,11 @@ type Ctx = ViewContext<ReactNode>;
 
 /** A space's plugins (or every space's, `*`), or (with `item`) one of them. */
 export function Plugins(
-  { ctx, space, picked, item, records, compact }: {
+  { ctx, space, from, item, records, compact }: {
     ctx: Ctx;
     space: string;
-    /** On the org's page, the space whose are listed: all of them, unless one's picked. */
-    picked?: string;
+    /** Whose are listed: the place's, or, on the org's page, a space's. */
+    from: string;
     item?: string;
     /** The install records there, live. */
     records?: Install[];
@@ -93,7 +93,7 @@ export function Plugins(
         ? <ImportScreen key={item} call={ctx.call} id={importIn(item)!} />
         : item
         ? <Opened key={item} ctx={ctx} place={space} {...namedBy(space, item)} stamp={stamp} />
-        : <All ctx={ctx} page={space} space={picked ?? space} stamp={stamp} />}
+        : <All ctx={ctx} page={space} space={from} stamp={stamp} />}
     </div>
   );
 }

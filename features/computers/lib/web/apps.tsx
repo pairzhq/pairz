@@ -23,7 +23,7 @@ import {
   Time,
 } from "../../../../hosts/web/mod.ts";
 import type { Team } from "../../../chat/contract.ts";
-import { nameOf as personName, namesIn, type Reached } from "../../../spaces/contract.ts";
+import { nameOf as personName, namesIn, type Reached, tabOf } from "../../../spaces/contract.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
@@ -36,9 +36,7 @@ import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 export const appsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const id = typeof ctx.hints.space === "string"
-    ? ctx.hints.space
-    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const { from: id } = tabOf(item, ctx);
   const previews = ctx.db.collection("preview").query<Preview[]>("here", { in: id }).value;
   const compact = ctx.hints.mode === "panel";
   const opened = typeof ctx.hints.item === "string" ? ctx.hints.item : undefined;

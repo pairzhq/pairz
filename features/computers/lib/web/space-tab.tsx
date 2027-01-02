@@ -19,9 +19,15 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Notice, Skeleton } from "../../../../hosts/web/mod.ts";
-import { ALL, type Reached } from "../../../spaces/contract.ts";
+import {
+  ALL,
+  nameOf as personName,
+  namesIn,
+  type Reached,
+  tabOf,
+} from "../../../spaces/contract.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
-import type { Team } from "../../../chat/contract.ts";
+import type { Grant, Team } from "../../../chat/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
@@ -33,8 +39,6 @@ import { type PlansData, plansData } from "./plans-data.ts";
 import { previewsAt } from "./previews.ts";
 import STYLE from "./style.css.ts";
 import { Workspace } from "./workspace.tsx";
-import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
-import type { Grant } from "../../../chat/contract.ts";
 import { Allowed } from "./allowed.tsx";
 import { say } from "./words.ts";
 
@@ -44,10 +48,7 @@ export const spaceComputersView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  // The space picked on the org's page, when one is: its own, as on its page.
-  const place = typeof ctx.hints.space === "string"
-    ? ctx.hints.space
-    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const { from: place } = tabOf(item, ctx);
   const desks = ctx.db.collection("desk").query<Desk[]>("here", { in: place }).value;
   const opened = typeof ctx.hints.item === "string"
     ? desks?.find((d) => d._id === ctx.hints.item)
