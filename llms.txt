@@ -7,7 +7,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 ## Start here
 
 - [AGENTS.md](AGENTS.md) (16 kB): The map for coding agents: how Pairz works, the loop, the rules, and where each is documented.
-- [The API in brief](docs/digest.md) (45 kB): Every export of every entry point, a line each.
+- [The API in brief](docs/digest.md) (46 kB): Every export of every entry point, a line each.
 - [A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end): Write a feature, from its data to its tests.
 - [Find it, by job](docs/reference.md#find-it-by-job): Find an API by the job it does.
 
@@ -77,8 +77,8 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 
 ## Reference
 
-- [The API in brief](docs/digest.md) (45 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
-- [Reference](docs/reference.md) (134 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
+- [The API in brief](docs/digest.md) (46 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
+- [Reference](docs/reference.md) (135 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
 - [Features](docs/reference/features.md) (12 kB): Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/features/accounts.md) (10 kB): Connected accounts: a person connects an outside account once, and agents working for them use it.
 - [accounts-web](docs/reference/features/accounts-web.md) (2 kB): Connected accounts' web front end, for the browser.
@@ -120,7 +120,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [models](docs/reference/features/models.md) (9 kB): Models: talking to models, one way for every kind.
 - [openapi](docs/reference/features/openapi.md) (8 kB): OpenAPI: an HTTP API's operations as Actions and as tools for agents, made from its OpenAPI 3 spec.
 - [password-sign-in](docs/reference/features/password-sign-in.md) (7 kB): Password sign-in: people sign in by an identifier (a username, a badge number, a CPF) and a password, with the identity feature.
-- [plugins](docs/reference/features/plugins.md) (15 kB): Plugins: skills, agents, integrations, workflows and routines that go together, installed in a space in one step, and what using them costs.
+- [plugins](docs/reference/features/plugins.md) (14 kB): Plugins: skills, agents, integrations, workflows and routines that go together, installed in a space in one step, and what using them costs.
 - [plugins-pt-br](docs/reference/features/plugins-pt-br.md) (5 kB): Plugins' words in Brazilian Portuguese (`plugins.*`.
 - [plugins-web](docs/reference/features/plugins-web.md) (2 kB): Plugins' web front end, for the browser: a space's Plugins (spaces' `tabs`), with its skills and integrations as sections, which their own features put there (`under: "plugins"`).
 - [push](docs/reference/features/push.md) (6 kB): Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight.
@@ -129,7 +129,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [routines-web](docs/reference/features/routines-web.md) (2 kB): Routines' web front end, for the browser.
 - [skills](docs/reference/features/skills.md) (6 kB): Skills: know-how an agent reads only when it needs it.
 - [skills-web](docs/reference/features/skills-web.md) (2 kB): Skills' web front end, for the browser.
-- [spaces](docs/reference/features/spaces.md) (18 kB): Spaces: who reaches what, for every collection that shares its documents.
+- [spaces](docs/reference/features/spaces.md) (19 kB): Spaces: who reaches what, for every collection that shares its documents.
 - [spaces-terminal](docs/reference/features/spaces-terminal.md) (1 kB): Spaces' terminal front end.
 - [spaces-web](docs/reference/features/spaces-web.md) (4 kB): Spaces' web front end.
 - [stripe](docs/reference/features/stripe.md) (5 kB): Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal.
@@ -151,8 +151,8 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [webTools](docs/reference/features/webTools.md) (7 kB): Web tools: agents that search the web and read a page, without a computer.
 - [whatsapp](docs/reference/features/whatsapp.md) (21 kB): WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API.
 - [whatsapp-web](docs/reference/features/whatsapp-web.md) (1 kB): WhatsApp's web front end, for the browser.
-- [work-pt-br](docs/reference/features/work-pt-br.md) (5 kB): Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`, `columnActions.*` and `documents.*`.
-- [workflows](docs/reference/features/workflows.md) (16 kB): Workflows: columns that cards go through, in a space, for people and agents, the team's operational source of truth.
+- [work-pt-br](docs/reference/features/work-pt-br.md) (15 kB): Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`, `columnActions.*` and `documents.*`.
+- [workflows](docs/reference/features/workflows.md) (17 kB): Workflows: columns that cards go through, in a space, for people and agents, the team's operational source of truth.
 - [workflows-web](docs/reference/features/workflows-web.md) (3 kB): Workflows' web front end, for the browser.
 
 ## Architecture
