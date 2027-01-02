@@ -46,26 +46,30 @@ type Usable = {
 export type Part = { name: string; part: string };
 
 export function RoutineForm(
-  { space, routine, was, when, fixed, parts, agents, others, starts, call, done, cancel }: {
-    space: string;
-    /** The routine being changed; none when it's new. */
-    routine?: string;
-    was: Draft;
-    when: Picking;
-    /** What starts it is said already: it isn't asked. */
-    fixed?: boolean;
-    /** What may be filled in of what starts it, by name: put where they're writing. */
-    parts?: Part[];
-    /** The agents answering in the space. */
-    agents: Pickable[];
-    /** The space's other routines, which it may run. */
-    others: Pick<Routine, "_id" | "name">[];
-    /** The events that may start it. */
-    starts: Starts[];
-    call: Call;
-    done(routine: string): void;
-    cancel?(): void;
-  },
+  { space, routine, several, was, when, fixed, parts, agents, others, starts, call, done, cancel }:
+    {
+      /** Where it's made, or its own place: a space, or `"*"`, all of them. */
+      space: string;
+      /** The routine being changed; none when it's new. */
+      routine?: string;
+      /** It runs in several spaces. */
+      several?: boolean;
+      was: Draft;
+      when: Picking;
+      /** What starts it is said already: it isn't asked. */
+      fixed?: boolean;
+      /** What may be filled in of what starts it, by name: put where they're writing. */
+      parts?: Part[];
+      /** The agents answering in the space. */
+      agents: Pickable[];
+      /** The space's other routines, which it may run. */
+      others: Pick<Routine, "_id" | "name">[];
+      /** The events that may start it. */
+      starts: Starts[];
+      call: Call;
+      done(routine: string): void;
+      cancel?(): void;
+    },
 ): ReactNode {
   const id = useId();
   const [draft, setDraft] = useState(was);
@@ -278,6 +282,7 @@ export function RoutineForm(
         <SchedulePicker
           value={picking}
           starts={starts}
+          several={several}
           disabled={busy}
           onChange={(patch) => setPicking((now) => ({ ...now, ...patch }))}
         />

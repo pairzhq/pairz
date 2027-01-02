@@ -16,7 +16,6 @@ export const spaces: Words = {
     "Eles trabalham para quem pede e acessam só o que essa pessoa pode acessar. Um responde às novas conversas; @nome chama outro.",
   "spaces.agentsCount": { one: "{count} agente", other: "{count} agentes" },
   "spaces.agentViewerLets": "Lê o que há aqui para conversas em outros lugares; não responde aqui",
-  "spaces.anAgent": "Um agente",
   "spaces.anRole": "{role}",
   "spaces.answersAbout":
     "Responde em toda conversa daqui que não tenha o seu próprio. Qualquer pessoa ainda pode chamar outro agente com @nome.",
@@ -27,7 +26,6 @@ export const spaces: Words = {
     "Agora nenhum agente responde aqui, a não ser que alguém chame um com @nome.",
   "spaces.answersViewersOnly":
     "Os agentes daqui só leem (leitores): torne um deles editor, em Membros, para responder às conversas.",
-  "spaces.appAgent": "Um dos agentes do app",
   "spaces.archiveAbout":
     "Para quando o trabalho aqui terminar: tudo fica como estava, e legível, e o espaço aparece separado, entre os arquivados. Restaure quando quiser.",
   "spaces.archiveApartLead": "Ele aparece separado,",
@@ -139,13 +137,10 @@ export const spaces: Words = {
   "spaces.leaveNamedMore": "Sair de {name}…",
   "spaces.leaveNote":
     "Você não vai mais ver as conversas, memórias nem computadores dele; o que você acrescentou fica lá. Para voltar, alguém que o gerencia precisa convidar você de novo.",
-  "spaces.leaveThisSpace": "Sair deste espaço",
   "spaces.leaveTitle": "Sair de {name}?",
   "spaces.letIn": "Deixar entrar",
   "spaces.listMore": "{rest} e {last}",
   "spaces.listPair": "{first} e {second}",
-  "spaces.madeElsewhere": "Criado em outro espaço",
-  "spaces.madeIn": "Criado em {space}",
   "spaces.makeAnswer": "Fazer responder por padrão",
   "spaces.makeEditorsSend": {
     one: "Tornar {who} editor e enviar",
@@ -214,7 +209,6 @@ export const spaces: Words = {
   "spaces.partsOf": "{title}: suas partes",
   "spaces.people": "Pessoas",
   "spaces.peopleCount": { one: "{count} pessoa", other: "{count} pessoas" },
-  "spaces.person": "Pessoa",
   "spaces.personal": "Pessoal",
   "spaces.personalAbout":
     "Só seu, com seus agentes. Para trabalhar com outras pessoas, crie um espaço compartilhado.",
@@ -229,7 +223,6 @@ export const spaces: Words = {
   },
   "spaces.removedPlain": "{who} não faz mais parte de {org}.",
   "spaces.removeFromOrg": "Remover da organização…",
-  "spaces.removeFromSpace": "Remover deste espaço",
   "spaces.removeMeansOut":
     "A sessão dessa pessoa em {org} é encerrada na hora, onde quer que ela esteja, e ela sai de todos os espaços da organização.",
   "spaces.removeMeansPersonal":
@@ -282,7 +275,6 @@ export const spaces: Words = {
   "spaces.tabsOf": "Abas de {name}",
   "spaces.takeBack": "Cancelar convite",
   "spaces.takeBackTo": "Cancelar o convite para {email}",
-  "spaces.takeOut": "Tirar {name} do espaço",
   "spaces.theirEmail": "E-mail",
   "spaces.theirPersonal": "Pessoal de {name}",
   "spaces.theirRole": "Papel",
@@ -355,9 +347,9 @@ export const spaces: Words = {
     one: "{count} espaço em que você não está",
     other: "{count} espaços em que você não está",
   },
-  "spaces.seenSpaces": { one: "{count} espaço", other: "{count} espaços" },
   "spaces.seenAll": "Todos os espaços",
   "spaces.seenAllBut": "Todos menos {spaces}",
+  "spaces.seenAllButUnseen": "Todos menos {count} que você não vê",
   "spaces.seenWithGuests": "{who}, convidados também",
   "spaces.seenWithGuestsOf": "{who}, e os convidados de {spaces}",
   "spaces.seenTitle": "Quem vê “{name}”",
@@ -406,6 +398,14 @@ export const spaces: Words = {
   },
   "spaces.seenAlso": "Também vão ver o que já existe: {what}.",
   "spaces.bySpace": "Mostrar o que um espaço vê",
-  "spaces.bySpaceAll": "Todos os espaços",
-  "spaces.bySpacePersonal": "Espaços Pessoais",
+  "spaces.searchMembers": "Buscar pessoas e agentes",
+  "spaces.noMemberNamed": "Ninguém aqui corresponde a “{search}”.",
+  "spaces.memberIn": "Em {spaces}",
+  "spaces.memberAlso": "Também em {spaces}",
+  "spaces.memberNowhere": "Ainda em nenhum espaço",
+  "spaces.inTheOrg": "Na organização",
+  "spaces.roleIn": "{role} em {space}",
+  "spaces.roleOfIn": "Papel de {name} em {space}",
+  "spaces.leaveThisSpace": "Sair deste espaço",
+  "spaces.takeOutOf": "Tirar {name} de {space}",
 };

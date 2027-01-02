@@ -116,7 +116,6 @@ test("adding a computer: a kind the app adds or your own machine, as a choice", 
       space={space}
       desks={[]}
       mine={[]}
-      choose={() => {}}
       me="ana"
       call={() => Promise.resolve({} as never)}
       kinds={kinds}
@@ -140,7 +139,6 @@ test("adding a computer: a kind the app adds or your own machine, as a choice", 
       space={space}
       desks={[desk]}
       mine={[{ _id: "c1", owner: "ana", secret: "", online: false, at: "" } as Computer]}
-      choose={() => {}}
       me="ana"
       call={() => Promise.resolve({} as never)}
       kinds={kinds}

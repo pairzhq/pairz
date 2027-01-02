@@ -101,3 +101,16 @@ export async function click(name: string, selector?: string): Promise<void> {
   await act(() => one.click());
   await settled();
 }
+
+/** Says an element changed, as the browser does (`input`, `change`). */
+export const fire = (on: Element, event: string): boolean =>
+  on.dispatchEvent(new document.defaultView!.Event(event, { bubbles: true }));
+
+/** All that's said on the page, or in a part of it, and read aloud: its text, and its controls' names. */
+export const spoken = (part = "body"): string =>
+  [
+    document.querySelector(part)?.textContent ?? "",
+    ...[...document.querySelectorAll(`${part} :is([aria-label], [title], [placeholder])`)].flatMap((
+      one,
+    ) => ["aria-label", "title", "placeholder"].map((name) => one.getAttribute(name) ?? "")),
+  ].join("\n");

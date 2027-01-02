@@ -4,15 +4,14 @@
  * answers what they ask; then the terminal, jobs, files and previews in the
  * space's folder; and its environment, a section of it) and its Apps (what
  * was published from them, each with its addresses, logs and variables), on
- * its page and in the panel beside a chat; a computer's own page
+ * its page and in the panel beside a chat, and on the org's page, those of
+ * every space; in a person's own Personal space, every computer of theirs,
+ * with the plans each runs and its month; a computer's own page
  * at `/computer/<id>`, for its owner; Your AI's plans (the accounts
  * feature's `accountSections`: a row per plan the app uses, saying what it
  * pays for and how it stands, and how it runs only where that matters, and
  * the connect flow, which readies a computer, installs and signs in each
- * plan's CLI, and tests it; then a row to Your computers); the person's
- * computers' page, `/computers` (`computers`: each one's state, the plans it
- * runs, its month and its Terminal; `computer.yours`, the same as a section
- * of an app's own page), with the palette's commands to connect each, and
+ * plan's CLI, and tests it), with the palette's commands to connect each, and
  * a step for the app's welcome (`computer.plans.welcome`); a slot for what a
  * computer costs (`computer.cost`, filled by the app's cost display); in chats, what an agent asks to do on
  * one (the command, what a write will write, an app it would publish: chat's

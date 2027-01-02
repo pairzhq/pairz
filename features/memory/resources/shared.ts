@@ -1,2 +1,2 @@
-// With the access feature, a memory lives in a space (where it was learned): its members reach it.
-export default { memory: {} };
+// With the access feature, a memory is seen by whoever sees where it was learned (`seen.set` says by whom else).
+export default { memory: { list: true } };

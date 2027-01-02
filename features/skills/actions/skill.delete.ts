@@ -1,6 +1,6 @@
 /**
- * `skill.delete`: removes a space's skill and its files, by someone who
- * manages its space (the rules say). Conversations that read it keep what
+ * `skill.delete`: removes a skill and its files, by someone who manages
+ * every space that sees it (the rules say). Conversations that read it keep what
  * they read.
  */
 import { defineAction, people } from "../../../runtime/mod.ts";

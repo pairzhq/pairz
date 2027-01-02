@@ -22,7 +22,7 @@ function ctxOf(
   hints: Record<string, unknown> = {},
 ): ViewContext<ReactNode> {
   const found = (name: string, id: string) =>
-    name === "document" ? docs[id] ?? null : name === "thread" ? { _id: id, in: "launch" } : null;
+    name === "document" ? docs[id] ?? null : name === "thread" ? { _id: id, in: ["launch"] } : null;
   return {
     db: {
       collection: (name: string) => ({
@@ -49,7 +49,7 @@ test("an agent's write shows as a card: the title, what changed, its version, an
     output: "Saved [Launch plan](/document/d1) as version 4: +12 −3 lines.",
   };
   const shown = html(
-    documentStepView(call, ctxOf({ d1: { _id: "d1", title: "Launch plan", in: "launch" } })),
+    documentStepView(call, ctxOf({ d1: { _id: "d1", title: "Launch plan", in: ["launch"] } })),
   );
   assert.match(shown, /class="doc-step"/);
   assert.match(shown, />Launch plan</);

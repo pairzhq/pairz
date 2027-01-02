@@ -1,6 +1,6 @@
 /**
  * `routine.origin`: a routine as what sets work going (chat's `Origin`), with
- * who it runs as and where, for what scopes a yes to it (computers). Feature code
+ * who it runs as and where (the spaces on its list), for what scopes a yes to it (computers). Feature code
  * calls it, through the `origins` resource: nobody from outside.
  */
 import { defineAction } from "../../../runtime/mod.ts";

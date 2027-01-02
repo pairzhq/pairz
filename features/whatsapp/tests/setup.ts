@@ -18,6 +18,7 @@ import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat, type Message, type Thread } from "../../chat/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
+import { placed } from "../../spaces/tests/placed.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { serve as listen } from "../../../testing/mod.ts";
@@ -377,6 +378,7 @@ export async function setup(
         models,
         chat,
         spaces,
+        placed,
         identity,
         contacts,
         whatsapp,

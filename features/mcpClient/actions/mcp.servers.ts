@@ -1,6 +1,6 @@
 /**
- * `mcp.servers`: the catalog as the caller sees it: the org's (not for its
- * guests) and their spaces', each with whether it waits, how it's used
+ * `mcp.servers`: the catalog as the caller sees it: what the spaces they're
+ * in see, each with who sees it (`in`), whether it waits, how it's used
  * (`mode`), and whether they connected it.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
@@ -22,7 +22,7 @@ export default defineAction({
         server: entry._id,
         name: entry.name,
         url: entry.url,
-        space: entry.in,
+        in: entry.in,
         status: entry.status,
         mode: modeOf(entry),
         tools: entry.tools,

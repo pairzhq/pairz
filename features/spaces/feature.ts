@@ -2,7 +2,7 @@
  * Spaces: who reaches what, for every collection that shares its documents.
  *
  * - **Spaces** hold documents (a document of a shared collection is `in` one)
- *   and have members: people, agents, or other spaces, each with a role.
+ *   and have members: people, or other spaces, each with a role.
  *   A space that's a member of another draws on it. Everyone has a Personal
  *   space (`space.personal`); shared spaces are for working with others,
  *   and those who manage one rename it (`space.rename`).
@@ -10,11 +10,13 @@
  *   to the email they sign in with (`invitation.send`, `invitation.accept`,
  *   `invitation.decline`); sending one never says if the address has an
  *   account. A request someone makes to join is granted (`request.grant`).
- * - **Agents are members:** each one on its own (`agent:maya`), a viewer
- *   or an editor. A new space starts with the app's default agents, the
- *   first its default responder (`space.agent` changes which); a manager
- *   adds any agent they've met. Chat asks who works in a space through its
- *   `roster` resource (`space.roster`): only they answer there.
+ * - **Agents work where their list says** (`in`: lib/agents.ts): one space,
+ *   several, or all of them and new ones. Who manages every space on it
+ *   changes it (`seen.set`); who manages one takes out, or brings in, an
+ *   agent the app declares or all spaces have. The app's default agents work
+ *   everywhere until someone says otherwise. Chat asks who works at a place
+ *   through its `roster` resource (`space.roster`): only they answer there,
+ *   the space's default responder, or the org's, first (`space.agent`).
  * - **Reach:** an actor reaches the spaces they're a member of, and the
  *   spaces those draw on, with what the roles along the path allow. An agent
  *   acting for someone (`actor.for`) reaches what both reach. A space with

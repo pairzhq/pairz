@@ -83,8 +83,8 @@ const typing = (value: string) =>
 
 export function SkillForm(
   { space, skill, was, call, done, cancel, compact }: {
-    /** The space it's in. */
-    space: string;
+    /** Where a new one is made: a space, or `*`, all of them. */
+    space?: string;
     /** The skill being changed; none when it's new. */
     skill?: string;
     /** What it was (or starts as). */

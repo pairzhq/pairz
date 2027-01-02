@@ -1,6 +1,6 @@
 /**
  * The words of computers' web front end, in English: so far, a person's
- * plans (Your plans on Your AI, Your computers, the connect flow, the
+ * plans (Your plans on Your AI, what each computer of theirs runs, the connect flow, the
  * welcome's step, and the palette's), a computer's Files tab (its folders, uploading to
  * them, why an upload didn't go), an agent's calls that move a file
  * between a chat and a computer, and publishing a preview (its name, its
@@ -16,7 +16,22 @@ export const say = defineWords("computers", {
   // A space's Computers, and their environment (resources/web/tabs.ts)
   computersTab: "Computers",
   environmentsTab: "Environments",
-  // What's on a computer, as tabs (`terminal` is below, with Your computers)
+  // The org's Computers and Apps: every space's
+  orgNone: "No computers yet",
+  orgNoneAbout:
+    "A computer is in a space, where its agents run commands, files and jobs on it. Add one, and say which space it's for.",
+  addComputer: "Add a computer",
+  addWhere: "Add a computer to which space?",
+  findSpace: "Find a space",
+  // What its owner does with a computer, from any of its spaces
+  rename: "Rename…",
+  renameTitle: "Rename {computer}",
+  renameNew: "Its new name",
+  renameTo: "Rename it “{name}”",
+  shareWith: "Share with another space…",
+  shareWithTitle: "Share {computer} with…",
+  putHere: "Put it in your Personal space",
+  // What's on a computer, as tabs (`terminal` is below, with a person's own)
   jobs: "Jobs",
   files: "Files",
   previews: "Previews",
@@ -88,13 +103,11 @@ export const say = defineWords("computers", {
   cardLimitedUntil:
     "{model} is at its limit until {time}: your agents use your next plan, or the app's models, for it until then.",
 
-  // Your computers (their page, and its link on Your AI)
-  yoursTitle: "Your computers",
-  yoursAbout: "Where your plans run, and your agents' work.",
+  // A person's own computers, in their Personal space: what each runs
   yoursServes: "Runs {plans}",
   yoursServesNone: "No plans signed in here",
-  yoursNone:
-    "No computer yet. A plan that runs through its app needs one: connecting it sets one up for you.",
+  yoursIn: "In {spaces}",
+  yoursAlsoIn: "Also in {spaces}",
   terminal: "Terminal",
   online: "Online",
   offline: "Offline",
@@ -105,6 +118,10 @@ export const say = defineWords("computers", {
   listMore: "{rest} and {last}",
   shareSignedIn: "{computer} is signed in to your {plan}. Sign out of it first: " +
     "a computer shared with others can't keep plan sign-ins.",
+  shareKeptWarning:
+    "{space}'s members, and the agents working for them, run commands, start jobs " +
+    "and change files on {computer}. They work in a folder of their own, but can read the rest " +
+    "of it, its other spaces' folders too. It all runs as you: share it with people you trust.",
   shareOwnWarning: "Agents in {space} run on {computer} as you: they can read everything you " +
     "can on it, including your own sign-ins (Claude Code, Codex, SSH keys). Share it only with " +
     "people you trust.",

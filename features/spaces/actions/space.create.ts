@@ -1,10 +1,9 @@
 /**
  * `space.create`: a new space (shared by default), managed by whoever makes
- * it, with the app's default agents working there. Not one the app declares
+ * it. The org's agents work there at once, as in every space. Not one the app declares
  * (see lib/declared.ts): those are the app's, made by `space.keep`.
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import { seat } from "../lib/agents.ts";
 import { declaredOf } from "../lib/declared.ts";
 import { memberKey, orgRoleOf } from "../lib/reach.ts";
 
@@ -41,7 +40,6 @@ export default defineAction({
         _id: id,
         name: input.name,
         kind: input.kind ?? "shared",
-        ...await seat(tx, ctx, id),
       });
     });
     return { space: id };

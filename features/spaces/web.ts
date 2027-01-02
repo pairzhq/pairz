@@ -4,6 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
 import resourceHome from "./resources/web/home.ts";
+import resourceMoved from "./resources/web/moved.ts";
 import resourceNames from "./resources/web/names.ts";
 import resourceOverview from "./resources/web/overview.ts";
 import resourcePalette from "./resources/web/palette.ts";
@@ -74,6 +75,7 @@ export const spacesWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "home": resourceHome,
+    "moved": resourceMoved,
     "names": resourceNames,
     "overview": resourceOverview,
     "palette": resourcePalette,

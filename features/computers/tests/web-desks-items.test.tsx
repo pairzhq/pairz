@@ -41,7 +41,6 @@ const drawn = (desks: Desk[], opens: boolean) =>
         space={SPACE as any}
         desks={desks}
         mine={[]}
-        choose={() => {}}
         opens={opens}
         me="person:ana"
         call={() => Promise.resolve(undefined as never)}
@@ -57,7 +56,7 @@ test("several computers: each a link to its own address, opened in place", () =>
 });
 
 test("one computer: no link, it's worked on under it", () => {
-  const out = drawn([desk("d1", "cloud-1")], true);
+  const out = drawn([desk("d1", "cloud-1")], false);
   assertEquals(out.includes("item=d1"), false);
   assertStringIncludes(out, "cloud-1");
 });

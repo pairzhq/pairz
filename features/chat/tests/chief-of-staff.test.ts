@@ -20,6 +20,7 @@ import { contacts } from "../../contacts/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
 import { yesToShares } from "./yes.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -84,7 +85,7 @@ async function setup(
   got = {};
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, routines, app],
+    features: [models, chat, spaces, placed, identity, contacts, routines, app],
   });
   try {
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
@@ -94,11 +95,7 @@ async function setup(
     const { space: launch } = await rt.call<{ space: string }>("space.create", {
       name: "Launch",
     }, { actor: ana });
-    await rt.call("member.set", {
-      space: launch,
-      member: { kind: "agent", id: "east" },
-      role: "editor",
-    }, { actor: ana });
+    await works(rt, "east", launch, ana);
     const say = async (said: string, where: { in?: string; thread?: string }) => {
       // Without a chat or a space: a new chat in ana's Personal space.
       const { thread } = await rt.call<{ thread: string }>("chat.send", {
@@ -159,11 +156,7 @@ test("from Personal, an agent lists and reads another space's chats, and says so
 
 test("another chat of the same space: said there, answered back", async () => {
   await setup(async ({ rt, personal, say, history }) => {
-    await rt.call("member.set", {
-      space: personal,
-      member: { kind: "agent", id: "east" },
-      role: "editor",
-    }, { actor: ana });
+    await works(rt, "east", personal, ana);
     const other = await say("@east a note for later", { in: personal });
     const here = await say(
       `do send_message {"thread":"${other}","to":"east","text":"Anything new?"}`,
@@ -197,7 +190,7 @@ test("from Personal, a routine kept in another space waits for its person's yes;
     // With her yes, it's made as the tool makes it (as her, for her agent there): kept there.
     assertEquals(await yesToShares(rt, ana), 1);
     const [kept] = await rt.query<Routine[]>("routine.list", { in: launch }, { actor: ana });
-    assertEquals([kept.name, kept.in, kept.by], ["Launch check", launch, "ana"]);
+    assertEquals([kept.name, kept.in, kept.by], ["Launch check", [launch], "ana"]);
   });
 });
 

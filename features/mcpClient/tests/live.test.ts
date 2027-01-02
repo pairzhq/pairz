@@ -169,12 +169,12 @@ for (
         assertEquals(calls.at(-1)!.tools.filter((t) => t.startsWith("notes_")), []);
         await rt.call("mcp.set", { connection: started.connection, off: [] }, { actor: ana });
 
-        // Nothing left to refresh with: the call tells her to reconnect in Settings (no OAuth
+        // Nothing left to refresh with: the call tells her where to reconnect (no OAuth
         // link in chat: it's a private result of her own Settings action), and after she
         // signs in there, the tool works again.
         await control("/revoke-all");
         const asked = await say("once more", { name: "notes_whoami", input: {} });
-        assertStringIncludes(asked.output, "Reconnect it in Settings → Integrations");
+        assertStringIncludes(asked.output, "Reconnect it in your Personal space");
         assert(
           !asked.messages.some((m) => (m.text ?? "").includes("Sign in here")),
           "an OAuth link was posted in chat",

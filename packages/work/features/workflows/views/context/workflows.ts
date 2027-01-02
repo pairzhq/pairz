@@ -11,15 +11,13 @@
  * and cards in the order they were made, not where they're dragged.
  */
 import type { ViewContext } from "pairz";
-import type { Thread } from "pairz/features/chat/contract";
+import { placeIn, type Thread } from "pairz/features/chat/contract";
 import {
   ALL,
   listedFrom,
   nameOf,
   namesIn,
   only,
-  placeOf,
-  type Seen,
   spacesOn,
   thingAt,
 } from "pairz/features/spaces/contract";
@@ -34,8 +32,7 @@ const ACTIVE: readonly Stage[] = ["doing", "blocked"];
 
 export default (thread: Thread, ctx: ViewContext): string | undefined => {
   // Where its chat is: a space, or a channel of several, or of them all.
-  const at = thread.in as string | Seen | undefined;
-  const place = Array.isArray(at) ? placeOf("thread", { _id: thread._id, in: at }) : at;
+  const place = placeIn(thread);
   if (!place) return undefined;
   const workflows = ctx.db.collection<Workflow>("workflow").find(
     { ...listedFrom(place, ctx), archived: { $exists: false } },

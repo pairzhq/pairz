@@ -22,8 +22,6 @@ export type HereRow = {
   shared?: boolean;
   mine: boolean;
   owner?: { id: string; name?: string };
-  in?: string;
-  where?: string;
   tools: HereTool[];
   toolsOff?: string[];
   server?: string;
@@ -32,7 +30,7 @@ export type HereRow = {
 export type Here = {
   integrations: McpIntegration[];
   connections: HereRow[];
-  /** With a space: whether the caller manages it (installs there). */
+  /** Whether the caller manages the place (installs there). */
   manage?: boolean;
   /** Whether the caller runs the org (installs for everyone). */
   admin?: boolean;
@@ -74,13 +72,13 @@ export const reasonOf = (row: HereRow): string | undefined =>
     )
     : undefined;
 
-/** `mcp.here` for a place (a space, or the person's own), and how to load it again. */
-export function useHere(call: Call, space?: string) {
+/** `mcp.here` for a place (a space, or `*`, the org), and how to load it again. */
+export function useHere(call: Call, space: string) {
   const [here, setHere] = useState<Here>();
   const [failed, setFailed] = useState<string>();
   const load = useCallback(
     () =>
-      call<Here>("mcp.here", space ? { space } : {}).then(
+      call<Here>("mcp.here", { space }).then(
         (found) => (setHere(found), setFailed(undefined)),
         (error) => setFailed(problemOf(error, say("loadFailed"))),
       ),

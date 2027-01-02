@@ -27,6 +27,7 @@ import { setNotesOpen, useNotesOpen, useThreadsOpen } from "./lane.ts";
 import { names } from "./who.ts";
 import { RepliesLane, type Step } from "./replies.tsx";
 import { ThreadsLane } from "./threads-lane.tsx";
+import { threadPath } from "./here.ts";
 import { say } from "./words.ts";
 
 /** The one lane on the page, for the buttons that open it to name. */
@@ -43,10 +44,6 @@ export type Lane = {
   /** The notes, once they're made: their id. */
   notes?: string;
 };
-
-/** A conversation's page, in its space. */
-export const pathOf = (thread: string, space?: string): string =>
-  `/thread/${encodeURIComponent(thread)}${space ? `?in=${encodeURIComponent(space)}` : ""}`;
 
 /** The header's way to the notes: a labelled button, with how many messages they have. */
 export function NotesToggle({ who, count }: { who: string; count?: number }): ReactNode {
@@ -176,7 +173,7 @@ function NotesLane({ who, lane }: { who: string; lane: Lane }): ReactNode {
               icon="external"
               size="sm"
               label={say("notesAsPage")}
-              href={pathOf(lane.notes, lane.in)}
+              href={threadPath(lane.notes, lane.in)}
             />
           )
           : null}

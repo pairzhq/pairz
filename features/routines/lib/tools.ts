@@ -6,10 +6,10 @@
 import type { ViewContext } from "../../../runtime/mod.ts";
 import { personOf } from "../../../runtime/mod.ts";
 import { type Thread, type ToolContext, workIn, type WorkVerb } from "../../chat/contract.ts";
-import type { Routine } from "../collections/routine.ts";
+import type { Listed, Routine } from "../collections/routine.ts";
 import { chatTitle } from "./routines.ts";
 import { describe, moment, oftenPerDay, type Schedule } from "./schedule.ts";
-import { nameOf } from "../../spaces/contract.ts";
+import { ALL, nameOf, only, thingAt } from "../../spaces/contract.ts";
 
 type Space = { _id: string; can?: string[] };
 
@@ -17,7 +17,14 @@ type Space = { _id: string; can?: string[] };
 export const offer = (_agent: string, thread: Thread, ctx: ViewContext) => {
   if (!thread.in || !personOf(ctx.actor)) return false;
   const spaces = ctx.db.collection("space").query<Space[]>("reached", {}).value;
-  return !!spaces?.find((s) => s._id === thread.in)?.can?.includes("write");
+  // What all spaces see is made by who runs the org; among several spaces' people, by who may in
+  // each: making one says so.
+  if (thread.in.includes(ALL)) {
+    return !!ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value?.all;
+  }
+  const one = only(thread.in);
+  return !!spaces && (one === undefined || !!thingAt(one, ctx) ||
+    !!spaces.find((s) => s._id === one)?.can?.includes("write"));
 };
 
 /**
@@ -52,7 +59,10 @@ const does = (r: Routine) =>
     : `asks @${r.agent}: "${r.text}"`;
 
 /** A routine, as an agent reads it: one line, with its id (who made it by name). */
-export const line = (r: Routine, names: Record<string, string> = {}) => {
+export const line = (
+  r: Routine & Partial<Pick<Listed, "last">>,
+  names: Record<string, string> = {},
+) => {
   const zone = "timezone" in r.schedule ? r.schedule.timezone : "UTC";
   const next = r.next
     ? `next ${moment(r.next, zone, "en-US")} ${zone}`
@@ -62,7 +72,14 @@ export const line = (r: Routine, names: Record<string, string> = {}) => {
     ? "on"
     : "done";
   const last = r.last ? `; last ${r.last.outcome}${r.last.error ? ` (${r.last.error})` : ""}` : "";
-  return `- "${r.name}" [${r._id}]: ${describe(r.schedule, { locale: "en-US" })}, ${does(r)} ` +
+  const where = r.in.includes(ALL)
+    ? "in all spaces, "
+    : r.in.length > 1
+    ? `in ${r.in.length} spaces, `
+    : "";
+  return `- "${r.name}" [${r._id}]: ${where}${describe(r.schedule, { locale: "en-US" })}, ${
+    does(r)
+  } ` +
     `(${next}${last}; made by ${nameOf(r.by, names)})`;
 };
 

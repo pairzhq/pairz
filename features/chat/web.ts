@@ -12,6 +12,7 @@ import resourceTabs from "./resources/web/tabs.ts";
 import resourceThreads from "./resources/web/threads.ts";
 import viewChannels from "./views/web/channels.ts";
 import viewChatAsks from "./views/web/chat.asks.ts";
+import viewChatDetails from "./views/web/chat.details.ts";
 import viewChatFiles from "./views/web/chat.files.ts";
 import viewChatMoving from "./views/web/chat.moving.ts";
 import viewChatNotes from "./views/web/chat.notes.ts";
@@ -124,6 +125,7 @@ export const chatWeb: Feature = defineFeature({
   views: {
     "channels": viewChannels,
     "chat.asks": viewChatAsks,
+    "chat.details": viewChatDetails,
     "chat.files": viewChatFiles,
     "chat.moving": viewChatMoving,
     "chat.notes": viewChatNotes,
