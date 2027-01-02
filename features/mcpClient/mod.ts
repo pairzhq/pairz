@@ -16,8 +16,10 @@ import actionMcpPending from "./actions/mcp.pending.ts";
 import actionMcpPolicy from "./actions/mcp.policy.ts";
 import actionMcpRefresh from "./actions/mcp.refresh.ts";
 import actionMcpRemove from "./actions/mcp.remove.ts";
+import actionMcpSeen from "./actions/mcp.seen.ts";
 import actionMcpServers from "./actions/mcp.servers.ts";
 import actionMcpSet from "./actions/mcp.set.ts";
+import actionMcpUpgradePersonal from "./actions/mcp.upgradePersonal.ts";
 import actionMcpUse from "./actions/mcp.use.ts";
 import collectionMcpConnection from "./collections/mcpConnection.ts";
 import collectionMcpFlow from "./collections/mcpFlow.ts";
@@ -25,6 +27,7 @@ import collectionMcpPolicy from "./collections/mcpPolicy.ts";
 import collectionMcpRegistration from "./collections/mcpRegistration.ts";
 import collectionMcpServer from "./collections/mcpServer.ts";
 import resourceMcpClient from "./resources/mcpClient.ts";
+import resourceShared from "./resources/shared.ts";
 import resourceToolSources from "./resources/toolSources.ts";
 import routeMcpClientCallback from "./routes/mcp-client/callback.ts";
 import routeOauthMcpClientJson from "./routes/oauth/mcp-client.json.ts";
@@ -33,9 +36,10 @@ export * from "./contract.ts";
 
 /**
  * MCP client: integrations, outside MCP servers people install and connect at
- * runtime, whose tools agents use. Installed for the whole org (its owners
- * and admins), for a space (its managers, under the org's policy) or for one
- * person, each is used one way (`mode`): each person signs in with their own
+ * runtime, whose tools agents use. Each has a list of the spaces that see it
+ * (`in`): all of them (by the org's owners and admins), some (by who manages
+ * them, under the org's policy), or one person's Personal space, which goes
+ * with them wherever they work. Each is used one way (`mode`): each person signs in with their own
  * account, a space's manager signs in once for everyone there, or nobody
  * signs in. Where one stands for each person (ready, as whom; needs them;
  * needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
@@ -389,7 +393,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
+            "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers). Personal spaces included."
           }
         },
         "additionalProperties": false
@@ -424,6 +428,28 @@ export const mcpClient: Feature = defineFeature({
         },
         "required": [
           "server"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "mcp.seen": {
+      ...actionMcpSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "in"
         ],
         "additionalProperties": false
       },
@@ -467,6 +493,13 @@ export const mcpClient: Feature = defineFeature({
         "required": [
           "connection"
         ],
+        "additionalProperties": false
+      },
+    },
+    "mcp.upgradePersonal": {
+      ...actionMcpUpgradePersonal,
+      input: {
+        "type": "object",
         "additionalProperties": false
       },
     },
@@ -540,7 +573,10 @@ export const mcpClient: Feature = defineFeature({
             "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "issuer": {
             "type": "string"
@@ -727,7 +763,7 @@ export const mcpClient: Feature = defineFeature({
               "approval",
               "off"
             ],
-            "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers).\nPersonal spaces and personal custom servers included."
+            "description": "Whether a space's managers install its own servers: freely (`allowed`),\nonce an org owner or admin says yes (`approval`, the default), or not at\nall (`off`: only the org's own servers). Personal spaces included."
           }
         },
         "required": [
@@ -804,7 +840,10 @@ export const mcpClient: Feature = defineFeature({
             "description": "Where a server without a sign-in wants its key: the header's name, and how\nthe key is written in it, `{key}` standing for it (`Token {key}`; the key\nalone, unless said). Without one, a key goes in as `Authorization: Bearer`."
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "mode": {
             "type": "string",
@@ -885,6 +924,7 @@ export const mcpClient: Feature = defineFeature({
   },
   resources: {
     "mcpClient": resourceMcpClient,
+    "shared": resourceShared,
     "toolSources": resourceToolSources,
   },
   routes: {

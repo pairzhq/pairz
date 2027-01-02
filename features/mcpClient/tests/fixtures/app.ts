@@ -22,6 +22,7 @@ import { webTools } from "../../../webTools/mod.ts";
 import { testWho } from "../../../../testing/mod.ts";
 import { mcpClient, type McpConnected } from "../../mod.ts";
 import { type PlainAnswers, plainMcp } from "./plainMcp.ts";
+import { placed, works } from "../../../spaces/tests/placed.ts";
 
 export const PLAIN = "http://localhost:9560/mcp";
 export const person = (id: string): Actor => ({ kind: "person", id });
@@ -93,6 +94,7 @@ export async function appWith(
       models,
       chat,
       spaces,
+      placed,
       identity,
       contacts,
       accounts,
@@ -128,8 +130,7 @@ export async function appWith(
   if (!again) {
     await rt.call("space.create", { id: launch, name: "Launch" }, { actor: ana });
   }
-  const seat = (space: string, id: string) =>
-    rt.call("member.set", { space, member: { kind: "agent", id }, role: "editor" });
+  const seat = (space: string, id: string) => works(rt, id, space);
   for (const id of Object.keys(agents)) if (id !== "north") await seat(launch, id);
   await rt.call("member.set", { space: launch, member: bob, role: "editor" });
   const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {

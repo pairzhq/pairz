@@ -13,6 +13,7 @@
 import { defineAction, failure, people } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
 import { now, rosterOf } from "../lib/agents.ts";
+import { madeAt } from "../lib/chat-of.ts";
 import { gist } from "../lib/conversations.ts";
 import { mustAnswer } from "../lib/responders.ts";
 import { starterOf } from "../lib/threads.ts";
@@ -55,11 +56,12 @@ export default defineAction({
       return { thread: id };
     }
     if (input.agents) await mustAnswer(ctx, input.agents, await rosterOf(ctx, input.in));
+    const seen = await madeAt(ctx, input.in, title);
     try {
       await threads.insertOne({
         _id: id,
         ...(input.agents ? { agents: input.agents } : {}),
-        in: input.in,
+        ...seen,
         ...(title ? { title } : {}),
         ...(input.channel || input.starter ? { channel: true } : {}),
         ...(input.starter ? { starter: true } : {}),

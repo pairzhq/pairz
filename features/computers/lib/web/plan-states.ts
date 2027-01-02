@@ -149,6 +149,8 @@ export type Machine = {
   kind?: { view: string; icon?: string };
   /** Where others' agents work on it as its owner (it can't run their plan); `true`: somewhere they don't reach. */
   shared: SharedIn[] | true | false;
+  /** The spaces it's in (its desks'), of those they reach. */
+  spaces?: { _id: string; name: string; kind?: string }[];
 };
 
 /** Whether others' agents work on it as its owner, so their plan can't run there. */

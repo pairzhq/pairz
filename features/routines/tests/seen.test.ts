@@ -195,7 +195,7 @@ for (
       assertEquals(calls.map((call) => call.in), ["alpha", "beta", "hr"]);
       const chats = await rt.call<Thread[]>("t.find", { c: "thread" }, own);
       const where = (run: RoutineRun) => chats.find((c) => c._id === run.thread)?.in;
-      assertEquals(first.map((run) => [where(run)].flat()), first.map((run) => [run.in]));
+      assertEquals(first.map((run) => where(run)), first.map((run) => [run.in]));
 
       // A space made since, and none that was left out or put away; each goes on in its chat.
       await rt.call("t.put", { docs: space("delta") });
@@ -290,8 +290,8 @@ test("one that posts in a chat its spaces share runs there once, and in its othe
   try {
     await rt.call("t.put", {
       docs: [
-        ["thread", { _id: "org", in: "*", channel: true, title: "Org", at: AT }],
-        ["thread", { _id: "alphas", in: "alpha", channel: true, title: "Alphas", at: AT }],
+        ["thread", { _id: "org", in: ["*"], channel: true, title: "Org", at: AT }],
+        ["thread", { _id: "alphas", in: ["alpha"], channel: true, title: "Alphas", at: AT }],
       ],
     });
     const one = await make(rt, { ...hourly, post: "same", thread: "org" });
@@ -553,7 +553,8 @@ test("what rc.134 stored goes on: its timers, and what waited for a yes; and bac
   let { epoch } = await store.open();
   await store.transaction(epoch, async (tx) => {
     for (const [collection, doc] of before) await tx.insert(collection, [doc]);
-    await tx.delete("sys.upgrades", { _id: "routine.seen" }, { many: true });
+    const done = { _id: { $in: ["routine.seen", "thread.seen"] } };
+    await tx.delete("sys.upgrades", done, { many: true });
   });
   const { rt, advance, settle } = await open(store);
   const [asked, due] = (await list(rt, "alpha", "bob")).toSorted((a, b) =>

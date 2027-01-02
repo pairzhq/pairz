@@ -4,9 +4,10 @@
  * work on it. A computer is in its owner's Personal space, or shared into
  * others (its desks: one per space, with a folder of its own there), where
  * every member, and their agents, use it; each with their own shell, jobs
- * and browser, so they never tread on each other. Running commands, starting
- * jobs and writing files wait for a yes (once, for the conversation, for a
- * routine, or always), asked as chat asks for everything (its `ask`): of the
+ * and browser, so they never tread on each other. A conversation more than
+ * one space sees has no computer: a folder is one space's. Running commands,
+ * starting jobs and writing files wait for a yes (once, for the
+ * conversation, for a routine, or always), asked as chat asks for everything (its `ask`): of the
  * person the agent works for, or the computer's owner when they keep that to
  * themselves. The agent's turn waits for it, and goes on once it's answered,
  * the call running then. Work for platform staff on a computer that isn't

@@ -24,7 +24,7 @@ import { FILE_DATA, MEDIA_TYPE, MEDIA_TYPE_LENGTH, type MediaType, sizeOf } from
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { agentsNamed, now, rosterOf } from "../lib/agents.ts";
-import { chatOf } from "../lib/chat-of.ts";
+import { chatOf, placeIn } from "../lib/chat-of.ts";
 import { noted } from "../lib/summary.ts";
 
 /** A file to say: a document the caller reads (`id`, `collection`), or one given as it is (`data`). */
@@ -109,8 +109,9 @@ export default defineAction({
     if (await messages.findOne({ _id: id })) return answer;
     const thread = await ctx.db.collection<Thread>("thread").findOne({ _id: input.thread });
     if (!thread) throw failure("not_found", `No chat "${input.thread}".`);
+    const place = placeIn(thread);
     // Said by an agent that answers there.
-    const roster = await rosterOf(ctx, thread.in);
+    const roster = await rosterOf(ctx, place);
     if (!roster.here.includes(input.from) && !thread.agents?.includes(input.from)) {
       throw failure("not_here", `${input.from} doesn't answer in this chat.`);
     }
@@ -136,14 +137,14 @@ export default defineAction({
         _id: fileIds[i],
         ...await fileOf(ctx, given as Given, i),
         thread: thread._id,
-        ...(thread.in ? { in: thread.in } : {}),
+        ...(place ? { in: place } : {}),
         at,
       })),
     );
     const said = {
       _id: id,
       thread: thread._id,
-      ...(thread.in ? { in: thread.in } : {}),
+      ...(place ? { in: place } : {}),
       from: input.from,
       to,
       text: input.text ?? "",

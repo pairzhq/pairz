@@ -48,11 +48,17 @@ import {
   personOf,
   routinesOf,
 } from "../../../runtime/mod.ts";
-import type { Approval, Origin, Ran as Called, Thread } from "../../chat/contract.ts";
+import {
+  type Approval,
+  type Origin,
+  placeIn as chatPlace,
+  type Ran as Called,
+  type Thread,
+} from "../../chat/contract.ts";
+import { placeIn } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
 import { type About, contentOf, filled, filledIn } from "./about.ts";
-import { chatPlace } from "./places.ts";
 import { chatTitle, invalid, keyOf, routinePath, toolsIn } from "./routines.ts";
 import { listOf, may, nameOf, namesFor, only, outsideOf, sees } from "../../spaces/contract.ts";
 
@@ -287,7 +293,7 @@ async function chatOf(system: Context, { routine, place, key }: One) {
     if (!id) continue;
     had = true;
     const chat = await system.db.collection<Thread>("thread").findOne({ _id: id });
-    const at = chat ? chatPlace(chat) : undefined;
+    const at = chatPlace(chat);
     if (at !== undefined && (at === place || sees(await listOf(at, system), place))) {
       return { into: id };
     }
@@ -379,7 +385,7 @@ async function call(
   const chat = await system.db.collection<Thread>("thread").findOne({ _id: at.thread });
   await system.db.collection("message").replaceOne({ _id: at.run }, {
     thread: at.thread,
-    in: chat ? chatPlace(chat) : running.in,
+    in: chatPlace(chat) ?? running.in,
     from: routine.by,
     to: [],
     private: true,

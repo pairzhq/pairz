@@ -3,13 +3,11 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.ts";
-import actionAgentBrought from "./actions/agent.brought.ts";
 import actionAgentCreate from "./actions/agent.create.ts";
 import actionAgentDefine from "./actions/agent.define.ts";
 import actionAgentDelete from "./actions/agent.delete.ts";
 import actionAgentDraft from "./actions/agent.draft.ts";
 import actionAgentReset from "./actions/agent.reset.ts";
-import actionAgentRestore from "./actions/agent.restore.ts";
 import actionAgentSketch from "./actions/agent.sketch.ts";
 import actionAgentUpdate from "./actions/agent.update.ts";
 import collectionAgent from "./collections/agent.ts";
@@ -48,13 +46,6 @@ export const team: Feature = defineFeature({
   name: "team",
   ...feature,
   actions: {
-    "agent.brought": {
-      ...actionAgentBrought,
-      input: {
-        "type": "object",
-        "additionalProperties": false
-      },
-    },
     "agent.create": {
       ...actionAgentCreate,
       input: {
@@ -195,21 +186,6 @@ export const team: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "agent.restore": {
-      ...actionAgentRestore,
-      input: {
-        "type": "object",
-        "properties": {
-          "agent": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "agent"
-        ],
-        "additionalProperties": false
-      },
-    },
     "agent.sketch": {
       ...actionAgentSketch,
       input: {
@@ -334,7 +310,10 @@ export const team: Feature = defineFeature({
             "type": "string"
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "instructions": {
             "type": "string"
@@ -353,9 +332,6 @@ export const team: Feature = defineFeature({
           },
           "name": {
             "type": "string"
-          },
-          "off": {
-            "type": "boolean"
           },
           "outside": {
             "type": "boolean"
@@ -391,8 +367,7 @@ export const team: Feature = defineFeature({
         },
         "required": [
           "at",
-          "instructions",
-          "name"
+          "in"
         ]
       },
     },

@@ -1,19 +1,20 @@
 /**
  * Who decides which servers a space's agents may reach. The org's owners and
- * admins add the org's (`in` is `ORG`): every member may connect those, in any
- * space; guests can't. A space's, its managers install, under the org's policy (`spaces`):
+ * admins add those all spaces see: every member may connect them, in any
+ * space; guests, those marked for them. Any other, who manages the spaces that see it installs,
+ * under the org's policy (`spaces`):
  * `allowed`, `approval` (the default: one waits, `pending`, for an owner or
  * admin) or `off` (none: the tools of those already there stop). Personal
  * spaces are spaces like any other.
  */
-import { type Context, personOf } from "../../../runtime/mod.ts";
-import { ORG, orgRoleOf, runsOrg } from "../../spaces/contract.ts";
+import { type Context, type Filter, personOf } from "../../../runtime/mod.ts";
+import { listedAt, ORG, orgRoleOf, personalOf, runsOrg } from "../../spaces/contract.ts";
 import type { McpSpacesPolicy } from "../contract.ts";
 
-export { ORG };
-
-/** A server added for one person, not a space. The org’s custom-server policy still applies. */
-export const SELF = "@";
+/** All but what's in others' Personal spaces: whoever runs the org doesn't see that either. */
+export const notOthers = (person: string | undefined): Filter => ({
+  $or: [listedAt(ORG), ...(person ? [{ in: personalOf(person) }] : [])],
+});
 
 const POLICY = "org";
 
@@ -47,9 +48,3 @@ export const roleOf = (ctx: Context) => {
 /** Whether whom the work is for runs the org (an owner, an admin), or is staff. */
 export const runsTheOrg = async (ctx: Context) =>
   ctx.actor?.staff === true || runsOrg(await roleOf(ctx));
-
-/** Whether whom the work is for is in the org as more than a guest. */
-export const inTheOrg = async (ctx: Context) => {
-  const role = await roleOf(ctx);
-  return !!role && role !== "guest";
-};

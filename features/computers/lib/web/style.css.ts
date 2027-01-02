@@ -110,13 +110,16 @@ export default `
 .desks-list { list-style: none; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0; padding: 0; }
 .desk { display: flex; align-items: center; min-width: 0; max-width: 100%; padding: 0 4px 0 0;
   transition: border-color .15s, background-color .15s; }
-.desk[data-chosen] { border-color: var(--primary-border); background: var(--primary-soft); }
 .desk-pick { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 9px 8px 9px 12px; border: 0;
   background: transparent; color: inherit; font: inherit; text-align: left; }
-button.desk-pick { cursor: pointer; }
+.desk-runs { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted-foreground); font-size: 12.5px; }
+/* The org's computers, and a person's own: a row each, the whole width */
+.desks-rows .desks-list { flex-direction: column; flex-wrap: nowrap; }
+.desks-rows .desk-pick { flex: 1; }
+.desks-rows .desk-text { flex: 1; }
+.desks-rows .desks-add { align-self: flex-start; }
 .desk .computer-mark { width: 32px; height: 32px; border-radius: var(--radius-md); }
 .desk .computer-dot { outline-color: var(--card); }
-.desk[data-chosen] .computer-mark { background: var(--card); color: var(--primary-text); }
 .desk-text { display: grid; gap: 1px; min-width: 0; }
 .desk-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 620; }
 .desk-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -598,22 +601,7 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plan-code { display: grid; min-width: 0; }
 .plan-code input { font-family: var(--font-mono); }
 .plan-output-code .pairz-code-body { font-size: 12px; }
-/* Your computers (their row on Your AI, their page); the connect flow */
-.yours-link { margin-top: 14px; }
-.yours-list { list-style: none; display: grid; margin: 0; padding: 0; border: 1px solid var(--border);
-  border-radius: var(--radius-xl); background: var(--card); }
-.yours-computer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
-  padding: 12px 14px; }
-.yours-computer + .yours-computer { border-top: 1px solid var(--border); }
-.yours-computer .computer-mark { width: 30px; height: 30px; border-radius: var(--radius-md); }
-.yours-text { display: grid; gap: 2px; min-width: 0; }
-.yours-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.yours-state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; color: var(--muted-foreground);
-  font-size: 13px; }
-@media (max-width: 560px) {
-  .yours-computer { grid-template-columns: auto minmax(0, 1fr); }
-  .yours-computer > .pairz-button { grid-column: 2; justify-self: start; }
-}
+/* The connect flow */
 .flow { display: grid; gap: 14px; }
 .flow-over { margin: 0; padding: 10px 14px; border-radius: var(--radius-lg); background: var(--success-soft);
   color: var(--success-text); line-height: 1.5; }

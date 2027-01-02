@@ -8,9 +8,8 @@
  *   the space's, the org's and the person's own; its managers install there,
  *   choosing how each is used (each person signs in, one account for the
  *   space, or no sign-in), and set up one that needs a client of its own;
- * - Settings → Integrations (the web shell's `userMenu`,
- *   `/settings/connected-tools`): the person's own accounts, wherever they
- *   work, connecting one by its address (a sign-in on the app's page, or an
+ * - the same tab of their Personal space: the person's own accounts, wherever
+ *   they work, connecting one by its address (a sign-in on the app's page, or an
  *   API key), and what's installed for everyone;
  * - The org's Plugins → Integrations (the same tab, on the org's page): what's
  *   installed for everyone, and, for its owners and admins, whether spaces

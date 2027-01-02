@@ -55,6 +55,9 @@ export * from "./contract.ts";
  * resource: `{ label, icon?, href, order? }`, pages of the person's own,
  * such as Connected accounts), then signing out.
  *
+ * A page that's elsewhere now keeps its address: the `moved` resource says, by
+ * the address it had, where it is for who's looking, and the shell goes there.
+ *
  * Where the page comes in several languages, the `languages` resource gives
  * Settings (`/settings`) the choice: each by its code, with its own name and
  * the page that shows it (`{ label, href, current? }`). With fewer than two,
@@ -78,6 +81,7 @@ export * from "./contract.ts";
  *   palette: { spaces: { view: "spaces.palette", order: 10 } },
  *   orgs: { switcher: "orgs.switcher", rail: "orgs.rail", overlay: "orgs.overlay", use: useShellOrgs },
  *   userMenu: { accounts: { label: "Connected accounts", icon: "lock", href: "/accounts" } },
+ *   moved: { "/notes": (person) => `/space/personal:${person}?tab=notes` },
  *   languages: {
  *     en: { label: "English", href: "/?lang=en", current: true },
  *     pt: { label: "Português", href: "/?lang=pt" },

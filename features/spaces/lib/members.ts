@@ -5,10 +5,9 @@
  */
 import { type Context, forbidden, invalid } from "../../../runtime/mod.ts";
 import { may, must } from "./can.ts";
-import { declaredAgent } from "./declared.ts";
 import { docKey } from "./reach.ts";
 
-// A member: a person, an agent or a key (`{ kind, id }`), or another space (`{ kind: "space", id }`).
+// A member: a person or a key (`{ kind, id }`), or another space (`{ kind: "space", id }`).
 // Open, as its schema always was.
 export type Who = { kind: string; id: string; [field: string]: unknown };
 
@@ -64,11 +63,4 @@ export async function manages(ctx: Context, space: string, on?: string): Promise
     await must(ctx, "manage", home, `You don't manage "${home}".`);
   }
   return key;
-}
-
-/** Throws unless `member` may leave or change role in `space`: the app's own agents there stay. */
-export function appsOwn(ctx: Context, space: string, member: { kind: string; id: string }) {
-  if (member.kind === "agent" && declaredAgent(ctx, space, member.id)) {
-    throw forbidden(`${member.id} works here as the app declares: its settings keep it.`);
-  }
 }

@@ -19,8 +19,9 @@ import { agentsNamed, NO_ANSWER, now, SEND } from "./agents.ts";
 import { awaitOf, checkOff } from "./awaits.ts";
 import type { Replied } from "../actions/chat.replied.ts";
 import { originOf } from "./origin.ts";
+import { placeOfThread } from "./acting.ts";
 import { limitReached } from "./send.ts";
-import { chatOf, chatOfId } from "./chat-of.ts";
+import { chatOf, chatOfId, placeIn, spaceAt } from "./chat-of.ts";
 import { noted, startedWith } from "./summary.ts";
 import { beyond } from "../../spaces/contract.ts";
 import { cameWith, DELEGATED, type Step, type Told, type Turn } from "./types.ts";
@@ -262,6 +263,7 @@ export const answer = async (
     ? taking
     : undefined;
   const trigger = read.find((m) => m._id === t.trigger);
+  const place = placeIn({ _id: t.thread, in: thread?.in });
   // What it answers: all it read but what came back of its own work (an agent's reply, a job's
   // end), and what has an answer already that this adds nothing to.
   const asked = read.filter((m) =>
@@ -274,7 +276,7 @@ export const answer = async (
   const reply = {
     _id: `${run}:reply`,
     thread: t.thread,
-    ...(thread?.in ? { in: thread.in } : {}),
+    ...(place ? { in: place } : {}),
     from: t.agent,
     // Handed over from another space, it goes back there instead (below).
     to,
@@ -302,9 +304,9 @@ export const answer = async (
   // Otherwise, whoever handed it over says where it goes (`asked`): back there, or to them alone.
   const wider = back ? await beyond(ctx, `thread:${back.thread}`) : undefined;
   const asker = wider ? personOf(ctx.actor) : undefined;
-  const returned = back && !wider ? backOf(reply, trigger!, back, thread?.in) : undefined;
+  const returned = back && !wider ? backOf(reply, trigger!, back, place) : undefined;
   // What it handed back without asking, which nobody can be asked about: a word that it didn't.
-  const kept = back && wider && !asker ? keptOf(reply, trigger!, back, thread?.in, {}) : undefined;
+  const kept = back && wider && !asker ? keptOf(reply, trigger!, back, place, {}) : undefined;
   const ask = back && wider && asker
     ? {
       _id: `${run}:back`,
@@ -328,7 +330,7 @@ export const answer = async (
     }
     : undefined;
   // Back where it came from, which the agent doesn't work in: a grant of its own, on the record.
-  const there = returned ?? kept;
+  const there = await placed(ctx, returned ?? kept);
   const writer = there ? ctx.as(grant("chat.hand-back")) : ctx;
   // The chats they're said in (each the conversation's own, its notes', a subthread's): archived,
   // they come back with them. Most often none is read for it (see chatOf).
@@ -339,7 +341,7 @@ export const answer = async (
   await deliver(writer, there ?? reply, async (tx) => {
     // What showed live while it was written becomes the reply.
     await tx.db.collection("live").deleteOne({ _id: run }, NO_ANSWER);
-    if (open) await tx.db.collection("message").insertOne(stepOf(open, run, thread?.in));
+    if (open) await tx.db.collection("message").insertOne(stepOf(open, run, place));
     await tx.db.collection("message").insertOne(reply);
     await noted(tx, reply, chat);
     if (there) {
@@ -423,7 +425,7 @@ const viaOf = (reply: Pick<Message, "thread">, back: Back, space?: string) => ({
   kind: DELEGATED,
   name: (back.from ?? "Another space").slice(0, 120),
   path: `/thread/${encodeURIComponent(reply.thread)}${
-    space ? `?in=${encodeURIComponent(space)}` : ""
+    spaceAt(space) ? `?in=${encodeURIComponent(space!)}` : ""
   }`,
 });
 
@@ -445,11 +447,16 @@ const backOf = (
     ...copy,
     _id: `${reply.turn}:back`,
     thread: back.thread,
-    ...(back.in ? { in: back.in } : {}),
     to: [trigger.from],
     via: viaOf(reply, back, space),
   };
 };
+
+/** What's handed back, where the chat it goes to is now: who sees it may have changed since. */
+async function placed<M extends Message>(ctx: Context, m?: M): Promise<M | undefined> {
+  const place = m && await placeOfThread(ctx, m.thread);
+  return m && { ...m, ...(place ? { in: place } : {}) };
+}
 
 /**
  * Not the answer, where its work was handed over from: a word that it went
@@ -495,7 +502,7 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
   const { reply, trigger, back } = held;
   const writer = ctx.as(grant("chat.hand-back"));
   if (to === "here") {
-    const returned = backOf(reply, trigger, back, reply.in);
+    const returned = (await placed(ctx, backOf(reply, trigger, back, reply.in)))!;
     const chat = await chatOfId(ctx.as().db, returned.thread);
     await deliver(writer, returned, async (tx) => {
       await tx.db.collection("message").insertOne(returned);
@@ -508,7 +515,7 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
   const from = await ctx.as().db.collection<Thread>("thread").findOne({ _id: reply.thread });
   const at = now();
   const mine = `${reply.turn}:mine`;
-  const word = keptOf(reply, trigger, back, reply.in, { for: person });
+  const word = (await placed(ctx, keptOf(reply, trigger, back, reply.in, { for: person })))!;
   const chat = await chatOfId(ctx.as().db, word.thread);
   // The word goes back where its work was handed over from: whoever waits on it there goes on.
   await deliver(writer, word, async (tx) => {
@@ -526,7 +533,7 @@ export async function handBack(ctx: Context, asked: Approval, to: "here" | "me")
     await tx.db.collection("thread").insertOne({
       _id: mine,
       title: from?.title ?? (reply.text ?? "").slice(0, 80),
-      in: space,
+      in: [space],
       at,
       ...startedWith(message),
     });

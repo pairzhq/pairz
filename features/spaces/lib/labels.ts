@@ -110,8 +110,8 @@ const approved = (actor: Actor, target: string, space: string) =>
 export const labels: Labels = {
   read(collection, docs, ctx) {
     const shared = entryOf(sharedOf(ctx), collection);
-    // A document that's a member (an agent) is meant for everywhere it works: it says nothing.
-    if (!shared || shared.member) return [];
+    // An agent is meant for everywhere it works: it says nothing.
+    if (!shared || shared.works) return [];
     const field = shared.field ?? "in";
     return docs.flatMap((doc) => [
       // Nor what all spaces see: it's in each of them.
@@ -124,7 +124,7 @@ export const labels: Labels = {
   async write(actor, collection, doc, read, ctx) {
     const all = sharedOf(ctx);
     const shared = entryOf(all, collection);
-    if (!shared || shared.member) return doc;
+    if (!shared || shared.works) return doc;
     const says = doc[shared.field ?? "in"];
     const narrow = narrows(actor) && whereOf(actor) !== undefined;
     if (Array.isArray(says)) {

@@ -295,11 +295,12 @@ through resource kinds (no list of tabs or sections anywhere):
   stays a drawer.
 - **A space's page** (`/space/<id>`, spaces' `space` View) is its header (its name, renamed in place
   by managers; Personal or shared; its people; invite; a new chat there) and its tabs: `tabs`
-  (`{ title, view, icon?, order?, for?, roles?, when?, under?, group?, own?, menu?, was? }`), each a
-  View given `{ _id }` and hints `{ in, mode: "page" }`. A few tabs, by what's used most: Chats, an
-  app's own (Workflows, Documents), Routines, Plugins, Computers, Apps, Memories, Members, Settings.
-  The rest are sections `under` one of them, in its menu: Settings (General, Channels such as
-  WhatsApp, and the API) in a menu beside, which a phone shows as a list to tap into; Plugins
+  (`{ title, view, icon?, order?, for?, roles?, when?, under?, group?, own?, menu?, was?,
+  bySpace? }`),
+  each a View given `{ _id }` and hints `{ in, mode: "page" }`. A few tabs, by what's used most:
+  Chats, an app's own (Workflows, Documents), Routines, Plugins, Computers, Apps, Memories, Members,
+  Settings. The rest are sections `under` one of them, in its menu: Settings (General, Channels such
+  as WhatsApp, and the API) in a menu beside, which a phone shows as a list to tap into; Plugins
   (Skills, Integrations) and Computers (Environments) as tabs above. The address says which
   (`?tab=`; a section's key opens its tab there). Items open full screen.
 - **The org's page** (`/org`, spaces' `org` View) is the same page, of the whole org: its Views get
@@ -308,7 +309,22 @@ through resource kinds (no list of tabs or sections anywhere):
   where the org has it (`when`). Overview comes first: the spaces, those an owner or admin reaches
   without being in them marked, and what front ends show at a glance (`overview`). What's set for
   the org is in its Settings: About, Models, Billing, Usage, Partner. In an app of one org, the org
-  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place.
+  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. A
+  tab that lists things by who sees them (`bySpace`) has a choice of a space over it, kept in the
+  address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
+  `seenIn(space)`; none: `listedAt("*")`, which leaves Personal spaces' out).
+- **Seen by** (spaces' web contract): `SeenTag` says who sees a thing on its row, nothing when it's
+  the page's own space alone; `SeenBy`, where it's open, is a button that says the same and opens a
+  dialog (a sheet on a phone) to change it: all spaces less those unticked, guests too when said,
+  some spaces, or the person's Personal one, then what saving does in a line, people counted by the
+  server (`seen.count`). Only what's theirs to choose is offered; a space's admin may take their own
+  space off what others see; whoever may change nothing reads the words. `SeenPick` is the same
+  choice for something being made. A space its reader can't see is counted, never named. The names
+  are read once for every label on a page (`useSharedOutput("seen.spaces")`).
+- **What's yours alone** is in your Personal space: your computers in its Computers tab, your
+  connected apps in Plugins → Integrations. The pages they had go there (the shell's `moved`
+  resource: an address, and where it is now for who's looking). Your Settings keep what's about you:
+  your name, language, look, notifications and AI accounts.
 - **The side panel** belongs to the web shell (`panel: { view, on, title }`): beside a page whose
   kind it's `on` (a chat), the panel's View shows for the space you're in (`{ _id }`, hints
   `{ in, mode: "panel" }`). Spaces' fills it with the space's tabs, compact (the same Views), so a
@@ -321,8 +337,9 @@ through resource kinds (no list of tabs or sections anywhere):
   Views over its greeting), to join (the space's page opens) or decline. Managers add to a space in
   one place (`space.invite`: the header's Invite dialog, a tab per kind of member): People (invite,
   see what waits, take it back), then the kinds other front ends add (spaces' `spaceInvite`
-  resource: team's Agents, which a Personal space takes too). The Members tab groups members by
-  kind.
+  resource: team's Agents, which a Personal space takes too). Members is one screen, the org's and a
+  space's: people, then agents, each once with their role and where else they are; one opens their
+  sheet, where those who may change their role in the org or in a space, or take them out.
 - **Over where you type** (chat's `conversation` resource), Views hear `working`: true while an
   agent's turn runs in the chat, held 600 ms past its last step, so what waits for the turn to be
   over (an agent asking for your OK) comes once it is, not while the agent still explains itself.
@@ -342,11 +359,12 @@ Built 2026-10-29, on agents as space members (design/access.md): each agent work
 member, and each space has one that answers its new chats. Three front ends share it, each showing
 what's its own: chat shows agents in chats, team makes and changes them, spaces adds them to spaces.
 
-- **Members** (spaces'): a space's Agents group shows each by its emoji (or initial), the name it's
-  shown as and the one it's called by (`@maya`), what it does, its role and whether it answers new
-  chats (chat's `thread.agents`). Managers change its role, have it answer new chats, open it to
-  edit (when they manage where it belongs) and take it out; "Add an agent" opens the invite surface
-  at Agents. Settings' "Answers new chats" chooses among the agents that answer there (editors).
+- **Members** (spaces'): each agent shows by its emoji (or initial), the name it's shown as and the
+  one it's called by (`@maya`), what it does, its role and whether it's the default responder
+  (chat's `thread.agents`). Its sheet has the rest: managers change its role, make it the default
+  responder, open it to edit (when they manage where it belongs) and take it out; "Add an agent"
+  opens the invite surface at Agents. Settings' default responder is one of those that answer there
+  (editors).
 - **Adding one** (team's `agent.add`, the Agents tab, through spaces' `spaceInvite`): one the person
   has met that doesn't work there yet (`agent.known`), in a role, at once; or a new one, in one
   form: name, what it should do, instructions (written for them with `agent.draft` if they like, and

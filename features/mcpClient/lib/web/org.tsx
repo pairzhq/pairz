@@ -6,6 +6,9 @@
  */
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, Field, Icon, Notice, Select } from "../../../../hosts/web/mod.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
+import type { Seen } from "../../../spaces/contract.ts";
+import { SeenTag } from "../../../spaces/contract.web.ts";
 import type { McpSpacesPolicy } from "../../contract.ts";
 import { type Call, problemOf } from "./here.ts";
 import { say } from "./words.ts";
@@ -16,15 +19,15 @@ type Waiting = {
   status: "pending" | "existing";
   name: string;
   url: string;
-  /** Its space's id, or `@`: a person's own. */
-  space: string;
-  where: string;
+  /** Who'd see it. */
+  in: Seen;
   byName: string;
 };
 
 const POLICIES: McpSpacesPolicy[] = ["approval", "allowed", "off"];
 
-export function OrgPolicy({ call }: { call: Call }): ReactNode {
+export function OrgPolicy({ ctx }: { ctx: ViewContext<ReactNode> }): ReactNode {
+  const call: Call = ctx.call;
   const [policy, setPolicy] = useState<McpSpacesPolicy>();
   const [waiting, setWaiting] = useState<Waiting[]>();
   const [busy, setBusy] = useState<string>();
@@ -98,11 +101,9 @@ export function OrgPolicy({ call }: { call: Call }): ReactNode {
                           <span className="mcp-row-name">{row.name}</span>
                           <span className="mcp-row-meta">
                             <span>
-                              {say("askedBy", {
-                                name: row.byName,
-                                space: row.space === "@" ? say("personal") : row.where,
-                              })}
+                              {say("askedBy", { name: row.byName })}
                             </span>
+                            <SeenTag ctx={ctx} value={row.in} />
                             <span className="mcp-facts-url">{row.url}</span>
                           </span>
                         </div>

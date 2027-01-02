@@ -12,6 +12,7 @@ import { tempFile, test } from "../../../testing/mod.ts";
 import type { Team } from "../contract.ts";
 import { subthreadOf } from "../lib/chat-of.ts";
 import { ana, archiveKit, bob, carla, eve, type Kit } from "./archive-kit.ts";
+import { leaves, works } from "../../spaces/tests/placed.ts";
 
 const stores: Record<string, () => Store | Promise<Store>> = {
   memory: () => memoryStore(),
@@ -141,26 +142,18 @@ for (const store of Object.keys(stores)) {
       const [plan, other] = [await on.channel("plan"), await on.channel("other")];
       await on.own(plan, ["scout"]);
       await on.space("scout");
-      const leaves = (agent: string) =>
-        on.call("member.remove", { space: k.shop, member: { kind: "agent", id: agent } });
-      const joins = (agent: string) =>
-        on.call("member.set", {
-          space: k.shop,
-          member: { kind: "agent", id: agent },
-          role: "editor",
-        });
-      await leaves("scout");
+      await leaves(k.runtime, "scout", k.shop, ana);
       assertEquals([await on.answers(plan), await on.answers(other)], [["lead"], ["lead"]]);
-      // Back, the channel that chose it has it again; the space has moved on.
-      await joins("scout");
-      assertEquals([await on.answers(plan), await on.answers(other)], [["scout"], ["lead"]]);
+      // Back, those that chose it have it again.
+      await works(k.runtime, "scout", k.shop, ana);
+      assertEquals([await on.answers(plan), await on.answers(other)], [["scout"], ["scout"]]);
       // With no agent chosen for the space, one leaving brings no other in.
       await on.space(null);
-      await leaves("deep");
+      await leaves(k.runtime, "deep", k.shop, ana);
       assertEquals(await on.answers(other), []);
       // Nobody left at all: nobody answers, and a message is still said.
       await on.space("lead");
-      for (const agent of ["scout", "lead"]) await leaves(agent);
+      for (const agent of ["scout", "lead"]) await leaves(k.runtime, agent, k.shop, ana);
       assertEquals([await on.answers(plan), await on.answers(other)], [[], []]);
     }));
 }

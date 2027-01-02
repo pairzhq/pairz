@@ -1,11 +1,11 @@
 /**
  * Connects with the person's own account. An address without a space is
- * personal. An address with a space adds to that catalog. Either way the
+ * their own, in their Personal space. An address with a space adds to that catalog. Either way the
  * org's policy can require approval before any request reaches the server.
- * `shared`: a space's managers lend this sign-in to everyone in that space (a
- * service account); never the org's servers or a personal one. The entry's
- * mode can decide it: one account for the space (`space`) is its managers'
- * to connect, shared; one nobody signs in to (`none`) is turned on by who may
+ * `shared`: who manages a space lends this sign-in to everyone there (a
+ * service account), in those of the integration's spaces they manage; never
+ * in all spaces. The entry's mode can decide it: one account for the space
+ * (`space`) is its managers' to connect, shared; one nobody signs in to (`none`) is turned on by who may
  * change it, for everyone it's installed for, and refused if it asks for a
  * sign-in. An entry whose sign-in server registers no clients by itself is
  * marked as needing its setup (`mcp_setup`): a client given in `mcp.edit`.
@@ -13,16 +13,16 @@
  */
 import { type Context, defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
 import { digest, seal } from "../../accounts/contract.ts";
-import { must } from "../../spaces/contract.ts";
+import { ORG, within } from "../../spaces/contract.ts";
 import type { McpConnected, McpPending } from "../contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
-import { add, modeOf, open, servers, visible } from "../lib/catalog.ts";
+import { add, modeOf, open, servers, verbsFor, visible } from "../lib/catalog.ts";
 import { keyOf } from "../lib/header.ts";
 import { reachable } from "../lib/http.ts";
-import { ORG, SELF } from "../lib/policy.ts";
 import { open as session, type Unauthorized } from "../lib/rpc.ts";
 import { clientSecretOf, connections, listed, notLoadedOf } from "../lib/session.ts";
 import { settingsOf } from "../lib/settings.ts";
+import { lends } from "../lib/status.ts";
 import { guarded } from "../lib/http.ts";
 import { begin } from "../lib/signin.ts";
 import { discover } from "../lib/auth.ts";
@@ -43,7 +43,7 @@ export default defineAction({
     // One of the catalog's, by its id.
     /** @maxLength 64 */
     server?: string;
-    // Or one by its address. Omit space for a personal server ("*": the org's).
+    // Or one by its address. Omit space for one's own ("*": the org's).
     /** @maxLength 2000 */
     url?: string;
     /** @pattern ^[a-z][a-z0-9-]{0,23}$ */
@@ -84,30 +84,37 @@ export default defineAction({
     if (!await open(ctx, entry)) {
       throw forbidden("This org's spaces have no servers: only the org's own.");
     }
-    const _id = (await digest(`${person}\n${entry.in}\n${entry.name}`)).slice(0, 32);
-    const before = await connections(ctx).findOne({ _id });
+    // Theirs to it, or one from before the catalog, which becomes that.
+    const before = (await connections(ctx).find({ person })).find((doc) =>
+      doc.server ? doc.server === entry._id : doc.name === entry.name && within(doc.in, entry.in)
+    );
+    const _id = before?._id ?? (await digest(`${person}\n${entry._id}`)).slice(0, 32);
     const mode = modeOf(entry);
     if (mode === "none") {
       throw failure("invalid", "Nobody signs in to it: it's on for everyone it's installed for", {
         public: true,
       });
     }
-    // One account for the space, or none at all: everyone's it's installed for.
-    const shared = mode === "each" ? input.shared ?? before?.shared : entry.in !== SELF;
-    if (mode === "space") {
-      await must(ctx, "manage", entry.in, "A manager of this space connects its one account.");
-    } else if (entry.in === ORG || entry.in === SELF) {
-      if (shared && mode === "each") {
-        throw forbidden("Only a space's servers are shared: each person connects their own.");
-      }
-    } else {
-      await must(ctx, shared ? "manage" : "write", entry.in, "You can't connect servers there.");
+    const shared = mode === "space" || (input.shared ?? before?.shared ?? false);
+    const lent = shared ? await lends(ctx, entry) : [];
+    if (shared && !lent.length) {
+      throw forbidden(
+        mode === "space"
+          ? "A manager of this space connects its one account."
+          : entry.in.includes(ORG)
+          ? "Only a space's servers are shared: each person connects their own."
+          : "You can't connect servers there.",
+      );
+    }
+    // What all spaces see, each of them connects; else who may write in one that sees it.
+    if (!entry.in.includes(ORG) && !(await verbsFor(ctx, entry.in)).has("write")) {
+      throw forbidden("You can't connect servers there.");
     }
     const settings = settingsOf(ctx);
     const doc: Connection = {
       _id,
       person,
-      in: entry.in,
+      in: shared ? lent : entry.in,
       name: entry.name,
       url: entry.url,
       server: entry._id,

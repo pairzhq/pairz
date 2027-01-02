@@ -22,6 +22,7 @@ import { contacts } from "../../contacts/mod.ts";
 import { join } from "./join.ts";
 import { test } from "../../../testing/mod.ts";
 import { attached } from "../../chat/tests/fixtures/files.ts";
+import { placed, works } from "./placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -114,7 +115,7 @@ const app = defineFeature({
 const setup = async (fn: (rt: Runtime, mine: string) => Promise<void>) => {
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, app],
+    features: [models, chat, spaces, placed, identity, contacts, app],
   });
   try {
     const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
@@ -122,11 +123,7 @@ const setup = async (fn: (rt: Runtime, mine: string) => Promise<void>) => {
     await join(rt, "launch", bob, "viewer", ana);
     // The lead works in new spaces (the app's default); the helper, where Ana adds it.
     for (const where of [space, "launch"]) {
-      await rt.call("member.set", {
-        space: where,
-        member: { kind: "agent", id: "helper" },
-        role: "editor",
-      }, { actor: ana });
+      await works(rt, "helper", where, ana);
     }
     await fn(rt, space);
   } finally {

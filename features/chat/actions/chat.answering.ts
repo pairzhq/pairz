@@ -11,6 +11,7 @@
 import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
 import { rosterOf } from "../lib/agents.ts";
+import { placeIn } from "../lib/chat-of.ts";
 import { mustAnswer } from "../lib/responders.ts";
 
 export default defineAction({
@@ -28,7 +29,7 @@ export default defineAction({
     if (!thread) {
       throw failure("not_found", `No conversation "${input.thread}".`, { public: true });
     }
-    if (input.agents) await mustAnswer(ctx, input.agents, await rosterOf(ctx, thread.in));
+    if (input.agents) await mustAnswer(ctx, input.agents, await rosterOf(ctx, placeIn(thread)));
     const set = await threads.updateOne(
       { _id: input.thread },
       input.agents ? { $set: { agents: input.agents } } : { $unset: { agents: "" } },

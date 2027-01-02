@@ -14,6 +14,7 @@ import { test } from "../../../testing/mod.ts";
 import type { Approval, Message } from "../mod.ts";
 import { ana, archiveKit, bob, carla, gate, type Kit, until } from "./archive-kit.ts";
 import { yesToShares } from "./yes.ts";
+import { leaves, works } from "../../spaces/tests/placed.ts";
 
 const archive = (k: Kit, thread: string, actor: Actor = ana) =>
   k.runtime.call("chat.archive", { thread, archived: true }, { actor });
@@ -220,15 +221,8 @@ test("what an agent sends into an archived chat from another one brings it back"
 /** A space where Scout answers and Lead doesn't, for work handed over. */
 async function research(k: Kit) {
   await k.runtime.call("space.create", { id: "research", name: "Research" }, { actor: ana });
-  await k.runtime.call("member.set", {
-    space: "research",
-    member: { kind: "agent", id: "scout" },
-    role: "editor",
-  }, { actor: ana });
-  await k.runtime.call("member.remove", {
-    space: "research",
-    member: { kind: "agent", id: "lead" },
-  }, { actor: ana });
+  await works(k.runtime, "scout", "research", ana);
+  await leaves(k.runtime, "lead", "research", ana);
 }
 
 test("an answer handed back brings back the chat it was handed from", async () => {

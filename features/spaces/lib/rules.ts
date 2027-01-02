@@ -5,8 +5,7 @@
  * spaces they may write (or manage, for some), plus documents shared with
  * them on their own and those documents' parts (a chat's messages come with
  * it), a contact only what its collection lets one read (a chat's messages,
- * not its agents' private steps); documents that are members (agents) are
- * read where they work too, and what the org keeps for all its spaces
+ * not its agents' private steps), and what the org keeps for all its spaces
  * (skills, `in: "*"`) wherever its people work, but not by a contact, the
  * public or an agent from outside. A
  * query that names a space, or a document it reaches, needs nothing more:
@@ -31,7 +30,6 @@ import {
   type ReadContext,
   whereOf,
 } from "../../../runtime/mod.ts";
-import { membersOf } from "./agents.ts";
 import { othersAt } from "./audience.ts";
 import { outsideOf } from "./outside.ts";
 import {
@@ -48,7 +46,7 @@ import {
   type Verb,
   where,
 } from "./reach.ts";
-import { GUESTS, listOf, OUT, placeOf, thingAt, without } from "./seen.ts";
+import { GUESTS, listOf, OUT, placeKey, placeOf, thingAt, without } from "./seen.ts";
 
 /**
  * The `shared` resource: collections whose documents live in spaces, the
@@ -57,9 +55,10 @@ import { GUESTS, listOf, OUT, placeOf, thingAt, without } from "./seen.ts";
  * changing one needs where it lives (`write`: "write" by default, "manage"
  * for those only its managers change), whether those the org keeps for itself
  * (`in: "*"`) are read in every space, by its people and the agents working
- * for them (`org`), whether its documents are members
- * of spaces themselves (`member`: the kind, `agent` for agents people make),
- * readable too where they're members, and whether each is part of a document
+ * for them (`org`), whether each works in the spaces on its list (`works`:
+ * agents; the app declares some in code, each there with no document until
+ * someone says more of it, and who manages a space brings one in and takes it
+ * out, showing.ts), and whether each is part of a document
  * of another shared collection (`part`: that collection, which its field of
  * the same name names: a message's `thread`), reached with it when that
  * document is shared on its own, and what of it a contact reads (`contact`:
@@ -75,7 +74,7 @@ export type Shared = Record<
     field?: string;
     drew?: boolean;
     write?: Verb;
-    member?: string;
+    works?: boolean;
     org?: boolean;
     part?: string;
     contact?: Filter;
@@ -215,13 +214,14 @@ export async function whole(
 
 /**
  * The places of things several spaces see (a channel's messages say the channel), of those
- * `named`, or else all, that `sees` answers for.
+ * `named`, or else all, that `sees` answers for; asked for its `parts`, what they may still say.
  */
 async function severalOf(
   of: string,
   named: string[] | undefined,
   sees: Filter | true,
   ctx: ReadContext,
+  parts = false,
 ): Promise<string[]> {
   type Thing = { _id: string; in: string[] };
   const things = ctx.db.collection<Thing>(of);
@@ -237,7 +237,12 @@ async function severalOf(
   for (const doc of found) {
     const place = placeOf(of, doc);
     const thing = thingAt(place, ctx);
-    if (!thing) continue;
+    if (!thing) {
+      // One space sees it, or all: what's part of it says so, and what it hasn't come to yet,
+      // while who sees it changes, still says the thing itself.
+      if (parts && (sees === true || matches(doc, sees))) places.add(placeKey(of, doc._id));
+      continue;
+    }
     // A thread of a channel several spaces see: the channel says.
     const says = thing.id === doc._id ? doc : await things.findOne({ _id: thing.id });
     if (says && (sees === true || matches(says, sees))) places.add(place);
@@ -282,12 +287,12 @@ export const rules: Guard = async (
 ) => {
   const { collection, access, write: kind, filter, direct } = operation;
   const shared = (ctx.resources.shared ?? {}) as Shared;
-  const own = ["space", "member", "request", "invitation"];
+  const own = ["space", "member", "request", "invitation", "org"];
   if (!Object.hasOwn(shared, collection) && !own.includes(collection)) return undefined;
   if (direct && access === "write" && own.includes(collection)) {
     throw failure(
       "forbidden",
-      "Spaces, their members, invitations and requests change through their Actions.",
+      "Spaces, the org, members, invitations and requests change through their Actions.",
       { public: true },
     );
   }
@@ -313,6 +318,12 @@ export const rules: Guard = async (
       person: actor.id,
     });
     return email ? { $or: [managed, { email }] } : managed;
+  }
+  // What the org says of itself: its people's to read (who answers for it isn't content).
+  if (collection === "org") {
+    return reach.get(ORG)?.can.has(access === "read" ? "read" : "manage")
+      ? true
+      : on("_id", NOTHING);
   }
   // Requests: seen by the managers of their space, and by whom they're for.
   if (collection === "request") {
@@ -344,7 +355,7 @@ export const rules: Guard = async (
     }
     return { space: { $in: spaces } };
   }
-  const { field = "in", write = "write", member, org, part, contact, list } = shared[collection];
+  const { field = "in", write = "write", org, part, contact, list } = shared[collection];
   const wholeOf = list ? collection : part && shared[part]?.list ? part : undefined;
   if (wholeOf) {
     return await listed(actor, operation, {
@@ -399,13 +410,10 @@ export const rules: Guard = async (
   const whole = part ? filter?.[part] : undefined;
   const asked = wholes.find(([id]) => id === whole);
   if (asked) return and({ [field]: asked[1] });
-  // Documents that are members (agents) are read where they work too.
-  const members = member && access === "read" ? await membersOf(ctx, spaces, member) : [];
   // Only what's reached, so a store can use its indexes (a contact reaches no space at all).
   const anyOf: Filter[] = [
     ...(spaces.length ? [{ [field]: { $in: spaces } }] : []),
     ...docs.map(([id, home]) => ({ _id: id, [field]: home })),
-    ...(members.length ? [{ _id: { $in: members } }] : []),
     ...wholes.map(([id, home]) => ({ [part!]: id, [field]: home })),
   ];
   return and(anyOf.length > 1 ? { $or: anyOf } : anyOf[0] ?? { [field]: { $in: [] } });
@@ -490,7 +498,7 @@ async function listed(
   const mine: Filter[] = [];
   if (isPart) {
     const wholes = verb === "manage" ? may : seen.listed;
-    const places = [...seen.places, ...await severalOf(of, ids, wholes, ctx)];
+    const places = [...seen.places, ...await severalOf(of, ids, wholes, ctx, true)];
     if (places.length) mine.push(on("in", { $in: [...new Set(places)] }));
   } else {
     mine.push(rule as Filter);

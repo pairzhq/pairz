@@ -9,7 +9,7 @@ import { type Thread, type ToolContext, workIn, type WorkVerb } from "../../chat
 import type { Listed, Routine } from "../collections/routine.ts";
 import { chatTitle } from "./routines.ts";
 import { describe, moment, oftenPerDay, type Schedule } from "./schedule.ts";
-import { ALL, nameOf, only } from "../../spaces/contract.ts";
+import { ALL, nameOf, only, thingAt } from "../../spaces/contract.ts";
 
 type Space = { _id: string; can?: string[] };
 
@@ -19,15 +19,12 @@ export const offer = (_agent: string, thread: Thread, ctx: ViewContext) => {
   const spaces = ctx.db.collection("space").query<Space[]>("reached", {}).value;
   // What all spaces see is made by who runs the org; among several spaces' people, by who may in
   // each: making one says so.
-  const at: string[] = [thread.in].flat();
-  if (at.includes(ALL)) {
+  if (thread.in.includes(ALL)) {
     return !!ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value?.all;
   }
-  const one = only(at);
-  const found = spaces?.find((s) => s._id === one);
-  return found
-    ? !!found.can?.includes("write")
-    : !!spaces && (one === undefined || one.includes(":"));
+  const one = only(thread.in);
+  return !!spaces && (one === undefined || !!thingAt(one, ctx) ||
+    !!spaces.find((s) => s._id === one)?.can?.includes("write"));
 };
 
 /**

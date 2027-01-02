@@ -30,6 +30,7 @@
 import { type Context, defineAction, failure, invalid } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
+import { placeIn, seenAt } from "../lib/chat-of.ts";
 import { MEDIA_TYPE, MEDIA_TYPE_LENGTH, type MediaType, type VoiceGiven } from "../lib/file.ts";
 
 /** The most a file's content may be, as base64 (about 10 MB): as a person's file. */
@@ -158,17 +159,17 @@ export default defineAction({
     const threads = ctx.db.collection<Thread>("thread");
     const existing = await threads.findOne({ _id: input.thread });
     // A conversation moves between spaces with everything in it (`chat.move`), never by an import.
-    if (existing && input.in && existing.in !== input.in) {
+    if (existing && input.in && placeIn(existing) !== input.in) {
       throw invalid(`Chat "${input.thread}" is in another space: chat.move moves it.`);
     }
-    const where = existing?.in ?? input.in;
+    const where = placeIn(existing) ?? input.in;
     const moved = input.at ? isoOf(input.at, "The thread's time") : undefined;
-    const seen = new Set<string>();
+    const ids = new Set<string>();
     const messages: Message[] = [];
     const files: Record<string, unknown>[] = [];
     for (const [n, given] of input.messages.entries()) {
-      if (seen.has(given.id)) throw invalid(`Message "${given.id}" is given twice.`);
-      seen.add(given.id);
+      if (ids.has(given.id)) throw invalid(`Message "${given.id}" is given twice.`);
+      ids.add(given.id);
       const at = isoOf(given.at, `Message ${n + 1}`);
       const own = await Promise.all((given.files ?? []).map(async (file, i) => ({
         _id: `${given.id}:file.${i}`,
@@ -203,6 +204,7 @@ export default defineAction({
         at,
       });
     }
+    const seen = await seenAt(ctx, existing ? undefined : where);
     await ctx.transaction(async (tx) => {
       const replace = (collection: string, doc: { _id: string }) =>
         tx.db.collection(collection).replaceOne({ _id: doc._id }, doc, {
@@ -211,7 +213,7 @@ export default defineAction({
         });
       await tx.db.collection<Thread>("thread").updateOne({ _id: input.thread }, {
         $set: {
-          ...(where ? { in: where } : {}),
+          ...seen,
           ...(input.title ? { title: input.title } : {}),
           ...(input.agents ? { agents: input.agents } : {}),
           at: existing?.at ?? moved ?? messages[0]?.at ?? new Date().toISOString(),

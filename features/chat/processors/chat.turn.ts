@@ -18,7 +18,7 @@ import type { Approval } from "../collections/approval.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import type { Posted } from "../actions/chat.post.ts";
-import { asAgent, spaceOf } from "../lib/acting.ts";
+import { asAgent, placeOfThread } from "../lib/acting.ts";
 import { type AgentModel, agentsNamed, modelOf, now, SEND, turnOf } from "../lib/agents.ts";
 import { ask, inCode } from "../lib/asks.ts";
 import { envVar } from "../../../runtime/legacy-env.ts";
@@ -30,7 +30,7 @@ import { type LiveWriter, liveWriter } from "../lib/live.ts";
 import { originOf, sameWork, workingFor } from "../lib/origin.ts";
 import { previewOf, type Refused, shareAsk } from "../lib/share.ts";
 import { audience, nameOf, namesFor } from "../../spaces/contract.ts";
-import { chatOf } from "../lib/chat-of.ts";
+import { chatOf, placeIn, spaceIn, usedAt } from "../lib/chat-of.ts";
 import { type Plan, think } from "../lib/steps.ts";
 import {
   placeOf,
@@ -103,7 +103,7 @@ export default defineProcessor({
     const same = by && ctx.actor?.kind === by.kind && ctx.actor?.id === by.id;
     const actor = by && told && !same ? by : ctx.actor;
     // Only someone's turn needs to know where it works.
-    const where = principalOf(actor) ? await spaceOf(ctx, thread) : undefined;
+    const where = principalOf(actor) ? await placeOfThread(ctx, thread) : undefined;
     // What it is: the app's, or one people made that works where this thread is.
     const asker = asAgent(ctx, agent, thread, where, [], actor);
     const what = (await agentsNamed(asker, [agent]))[agent];
@@ -316,6 +316,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
   const viewer = { kind: "agent", name: t.agent };
   const current = await ctx.db.collection<Thread>("thread").findOne({ _id: t.thread }) ??
     { _id: t.thread, at: "" };
+  const place = placeIn(current);
   // The agent as the turn found it (its sources asked here, as trusted code: the org's version
   // of one of the app's, whoever it's talking with), so the prompt doesn't work it out again as
   // a read for the agent, which reads only what its person does.
@@ -396,11 +397,11 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
     ctx,
     t,
     run,
-    current.in,
+    place,
     offered.every((tool) => tools[tool.name]?.aside === true),
   );
   // Asked once a run: a change reaches its next reply, never a step halfway.
-  const model = await modelFor(ctx, t.agent, agent, current.in, t.thread);
+  const model = await modelFor(ctx, t.agent, agent, spaceIn(current), t.thread);
   // The chat this conversation belongs to (its own, its notes', a subthread's), worked out once a
   // turn and only when it writes: what it says here brings it back when it's archived.
   let chatOfTurn: Promise<string> | undefined;
@@ -435,7 +436,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
                 thread: t.thread,
                 agent: t.agent,
                 turn: run,
-                ...(current.in ? { space: current.in } : {}),
+                ...usedAt(place),
               },
             }, live),
         );
@@ -487,7 +488,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
       // each one did whatever order they started in. Their results keep the model's order.
       const ran = await Promise.all(calls.map(async (call, i) => {
         // Where it runs: its id (run again once answered, `<callId>:again`), its turn, its step.
-        const place: ToolAt = {
+        const where: ToolAt = {
           agent: t.agent,
           thread: t.thread,
           trigger: t.trigger,
@@ -496,12 +497,12 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
           hops: t.hops,
           step: id,
           chat,
-          ...(current.in ? { in: current.in } : {}),
+          ...(place ? { in: place } : {}),
         };
         const told = rerun?.told[i];
         const done: Ran & { calls?: Step[] } = told !== undefined
           ? { output: told }
-          : await perform(ctx, acting, call, place, { offered, messaging, plan });
+          : await perform(ctx, acting, call, where, { offered, messaging, plan });
         live.result(call.id, done.output);
         const made: Step = {
           ...call,
@@ -553,7 +554,7 @@ const turn = async (ctx: Context, event: Event, acting: Acting, agent: Agent) =>
         await tx.db.collection("message").insertOne({
           _id: id,
           thread: t.thread,
-          ...(current.in ? { in: current.in } : {}),
+          ...(place ? { in: place } : {}),
           from: t.agent,
           to: [],
           private: true,

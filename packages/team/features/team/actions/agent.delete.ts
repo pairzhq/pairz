@@ -1,35 +1,29 @@
 /**
- * `agent.delete`: removes an agent people made, from everywhere it works. One
- * of the app's agents deleted, by the org's owners and admins, is off the
- * org's team: it leaves every space and joins no new one (`agent.restore`
- * puts it back).
+ * `agent.delete`: removes an agent people made, from everywhere it works, by
+ * who manages every space it works in. One of the app's stays the app's: taken
+ * off the org's team, by its owners and admins, it works in no space until
+ * someone gives it one (`seen.set`), as the org had it.
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { leaveEverywhere, ORG } from "pairz/features/spaces/contract";
 import type { AgentDoc } from "../collections/agent.ts";
-import { forbidden, runsTeam, takeOff } from "../lib/agents.ts";
+import { forbidden } from "../lib/agents.ts";
 
 export default defineAction({
   description:
-    "Removes an agent people made from everywhere it works, or takes one of the app's off the org's team",
+    "Removes an agent people made from everywhere it works, or takes one of the app's out of every space",
   allow: inPerson,
   atomic: true,
   run: async (ctx, input: { agent: string }) => {
     if (agentsOf(ctx)[input.agent]) {
-      // One of the app's: off the org's team, as the org had it.
-      await runsTeam(ctx);
-      await takeOff(ctx, input.agent);
-      await leaveEverywhere(ctx, input.agent);
+      await ctx.call("seen.set", { on: "agent", id: input.agent, in: [] });
       return { off: input.agent };
     }
-    const known = await ctx.db.collection<AgentDoc>("agent").findOne({ _id: input.agent });
-    if (!known) throw invalid(`No agent "${input.agent}" to remove.`);
-    if (known.in === ORG) {
-      await runsTeam(ctx);
-      await leaveEverywhere(ctx, input.agent);
+    const agents = ctx.db.collection<AgentDoc>("agent");
+    if (!await agents.findOne({ _id: input.agent })) {
+      throw invalid(`No agent "${input.agent}" to remove.`);
     }
-    const gone = await ctx.db.collection("agent").deleteOne({ _id: input.agent });
+    const gone = await agents.deleteOne({ _id: input.agent });
     if (!gone.deletedCount) throw forbidden(input.agent);
     return { deleted: input.agent };
   },

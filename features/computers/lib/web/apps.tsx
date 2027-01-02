@@ -1,6 +1,8 @@
 /**
  * A space's Apps (kind `computer.apps`, its Apps tab, item `{ _id }`, the
- * space): what was published from its computers, the latest first, each a row
+ * space; the org's, `"*"`, those of every space the person is in, or of the
+ * one picked there, `hints.space`, each row saying its space): what was
+ * published from its computers, the latest first, each a row
  * with its name (its job's, else the one it's published under), where it is,
  * who published it and when. One opens as an item of the tab (`hints.item`,
  * its preview: its own address, Back to the list), on its own screen
@@ -22,6 +24,7 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import type { Team } from "../../../chat/contract.ts";
 import { nameOf as personName, namesIn, type Reached } from "../../../spaces/contract.ts";
+import { SeenTag } from "../../../spaces/contract.web.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
@@ -33,7 +36,9 @@ import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
 export const appsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const id = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const id = typeof ctx.hints.space === "string"
+    ? ctx.hints.space
+    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   const previews = ctx.db.collection("preview").query<Preview[]>("here", { in: id }).value;
   const compact = ctx.hints.mode === "panel";
   const opened = typeof ctx.hints.item === "string" ? ctx.hints.item : undefined;
@@ -45,8 +50,14 @@ export const appsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): R
       {!apps
         ? [0, 1].map((i) => <Skeleton key={i} height={compact ? 64 : 72} radius="lg" />)
         : opened
-        ? openedApp(apps.find((p) => p._id === opened), id, ctx)
-        : <Apps apps={apps} names={namesIn(ctx, apps.map((p) => `person:${p.by}`))} />}
+        ? openedApp(apps.find((p) => p._id === opened), ctx)
+        : (
+          <Apps
+            apps={apps}
+            names={namesIn(ctx, apps.map((p) => `person:${p.by}`))}
+            seen={(p) => <SeenTag ctx={ctx} value={[p.space]} here={id} />}
+          />
+        )}
     </div>
   );
 };
@@ -54,10 +65,10 @@ export const appsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): R
 /** One app, with what its screen needs of its space: the computer it runs on, and who's who. */
 function openedApp(
   app: Preview | undefined,
-  id: string,
   ctx: ViewContext<ReactNode>,
 ): ReactNode {
   if (!app) return <Notice tone="neutral" icon="globe">{say("appGone")}</Notice>;
+  const id = app.space;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
   const desks = ctx.db.collection("desk").query<Desk[]>("here", { in: id }).value;
   const mine = ctx.db.collection("computer").query<Computer[]>("mine", {}).value;
@@ -92,7 +103,14 @@ function openedApp(
   );
 }
 
-function Apps({ apps, names }: { apps: Preview[]; names: Record<string, string> }): ReactNode {
+function Apps(
+  { apps, names, seen }: {
+    apps: Preview[];
+    names: Record<string, string>;
+    /** What a row says of its space, where it isn't the page's. */
+    seen(app: Preview): ReactNode;
+  },
+): ReactNode {
   if (!apps.length) {
     return (
       <EmptyState icon="globe" tone="primary" title={say("appsNone")}>
@@ -126,6 +144,7 @@ function Apps({ apps, names }: { apps: Preview[]; names: Record<string, string> 
                     time: <Time at={p.published ?? p.at} />,
                   })}
                 </p>
+                {seen(p)}
               </div>
               <div className="preview-actions">
                 {url

@@ -2,9 +2,8 @@
  * Spaces and their members, as the web says them: a space's name (yours is
  * "Personal"), spaces in the sidebar's order, those archived apart, those
  * something can move to, who a member is (`person:ana`, `agent:maya`, a
- * space drawing on this one), members in the order a list shows them and
- * by kind, what each role lets (an agent's, its own words), and an
- * invitation in words.
+ * space drawing on this one), what each role lets (an agent's, its own words),
+ * an invitation in words, and what chat says of agents.
  */
 import type { Member, Reached, Space } from "../../contract.ts";
 import { nameOf } from "../names.ts";
@@ -168,42 +167,16 @@ export const invitedNote = (emails: string[]) =>
 export const roleName = (role: string) =>
   ROLES.find((r) => r.value === role)?.label ?? role[0]?.toUpperCase() + role.slice(1);
 
-/** Members as a list shows them: you, then people by name, then agents, then spaces. */
-export function byMember(
-  members: Member[],
-  me?: string,
-  names: Record<string, string> = {},
-): Member[] {
-  const rank = (m: Member) => {
-    const who = whoOf(m.member);
-    if (who.kind === "person") return who.id === me ? 0 : 1;
-    return who.kind === "agent" ? 2 : 3;
-  };
-  return [...members].sort((a, b) =>
-    rank(a) - rank(b) ||
-    whoOf(a.member, names).name.localeCompare(whoOf(b.member, names).name, undefined, {
-      sensitivity: "base",
-    })
-  );
-}
-
-/**
- * Members by kind, as the Members tab lists them: people, agents, and spaces
- * drawing on this one. Others (developer keys) are other front ends' to show.
- */
-export function byKind(
-  members: Member[],
-): { people: Member[]; agents: Member[]; spaces: Member[] } {
-  const of = (kind: string) => members.filter((m) => whoOf(m.member).kind === kind);
-  return { people: of("person"), agents: of("agent"), spaces: of("space") };
-}
+/** The agents among them. */
+export const agentsIn = (members: Member[]) =>
+  members.filter((m) => whoOf(m.member).kind === "agent");
 
 /** The people among them. */
 export const peopleIn = (members: Member[]) =>
   members.filter((m) => whoOf(m.member).kind === "person");
 
-/** Whether `key` is the only one who manages the space: then they can't leave it unmanaged. */
-export const lastManager = (members: Member[], key: string) => {
-  const managers = members.filter((m) => m.role === "manager" && !m.on);
-  return managers.length === 1 && managers[0].member === key;
-};
+/** What chat's `thread.agents` says of an agent: what it's shown as, does, and where it belongs. */
+export type AgentShown = { name?: string; icon?: string; description?: string; in?: string };
+
+/** Who answers in a space, as `thread.agents` says, and what each agent asked about is. */
+export type Roster = { here: string[]; default: string[]; agents: Record<string, AgentShown> };
