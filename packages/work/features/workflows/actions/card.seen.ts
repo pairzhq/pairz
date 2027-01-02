@@ -13,6 +13,8 @@ import { ownOf, seenBy } from "../lib/whose.ts";
 
 export default defineAction({
   description: "Says whose a card is, and so who sees it",
+  // Its caller may take their own space off, and no other: `seen.set` has said so.
+  as: "workflows",
   // No `allow`: only code calls it (`seen.set`).
   atomic: true,
   run: async (ctx, { id, in: given }: { id: string; in: Seen }) =>

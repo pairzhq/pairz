@@ -22,24 +22,24 @@ export default defineProcessor({
   key: (event) => String((event.data.doc as { _id: string })._id),
   run: async (ctx, event) => {
     const { _id } = event.data.doc as { _id: string };
-    const cards = ctx.db.collection<Card>("card");
-    const workflows = ctx.db.collection<Workflow>("workflow");
-    const workflow = await workflows.findOne({ _id });
+    const workflow = await ctx.db.collection<Workflow>("workflow").findOne({ _id });
     if (!workflow || workflow.watching === undefined) return;
     const watch = JSON.stringify(workflow.watch ?? []);
     let after = "";
     for (let done = 0;;) {
-      const page = await cards.find({ workflow: _id, _id: { $gt: after } }, {
-        sort: { _id: 1 },
-        limit: PAGE,
-        projection: { in: 1, own: 1 },
-      });
-      const going = page.length === PAGE;
-      done += page.length;
-      const same = await ctx.transaction(async (tx) => {
+      const last = await ctx.transaction(async (tx) => {
         const now = await tx.db.collection<Workflow>("workflow").findOne({ _id });
         // Changed again meanwhile: that change's own pass says it.
-        if (!now || JSON.stringify(now.watch ?? []) !== watch) return false;
+        if (!now || JSON.stringify(now.watch ?? []) !== watch) return undefined;
+        const page = await tx.db.collection<Card>("card").find({
+          workflow: _id,
+          _id: { $gt: after },
+        }, {
+          sort: { _id: 1 },
+          limit: PAGE,
+          projection: { in: 1, own: 1 },
+        });
+        const going = page.length === PAGE;
         // By who sees them now: few lists, however many cards.
         const lists = new Map<string, string[]>();
         for (const card of page) {
@@ -57,13 +57,14 @@ export default defineProcessor({
         }
         await tx.db.collection("workflow").updateOne(
           { _id },
-          going ? { $set: { watching: done } } : { $unset: { watching: "" } },
+          going ? { $set: { watching: done + PAGE } } : { $unset: { watching: "" } },
           { writeConcern: { w: 0 } },
         );
-        return true;
+        return going ? page.at(-1)!._id : undefined;
       });
-      if (!same || !going) return;
-      after = page.at(-1)!._id;
+      if (last === undefined) return;
+      after = last;
+      done += PAGE;
     }
   },
 });

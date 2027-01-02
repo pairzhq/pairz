@@ -291,6 +291,46 @@ for (const [name, make] of Object.entries(stores)) {
   });
 }
 
+test("who sees every card is rewritten a page at a time, and a change meanwhile wins", async () => {
+  const { rt, call, all, workflow } = await org(stores.memory);
+  try {
+    const own = ["alpha"];
+    await rt.call("test.put", {
+      collection: "card",
+      docs: Array.from({ length: 1_200 }, (_, i) => ({
+        _id: `c${i}`,
+        in: own,
+        own,
+        workflow,
+        column: "done",
+        order: (i + 1) * 1_024,
+        title: `Card ${i}`,
+        at: new Date(1.8e12 + i).toISOString(),
+      })),
+    });
+    const now = async () => (await all<Workflow>("ana", "workflow"))[0];
+    const lists = async () =>
+      [...new Set((await all("ana")).map((c) => `${c.in.join()} ${c.own.join()}`))].sort();
+    await call("ana", "workflow.update", { workflow, watch: ["mgmt"] });
+    await rt.idle();
+    assert.deepEqual([(await now()).watching, await lists()], [undefined, ["alpha,mgmt alpha"]]);
+    assert.equal((await all("rita")).length, 1_200);
+    // Changed twice at once: what's said last is how every card ends.
+    await Promise.all([
+      call("ana", "workflow.update", { workflow, watch: [] }),
+      call("ana", "workflow.update", { workflow, watch: ["beta"] }),
+    ]);
+    await rt.idle();
+    const { watch = [], watching } = await now();
+    assert.deepEqual([watching, await lists()], [
+      undefined,
+      [`${["alpha", ...watch].join()} alpha`],
+    ]);
+  } finally {
+    await rt.close();
+  }
+});
+
 test("an agent uses a workflow its space shares: that space's cards, and whose each is", async () => {
   const { rt, call, workflow, card } = await org(stores.memory);
   try {

@@ -138,7 +138,8 @@ export function BoardView(props: BoardProps): ReactNode {
   // Whose a card added at a column's foot is: this space's, or, in the org, as they last said.
   const [mine, setWhose] = useState<Seen | undefined>(() => startsAs(place, props.whose));
   const shared = !only(workflow.in);
-  const spaces = place === ALL && shared
+  // Where others' cards show too: in the org, and in a space that sees them all.
+  const spaces = shared && (place === ALL || workflow.watch?.includes(place))
     ? props.spaces.filter((space) => cards.some((c) => sees(c.own, space._id)))
     : [];
   const addingColumn = props.addingColumn ?? ownColumn;

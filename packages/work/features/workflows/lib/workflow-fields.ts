@@ -25,7 +25,7 @@ export const TYPES: Record<FieldType, string> = {
   choice: "one of its options",
   checkbox: "a checkbox (true or false)",
   link: "a web link",
-  card: "a card, or several",
+  card: "cards",
 };
 
 /** The longest text or link a field holds. */
