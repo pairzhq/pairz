@@ -34,10 +34,14 @@ const dir = await createRuntime({
     }),
   ],
 });
-const orgs = runtimes(async (id) => {
+const orgs = runtimes(async (id, upgrading) => {
   const org = await dir.query("org.info", { org: id });
   return org &&
-    await createRuntime({ store: storeOf(org), features: [...app, directoryMember(dir, org)] });
+    await createRuntime({
+      store: storeOf(org),
+      features: [...app, directoryMember(dir, org)],
+      upgrading, // Says why on the page people wait at, when a new release moves what's stored.
+    });
 });
 Deno.serve(dir.fetch);
 ```

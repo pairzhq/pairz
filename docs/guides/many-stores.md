@@ -35,11 +35,15 @@ app's fetch handler:
 import { atPath, createRuntime, runtimes } from "pairz";
 
 const units = runtimes(
-  async (id) => await createRuntime({ store: await storeOf(id), features }),
+  async (id, upgrading) => await createRuntime({ store: await storeOf(id), features, upgrading }),
   { unitOf: atPath("/s") },
 );
 Deno.serve(units.fetch); // Node and Bun: listen(units.fetch), from pairz/web/node
 ```
+
+While a unit opens, calls and sockets wait for it. A page waits 2 seconds, then says it's opening
+(in English or Portuguese, as the browser asks) and asks again by itself. Pass `upgrading` on to
+`createRuntime`, and it says why when a new release is making what's stored its own.
 
 `unitOf` says which unit a request is for: `{ id, base }`, or nothing. Give one way, or a list tried
 in order, where the first that finds one wins.

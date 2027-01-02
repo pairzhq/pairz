@@ -44,15 +44,7 @@ import {
   vouched,
 } from "pairz";
 import { enter, landing, personIn, profileOf, report } from "../enter.ts";
-import {
-  baseOf,
-  CURRENT,
-  json,
-  orgCookie,
-  orgsOf,
-  RESOLVE,
-  RESOLVE_BEFORE,
-} from "../http.ts";
+import { baseOf, CURRENT, json, orgCookie, orgsOf, RESOLVE, RESOLVE_BEFORE } from "../http.ts";
 import { settingsOf } from "../settings.ts";
 import { claimOf, infoOf } from "../state.ts";
 

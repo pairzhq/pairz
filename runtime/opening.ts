@@ -19,8 +19,7 @@ export function navigating(request: Request): boolean {
   return /text\/html/.test(request.headers.get("accept") ?? "");
 }
 
-const escape = (text: string) =>
-  text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A page with a title and a line under it that asks again in `seconds`. */
 export function waitingPage(
@@ -59,7 +58,8 @@ const WORDS = {
   },
   pt: {
     opening: (name?: string) => name ? `Abrindo ${name}…` : "Abrindo…",
-    upgrading: "Estamos preparando tudo para a nova versão. Isso acontece uma vez só e pode levar " +
+    upgrading:
+      "Estamos preparando tudo para a nova versão. Isso acontece uma vez só e pode levar " +
       "até um minuto em uma organização grande. Nada se perde, e esta página abre sozinha.",
   },
 };
