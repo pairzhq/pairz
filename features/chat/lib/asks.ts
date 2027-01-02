@@ -32,6 +32,7 @@ import { nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
 import type { Answer, Approval } from "../collections/approval.ts";
 import type { Grant } from "../collections/grant.ts";
 import type { Posted } from "../actions/chat.post.ts";
+import { placeOfThread } from "./acting.ts";
 import { type Origin, originKey, originOf } from "./origin.ts";
 import type { ToolContext } from "./types.ts";
 
@@ -279,14 +280,14 @@ export async function told(
     });
   }
   const me = ctx.actor!.id;
-  // In the conversation's space, wherever it was answered from.
+  // Where the conversation is, wherever it was answered from.
   const by = ctx.as({
     ...(asked.for === me
       ? ctx.actor!
       : { kind: "person", id: asked.for, ...(asked.staff ? { staff: true } : {}) }),
     ...(asked.origin ? { origin: asked.origin } : {}),
     ...ledBy(asked as unknown as Actor),
-    in: asked.in,
+    in: await placeOfThread(ctx, asked.thread),
   });
   const answered = asked.for === me
     ? {}

@@ -112,7 +112,11 @@ export type RosterSource = { action: string };
 export type Seated = Roster & { agents: Record<string, Agent> };
 
 /** What `thread.agents` tells a page: a roster, its people as `@` names them (but the asker). */
-export type Team = Omit<Seated, "people"> & { people: Named[] };
+export type Team = Omit<Seated, "people"> & {
+  people: Named[];
+  /** The asker only reads there: what they'd write is refused (a guest, where all spaces write). */
+  reads?: true;
+};
 
 export async function rosterOf(
   ctx: Pick<ReadContext, "resources" | "call">,

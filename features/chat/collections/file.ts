@@ -39,7 +39,7 @@ interface FileFields {
   transcript?: string;
   // Its conversation, once a message sends it.
   thread?: string;
-  // The space its thread is in.
+  // Where its thread is (`placeIn`).
   in?: string;
   // A tool's, from what it was given (an API's response), as an agent's step is: those in the
   // conversation from outside (a contact) never read it.

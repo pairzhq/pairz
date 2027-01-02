@@ -28,6 +28,10 @@ import { renameStep } from "./rename.tsx";
 import { responderStep } from "./responder.tsx";
 import { plain } from "./plain.ts";
 import { hangs } from "./replies.tsx";
+import { ALL } from "../../../spaces/contract.ts";
+import { spaceIn } from "../chat-of.ts";
+import { pageIn, threadPath } from "./here.ts";
+import { names } from "./who.ts";
 import { say } from "./words.ts";
 
 type Space = { _id: string; name: string; kind: string };
@@ -80,6 +84,7 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
     const listed = [...threads, ...shelved].find((t) => t._id === open);
     const title = listed ? titleOf(listed) : threadTitle(thread) || say("thisChat");
     const under = hangs(thread);
+    const at = spaceIn(thread);
     groups.push({
       title: say("thisChatGroup"),
       order: 10,
@@ -104,9 +109,9 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
           icon: "move" as const,
           keywords: [
             say("keywordSpace"),
-            ...(thread.in && named.has(thread.in) ? [named.get(thread.in)!] : []),
+            ...(at && named.has(at) ? [named.get(at)!] : []),
           ],
-          step: moveStep({ thread: open, title, from: thread.in, call: ctx.call, open: true }),
+          step: moveStep({ thread: open, title, from: at, call: ctx.call, open: true }),
         }]),
         ...(thread.starter ? [] : [archiveThis(ctx.call, {
           thread: open,
@@ -119,7 +124,9 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
 
   /** Where a chat is, as an item says it: its space; archived, so too. */
   const whereIs = (t: Listed) => {
-    const space = t.in && named.has(t.in) ? named.get(t.in) : undefined;
+    const space = (t.in ?? []).includes(ALL)
+      ? say("allSpaces")
+      : names((t.in ?? []).flatMap((one) => named.get(one) ?? [])) || undefined;
     if (!t.archived) return space;
     return space ? say("archivedIn", { space }) : say("archived");
   };
@@ -135,7 +142,7 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
         icon: "chat" as const,
         ...(description ? { description } : {}),
         keywords: [plain(t.first), plain(t.last)].filter(Boolean),
-        href: `/thread/${encodeURIComponent(t._id)}${inSpace(t.in)}`,
+        href: threadPath(t._id, pageIn(t, here)),
       };
     }),
   });
@@ -157,7 +164,7 @@ export const chatPaletteView = (_: unknown, ctx: ViewContext<ReactNode>): Palett
             space: here,
             name: named.get(here)!,
             personal: space?.kind === "personal",
-            existing: threads.filter((t) => t.in === here && t.channel),
+            existing: threads.filter((t) => t.in?.includes(here) && t.channel),
             call: ctx.call,
           }),
         }],

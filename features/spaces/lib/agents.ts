@@ -14,6 +14,7 @@
 import { type Context, forbidden, invalid, type ReadContext } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import type { Space } from "../collections/space.ts";
+import { readersOf } from "./audience.ts";
 import { declaredOf, type DeclaredSpace } from "./declared.ts";
 import { PERSONAL } from "./personal.ts";
 import { live, narrows, ORG, reachOf, verbsOn } from "./reach.ts";
@@ -178,20 +179,14 @@ export async function rosterAt(ctx: Context, place: string, people: boolean): Pr
   };
 }
 
-/** The people who are where a list says, by their ids: everyone in the org, for all its spaces. */
-async function peopleAt(ctx: Reads, list: Seen): Promise<string[]> {
-  const spaces = [...spacesOn(list), ...(list.includes(ALL) ? [ORG] : [])];
-  const members = await ctx.db.collection<Member>("member").find(
-    spaces.length === 1 ? { space: spaces[0] } : { space: { $in: spaces } },
-  );
-  return [
-    ...new Set(
-      members.filter((m) =>
-        !m.on && m.member.startsWith("person:") && live(m) &&
-        (m.space !== ORG || m.role !== "guest" || list.includes(GUESTS))
-      ).map((m) => m.member.slice("person:".length)),
-    ),
-  ].sort();
+/** The people of a space, by their ids; of what several spaces see, everyone who reads it. */
+async function peopleAt(ctx: ReadContext, list: Seen): Promise<string[]> {
+  const space = only(list);
+  const members = space
+    ? (await ctx.db.collection<Member>("member").find({ space }))
+      .filter((m) => !m.on && m.member.startsWith("person:") && live(m)).map((m) => m.member)
+    : [...(await readersOf(list, ctx)).people];
+  return members.map((one) => one.slice("person:".length)).sort();
 }
 
 /** One of the app's agents, as what has a list, whether or not it has a document yet. As the system. */

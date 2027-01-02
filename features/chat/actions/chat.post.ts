@@ -20,6 +20,7 @@ import { type Context, defineAction, grant } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import { agentsNamed, HISTORY, now, peopleIn, teamOf } from "../lib/agents.ts";
 import { awaitOf } from "../lib/awaits.ts";
+import { isSubthread } from "../lib/chat-of.ts";
 import { deliver } from "../lib/delivery.ts";
 import { workingFor } from "../lib/origin.ts";
 import { limitReached, prepare, type Send } from "../lib/send.ts";
@@ -177,7 +178,11 @@ async function written(
   await deliver(writer, copy ?? message, async (tx) => {
     // A new thread starts with its message's summary; an existing one moves.
     if (sent.thread) {
-      await tx.db.collection("thread").insertOne({ ...sent.thread, ...startedWith(message) });
+      const opened = { ...sent.thread, ...startedWith(message) };
+      // A subthread is made where its conversation is (`chat.hung`); any other, as its writer may.
+      if (isSubthread(sent.thread)) {
+        await tx.call("chat.hung", { thread: { ...opened, in: message.in } });
+      } else await tx.db.collection("thread").insertOne(opened);
       // A subthread's opening is said here, and moves no summary: it brings the chat back.
       if (message.thread === thread) await revived(tx, chat);
     } else await noted(tx, message, sent.chat ?? chat);

@@ -9,6 +9,7 @@ import resourceToolViews from "./resources/web/toolViews.ts";
 import viewDocumentHistory from "./views/web/document.history.tsx";
 import viewDocumentPalette from "./views/web/document.palette.tsx";
 import viewDocumentRead from "./views/web/document.read.tsx";
+import viewDocumentRows from "./views/web/document.rows.tsx";
 import viewDocumentStep from "./views/web/document.step.tsx";
 import viewDocument from "./views/web/document.tsx";
 import viewDocumentVersion from "./views/web/document.version.tsx";
@@ -44,6 +45,7 @@ export const documentsWeb: Feature = defineFeature({
     "document.history": viewDocumentHistory,
     "document.palette": viewDocumentPalette,
     "document.read": viewDocumentRead,
+    "document.rows": viewDocumentRows,
     "document.step": viewDocumentStep,
     "document": viewDocument,
     "document.version": viewDocumentVersion,

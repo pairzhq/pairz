@@ -1,5 +1,6 @@
 /**
- * A chat's header: what it's about, the space it's in (a link to its page),
+ * A chat's header: what it's about, the space it's in (a link to its page), or
+ * who sees it, when more do (its details, which say more, details.tsx),
  * and who's in it (agents as they're named, with their emoji); what the
  * chat offers beside it (`tools`: its staff notes' button); its menu, to
  * rename it, choose who answers there by default (responder.tsx), list its
@@ -25,6 +26,7 @@ import {
   Title,
 } from "../../../../hosts/web/mod.ts";
 import { archiveItem, type Archiving } from "./archive.tsx";
+import { useDetails } from "./details.tsx";
 import { moveStep } from "./move.tsx";
 import { renameItem } from "./rename.tsx";
 import { responderItem } from "./responder.tsx";
@@ -41,6 +43,7 @@ export function Header(
     title,
     thread,
     space,
+    seen,
     people,
     fresh,
     call,
@@ -57,6 +60,8 @@ export function Header(
     title: string;
     thread: string;
     space?: { _id: string; name: string; kind: string };
+    /** Who sees it, in a few words, when more than one space does: its details say more. */
+    seen?: ReactNode;
     people: Someone[];
     /** Where a new chat starts; none where people don't start them from a chat (channels). */
     fresh?: string;
@@ -86,6 +91,7 @@ export function Header(
 ): ReactNode {
   const shown = people.slice(0, 4);
   const personal = space?.kind === "personal";
+  const details = useDetails(thread, title);
   const items = [
     ...(made ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
     ...(responder ? [responderItem(thread, responder)] : []),
@@ -98,6 +104,7 @@ export function Header(
           openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
       },
     ]),
+    ...(made ? [details.item] : []),
     ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),
     ...(fresh ? [{ label: say("newChat"), icon: "compose" as const, href: fresh }] : []),
   ];
@@ -121,6 +128,17 @@ export function Header(
               {personal ? null : <Avatar name={space.name} kind="space" size={14} />}
               {personal ? say("personal") : space.name}
             </Chip>
+          )
+          : seen
+          ? (
+            <button
+              type="button"
+              className="chat-seen"
+              title={say("openDetails")}
+              onClick={details.open}
+            >
+              {seen}
+            </button>
           )
           : null}
       </div>
@@ -164,6 +182,7 @@ export function Header(
         )
         : null}
       {items.length ? <Menu label={say("chatMore")} align="end" items={items} /> : null}
+      {details.dialog}
     </header>
   );
 }

@@ -16,7 +16,7 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
-import { isSubthread } from "../chat-of.ts";
+import { isSubthread, placeIn } from "../chat-of.ts";
 import { mentionable } from "./agents.ts";
 import { names } from "./who.ts";
 import { say } from "./words.ts";
@@ -45,7 +45,7 @@ export const responderView = (
   // Whom it would follow: whoever answers in what it's in.
   const above = thread.about ?? (isSubthread(thread) ? thread.parent!.thread : undefined);
   const team = ctx.db.collection("thread").query<Team>("agents", {
-    ...(thread.in ? { in: thread.in } : {}),
+    ...(thread.in ? { in: placeIn(thread) } : {}),
     ...(above ? { thread: above } : {}),
   }).value;
   if (!team) return null;

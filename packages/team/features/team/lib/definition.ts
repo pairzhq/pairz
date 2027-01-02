@@ -56,6 +56,8 @@ export const definitionOf = (
     ...(doc.name && (doc.name !== doc._id || base) ? { name: doc.name } : {}),
     ...(doc.icon ? { icon: doc.icon } : {}),
     in: doc.in,
-    ...(base ? { from: CHANGES.some((field) => doc[field] !== undefined) ? "changed" : "app" } : {}),
+    ...(base
+      ? { from: CHANGES.some((field) => doc[field] !== undefined) ? "changed" : "app" }
+      : {}),
     ...(doc.like ? { like: doc.like } : {}),
   }) as Agent;

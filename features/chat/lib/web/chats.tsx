@@ -1,5 +1,6 @@
 /**
- * A space's chats (kind `chats`: its Chats tab, item `{ _id }`, the space):
+ * A space's chats (kind `chats`: its Chats tab, item `{ _id }`, the space), or
+ * the org's (`*`), each saying who else sees it:
  * the latest hundred, by when they were last written in (today, yesterday,
  * this week…), each with what it's called, what was said last, when, and
  * how long it is, and a menu to rename it, move it to another space or
@@ -23,14 +24,14 @@ import {
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
 import { channels, starterOf, threadsOf, type ThreadsSettings } from "../threads.ts";
+import { ALL } from "../../../spaces/contract.ts";
 import { addStep, byName } from "./add.tsx";
+import { mayAdd } from "./here.ts";
 import { ChatRow, rowLatest } from "./chat-row.tsx";
 import { byDay, type Listed, matches } from "./listed.ts";
 import { Shelf } from "./shelf.tsx";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
-
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** How many a tab lists: the latest. */
 const LIMIT = 100;
@@ -63,20 +64,20 @@ export const chatsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         space={space}
         compact={compact}
         full={threads.length >= LIMIT}
-        call={ctx.call}
+        ctx={ctx}
       />
     </>
   );
 };
 
 function Chats(
-  { threads, space, compact, full, call }: {
+  { threads, space, compact, full, ctx }: {
     threads: Listed[];
     space?: string;
     compact: boolean;
     /** There may be more than these. */
     full: boolean;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
   },
 ): ReactNode {
   const [search, setSearch] = useState("");
@@ -140,7 +141,9 @@ function Chats(
                   thread={t}
                   latest={rowLatest(t, shown)}
                   compact={compact}
-                  call={call}
+                  here={space}
+                  ctx={ctx}
+                  call={ctx.call}
                 />
               ))}
             </ul>
@@ -184,19 +187,24 @@ function namedView(
       <Named
         named={byName(named)}
         space={space}
-        name={found?.kind === "personal" ? say("personal") : found?.name ?? ""}
+        name={space === ALL
+          ? say("allSpaces")
+          : found?.kind === "personal"
+          ? say("personal")
+          : found?.name ?? ""}
         personal={found?.kind === "personal"}
         settings={settings}
         compact={compact}
         adding={query.add === "1"}
-        call={ctx.call}
+        may={mayAdd(ctx, space)}
+        ctx={ctx}
       />
     </>
   );
 }
 
 function Named(
-  { named, space, name, personal, settings, compact, adding, call }: {
+  { named, space, name, personal, settings, compact, adding, may, ctx }: {
     named: Listed[];
     space: string;
     name: string;
@@ -205,19 +213,22 @@ function Named(
     compact: boolean;
     /** Asked to add one as it opens (`?add=1`: a space's header's "Add channel"). */
     adding: boolean;
-    call: Call;
+    /** Whether it's the reader's to add one here. */
+    may: boolean;
+    ctx: ViewContext<ReactNode>;
   },
 ): ReactNode {
   const [search, setSearch] = useState("");
   const [others, setOthers] = useState(false);
   const [open, setOpen] = useState(false);
   const searched = useDeferredValue(search);
-  const add = settings.create === "list"
+  const { call } = ctx;
+  const add = settings.create === "list" && may
     ? () => openPalette(addStep({ space, name, personal, existing: named, call }))
     : undefined;
   // The space's starter, made the first time its list opens without it.
   const starter = settings.starter;
-  const missing = !!starter && !named.some((t) => t._id === starterOf(space));
+  const missing = !!starter && space !== ALL && !named.some((t) => t._id === starterOf(space));
   useEffect(() => {
     if (missing) {
       call("chat.open", { in: space, title: starter, channel: true, starter: true })
@@ -256,7 +267,15 @@ function Named(
               ? (
                 <ul className="chats-list">
                   {shown.map((t) => (
-                    <ChatRow key={t._id} thread={t} compact={compact} call={call} named />
+                    <ChatRow
+                      key={t._id}
+                      thread={t}
+                      compact={compact}
+                      here={space}
+                      ctx={ctx}
+                      call={call}
+                      named
+                    />
                   ))}
                 </ul>
               )
@@ -343,6 +362,8 @@ export const othersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
           thread={t}
           latest={rowLatest(t, shown)}
           compact={compact}
+          here={space}
+          ctx={ctx}
           call={ctx.call}
           named
         />

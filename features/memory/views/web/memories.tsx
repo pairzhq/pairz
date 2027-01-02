@@ -5,8 +5,8 @@
  * Searchable; core ones alone, on a tap. Agents show as they're named, with
  * their emoji (chat's `agentsShown`). Given a space (item `{ _id }`: a
  * space's Memories tab, `hints.mode: "page"`, or beside a chat, `"panel"`),
- * what was learned there, under the space's own header; at `/memories`,
- * everything, as a page of its own, each saying where it was learned.
+ * what that space sees, under its own header, or the org (`*`), each saying
+ * who else sees it; at `/memories`, everything, as a page of its own.
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -17,9 +17,7 @@ import { peopleOf } from "../../lib/scope.ts";
 import { MemoryList, type Named } from "../../lib/web/list.tsx";
 import STYLE from "../../lib/web/style.css.ts";
 import { say } from "../../lib/web/words.ts";
-import { namesIn } from "../../../spaces/contract.ts";
-
-type Space = { _id: string; name: string; kind: string };
+import { ALL, namesIn } from "../../../spaces/contract.ts";
 
 const memoriesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = item._id;
@@ -27,11 +25,6 @@ const memoriesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Reac
     limit: 200,
     ...(space ? { in: space } : {}),
   }).value;
-  // The spaces the person reaches, read directly (the rules keep it to those).
-  const spaces = space ? [] : ctx.db.collection<Space>("space").find({}).value ?? [];
-  const named = Object.fromEntries(
-    spaces.map((p) => [p._id, p.kind === "personal" ? say("personalSpace") : p.name]),
-  );
   // The agents they're about or by, as each is named.
   const ids = (memories ?? []).flatMap((m) => [
     ...(m.about.startsWith("agent:") ? [m.about.slice(6)] : []),
@@ -56,13 +49,13 @@ const memoriesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Reac
     : (
       <MemoryList
         memories={memories}
-        spaces={named}
+        {...(space ? { here: space } : {})}
         agents={agents}
         names={names}
         me={ctx.viewer?.name}
-        fresh={space ? `/?in=${encodeURIComponent(space)}` : "/"}
+        fresh={space && space !== ALL ? `/?in=${encodeURIComponent(space)}` : "/"}
         compact={mode === "panel"}
-        call={ctx.call}
+        ctx={ctx}
       />
     );
   const style = <style href="memory-web" precedence="pairz">{STYLE}</style>;
@@ -74,7 +67,9 @@ const memoriesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Reac
         {mode === "page" && memories?.length
           ? (
             <p className="mem-intro">
-              {say.nodes("spaceIntro", { star: <span className="mem-star">★</span> })}
+              {say.nodes(space === ALL ? "orgIntro" : "spaceIntro", {
+                star: <span className="mem-star">★</span>,
+              })}
             </p>
           )
           : null}

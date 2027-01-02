@@ -4,7 +4,7 @@
  */
 import { defineAction, people } from "pairz";
 import { keyOf } from "../lib/text.ts";
-import { commit, fail, load, plainly } from "../lib/write.ts";
+import { changing, commit, fail } from "../lib/write.ts";
 
 export default defineAction({
   description: "Renames a document",
@@ -18,13 +18,11 @@ export default defineAction({
   }) => {
     const title = input.title.trim();
     if (!title) throw fail("A document needs a title.", "invalid");
-    return await ctx.transaction(async (tx) => {
-      const doc = await load(tx.db, input.document);
-      return await commit(tx, doc, { title, text: doc.text, kind: "rename" }, {
-        by: keyOf(ctx.actor!),
-      });
-    }).catch((error) => {
-      throw plainly(error);
-    });
+    return await changing(
+      ctx,
+      input.document,
+      (tx, doc) =>
+        commit(tx, doc, { title, text: doc.text, kind: "rename" }, { by: keyOf(ctx.actor!) }),
+    );
   },
 });

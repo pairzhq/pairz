@@ -1,6 +1,6 @@
 /**
  * A space's Files (kind `chat.files`, its Files tab, item `{ _id }`, the
- * space): every file sent in its conversations, by people or agents, newest
+ * space), or the org's (`*`): every file sent in its conversations, by people or agents, newest
  * first. Each says who sent it, where and when, opens the message it came
  * with (`#m-<id>`, the conversation going to it), and downloads. Searched by
  * name, narrowed to who sent it and to a conversation. Only what was sent:
@@ -25,7 +25,9 @@ import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
-import { threadPath } from "./add.tsx";
+import { SeenTag } from "../../../spaces/contract.web.ts";
+import { seenOf } from "../chat-of.ts";
+import { threadPath } from "./here.ts";
 import { size } from "./attach.ts";
 import { threadTitle } from "./listed.ts";
 import STYLE from "./style.css.ts";
@@ -84,17 +86,14 @@ export const filesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
   const compact = ctx.hints.mode === "panel";
   const style = <style href="chat-web" precedence="pairz">{STYLE}</style>;
   // Sent messages only: an agent's steps (what its tools fetched) are its own.
-  const messages = ctx.db.collection<Message>("message").find(
-    { in: space, files: { $exists: true }, private: { $ne: true } },
-    {
-      sort: { at: -1 },
-      limit: LISTED,
-      projection: { thread: 1, from: 1, at: 1, files: 1, in: 1 },
-    },
-  ).value as Sending[] | undefined;
+  const messages = ctx.db.collection("message").query<Sending[]>("files", {
+    in: space,
+    limit: LISTED,
+  }).value;
+  const chats = [...new Set((messages ?? []).map((m) => m.thread))].sort();
   const threads = ctx.db.collection<Thread>("thread").find(
-    { in: space },
-    { projection: { title: 1, about: 1, held: 1, channel: 1 } },
+    { _id: { $in: chats } },
+    { projection: { title: 1, about: 1, held: 1, channel: 1, in: 1 } },
   ).value;
   const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
   if (!messages || !threads || !team) {
@@ -129,6 +128,10 @@ export const filesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         files={files.filter((f) => where[f.thread] !== undefined)}
         senders={senders}
         where={where}
+        seen={Object.fromEntries(threads.map((t) => {
+          const list = seenOf(ctx, t);
+          return [t._id, list ? <SeenTag ctx={ctx} value={list} here={space} /> : null];
+        }))}
         compact={compact}
       />
     </>
@@ -136,11 +139,13 @@ export const filesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
 };
 
 function Files(
-  { space, files, senders, where, compact }: {
+  { space, files, senders, where, seen, compact }: {
     space: string;
     files: Sent[];
     senders: Record<string, string>;
     where: Record<string, string>;
+    /** Who else sees each conversation, when it's not this space alone. */
+    seen: Record<string, ReactNode>;
     compact: boolean;
   },
 ): ReactNode {
@@ -219,6 +224,7 @@ function Files(
                   <Time at={f.at} />
                   {" · "}
                   {size(f.size)}
+                  {seen[f.thread]}
                 </span>
               ),
               end: (

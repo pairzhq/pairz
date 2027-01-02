@@ -4,6 +4,7 @@
  * single document shared on its own (its members are on it directly).
  */
 import { type Actor, defineCollection, people } from "../../../runtime/mod.ts";
+import type { Working } from "../actions/space.agents.ts";
 import { outsideOf } from "../lib/outside.ts";
 import { ORG, reachOf, type Verb, where } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
@@ -84,14 +85,14 @@ export default defineCollection<SpaceFields>({
           sort: { name: 1 },
         });
         const mine = found.filter((s) => s.kind !== "personal" || s.owner === person.id);
-        const agents = await ctx.call<Record<string, string[]>>("space.agents", {
+        const agents = await ctx.call<Working[]>("space.agents", {
           spaces: mine.map((s) => s._id),
         });
         return mine.map((s) => ({
           _id: s._id,
           name: s.name,
           kind: s.kind,
-          agents: agents[s._id],
+          agents: agents.filter(({ spaces }) => spaces.includes(s._id)).map(({ id }) => id),
         }));
       },
     },
