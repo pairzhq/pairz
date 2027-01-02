@@ -309,9 +309,11 @@ through resource kinds (no list of tabs or sections anywhere):
   where the org has it (`when`). Overview comes first: the spaces, those an owner or admin reaches
   without being in them marked, and what front ends show at a glance (`overview`). What's set for
   the org is in its Settings: About, Models, Billing, Usage, Partner. In an app of one org, the org
-  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. A
-  tab that lists things by who sees them (`bySpace`) has a choice of a space over it, kept in the
-  address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
+  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. Nor
+  is there a row, a tab that lists what spaces see, or a "Seen by" label while the org has one
+  shared space or none (a tab says so with `several`): its page is the spaces, the people and the
+  settings. A tab that lists things by who sees them (`bySpace`) has a choice of a space over it,
+  kept in the address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
   `{ in: seenIn(space) }`; none: `seenIn("*")`, which leaves Personal spaces' out).
 - **Seen by** (spaces' web contract): `SeenTag` says who sees a thing on its row, nothing when it's
   the page's own space alone; `SeenBy`, where it's open, is a button that says the same and opens a
@@ -319,7 +321,10 @@ through resource kinds (no list of tabs or sections anywhere):
   some spaces, or the person's Personal one, then what saving does in a line, people counted by the
   server (`seen.count`). Only what's theirs to choose is offered; a space's admin may take their own
   space off what others see; whoever may change nothing reads the words. `SeenPick` is the same
-  choice for something being made. A space its reader can't see is counted, never named. The names
+  choice for something being made: on the org's page, every form has it (`SeenNew`: the name and who
+  sees it, in one step), starting at all spaces, or at one where that's all it can be for (a plugin
+  for single spaces). A space its reader can't see is counted, never named, but on the cards of a
+  workflow for who sees every one of them: they're told whose each is (`workflow.spaces`). The names
   are read once for every label on a page (`useSharedOutput("seen.spaces")`).
 - **What's yours alone** is in your Personal space: your computers in its Computers tab, your
   connected apps in Plugins → Integrations. The pages they had go there (the shell's `moved`

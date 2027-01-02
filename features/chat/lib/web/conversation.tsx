@@ -167,7 +167,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
   const asked = folded ? openIn(ctx.hints.query) : undefined;
   const trail = asked ? trailOf(ctx, asked) : undefined;
   const open = asked && (!trail || trail.chat === t._id) ? asked : undefined;
-  const { main, title, people, space, seen, responder } = talk(ctx, {
+  const { main, title, people, space, seen, responder, reads } = talk(ctx, {
     id: t._id,
     thread,
     ...(folded ? { folded: true, beside: page, ...(open ? { open } : {}) } : {}),
@@ -206,6 +206,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         space={space}
         seen={seen}
         people={people}
+        reads={reads}
         {...(settings.create === "header" ? { fresh } : {})}
         named={channels(settings)}
         channel={!!thread.channel}
@@ -345,6 +346,8 @@ export function talk(
   seen?: ReactNode;
   /** Who answers there by default, by name; undefined while it's read. */
   responder?: string[];
+  /** They read here and don't write. */
+  reads?: boolean;
 } {
   const me = ctx.viewer?.name ?? "";
   const { id, thread } = o;
@@ -498,7 +501,7 @@ export function talk(
                   ? {
                     folded: true,
                     ...(replies ? { replies } : {}),
-                    ...(m.thread === id && !m.private ? { reply: true } : {}),
+                    ...(m.thread === id && !m.private && !team?.reads ? { reply: true } : {}),
                     ...(o.beside ? { beside: o.beside } : {}),
                   }
                   : {}),
@@ -580,6 +583,7 @@ export function talk(
     ...(space ? { space } : {}),
     ...(seen ? { seen } : {}),
     ...(team ? { responder } : {}),
+    ...(team?.reads ? { reads: true } : {}),
   };
 }
 
@@ -662,7 +666,7 @@ function threadPage(
   const within = placeIn(thread) ?? message?.in ?? placeIn(chat);
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const at = pageIn(thread ?? chat, here);
-  const { main, people, space, seen, responder } = threadTalk(ctx, {
+  const { main, people, space, seen, responder, reads } = threadTalk(ctx, {
     root,
     thread,
     ...(within ? { in: within } : {}),
@@ -678,6 +682,7 @@ function threadPage(
         space={space}
         seen={seen}
         people={people}
+        reads={reads}
         hangs
         made={!!thread}
         call={ctx.call}

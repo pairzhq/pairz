@@ -131,6 +131,7 @@ const team = {
   findAgent: "Find an agent",
   findAgentKnown: "Find an agent you know",
   knownIntro: "Agents you know, from the app and your spaces",
+  knownIntroAll: "An agent you add here works in every space, and answers guests there too.",
   createNewAgent: "Create a new agent",
   createNewAgentBody: "Say what it should do; it can write its own instructions.",
   addAgentTo: "Add {name} to {place}",

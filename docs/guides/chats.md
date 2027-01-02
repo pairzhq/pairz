@@ -43,9 +43,11 @@ chat's, see `chat.notes`) are listed beside it.
 ## Who sees a chat
 
 A chat's `in` is a list: one space (`["alpha"]`), several (`["alpha", "beta"]`), or all of them and
-new ones (`["*"]`; `["*", "*guests"]` lets the org's guests read it too). `seen.set` changes it, for
-whoever may write in every space on it; what all spaces see, for who runs the org. `chat.move` shows
-it to another space instead.
+new ones (`["*"]`; `["*", "*guests"]` lets the org's guests read it too). `chat.open` takes one, or
+the list, as `document.create`, `workflow.create`, `skill.create`, `agent.create` and
+`routine.create` do. `seen.set` changes it, for whoever may write in every space on it; what all
+spaces see, for who runs the org. `chat.move` shows it to another space instead. Whoever only reads
+it has its page to read: no place to write, and nothing in its menu that changes it.
 
 ```ts
 await runtime.call("chat.open", { in: "*", title: "general", channel: true }, { actor: owner });

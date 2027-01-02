@@ -559,7 +559,6 @@ export default {
     one: "“{title}”, {count} palavra: copie antes de sair.",
     other: "“{title}”, {count} palavras: copie antes de sair.",
   },
-  "documents.untitled": "Sem título",
   "documents.plan": "Um plano",
   "documents.planTitle": "Plano",
   "documents.planText":

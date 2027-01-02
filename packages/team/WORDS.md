@@ -107,6 +107,7 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.kindLabel` | Kind of work |
 | `team.kindLike` | {kind} · like {agents} |
 | `team.knownIntro` | Agents you know, from the app and your spaces |
+| `team.knownIntroAll` | An agent you add here works in every space, and answers guests there too. |
 | `team.listEnd` | {rest} and {last} |
 | `team.listJoin` | ,  |
 | `team.makeAnother` | Make another |

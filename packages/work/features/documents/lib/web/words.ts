@@ -200,7 +200,6 @@ export const PHRASES = {
     one: "“{title}”, {count} word: copy them before you go.",
     other: "“{title}”, {count} words: copy them before you go.",
   },
-  untitled: "Untitled",
   plan: "A plan",
   planTitle: "Plan",
   planText:
