@@ -8,7 +8,7 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import { namesIn } from "pairz/features/spaces/contract";
+import { ALL, namesIn, type Seen, sees, spacesOn } from "pairz/features/spaces/contract";
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { Avatar } from "pairz/web";
 import { personName, whoOf } from "../who.ts";
@@ -28,6 +28,17 @@ export type Place = {
 /** What a space is called where it shows: yours is "Personal". */
 export const placeName = (p: Pick<Place, "name" | "kind">) =>
   p.kind === "personal" ? "Personal" : p.name;
+
+/**
+ * Where the page of something with this list goes back to: where the person came from (`asked`),
+ * when it's seen there; else a space of theirs on the list, or the org, when all spaces see it.
+ */
+export function placeFor(list: Seen, asked: unknown, places: Place[]): string | undefined {
+  const theirs = places.filter((p) => sees(list, p._id));
+  if (asked === ALL || theirs.some((p) => p._id === asked)) return asked as string;
+  const named = spacesOn(list);
+  return theirs.find((p) => named.includes(p._id))?._id ?? (list.includes(ALL) ? ALL : undefined);
+}
 
 /** Whether the person may change what's in a space. */
 export const writes = (p?: Place) => !!p?.can?.includes("write") && !p.archived;

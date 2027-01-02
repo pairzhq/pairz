@@ -14,6 +14,11 @@ export default defineAction({
     document: string;
   }) => {
     return await changing(ctx, input.document, async (tx, doc) => {
+      // What's part of it first: it's reached through it.
+      const { deletedCount } = await tx.db.collection("documentVersion").deleteMany({
+        document: doc._id,
+      });
+      await tx.db.collection("documentPresence").deleteMany({ document: doc._id });
       const gone = await tx.db.collection("document").deleteOne({ _id: doc._id });
       if (!gone.deletedCount) {
         throw fail(
@@ -25,10 +30,6 @@ export default defineAction({
           "forbidden",
         );
       }
-      const { deletedCount } = await tx.db.collection("documentVersion").deleteMany({
-        document: doc._id,
-      });
-      await tx.db.collection("documentPresence").deleteMany({ document: doc._id });
       return { deleted: true, title: doc.title, versions: deletedCount };
     });
   },

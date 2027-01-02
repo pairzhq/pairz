@@ -11,7 +11,7 @@
  * than one does, the thing itself (`thread:t1`), whose list then says. So
  * changing who sees a long channel doesn't rewrite it.
  */
-import type { Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
+import type { Doc, Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
 
 /** Who sees something: spaces, and the marks below. */
 export type Seen = string[];
@@ -125,6 +125,8 @@ export function tidy(list: readonly string[]): Seen | undefined {
  */
 export const listing = (collection: string, field = "in"): Reshape => ({
   collection,
-  doc: ({ [field]: at, ...doc }) => typeof at === "string" ? { ...doc, in: [at] } : undefined,
-  back: ({ in: list, ...doc }) => Array.isArray(list) ? { ...doc, [field]: list[0] } : undefined,
+  doc: ({ _id, [field]: at, ...doc }) =>
+    typeof at === "string" ? { ...doc, _id, in: [at] } : undefined,
+  back: ({ _id, in: list, ...doc }) =>
+    Array.isArray(list) ? { ...doc, _id, [field]: list[0] } : undefined,
 });
