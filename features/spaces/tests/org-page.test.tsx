@@ -301,3 +301,23 @@ test("an app of one org is its own org, for whoever signs in to it", async () =>
     await rt.close();
   }
 });
+
+test("what was a page of one's own opens its tab in their Personal space", async () => {
+  const { rt } = await acme();
+  try {
+    for (
+      const [address, tab] of [
+        ["/computers", "tab=computer"],
+        ["/settings/computers?item=c1", "tab=computer&item=c1"],
+        ["/connected-tools/", "tab=tools"],
+        ["/settings/connected-tools?mcp=connected", "tab=tools&mcp=connected"],
+      ]
+    ) {
+      await at(rt, "bob", address, () => {
+        assertEquals(location.pathname + location.search, `/space/personal%3Abob?${tab}`);
+      });
+    }
+  } finally {
+    await rt.close();
+  }
+});

@@ -1,13 +1,12 @@
 /**
- * MCP client's Views on the web: Integrations in three places (a space's
- * Plugins, the person's Settings, the org's page) and what a message can use,
- * over the composer. Each reads where it is from its hints, and draws one of
+ * MCP client's Views on the web: Integrations, on a place's page (the
+ * person's own, in their Personal space), and what a message can use, over
+ * the composer. Each reads where it is from its hints, and draws one of
  * the components beside it (lib/web/integrations.tsx, can-use.tsx).
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Page, Title } from "../../../../hosts/web/mod.ts";
-import { ORG, PERSONAL, placePath } from "../../../spaces/contract.ts";
+import { ORG, PERSONAL, personalOf, placePath } from "../../../spaces/contract.ts";
 import { Glance } from "../../../spaces/contract.web.ts";
 import { CanUse, type SkillShown } from "./can-use.tsx";
 import { type Call, idOf, useHere } from "./here.ts";
@@ -20,25 +19,6 @@ const style = <style href="mcp-client-web" precedence="pairz">{STYLE}</style>;
 /** The item an Integrations View shows, from its hints (spaces' item screens). */
 const itemOf = (ctx: ViewContext<ReactNode>) =>
   typeof ctx.hints.item === "string" ? ctx.hints.item : undefined;
-
-/** Settings → Integrations (`connected-tools`): the person's own, and the org's. */
-export const mineView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
-  <Page
-    title={say("integrations")}
-    description={say("integrationsNote")}
-    icon="tool"
-    density={ctx.hints.mode === "panel" ? "panel" : "full"}
-  >
-    <Title text={say("integrations")} />
-    {style}
-    <Integrations
-      call={ctx.call}
-      place={{ mine: true }}
-      item={itemOf(ctx)}
-      compact={ctx.hints.mode === "panel"}
-    />
-  </Page>
-);
 
 /**
  * Plugins → Integrations, on a place's page (`mcp.place`, item `{ _id }`): a space's, or, on the
@@ -59,7 +39,8 @@ export const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
     </>
   );
   if (at === ORG) return list({ org: true });
-  // A Personal space is its person's alone: their accounts are Profile's, nothing to install.
+  if (at === personalOf(ctx.viewer?.name ?? "")) return list({ mine: true });
+  // Someone else's Personal space: their accounts are theirs, nothing to install.
   const found = ctx.db.collection<{ kind?: string }>("space").findOne({ _id: at });
   if (found.status === "loading") return null;
   return list(found.value?.kind === PERSONAL ? { space: at, personal: true } : { space: at });

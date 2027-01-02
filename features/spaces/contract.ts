@@ -152,7 +152,7 @@ export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
 export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
-export { PERSONAL } from "./lib/personal.ts";
+export { PERSONAL, personalOf } from "./lib/personal.ts";
 export { placePath } from "./lib/places.ts";
 
 /**
