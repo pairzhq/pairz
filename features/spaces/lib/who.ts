@@ -8,7 +8,8 @@ import type { Working } from "../actions/space.agents.ts";
 import type { Member } from "../collections/member.ts";
 import { PERSONAL } from "./personal.ts";
 import { live, ORG, type OrgRole, orgRoleOf, reachOf, rolesOf } from "./reach.ts";
-import type { Seen } from "./seen.ts";
+import { isPersonal, type Seen } from "./seen.ts";
+import { runs } from "./standing.ts";
 
 /** Somewhere someone is, and their role there; `last`: its only manager, who can't leave it so. */
 export type Seat = { space: string; role: string; last?: true };
@@ -33,10 +34,7 @@ export async function everyone(ctx: ReadContext, space?: string): Promise<Everyo
   const found = here
     ? await seats(ctx, { member: { $in: here.map((m) => m.member) } })
     : await seats(ctx);
-  const personal = new Set(
-    (await ctx.db.collection("space").find({ kind: PERSONAL })).map((s) => String(s._id)),
-  );
-  const shown = found.filter((m) => m.space === space || !personal.has(m.space));
+  const shown = found.filter((m) => m.space === space || !isPersonal(m.space));
   const roles = rolesOf(ctx);
   const managed = (role: string) => (roles[role] ?? []).includes("manage");
   const managers = new Map<string, number>();
@@ -57,7 +55,7 @@ export async function everyone(ctx: ReadContext, space?: string): Promise<Everyo
     } else one.in.push({ space: m.space, role: m.role, ...(last(m) ? { last: true } : {}) });
   }
   const actor = ctx.actor;
-  const runs = !!actor && !!(await reachOf(actor, ctx)).get(ORG)?.can.has("manage");
+  const runsIt = !!actor && runs(await reachOf(actor, ctx));
   const asked = space !== undefined
     ? [space]
     : (await ctx.db.collection("space").find({ kind: { $ne: PERSONAL } })).map((s) =>
@@ -65,14 +63,14 @@ export async function everyone(ctx: ReadContext, space?: string): Promise<Everyo
     );
   // Those that work where the asker looks; one that works nowhere, who runs the org gives a place.
   const agents = (await ctx.call<Working[]>("space.agents", { spaces: asked }))
-    .filter((one) => one.spaces.length || (runs && !one.in.length && space === undefined))
+    .filter((one) => one.spaces.length || (runsIt && !one.in.length && space === undefined))
     .map((one): Someone => ({ key: `agent:${one.id}`, in: [], seen: one.in }));
   return {
     people: [
       ...[...people.values()].filter((one) => space !== undefined || !isSpace(one.key)),
       ...agents,
     ],
-    runs,
+    runs: runsIt,
     owns: !!actor && (actor.staff === true || await orgRoleOf(actor, ctx) === "owner"),
   };
 }
