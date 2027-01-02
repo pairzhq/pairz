@@ -71,7 +71,7 @@ export default tool({
       if (!list) return `A card is for spaces that see its workflow, “${found.workflow.name}”.`;
       if (list.join() !== own.join()) {
         own = list;
-        const [whose] = await seenSaid(ctx, "", [own]);
+        const [whose] = await seenSaid(ctx, "", [own], [found.workflow]);
         said.push(`for ${whose}`);
       }
     }

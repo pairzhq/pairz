@@ -21,7 +21,7 @@ import type { ViewContext } from "pairz";
 import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep } from "pairz/web";
 import { ALL, only, type Seen, sees } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
-import type { Card, Column, Place, Pointing, Workflow } from "../../contract.ts";
+import type { Card, Column, NamedSpace, Place, Pointing, Workflow } from "../../contract.ts";
 import { setupPath } from "../../contract.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { todayOf } from "../dates.ts";
@@ -67,8 +67,10 @@ export type BoardProps = {
   onLook?(): void;
   /** The space's people and agents (and anyone cards already have). */
   people: Someone[];
-  /** The spaces the viewer reaches, by name. */
-  spaces: { _id: string; name: string }[];
+  /** The spaces the viewer knows by name. */
+  spaces: NamedSpace[];
+  /** Those they're told of, as who sees its every card. */
+  told?: NamedSpace[];
   team?: Team;
   /** People's names by id (their profiles'), for those cards name. */
   names?: Names;
@@ -424,7 +426,7 @@ export function BoardView(props: BoardProps): ReactNode {
         fields={fields}
         links={props.pointing?.[card._id]}
         seen={shared && only(card.own) !== place
-          ? <SeenTag value={card.own} here={place} />
+          ? <SeenTag value={card.own} here={place} told={props.told} />
           : undefined}
         done={isDone(column)}
         today={today}
@@ -609,6 +611,7 @@ export function BoardView(props: BoardProps): ReactNode {
               can={mayChange(openCard)}
               whole={mayTake(openCard)}
               place={place}
+              told={props.told}
               call={call}
               onClose={() => setOpen(undefined)}
               onMove={(card, column, at) => move(card._id, column, at && { at })}
@@ -633,6 +636,7 @@ export function BoardView(props: BoardProps): ReactNode {
               can={can}
               whole={can}
               place={place}
+              told={props.told}
               call={call}
               onClose={() => setMaking(undefined)}
               onMove={async () => {}}

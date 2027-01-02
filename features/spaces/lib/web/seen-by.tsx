@@ -30,6 +30,7 @@ import {
   seenWords,
   type Spaces,
   theirs,
+  type Told,
   useSeeing,
 } from "./seeing.ts";
 import { type Guests, Said, SeenChange, SeenChoices } from "./seen-choices.tsx";
@@ -40,12 +41,17 @@ const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
 
 /**
  * What a list row says of who sees it, from a page at `here` (a space's id, or `"*"`, the org):
- * nothing when it's that space alone. A space the reader can't see is counted, never named.
+ * nothing when it's that space alone. A space the reader can't see is counted, never named, but
+ * for those the page tells them of (`told`: a workflow's spaces, to who sees its every card).
  */
 export function SeenTag(
-  { value, here }: { value: Seen; here?: string },
+  { value, here, told }: {
+    value: Seen;
+    here?: string;
+    told?: Told;
+  },
 ): ReactNode {
-  const known = useSeeing();
+  const known = useSeeing(told);
   if (!known || !value.length || (here !== undefined && only(value) === here)) return null;
   const { short, full } = seenWords(value, known);
   return (
@@ -63,7 +69,7 @@ export function SeenTag(
  * itself, `name` as people call it. To whoever may change nothing of it, the words alone.
  */
 export function SeenBy(
-  { ctx, on, id, name, value, about, guests }: {
+  { ctx, on, id, name, value, about, guests, told }: {
     ctx: ViewContext<ReactNode>;
     on: string;
     id: string;
@@ -73,9 +79,11 @@ export function SeenBy(
     about?: (list: Seen) => Promise<ReactNode>;
     /** Whether guests may see it under all spaces: false for what never goes to them, or what it means, in words. */
     guests?: Guests;
+    /** Spaces they're told the names of, though they're not in them (as `SeenTag`'s). */
+    told?: Told;
   },
 ): ReactNode {
-  const known = useSeeing();
+  const known = useSeeing(told);
   const [open, setOpen] = useState(false);
   if (!known) return <Skeleton width={120} height={30} />;
   const { short, full } = seenWords(value, known);

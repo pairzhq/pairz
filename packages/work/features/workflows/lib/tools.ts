@@ -24,7 +24,15 @@ import {
   sees,
   spacesOn,
 } from "pairz/features/spaces/contract";
-import type { Card, Column, LinkedCard, Links, Workflow, WorkflowField } from "../contract.ts";
+import type {
+  Card,
+  Column,
+  LinkedCard,
+  Links,
+  NamedSpace,
+  Workflow,
+  WorkflowField,
+} from "../contract.ts";
 import { fieldOf, fieldSaid, kept, onWorkflow, valueSaid } from "./workflow-fields.ts";
 import { cardReads, cardsRead } from "./cards.ts";
 import { columnOf, fold } from "./columns.ts";
@@ -71,9 +79,15 @@ export const hereSaid = async (ctx: Ctx, place: string): Promise<string> => {
 
 /**
  * Whom something is for, as an answer says it when that's more than where it works: by name, for
- * the spaces the agent reaches ("Alpha, Beta and 1 more"); nothing, when it's only that space's.
+ * the spaces the agent reaches ("Alpha, Beta and 1 more"), or is told of by a workflow whose every
+ * card is seen there (`on`); nothing, when it's only that space's.
  */
-export async function seenSaid(ctx: Ctx, place: string, lists: Seen[]): Promise<string[]> {
+export async function seenSaid(
+  ctx: Ctx,
+  place: string,
+  lists: Seen[],
+  on: Workflow[] = [],
+): Promise<string[]> {
   const ids = [...new Set(lists.flatMap(spacesOn))];
   const wide = lists.some((list) => only(list) !== place);
   const names = new Map(
@@ -83,6 +97,13 @@ export async function seenSaid(ctx: Ctx, place: string, lists: Seen[]): Promise<
       })).map((space) => [space._id, space.name])
       : [],
   );
+  const watched = wide ? on.filter((w) => w.watch?.length).map((w) => w._id) : [];
+  if (watched.length) {
+    const told = await ctx.call<Record<string, NamedSpace[]>>("workflow.spaces", {
+      workflows: watched,
+    });
+    for (const { _id, name } of Object.values(told).flat()) names.set(_id, name);
+  }
   return lists.map((list) => {
     if (only(list) === place) return "";
     if (list.includes(ALL)) {

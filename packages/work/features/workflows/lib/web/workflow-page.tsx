@@ -253,10 +253,11 @@ function WorkflowScreen(
         pointing={data.pointing}
         whose={whose}
         people={data.people}
-        spaces={places.filter((p) => p.kind !== "personal").map((p) => ({
+        spaces={data.told ?? places.filter((p) => p.kind !== "personal").map((p) => ({
           _id: p._id,
           name: placeName(p),
         }))}
+        told={data.told}
         team={data.team}
         names={data.names}
         me={me}
@@ -406,6 +407,7 @@ function WorkflowScreen(
             workflows={others}
             place={place}
             places={places}
+            told={data.told}
             can={setUp}
             items={columnItems}
             counts={Object.fromEntries(workflow.columns.map((c) => [

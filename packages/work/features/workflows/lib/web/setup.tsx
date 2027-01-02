@@ -21,9 +21,9 @@ import {
   Skeleton,
   Spinner,
 } from "pairz/web";
-import { only, type Place, placeName, sees } from "pairz/features/spaces/contract";
+import { only, type Place, sees } from "pairz/features/spaces/contract";
 import { SeenBy } from "pairz/features/spaces/web";
-import { type Column, type Stage, STAGES, type Workflow } from "../../contract.ts";
+import { type Column, type NamedSpace, type Stage, STAGES, type Workflow } from "../../contract.ts";
 import { type ColumnItem, NewColumn, RemoveColumn } from "./column.tsx";
 import { FieldsSetup } from "./fields-editor.tsx";
 import { StageMark } from "./glyphs.tsx";
@@ -34,7 +34,7 @@ import { say } from "./words.ts";
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 export function SetupView(
-  { ctx, workflow, workflows, place, places, can, items, counts, at, onDelete }: {
+  { ctx, workflow, workflows, place, places, told, can, items, counts, at, onDelete }: {
     ctx: ViewContext<ReactNode>;
     workflow: Workflow;
     /** Those a card field may be kept to: all they see. */
@@ -42,6 +42,8 @@ export function SetupView(
     /** Where the person is: a space, or `*`. */
     place: string;
     places: Place[];
+    /** Its spaces, by name, for who sees its every card. */
+    told?: NamedSpace[];
     /** Whether they may set it up. */
     can: boolean;
     items: ColumnItem[];
@@ -104,10 +106,11 @@ export function SetupView(
             id={workflow._id}
             name={workflow.name}
             value={workflow.in}
+            told={told}
           />
         </div>
       </section>
-      {shared ? <Watchers {...{ workflow, places, can, update }} /> : null}
+      {shared ? <Watchers {...{ workflow, places: told ?? places, can, update }} /> : null}
       {can
         ? (
           <section aria-labelledby="setup-delete">
@@ -262,7 +265,7 @@ function ColumnSetup(
 function Watchers(
   { workflow, places, can, update }: {
     workflow: Workflow;
-    places: Place[];
+    places: (NamedSpace & { kind?: string })[];
     can: boolean;
     update: Update;
   },
@@ -270,7 +273,7 @@ function Watchers(
   const [error, setError] = useState<string>();
   const watch = workflow.watch ?? [];
   const known = places.filter((p) => p.kind !== "personal" && sees(workflow.in, p._id));
-  const names = known.filter((p) => watch.includes(p._id)).map((p) => placeName(p));
+  const names = known.filter((p) => watch.includes(p._id)).map((p) => p.name);
   const unseen = watch.filter((space) => sees(workflow.in, space)).length - names.length;
   const said = [
     ...names,
@@ -286,7 +289,7 @@ function Watchers(
             <ManyPicker
               label={say("watch")}
               search={known.length > 8 ? say("findSpace") : undefined}
-              options={known.map((p) => ({ value: p._id, label: placeName(p) }))}
+              options={known.map((p) => ({ value: p._id, label: p.name }))}
               value={watch}
               onChange={(next) => {
                 setError(undefined);

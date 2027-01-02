@@ -12,13 +12,13 @@ import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
 import { aroundOf, makesAt, type Place, seenIn, tabOf } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
-import type { Workflow } from "../../contract.ts";
+import type { NamedSpace, Workflow } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
 import { type Cards, countSaid } from "../cards.ts";
 import { DEFAULT_COLUMNS } from "../columns.ts";
 import { NewWorkflow } from "./workflow-head.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
-import { cardsOn, placeSaid } from "./load.ts";
+import { cardsOn, placeSaid, toldOf } from "./load.ts";
 import { counted } from "./shown.ts";
 import STYLE from "./style.css.ts";
 
@@ -55,6 +55,7 @@ export const workflowsTabView = (
   const place = around.places.find((p) => p._id === space);
   // In the org, one is made for all spaces.
   const can = makesAt(around, page);
+  const told = toldOf(ctx, workflows);
   const active = byMade(workflows.filter((w) => !w.archived));
   const archived = byMade(workflows.filter((w) => w.archived));
   if (active.length === 1) {
@@ -68,7 +69,7 @@ export const workflowsTabView = (
       <div className="workflows">
         {style}
         {workflow}
-        <Archived workflows={archived} space={space} />
+        <Archived workflows={archived} space={space} told={told} />
       </div>
     );
   }
@@ -89,6 +90,7 @@ export const workflowsTabView = (
         archived={archived}
         cards={cards}
         compact={compact}
+        told={told}
         hint={hintOf(ctx)}
       />
     </div>
@@ -96,7 +98,7 @@ export const workflowsTabView = (
 };
 
 function Workflows(
-  { ctx, page, space, place, can, active, archived, cards, compact, hint }: {
+  { ctx, page, space, place, can, active, archived, cards, told, compact, hint }: {
     ctx: ViewContext<ReactNode>;
     hint: string;
     /** The page it's on: a space's, or the org's (`*`), where one is made for all spaces. */
@@ -109,6 +111,8 @@ function Workflows(
     archived: Workflow[];
     /** What's read of each one's cards, by its id. */
     cards: Record<string, Cards | undefined>;
+    /** The spaces that see each, by name, of those whose every card they see. */
+    told: Record<string, NamedSpace[]>;
     compact: boolean;
   },
 ): ReactNode {
@@ -138,7 +142,7 @@ function Workflows(
           call={call}
           hint={hint}
         />
-        {archived.length ? <Archived workflows={archived} space={space} /> : null}
+        {archived.length ? <Archived workflows={archived} space={space} told={told} /> : null}
         {form}
       </>
     );
@@ -194,10 +198,11 @@ function Workflows(
             workflow={w}
             space={space}
             on={cards[w._id]}
+            told={told[w._id]}
           />
         ))}
       </ul>
-      {archived.length ? <Archived workflows={archived} space={space} /> : null}
+      {archived.length ? <Archived workflows={archived} space={space} told={told} /> : null}
       {form}
     </>
   );
@@ -205,10 +210,11 @@ function Workflows(
 
 /** A workflow in a space's list: its name, what it's for, how its work stands, when it last changed. */
 function WorkflowItem(
-  { workflow, space, on }: {
+  { workflow, space, on, told }: {
     workflow: Workflow;
     space: string;
     on?: Cards;
+    told?: NamedSpace[];
   },
 ): ReactNode {
   const { cards: mine, older } = on ?? { cards: [], older: [] };
@@ -252,7 +258,7 @@ function WorkflowItem(
           <span>
             · <Time at={latest} />
           </span>
-          <SeenTag value={workflow.in} here={space} />
+          <SeenTag value={workflow.in} here={space} told={told} />
         </span>
       </a>
     </li>
@@ -260,16 +266,19 @@ function WorkflowItem(
 }
 
 function Archived(
-  { workflows, space }: {
+  { workflows, space, told }: {
     workflows: Workflow[];
     space: string;
+    told: Record<string, NamedSpace[]>;
   },
 ): ReactNode {
   return (
     <details className="workflows-archived">
       <summary>Archived ({workflows.length})</summary>
       <ul className="workflows-list">
-        {workflows.map((w) => <WorkflowItem key={w._id} workflow={w} space={space} />)}
+        {workflows.map((w) => (
+          <WorkflowItem key={w._id} workflow={w} space={space} told={told[w._id]} />
+        ))}
       </ul>
     </details>
   );

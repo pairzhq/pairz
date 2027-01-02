@@ -18,6 +18,7 @@ import actionWorkflowCreate from "./actions/workflow.create.ts";
 import actionWorkflowDelete from "./actions/workflow.delete.ts";
 import actionWorkflowRenamed from "./actions/workflow.renamed.ts";
 import actionWorkflowSeen from "./actions/workflow.seen.ts";
+import actionWorkflowSpaces from "./actions/workflow.spaces.ts";
 import actionWorkflowUpdate from "./actions/workflow.update.ts";
 import collectionCard from "./collections/card.ts";
 import collectionCardLink from "./collections/cardLink.ts";
@@ -831,6 +832,24 @@ export const workflows: Feature = defineFeature({
         "required": [
           "id",
           "in"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "workflow.spaces": {
+      ...actionWorkflowSpaces,
+      input: {
+        "type": "object",
+        "properties": {
+          "workflows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "workflows"
         ],
         "additionalProperties": false
       },
