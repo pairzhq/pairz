@@ -64,7 +64,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`tiers`](tiers.md), [`web-shell`](web-shell.md),
 [`spaces-web`](spaces-web.md) and [`team-web`](team-web.md): add them too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.136`, for `pairz` `1.0.0-rc.136`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.137`, for `pairz` `1.0.0-rc.137`: install it
 beside `pairz`.
 
 ## Listing

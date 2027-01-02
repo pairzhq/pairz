@@ -1,6 +1,6 @@
 {
   "name": "@pairz/work",
-  "version": "1.0.0-rc.136",
+  "version": "1.0.0-rc.137",
   "private": true,
   "type": "module",
   "description": "Workflows shown as boards, columns that start work and shared Markdown documents, in a space, for people and agents: Pairz features.",

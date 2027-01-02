@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.137 — 2027-01-02
 
 ### Changed
 
@@ -12,6 +12,7 @@
 
 - **`PageTab.several` is gone,** with the Action `space.several` and `SeenBy`'s `always`: take them
   out of your own tabs and pages. `space.seeing` answers `lone` in place of `several`.
+- Nothing stored changes: going back to rc.136 needs nothing put back.
 
 ## 1.0.0-rc.136 — 2027-01-02
 

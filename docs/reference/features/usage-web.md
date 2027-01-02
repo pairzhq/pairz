@@ -47,7 +47,7 @@ Nothing to set: it works as it comes.
 
 The runtime doesn't start without [`usage`](usage.md) and [`web-shell`](web-shell.md): add them too.
 
-It ships with `pairz@1.0.0-rc.136`.
+It ships with `pairz@1.0.0-rc.137`.
 
 ## Listing
 
