@@ -348,13 +348,7 @@ test("an agent of a space's plugin works at its price there, and at the usual on
     const { space: other } = await rt.call<{ space: string }>("space.create", { name: "Other" }, {
       actor: ana,
     });
-    await rt.call("member.set", {
-      space: other,
-      member: { kind: "agent", id: agent },
-      role: "editor",
-    }, {
-      actor: ana,
-    });
+    await rt.call("seen.set", { on: "agent", id: agent, in: [space, other] }, { actor: ana });
     await rt.call("agent.update", { agent, model: "script/m" }, { actor: ana });
     const asked = async (where: string) => {
       const before = new Set((await uses(rt)).map((use) => use._id));

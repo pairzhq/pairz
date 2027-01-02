@@ -416,11 +416,6 @@ test("kinds of work: an org's own, from one of the app's; agents people make do 
       in: ORG,
       like: kind,
     }, { actor: ana });
-    await rt.call("member.set", {
-      space: launch,
-      member: { kind: "agent", id: ledger },
-      role: "editor",
-    }, { actor: ana }).catch(() => {});
     assertEquals(await rt.call("tiers.model", { agent: kind, space: launch }), {
       model: "s/sonnet",
       effort: "high",

@@ -63,9 +63,9 @@ const app = (settings: Record<string, unknown> = {}, resources: Record<string, u
       cost: { "script/*": { input: 1 }, "plan/*": { input: 0 } },
       price: { "script/free": { input: 0 } },
       agents: {
-        free: { instructions: "Hi.", model: "script/free" },
         lead: { instructions: "Hi.", model: "script/m", default: true },
-        chain: { instructions: "Hi.", model: ["script/m", "plan/m"] },
+        free: { instructions: "Hi.", model: "script/free", default: true },
+        chain: { instructions: "Hi.", model: ["script/m", "plan/m"], default: true },
       },
       shared: { thread: {}, message: {} },
       billing: {
@@ -173,9 +173,6 @@ async function setup(
 /** A turn: its last message. */
 async function ask(rt: Rt, agent = "lead") {
   const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
-  await rt.call("member.set", { space, member: { kind: "agent", id: agent }, role: "editor" }, {
-    actor: ana,
-  }).catch(() => {});
   const { thread } = await rt.call<{ thread: string }>("chat.send", {
     in: space,
     text: agent === "lead" ? "hello" : `@${agent} hello`,
