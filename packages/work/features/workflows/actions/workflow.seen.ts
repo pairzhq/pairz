@@ -11,6 +11,7 @@ import { workflowOf } from "../lib/load.ts";
 export default defineAction({
   description: "Says who sees a workflow",
   // No `allow`: only code calls it (`seen.set`).
+  atomic: true,
   run: async (ctx, { id, in: list }: { id: string; in: Seen }) => {
     await ctx.transaction(async (tx) => {
       const { in: was } = await workflowOf(tx, id);

@@ -32,6 +32,7 @@ export default defineAction({
     required: ["on", "id", "in"],
   },
   allow: people,
+  atomic: true,
   async run(ctx, input: { on: string; id: string; in: string[] }): Promise<{ in: Seen }> {
     const shared = (ctx.resources.shared ?? {}) as Shared;
     const entry = Object.hasOwn(shared, input.on) ? shared[input.on] : undefined;
