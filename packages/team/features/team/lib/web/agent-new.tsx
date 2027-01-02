@@ -258,12 +258,11 @@ function Done(
               icon={answers ? "check" : "chat"}
               loading={busy}
               disabled={answers}
-              onClick={async () => {
-                await act(async () => {
+              onClick={() =>
+                act(async () => {
                   await call("space.agent", { space: space._id, agent: made.id });
                   setAnswers(true);
-                });
-              }}
+                })}
             >
               {answers ? say("responder") : say("makeAnswer")}
             </Button>

@@ -14,7 +14,7 @@ import { test } from "../../../testing/mod.ts";
 import { messageView } from "../../chat/lib/web/message.tsx";
 import type { ListedRoutine, RoutineRun } from "../contract.ts";
 import { routinesView } from "../lib/web/list.tsx";
-import { newRoutineView } from "../lib/web/new.tsx";
+import { routineFormView } from "../lib/web/new.tsx";
 import { routineView } from "../lib/web/page.tsx";
 import { SchedulePicker } from "../lib/web/picker.tsx";
 import { picking } from "../lib/web/routines.ts";
@@ -130,10 +130,10 @@ test("a space's list, and the form", () => {
   assertStringIncludes(html, "uses record");
   assertStringIncludes(html, "runs another routine");
   assert(!html.includes("Not set to run"));
-  const form = draw(newRoutineView, "s1", [tooled]);
-  assertStringIncludes(form, "When something happens");
+  const form = draw(routineFormView, "", [tooled], [], { in: "s1" });
   assertStringIncludes(form, "Use a tool");
   const editing = draw(routineView, "r2", [tooled, runner], [], { query: { edit: "1" } });
+  assertStringIncludes(editing, "When something happens");
   assertStringIncludes(editing, "A card changes");
   // Its posts are the other's: it has none of its own to choose.
   assert(!editing.includes("One chat for each"));

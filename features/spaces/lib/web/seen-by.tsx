@@ -425,11 +425,7 @@ export function SeenNew(
         className="seen-new"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (!ready || busy) return;
-          await act(async () => {
-            await make(typed, list);
-            onClose();
-          }, true);
+          if (ready && !busy && await act(() => make(typed, list), true)) onClose();
         }}
       >
         <Field label={called}>

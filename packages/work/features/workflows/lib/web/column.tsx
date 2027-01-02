@@ -21,6 +21,7 @@ import {
   message,
   Select,
   Textarea,
+  useAct,
 } from "pairz/web";
 import type { Column, Workflow, WorkflowColumnItem } from "../../contract.ts";
 import { countSaid } from "../cards.ts";
@@ -377,23 +378,17 @@ export function RemoveColumn(
   const others = columns.filter((c) => c.id !== column.id);
   const [into, setInto] = useState(others[0]?.id ?? "");
   const end = usual(others.find((c) => c.id === into) ?? column);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Sheet open onClose={onClose} label={`Remove ${column.name}`}>
       <form
         className="card-sheet"
         onSubmit={async (event: FormEvent) => {
           event.preventDefault();
-          setBusy(true);
-          setError(undefined);
-          try {
+          await act(async () => {
             await onRemove(into);
             onClose();
-          } catch (e) {
-            setError(message(e));
-            setBusy(false);
-          }
+          }, true);
         }}
       >
         <SheetHead close={onClose}>
@@ -436,8 +431,7 @@ export function NewColumn(
   },
 ): ReactNode {
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (open) box.current?.scrollIntoView({ inline: "end", block: "nearest", behavior: "smooth" });
@@ -450,16 +444,10 @@ export function NewColumn(
             onSubmit={async (event) => {
               event.preventDefault();
               if (!name.trim() || busy) return;
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await onAdd(name.trim());
                 setName("");
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             <Input
