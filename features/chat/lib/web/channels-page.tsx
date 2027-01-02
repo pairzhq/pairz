@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Page, Skeleton } from "../../../../hosts/web/mod.ts";
+import { ALL } from "../../../spaces/contract.ts";
 import { say } from "./words.ts";
 
 type Space = { _id: string; name: string; kind: string };
@@ -19,7 +20,11 @@ export const channelsPageView = (
 ): ReactNode => {
   const space = item._id ?? "";
   const found = ctx.db.collection<Space>("space").findOne({ _id: space }).value;
-  const name = found?.kind === "personal" ? say("personal") : found?.name;
+  const name = space === ALL
+    ? say("allSpaces")
+    : found?.kind === "personal"
+    ? say("personal")
+    : found?.name;
   return (
     <Page
       title={say("allChats")}

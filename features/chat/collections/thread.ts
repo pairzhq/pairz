@@ -6,8 +6,24 @@ import { peopleNamed } from "../lib/people.ts";
 import { respondersOf } from "../lib/responders.ts";
 import { conversationOf } from "../lib/notes.ts";
 import { said } from "../lib/summary.ts";
+import { DREW, SAID } from "../lib/lineage.ts";
+import {
+  listedFrom,
+  listOf,
+  only,
+  reachOf,
+  rightsTo,
+  type Seen,
+  spacesOn,
+} from "../../spaces/contract.ts";
 import type { Integer } from "../lib/types.ts";
-import { type Collection, defineCollection, people, personOf } from "../../../runtime/mod.ts";
+import {
+  type Collection,
+  defineCollection,
+  people,
+  personOf,
+  type ReadContext,
+} from "../../../runtime/mod.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface ThreadFields {
@@ -28,8 +44,19 @@ interface ThreadFields {
   // Its history starts with the parent's, up to and including that message: a fork (a subthread
   // is one). Without it, it starts empty (a new thread).
   fork?: boolean;
-  // The space it's in (see the access feature): its messages are there too.
-  in?: string;
+  // Who sees it: a list of spaces, or all of them (spaces' `Seen`). What's in it says its place
+  // (`placeIn`): that one space, or, when several see it, the thread itself. A subthread says only
+  // its conversation's place.
+  in?: string[];
+  // Who sees it changed, and its messages are on their way to say so (`chat.place`): how many it
+  // has, how many say it, and where that got to.
+  showing?: {
+    of: Integer;
+    done: Integer;
+    since: string;
+    at?: { thread: string; after?: string; [field: string]: unknown };
+    [field: string]: unknown;
+  };
   // The chat these are notes about (`chat.notes`): one shared with someone outside its space (a
   // contact). They're kept beside it, in its space, and never shared with whoever it's shared
   // with. Their `title` is the chat's own; views call them staff notes, in the reader's words.
@@ -56,10 +83,14 @@ interface ThreadFields {
 
 export default defineCollection<ThreadFields>({
   // A space's latest conversations; those started from one (`chat.stop` stops them too).
-  indexes: [["in", "at"], ["parent.thread"]],
+  // And those several spaces see, by themselves: what's in one says it (the spaces' rules).
+  indexes: [["in", "at"], ["parent.thread"], {
+    fields: ["at"],
+    where: { "in.1": { $exists: true } },
+  }],
   queries: {
     /**
-     * Who answers in a space's conversations (`here`, `default`; every agent,
+     * Who answers in a space's conversations, or at a place several see (`here`, `default`; every agent,
      * `open`, without a roster), with what each is, and what any of `names`
      * that's an agent is: for front ends (who `@` offers, how an author shows).
      * With `thread`, `default` is who answers there by default. Its people
@@ -78,45 +109,61 @@ export default defineCollection<ThreadFields>({
           params.thread ? respondersOf(ctx, params.thread, team) : team.default,
         ]);
         const me = personOf(ctx.actor);
-        return { ...team, default: responders, people: named.filter((one) => one.id !== me) };
+        return {
+          ...team,
+          default: responders,
+          people: named.filter((one) => one.id !== me),
+          ...(!team.open && await onlyReads(ctx, params) ? { reads: true as const } : {}),
+        };
       },
     },
     /**
-     * What moving a conversation to the space `to` shows (`chat.move`), for
-     * front ends to say before it's done: that space (`to`, as the asker
-     * reads it; null when they don't), how many people are in it (its
-     * members, as its page counts them), and the other spaces its messages
-     * drew on (`drew`, theirs and its subthreads' and notes'): those the
-     * asker reaches, each with its name, and how many others (`elsewhere`).
+     * What a conversation shows to who'd see it next (`in`, a list: `seen.set`,
+     * and `chat.move`, to one space), for front ends to say before it's done:
+     * how many messages and files anyone there reads in it (its subthreads'
+     * and notes' too), and the other spaces its messages drew on (`drew`):
+     * those the asker reaches, each with its name, and how many others
+     * (`elsewhere`). Moved to one space, that one (`to`) and how many people
+     * are in it (its members, as its page counts them). Null when they don't
+     * reach one of those spaces.
      */
     moving: {
-      description: "What moving a conversation to another space shows, before it's done",
+      description: "What a conversation shows to who'd see it next, before it's done",
       allow: people,
       run: async (_threads, asked, ctx) => {
-        const params = asked as { thread: string; to: string };
+        const params = asked as { thread: string; in: Seen };
         type Place = { _id: string; name: string; kind: string; owner?: string };
         const spaces = ctx.db.collection<Place>("space");
-        const to = await spaces.findOne({ _id: params.to });
-        if (!to) return null;
+        const named = spacesOn(params.in);
+        const into = named.length ? await spaces.find({ _id: { $in: named } }) : [];
+        if (into.length < named.length) return null;
+        const to = only(params.in) ? into[0] : undefined;
         const all = await conversationOf(ctx, params.thread);
-        const [said, members] = await Promise.all([
-          ctx.db.collection<Message>("message").find(
-            { thread: { $in: all }, "drew.0": { $exists: true } },
-            { projection: { drew: 1, in: 1 } },
-          ),
-          ctx.db.collection<{ member: string }>("member").find({ space: params.to }),
+        const messages = ctx.db.collection<Message>("message");
+        const [drawn, said, files, members] = await Promise.all([
+          messages.find({ thread: { $in: all }, ...DREW }, { projection: { drew: 1 } }),
+          messages.countDocuments({ thread: { $in: all }, ...SAID }),
+          ctx.db.collection("file").countDocuments({ thread: { $in: all }, ...SAID }),
+          to ? ctx.db.collection<{ member: string }>("member").find({ space: to._id }) : [],
         ]);
-        const ids = [...new Set(said.flatMap((m) => m.drew ?? []))]
-          .filter((id) => id !== params.to).sort();
+        const ids = [...new Set(drawn.flatMap((m) => m.drew ?? []))]
+          .filter((id) => id !== to?._id).sort();
         const reached = ids.length ? await spaces.find({ _id: { $in: ids } }) : [];
         const drew = ids.flatMap((id) => {
           const found = reached.find((s) => s._id === id);
-          return found ? [placeOf(found)] : [];
+          return found ? [placed(found)] : [];
         });
         return {
-          to: placeOf(to),
-          people: new Set(members.flatMap((m) => m.member.startsWith("person:") ? [m.member] : []))
-            .size,
+          ...(to
+            ? {
+              to: placed(to),
+              people: new Set(
+                members.flatMap((m) => m.member.startsWith("person:") ? [m.member] : []),
+              ).size,
+            }
+            : {}),
+          messages: said,
+          files,
           drew,
           elsewhere: ids.length - drew.length,
         } satisfies Moving;
@@ -145,7 +192,8 @@ export default defineCollection<ThreadFields>({
       },
     },
     /**
-     * The latest conversations (in a space, with `in`), newest first, each
+     * The latest conversations (with `in`, those a space sees, or, `*`, the
+     * org; with `named` too, only those whose list names it), newest first, each
      * with how many messages it has and what its first and latest say, as
      * the asker may read them: at most `limit` (20), in two reads. Forks
      * (subthreads) show under the message they start at instead. Archived
@@ -162,6 +210,7 @@ export default defineCollection<ThreadFields>({
         const params = (asked === undefined ? {} : asked) as {
           limit?: number;
           in?: string;
+          named?: boolean;
           archived?: boolean;
           channel?: boolean;
           // The subthreads hanging from this thread's messages instead, at every depth.
@@ -173,7 +222,7 @@ export default defineCollection<ThreadFields>({
           {
             fork: { $ne: true },
             archived: { $exists: shelved },
-            ...(params.in ? { in: params.in } : {}),
+            ...(params.in ? params.named ? { in: params.in } : listedFrom(params.in, ctx) : {}),
             // Channels alone, or every other thread; both without it.
             ...(params.channel === undefined
               ? {}
@@ -192,6 +241,19 @@ export default defineCollection<ThreadFields>({
     },
   },
 });
+
+/** Whether the asker, a person, reads what's at a place (or this thread, shared with them) and can't write. */
+async function onlyReads(
+  ctx: ReadContext,
+  { in: place, thread }: { in?: string; thread?: string },
+): Promise<boolean> {
+  if (!place || ctx.actor?.kind !== "person" || ctx.actor.for) return false;
+  const reach = await reachOf(ctx.actor, ctx);
+  if (reach.get(place)?.can.has("write") || reach.get(`thread:${thread}`)?.can.has("write")) {
+    return false;
+  }
+  return !(await rightsTo(ctx, await listOf(place, ctx))).write;
+}
 
 export type Thread = ThreadFields & { _id: string };
 
@@ -285,18 +347,21 @@ async function notesOut(threads: Finds, found: Thread[]): Promise<Thread[]> {
 /** A space as `thread.moving` names it: a Personal one by its person (`owner`). */
 export type MovingPlace = { _id: string; name: string; kind: string; owner?: string };
 
-/** What `thread.moving` answers: who'd see a conversation moved there, and what it drew on. */
+/** What `thread.moving` answers: what a conversation shows to who'd see it next, and what it drew on. */
 export type Moving = {
-  to: MovingPlace;
-  /** People in that space, as its page counts them. */
-  people: number;
+  /** Moved to one space: that one, and the people in it, as its page counts them. */
+  to?: MovingPlace;
+  people?: number;
+  /** What anyone who sees it reads in it: its messages, and its files. */
+  messages: number;
+  files: number;
   /** The other spaces it drew on that the asker reaches. */
   drew: MovingPlace[];
   /** How many more it drew on that the asker doesn't reach. */
   elsewhere: number;
 };
 
-const placeOf = (s: MovingPlace): MovingPlace => ({
+const placed = (s: MovingPlace): MovingPlace => ({
   _id: s._id,
   name: s.name,
   kind: s.kind,

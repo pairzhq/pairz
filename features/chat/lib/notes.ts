@@ -9,8 +9,8 @@
  * chat's notes are found by its id.
  */
 import type { ReadContext } from "../../../runtime/mod.ts";
-import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
+import { isSubthread } from "./chat-of.ts";
 
 /** The id of a chat's notes: one per chat, so asking twice, or at once, finds the same. */
 export const notesOf = (thread: string): string => `${thread}:notes`;
@@ -31,22 +31,31 @@ export const notesFor = (chat: Thread, at: string): Thread => ({
 
 type Reads = Pick<ReadContext, "db">;
 
+/** The subthreads hanging from a thread's messages, all the way down: a read for each level. */
+export async function subthreadsOf(ctx: Reads, thread: string): Promise<string[]> {
+  const all = new Set<string>();
+  for (let level = [thread]; level.length;) {
+    const found = await ctx.db.collection<Thread>("thread").find(
+      { "parent.thread": { $in: level }, fork: true },
+      { projection: { parent: 1, fork: 1 } },
+    );
+    level = found.filter(isSubthread).map((t) => t._id).filter((id) => !all.has(id));
+    for (const id of level) all.add(id);
+  }
+  return [...all].sort();
+}
+
 /**
- * A conversation and everything that goes with it, all the way down: the
- * subthreads hanging from it (one read per level) and its notes, with
- * theirs. What moves with it, and what's erased with it.
+ * A conversation and everything that goes with it: the subthreads hanging
+ * from it, and its notes, with theirs. What moves with it, and what's erased
+ * with it.
  */
 export async function conversationOf(ctx: Reads, thread: string): Promise<string[]> {
   const notes = notesOf(thread);
-  const own = await ctx.db.collection<Thread>("thread").findOne({ _id: notes });
-  const all = [thread, ...(own ? [notes] : [])];
-  for (let level = [...all]; level.length;) {
-    const asked = await ctx.db.collection<Message>("message").find({
-      thread: { $in: level },
-      subthread: { $exists: true },
-    });
-    level = asked.map((m) => m.subthread!).filter((id) => !all.includes(id));
-    all.push(...level);
-  }
-  return all;
+  const [own, hanging, theirs] = await Promise.all([
+    ctx.db.collection<Thread>("thread").findOne({ _id: notes }),
+    subthreadsOf(ctx, thread),
+    subthreadsOf(ctx, notes),
+  ]);
+  return [thread, ...(own ? [notes] : []), ...hanging, ...theirs];
 }

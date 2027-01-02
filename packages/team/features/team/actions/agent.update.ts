@@ -12,14 +12,7 @@ import { agentsOf } from "pairz/features/chat/contract";
 import { listedFor } from "pairz/features/spaces/contract";
 import type { AgentDoc } from "../collections/agent.ts";
 import { toolChanges, toolsOf } from "../lib/definition.ts";
-import {
-  type AgentFields,
-  checked,
-  forbidden,
-  likeOf,
-  nameOf,
-  runsTeam,
-} from "../lib/agents.ts";
+import { type AgentFields, checked, forbidden, likeOf, nameOf, runsTeam } from "../lib/agents.ts";
 
 interface UpdateInput extends AgentFields {
   agent: string;
@@ -64,9 +57,7 @@ export default defineAction({
     const changed = await ctx.db.collection("agent").updateOne({ _id: agent }, {
       ...(Object.keys(set).length ? { $set: set } : {}),
       ...(cleared.length ? { $unset: Object.fromEntries(cleared.map((f) => [f, ""])) } : {}),
-      ...(app
-        ? { $setOnInsert: { in: listedFor(ctx, agent), at: new Date().toISOString() } }
-        : {}),
+      ...(app ? { $setOnInsert: { in: listedFor(ctx, agent), at: new Date().toISOString() } } : {}),
     }, { upsert: !!app });
     if (!app && !changed.matchedCount) throw forbidden(agent);
     return { agent };

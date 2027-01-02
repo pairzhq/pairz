@@ -10,6 +10,7 @@
  */
 import { defineAction, people, personOf } from "../../../runtime/mod.ts";
 import type { Thread } from "../../chat/contract.ts";
+import { placeIn } from "../../chat/contract.ts";
 import {
   asked,
   forbidden,
@@ -62,7 +63,7 @@ export default defineAction({
     const chat = post === "same" && input.thread
       ? await ctx.db.collection<Thread>("thread").findOne({ _id: input.thread })
       : null;
-    if (post === "same" && input.thread && chat?.in !== input.in) {
+    if (post === "same" && input.thread && placeIn(chat) !== input.in) {
       throw invalid("That chat isn't in this space, or isn't yours to see: pick one that is.");
     }
     const chatName = input.chatName?.trim();

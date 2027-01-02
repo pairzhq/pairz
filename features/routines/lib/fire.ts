@@ -45,6 +45,7 @@ import {
   routinesOf,
 } from "../../../runtime/mod.ts";
 import type { Approval, Origin, Ran as Called, Thread } from "../../chat/contract.ts";
+import { placeIn } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
 import { type About, contentOf, filled, filledIn } from "./about.ts";
@@ -220,7 +221,7 @@ async function chatOf(system: Context, routine: Routine, run: Start) {
   const had = routine.post === "same" ? routine.thread : last?.thread;
   if (!had) return {};
   const chat = await system.db.collection<Thread>("thread").findOne({ _id: had });
-  return chat?.in === routine.in ? { into: chat._id } : {
+  return chat && placeIn(chat) === routine.in ? { into: chat._id } : {
     note: "Its chat was gone or moved to another space, so it started a new one.",
   };
 }

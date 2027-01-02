@@ -25,6 +25,15 @@
   letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-head-hash { vertical-align: -3px; margin-inline-end: 3px; color: var(--muted-foreground, currentColor); opacity: .7; }
 .chat-space { flex: none; }
+/* Who else sees what's said, in a few words: a press opens its details */
+.chat-seen { flex: none; display: inline-flex; align-items: center; min-height: 28px; padding: 0 4px; border: 0;
+  border-radius: var(--radius-md); background: none; color: inherit; font: inherit; cursor: pointer; }
+.chat-seen:hover { background: var(--accent); }
+.chat-details-note { margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.45; }
+/* In the composer's place, to who only reads */
+.chat-only-read { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto 6px;
+  max-width: 760px; min-height: 44px; padding: 10px 16px; border-radius: var(--radius-xl); background: var(--muted);
+  color: var(--muted-foreground); font-size: 13.5px; text-align: center; }
 .chat-people { flex: none; display: flex; align-items: center; padding-left: 6px; }
 .chat-people > * { margin-left: -6px; outline: 2px solid var(--background); }
 .chat-people-more { min-width: 26px; min-height: 26px; }

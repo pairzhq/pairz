@@ -9,6 +9,7 @@ import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { agentsNamed, now } from "../lib/agents.ts";
+import { madeAt, placeIn } from "../lib/chat-of.ts";
 
 export default defineAction({
   description:
@@ -23,6 +24,8 @@ export default defineAction({
     const fork = crypto.randomUUID();
     const agents = await agentsNamed(ctx, at.to);
     const again = input.again ? at.to.filter((name) => agents[name] && name !== at.from) : [];
+    // A conversation of its own, seen by whoever sees the one it's from.
+    const seen = await madeAt(ctx, placeIn(parent), parent.title ?? "");
     await ctx.transaction(async (tx) => {
       await tx.db.collection("thread").insertOne({
         _id: fork,
@@ -30,7 +33,7 @@ export default defineAction({
         parent: { thread: input.thread, message: input.message },
         fork: true,
         ...(parent.agents ? { agents: parent.agents } : {}),
-        ...(parent.in ? { in: parent.in } : {}),
+        ...seen,
         at: now(),
       });
       for (const agent of again) {

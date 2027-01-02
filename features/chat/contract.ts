@@ -22,6 +22,12 @@ export type { Message } from "./collections/message.ts";
 export { heldTold, isAnswer, textTold } from "./lib/message.ts";
 export type { AdditionShown } from "./collections/shown.ts";
 export type { Moving, MovingPlace, Thread } from "./collections/thread.ts";
+/**
+ * Where a thread is: its place (`placeIn`: a space, all of them, or, in a channel several see, that
+ * channel), the one space it's in, if it's only one (`spaceIn`, `spaceAt` of a place), what usage
+ * says of it (`usedAt`), and who sees it, inside a View (`seenOf`).
+ */
+export { placeIn, seenOf, spaceAt, spaceIn, usedAt } from "./lib/chat-of.ts";
 /** A chat's notes, by its id (`<chat>:notes`, see `chat.notes`). */
 export { notesOf } from "./lib/notes.ts";
 /**

@@ -46,7 +46,7 @@ import {
   type Verb,
   where,
 } from "./reach.ts";
-import { GUESTS, listOf, OUT, placeOf, thingAt, without } from "./seen.ts";
+import { GUESTS, listOf, OUT, placeKey, placeOf, thingAt, without } from "./seen.ts";
 
 /**
  * The `shared` resource: collections whose documents live in spaces, the
@@ -224,13 +224,14 @@ export async function whole(
 
 /**
  * The places of things several spaces see (a channel's messages say the channel), of those
- * `named`, or else all, that `sees` answers for.
+ * `named`, or else all, that `sees` answers for; asked for its `parts`, what they may still say.
  */
 async function severalOf(
   of: string,
   named: string[] | undefined,
   sees: Filter | true,
   ctx: ReadContext,
+  parts = false,
 ): Promise<string[]> {
   type Thing = { _id: string; in: string[] };
   const things = ctx.db.collection<Thing>(of);
@@ -246,7 +247,12 @@ async function severalOf(
   for (const doc of found) {
     const place = placeOf(of, doc);
     const thing = thingAt(place, ctx);
-    if (!thing) continue;
+    if (!thing) {
+      // One space sees it, or all: what's part of it says so, and what it hasn't come to yet,
+      // while who sees it changes, still says the thing itself.
+      if (parts && (sees === true || matches(doc, sees))) places.add(placeKey(of, doc._id));
+      continue;
+    }
     // A thread of a channel several spaces see: the channel says.
     const says = thing.id === doc._id ? doc : await things.findOne({ _id: thing.id });
     if (says && (sees === true || matches(says, sees))) places.add(place);
@@ -505,7 +511,7 @@ async function listed(
   const mine: Filter[] = [];
   if (isPart) {
     const wholes = verb === "manage" ? may : seen.listed;
-    const places = [...seen.places, ...await severalOf(of, ids, wholes, ctx)];
+    const places = [...seen.places, ...await severalOf(of, ids, wholes, ctx, true)];
     if (places.length) mine.push(on("in", { $in: [...new Set(places)] }));
   } else {
     mine.push(rule as Filter);

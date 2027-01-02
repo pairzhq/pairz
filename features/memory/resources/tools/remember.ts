@@ -30,7 +30,7 @@ export default tool({
       ctx.db.collection<Message>("message").findOne({ _id: ctx.trigger }),
     ]);
     return await keep(ctx, {
-      ...(scope.in ? { in: scope.in } : {}),
+      ...(ctx.in ? { in: ctx.in } : {}),
       text: input.text,
       about: aboutOf(input.about, scope, ctx, trigger),
       ...(input.core !== undefined ? { core: input.core } : {}),

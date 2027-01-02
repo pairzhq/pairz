@@ -35,6 +35,8 @@ export const memory: Words = {
   "memory.notedFromChat": "Anotada na conversa",
   "memory.pageIntro":
     "O que os agentes lembram de uma conversa para outra. {star} As memórias essenciais estão sempre em mente; as outras vêm à tona quando são relevantes.",
+  "memory.orgIntro":
+    "O que os agentes aprenderam nos espaços da organização, e quem vê cada coisa. {star} As memórias essenciais estão sempre em mente; as outras vêm à tona quando são relevantes.",
   "memory.personalSpace": "Pessoal",
   "memory.searchMemories": "Buscar memórias",
   "memory.spaceIntro":

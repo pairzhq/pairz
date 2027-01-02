@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import type { ShownCall, Thread } from "pairz/features/chat/contract";
-import { only } from "pairz/features/spaces/contract";
+import { spaceIn } from "pairz/features/chat/contract";
 import { Button, Icon, Spinner } from "pairz/web";
 import type { Document } from "../../contract.ts";
 import { documentPath } from "../text.ts";
@@ -64,8 +64,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
   const thread = typeof ctx.hints.thread === "string"
     ? ctx.db.collection<Thread>("thread").findOne({ _id: ctx.hints.thread }).value
     : undefined;
-  // The space the conversation is in, when it's one's.
-  const space = only([thread?.in ?? []].flat());
+  const space = spaceIn(thread);
   const id = output.match(/\/document\/([\w-]+)/)?.[1];
   const doc = id ? ctx.db.collection<Document>("document").findOne({ _id: id }).value : undefined;
   const style = <style href="documents-web" precedence="pairz">{STYLE}</style>;

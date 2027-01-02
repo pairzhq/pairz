@@ -17,6 +17,7 @@
  */
 import { defineAction, failure, people } from "../../../runtime/mod.ts";
 import type { Team, Thread } from "../../chat/contract.ts";
+import { placeIn } from "../../chat/contract.ts";
 import { CONTACT } from "../../contacts/contract.ts";
 import { may } from "../../spaces/contract.ts";
 import type { WhatsAppThread } from "../collections/whatsapp_thread.ts";
@@ -53,14 +54,15 @@ export default defineAction({
       : null;
     const to = chat?.person ?? (chat?.contact ? `${CONTACT}${chat.contact}` : undefined);
     if (!chat || !thread || !to) throw said("not_found", "No WhatsApp chat here.");
-    if (thread.in && !await may(ctx, "write", thread.in)) {
+    const place = placeIn(thread);
+    if (place && !await may(ctx, "write", place)) {
       throw said("forbidden", "You can't write in this chat.");
     }
     const on = await connected(ctx, chat.number);
     if (!on) throw said("not_found", "This chat's WhatsApp number isn't connected anymore.");
     const { wire, text } = templateOf(ctx, input);
     const { default: [answers] } = await system.collection("thread")
-      .query<Team>("agents", { ...(thread.in ? { in: thread.in } : {}), thread: thread._id });
+      .query<Team>("agents", { ...(place ? { in: place } : {}), thread: thread._id });
     const from = input.from ?? answers ?? on.number.agent;
     if (!from) throw said("invalid", "Say which of the chat's agents says it (`from`).");
     const id = `template:${input.id ?? crypto.randomUUID()}`;

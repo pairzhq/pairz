@@ -31,6 +31,7 @@
 import type { Doc, Filter, Store } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
+import { placeIn } from "./chat-of.ts";
 import { notesFor, notesOf } from "./notes.ts";
 import { PERSONAL } from "../../spaces/contract.ts";
 
@@ -195,7 +196,7 @@ const heldThread = (id: string, from: string, chat: Thread | null, now: string, 
   ...(chat?.title ? { title: chat.title } : {}),
   held: { from },
   agents: [],
-  ...(home ? { in: home } : {}),
+  ...(home ? { in: [home] } : {}),
   messages: 0,
   at: now,
 });
@@ -215,7 +216,7 @@ export async function planOf(
   };
   for (const m of batch) {
     const chat = await threadOf(reads, known, m.thread);
-    const space = chat?.in ?? m.in;
+    const space = placeIn(chat) ?? m.in;
     // A contact's chat: into its notes, which they never see.
     if (chat && await sharedOutside(reads, known, chat._id)) {
       const notes = notesOf(chat._id);

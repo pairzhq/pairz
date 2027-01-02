@@ -71,7 +71,7 @@ export default defineCollection<AgentFields>({
         const declared = agentsOf(ctx);
         const [app, made] = await Promise.all([
           ctx.call<Record<string, Agent>>("agent.define", { names: Object.keys(declared) }),
-          agents.find({}, { sort: { name: 1 } }) as Promise<AgentDoc[]>,
+          agents.find({}, { sort: { name: 1 } }),
         ]);
         const known: Record<string, Agent> = {};
         for (const [name, agent] of Object.entries(declared)) {

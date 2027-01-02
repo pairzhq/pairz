@@ -7,6 +7,7 @@
  * cached.
  */
 import { defineCollection, people } from "../../../runtime/mod.ts";
+import type { Working } from "../actions/space.agents.ts";
 import { type Everyone, everyone } from "../lib/who.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -53,11 +54,11 @@ export default defineCollection<MemberFields>({
         ]);
         const people = new Map(rows.map(({ _id, count }) => [_id, count]));
         const all = [...new Set([...people.keys(), ...spaces.map((s) => String(s._id))])];
-        const agents = await ctx.call<Record<string, string[]>>("space.agents", { spaces: all });
+        const agents = await ctx.call<Working[]>("space.agents", { spaces: all });
         return all.map((space) => ({
           space,
           people: people.get(space) ?? 0,
-          agents: agents[space].length,
+          agents: agents.filter(({ spaces }) => spaces.includes(space)).length,
         }));
       },
     },
