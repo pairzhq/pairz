@@ -54,8 +54,9 @@ export async function walk(
   store: Store,
   epoch: number,
   shape: { from: string; to?: string; where?: Filter; make(doc: Doc): Doc | undefined },
-  /** Where it goes on from, and what each page's commit keeps of how far it got. */
-  { after = "", kept }: { after?: string; kept?: (tx: Transaction, after: string) => unknown } = {},
+  /** Where it goes on from, and what each page's commit keeps of how far it got: nothing, it's done. */
+  { after = "", kept }: { after?: string; kept?: (tx: Transaction, after?: string) => unknown } =
+    {},
 ): Promise<number> {
   const { from, to = from, where, make } = shape;
   let changed = 0;
@@ -66,7 +67,7 @@ export async function walk(
       sort: { _id: 1 },
       limit: AHEAD,
     })).map((doc) => doc._id);
-    if (!ids.length) return changed;
+    if (!ids.length && kept) await store.transaction(epoch, async (tx) => void await kept(tx));
     for (let at = 0; at < ids.length; at += PAGE) {
       const some = ids.slice(at, at + PAGE);
       const page = await store.find(from, { _id: { $in: some } }, { sort: { _id: 1 } });
@@ -81,16 +82,13 @@ export async function walk(
           await tx.insert(to, made, { ifAbsent: true });
           await tx.delete(from, { _id: { $in: made.map((doc) => doc._id) } }, { many: true });
         } else if (made.length) await tx.rewrite(to, made);
-        await kept?.(tx, after);
+        await kept?.(tx, ids.length < AHEAD && at + PAGE >= ids.length ? undefined : after);
       });
       changed += made.length;
     }
+    if (ids.length < AHEAD) return changed;
   }
 }
-
-/** Keeps what's known of a reshape, in place of what was. */
-const keeping = (name: string, known: Omit<Progress, "_id">) => (tx: Transaction) =>
-  tx.replace(UPGRADES, { _id: name }, known, { upsert: true });
 
 /**
  * Makes each reshape this store hasn't, in order, and answers how many
@@ -123,9 +121,14 @@ export async function reshape(
     const { collection, to = collection, where, doc } = reshapes[name];
     done[name] = await walk(store, epoch, { from: collection, to, where, make: doc }, {
       after: known.get(name)?.after,
-      kept: (tx, after) => keeping(name, { after })(tx),
+      kept: (tx, after) =>
+        tx.replace(
+          UPGRADES,
+          { _id: name },
+          after === undefined ? { at: new Date().toISOString() } : { after },
+          { upsert: true },
+        ),
     });
-    await store.transaction(epoch, keeping(name, { at: new Date().toISOString() }));
   }
   return done;
 }

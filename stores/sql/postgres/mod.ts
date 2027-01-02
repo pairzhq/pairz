@@ -274,7 +274,7 @@ export async function postgresStore(options: {
     describe(collections: Record<string, JSONSchema>): Promise<void>;
     index(
       collections: Record<string, IndexSpec[]>,
-    ): Promise<void | { made: Promise<void> }>;
+    ): Promise<void | { rest(): Promise<void> }>;
     /**
      * Runs one read-only statement, for inspection and maintenance tools; in
      * a schema of its own only.
@@ -1925,6 +1925,7 @@ export async function postgresStore(options: {
       const flight = `${key}\u0000${signature}`;
       const already = flights.get(flight);
       if (already) return await already;
+      const over = () => void flights.delete(flight);
       /** The schema's indexes on its nodes and events, each with whether it's valid. */
       const indexesOf = () =>
         run(
@@ -1935,7 +1936,7 @@ export async function postgresStore(options: {
             `c.relname LIKE 'ix\\_%'`,
           [schema],
         );
-      const work = (async (): Promise<void | { made: Promise<void> }> => {
+      const work = (async (): Promise<void | { rest(): Promise<void> }> => {
         /** What there is, and what's to make: what's missing, and what a build cut short left invalid. */
         const look = async () => {
           const found = await indexesOf();
@@ -1996,32 +1997,34 @@ export async function postgresStore(options: {
           );
           if (grown) {
             // Over what's there already it may take minutes: every tenant works on meanwhile (but
-            // on PGlite, one engine).
-            const made = pool.slowly(async (db) => {
-              // One process at a time, the others then finding it done. Each tries: one that waits
-              // on a lock holds up the index being made, which waits for it.
-              const lock = [`indexes:${schema}`];
-              const tried = "SELECT pg_try_advisory_lock(hashtext($1)) AS mine";
-              while (!(await run(db, tried, lock))[0].mine) {
-                await new Promise((resolve) => setTimeout(resolve, 200));
-              }
-              try {
-                const looked = await look();
-                if (!looked.done) await make(db, looked, "CONCURRENTLY");
-              } finally {
-                await run(db, "SELECT pg_advisory_unlock(hashtext($1))", lock);
-              }
-            }).then(() => tidied(first));
-            return pool.server ? { made } : await made;
+            // on PGlite, one engine), and the first to open starts it.
+            const slowly = () =>
+              pool.slowly(async (db) => {
+                // One process at a time, the others then finding it done. Each tries: one that
+                // waits on a lock holds up the index being made, which waits for it.
+                const lock = [`indexes:${schema}`];
+                const tried = "SELECT pg_try_advisory_lock(hashtext($1)) AS mine";
+                while (!(await run(db, tried, lock))[0].mine) {
+                  await new Promise((resolve) => setTimeout(resolve, 200));
+                }
+                try {
+                  const looked = await look();
+                  if (!looked.done) await make(db, looked, "CONCURRENTLY");
+                } finally {
+                  await run(db, "SELECT pg_advisory_unlock(hashtext($1))", lock);
+                }
+              }).then(() => tidied(first));
+            let made: Promise<void> | undefined;
+            if (pool.server) return { rest: () => made ??= slowly().finally(over) };
+            return await slowly();
           }
           await make(writer, first);
         }
         await tidied(first);
       })();
       flights.set(flight, work);
-      const over = () => void flights.delete(flight);
-      // While some are still being made, each store that asks is told of them.
-      work.then((left) => left ? left.made.then(over, over) : over(), over);
+      // While some are still to make, each store that asks is told of them.
+      work.then((left) => left || over(), over);
       return await work;
     },
     /**
