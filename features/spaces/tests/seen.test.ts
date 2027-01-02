@@ -390,13 +390,13 @@ test("space.create: an id that says something else in a list or a place is no sp
   await runtime.close();
 });
 
-test("seen by: an agent from outside has nothing of the org's, in one space or where two see", async () => {
+test("seen by: an agent from outside has what names its spaces, and nothing only all spaces see", async () => {
   const runtime = await start(memoryStore());
   const reads = (at: string) =>
     runtime.call<string[]>("t.find", { c: "thing" }, {
       actor: { ...north("dee", at), outside: { integrations: [] } },
     });
   assertEquals(await reads("alpha"), ["alpha", "both", "orgAlpha"]);
-  assertEquals(await reads("thing:both"), ["both"]);
+  assertEquals(await reads("thing:both"), ["both", "orgAlpha"]);
   await runtime.close();
 });
