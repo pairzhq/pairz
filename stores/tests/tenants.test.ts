@@ -430,7 +430,7 @@ for (const [name, url] of Object.entries(databases)) {
         pools.map((other, i) => postgresStore({ pool: other, schema, tenant: `r${i}` })),
       );
       for (const store of racing) await store.open();
-      await Promise.all(racing.map(async (store) => (await store.index(later))?.made));
+      await Promise.all(racing.map(async (store) => (await store.index(later))?.rest()));
       for (const other of pools) await other.close();
     }
     const { rows: made } = await pool.reads.query(
@@ -469,14 +469,14 @@ for (const [name, url] of Object.entries(databases)) {
     assertEquals(!!left, name === "postgres");
     await store.transaction(epoch, (tx) => tx.insert("things", [{ _id: "b", n: 2, m: 2 }]));
     assertEquals((await store.find("things", { m: 2 })).map((doc) => doc._id), ["b"]);
-    await left?.made;
+    await left?.rest();
     assertEquals(made().map((sql) => sql.includes("CONCURRENTLY")), [true]);
     // Processes at once: one makes it, and the others find it.
     if (name === "postgres") {
       const pools = await Promise.all([1, 2, 3].map(() => postgresPool({ url })));
       const racing = await Promise.all(pools.map((pool) => postgresStore({ pool, schema })));
       await Promise.all(
-        racing.map(async (store) => (await store.index(on("n", "m", "k")))?.made),
+        racing.map(async (store) => (await store.index(on("n", "m", "k")))?.rest()),
       );
       for (const other of pools) await other.close();
     }

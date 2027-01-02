@@ -239,11 +239,11 @@ for (
         _id,
         { in: at, off: !!off, name, instructions, description },
       ]));
-    const { lone: _, east, ...rest } = seen(await store.find("agent", {})) as Record<
+    const { east, ...rest } = seen(await store.find("agent", {})) as Record<
       string,
       Record<string, unknown>
     >;
-    const { lone: __, ...before } = seen(KEPT.agent);
+    const before = seen(KEPT.agent);
     // East, which says no more than where it works, needs no document there.
     assertEquals([rest, east], [before, undefined]);
     await store.close();

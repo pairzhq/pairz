@@ -19,6 +19,7 @@
  * last manager is never given an end.
  */
 import { defineAction, forbidden, inPerson, invalid } from "../../../runtime/mod.ts";
+import { keepsAgents } from "../lib/agents.ts";
 import { joinable } from "../lib/personal.ts";
 import { checkRole, seat } from "../lib/seat.ts";
 import { memberKey, ORG } from "../lib/reach.ts";
@@ -41,7 +42,13 @@ export default defineAction({
   }) => {
     if (input.space === ORG) throw forbidden("Org roles change with org.role.");
     if (input.member.kind === "agent") {
-      throw invalid("An agent isn't a member: say which spaces it works in (seen.set).");
+      throw invalid(
+        keepsAgents(ctx)
+          ? "An agent isn't a member: say which spaces it works in (seen.set)."
+          : "An agent isn't a member, and works where this app's code says: everywhere if it's " +
+            "one of its default agents, and in the app's own spaces that name it. People say it " +
+            "where the app has @pairz/team.",
+      );
     }
     const until = input.until === undefined ? undefined : endOf(input.until);
     // A key's role follows from what it may do: only trusted code (its feature's) seats one.
