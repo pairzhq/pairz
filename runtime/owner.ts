@@ -839,16 +839,7 @@ export async function createOwner(
   for (const [name, documents] of Object.entries(reshaped)) {
     if (documents) console.log(JSON.stringify({ severity: "NOTICE", reshape: name, documents }));
   }
-  // Those over what's there already may still be being made: they're gone on with as an owner next
-  // starts, if they fail or this one stops first.
   const left = await store.index?.(indexes);
-  left?.made.catch((error) => {
-    if (draining.signal.aborted) return;
-    warn(
-      "making the store's indexes failed, so some reads are slower until the app starts again: " +
-        (error instanceof Error ? error.message : String(error)),
-    );
-  });
   // Actors stored before actors kept their facts are made as they are now, before anything runs
   // as one: what was written since the last start (an owner of before's too).
   const { unsupported, failed } = await migrateActors(store, epoch);
@@ -3186,6 +3177,15 @@ export async function createOwner(
   await timers.recover();
   arm();
   armSweep(clock.now());
+  // Its indexes over what's there already, while it works: gone on with as an owner next starts, if
+  // they fail or this one stops first.
+  left?.rest().catch((error) => {
+    if (draining.signal.aborted) return;
+    warn(
+      "making the store's indexes failed, so some reads are slower until the app starts again: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
+  });
 
   const api: Owner<string, string> = {
     maintenance: createMaintenance({
