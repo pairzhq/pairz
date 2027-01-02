@@ -8,13 +8,13 @@
  * run that didn't go. A routine that runs another calls this, as its own
  * maker, where it is.
  */
-import { type Context, defineAction, people, personOf, routinesOf } from "../../../runtime/mod.ts";
+import { defineAction, people, personOf, routinesOf } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
 import { type About, changeOf, type Ref, seenOf, sharedOf } from "../lib/about.ts";
 import { start } from "../lib/fire.ts";
-import { covers, placeFor, placesOf, spacesFor, spacesInUse } from "../lib/places.ts";
+import { placeFor, placesOf, spacesInUse } from "../lib/places.ts";
 import { type ById, editable, invalid } from "../lib/routines.ts";
-import { listOf } from "../../spaces/contract.ts";
+import { allSee, listOf } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Runs a routine now, about a document when it's one that events start",
@@ -44,7 +44,7 @@ export default defineAction({
     if (
       input.in !== undefined &&
       !(chained
-        ? covers(await listOf(input.in, system), found.in)
+        ? allSee(await listOf(input.in, system), found.in)
         : (await placesOf(found, system)).includes(input.in))
     ) throw invalid("It doesn't run there.");
     const at = input.in ?? about?.at;
@@ -55,14 +55,6 @@ export default defineAction({
     }, at === undefined ? await placesOf(found, system) : [at]);
   },
 });
-
-/** Where a routine runs for one of its spaces: there, or in the chat that others share with it. */
-async function inOne(system: Context, routine: Routine, space: string) {
-  const places = await placesOf(routine, system);
-  if (places.includes(space)) return space;
-  // A chat they share comes first (`placesOf`).
-  return (await spacesFor(routine.in, system)).includes(space) ? places[0] : undefined;
-}
 
 /** A document, as whoever asks reads it, and where a change to it would run the routine. */
 async function aboutIn(

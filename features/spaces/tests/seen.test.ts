@@ -17,7 +17,7 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
-import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts";
+import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { spaces } from "../mod.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
@@ -247,7 +247,7 @@ const stores: [string, () => Promise<Store>][] = [
   ["SQLite", async () => await sqliteStore({ path: await tempFile() })],
   [
     "PGlite",
-    async () => await postgresStore({ pool: await postgresPool({ url: ":memory:" }) }),
+    async () => await postgresStore({ url: ":memory:" }),
   ],
 ];
 
@@ -281,15 +281,17 @@ for (const [name, store] of stores) {
           const may = want.deletes.split(" ").includes(id) &&
             (who === "who runs the org" || (to.includes("beta") && !to.includes("*") &&
               (who.includes("Alpha and Beta"))));
-          if (
-            !may && to.join() !== LISTS[id].join() &&
-            await call("t.set", { c: "thing", id, set: { in: to } }) &&
-            !(who.includes("org channel, for who runs") && LISTS[id].includes("*"))
-          ) throw new Error(`${who} showed "${id}" to ${to}`);
+          if (may || to.join() === LISTS[id].join()) continue;
+          if (!await call("t.set", { c: "thing", id, set: { in: to } })) continue;
+          if (!(who.includes("org channel, for who runs") && LISTS[id].includes("*"))) {
+            throw new Error(`${who} showed "${id}" to ${to}`);
+          }
           await runtime.call("t.put", { docs: things() });
         }
-        if (await call("t.delete", { c: "thing", id })) did.deletes.push(id);
-        await runtime.call("t.put", { docs: things() });
+        if (await call("t.delete", { c: "thing", id })) {
+          did.deletes.push(id);
+          await runtime.call("t.put", { docs: things() });
+        }
       }
       assertEquals(did.works.join(" "), want.works, `${who} works on`);
       assertEquals(did.manages.join(" "), want.manages, `${who} manages`);
@@ -373,5 +375,28 @@ test("seen.set: who may say who sees something, and what it keeps", async () => 
   await assertRejects(() => runtime.call("seen.set", { on: "note", id: "n-alpha", in: ["beta"] }));
   // An agent shows nothing further without its person's yes.
   assertEquals(await set(north("dee", "alpha"), "orgAlpha", ["alpha"]), "forbidden");
+  await runtime.close();
+});
+
+test("space.create: an id that says something else in a list or a place is no space's", async () => {
+  const runtime = await start(memoryStore());
+  for (const id of ["thread:both", "personal:al", "*", "*guests", "-hr"]) {
+    await assertRejects(
+      () => runtime.call("space.create", { id, name: "Mine" }, { actor: person("bob") }),
+      Error,
+      "can't be a space's id",
+    );
+  }
+  await runtime.close();
+});
+
+test("seen by: an agent from outside has nothing of the org's, in one space or where two see", async () => {
+  const runtime = await start(memoryStore());
+  const reads = (at: string) =>
+    runtime.call<string[]>("t.find", { c: "thing" }, {
+      actor: { ...north("dee", at), outside: { integrations: [] } },
+    });
+  assertEquals(await reads("alpha"), ["alpha", "both", "orgAlpha"]);
+  assertEquals(await reads("thing:both"), ["both"]);
   await runtime.close();
 });

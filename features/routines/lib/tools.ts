@@ -23,7 +23,7 @@ export const offer = (_agent: string, thread: Thread, ctx: ViewContext) => {
     return !!ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value?.all;
   }
   const one = only(thread.in);
-  return !!spaces && (one === undefined || !!thingAt(one, ctx) ||
+  return !!spaces && (one === undefined || !!thingAt(one) ||
     !!spaces.find((s) => s._id === one)?.can?.includes("write"));
 };
 

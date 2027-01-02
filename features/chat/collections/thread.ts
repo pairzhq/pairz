@@ -8,12 +8,12 @@ import { conversationOf } from "../lib/notes.ts";
 import { said } from "../lib/summary.ts";
 import { DREW, SAID } from "../lib/lineage.ts";
 import {
-  listedFrom,
   listOf,
   only,
   reachOf,
   rightsTo,
   type Seen,
+  seenIn,
   spacesOn,
 } from "../../spaces/contract.ts";
 import type { Integer } from "../lib/types.ts";
@@ -49,12 +49,11 @@ interface ThreadFields {
   // its conversation's place.
   in?: string[];
   // Who sees it changed, and its messages are on their way to say so (`chat.place`): how many it
-  // has, how many say it, and where that got to.
+  // has, and how many say it.
   showing?: {
     of: Integer;
     done: Integer;
     since: string;
-    at?: { thread: string; after?: string; [field: string]: unknown };
     [field: string]: unknown;
   };
   // The chat these are notes about (`chat.notes`): one shared with someone outside its space (a
@@ -222,7 +221,7 @@ export default defineCollection<ThreadFields>({
           {
             fork: { $ne: true },
             archived: { $exists: shelved },
-            ...(params.in ? params.named ? { in: params.in } : listedFrom(params.in, ctx) : {}),
+            ...(params.in ? params.named ? { in: params.in } : { in: seenIn(params.in) } : {}),
             // Channels alone, or every other thread; both without it.
             ...(params.channel === undefined
               ? {}

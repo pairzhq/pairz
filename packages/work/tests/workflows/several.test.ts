@@ -6,15 +6,9 @@
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
-import type { Actor, Runtime } from "pairz";
-import type {
-  Card,
-  LinkedCard,
-  Links,
-  Pointing,
-  Workflow,
-} from "../../features/workflows/contract.ts";
-import { ana, failure, org, outputs, PEOPLE, person, stores } from "./start.ts";
+import type { Actor } from "pairz";
+import type { LinkedCard, Links, Pointing, Workflow } from "../../features/workflows/contract.ts";
+import { failure, org, outputs, PEOPLE, person, stores } from "./start.ts";
 
 /** An agent at work for someone, in a space, `*`, or a channel. */
 const north = (id: string, at: string): Actor => ({

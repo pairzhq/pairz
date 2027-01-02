@@ -133,7 +133,7 @@ export const filesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         where={where}
         seen={Object.fromEntries(threads.map((t) => {
           const list = seenOf(ctx, t);
-          return [t._id, list ? <SeenTag ctx={ctx} value={list} here={space} /> : null];
+          return [t._id, list ? <SeenTag value={list} here={space} /> : null];
         }))}
         compact={compact}
       />

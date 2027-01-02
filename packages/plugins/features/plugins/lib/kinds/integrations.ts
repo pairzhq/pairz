@@ -6,9 +6,8 @@
  * for it, not all that the other one lets.
  */
 import type { Context } from "pairz";
-import { ORG, placeOf, type Seen, shared } from "pairz/features/spaces/contract";
+import { allSee, inBoth, ORG, placeOf, type Seen } from "pairz/features/spaces/contract";
 import type { IntegrationSaid } from "../manifest.ts";
-import { allHave } from "../record.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Server = {
@@ -61,12 +60,12 @@ export const integrations: PartKind<Its> = {
     const all = await ctx.call<Server[]>("mcp.servers", {});
     const same = place.plugin.outside
       ? undefined
-      : all.find((one) => sameAs(one, part) && allHave(place.list, one.in));
+      : all.find((one) => sameAs(one, part) && allSee(place.list, one.in));
     if (same) return { id: same.server, found: true };
     let name = part.key;
     const org = (list: Seen) => list.includes(ORG);
     const taken = all.filter((one) =>
-      org(one.in) === org(place.list) && shared(one.in, place.list).length
+      org(one.in) === org(place.list) && inBoth(one.in, place.list).length
     );
     for (let n = 2; taken.some((one) => one.name === name); n++) {
       name = `${part.key.slice(0, LONGEST - `-${n}`.length)}-${n}`;

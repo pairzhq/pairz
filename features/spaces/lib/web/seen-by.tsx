@@ -4,7 +4,7 @@
  * everything that keeps a list of it (seen.ts). What each says and offers is in seeing.ts and seen-choices.tsx.
  *
  * ```tsx
- * <SeenTag ctx={ctx} value={doc.in} here={hints.space ?? hints.in} />
+ * <SeenTag value={doc.in} here={hints.space ?? hints.in} />
  * <SeenBy ctx={ctx} on="document" id={doc._id} name={doc.title} value={doc.in} />
  * <SeenPick ctx={ctx} on="document" value={seen} onChange={setSeen} />
  * ```
@@ -49,7 +49,6 @@ const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
  */
 export function SeenTag(
   { value, here, told }: {
-    ctx: ViewContext<ReactNode>;
     value: Seen;
     here?: string;
     told?: Told;

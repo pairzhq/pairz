@@ -6,17 +6,17 @@
  */
 import assert from "node:assert/strict";
 import { act } from "react";
-import { test } from "pairz/testing";
-import { memoryStore } from "pairz/stores/memory";
-import { routines } from "pairz/features/routines";
-import { routinesWeb } from "pairz/features/routines/web";
-import { spacesWeb } from "pairz/features/spaces/web";
-import { webShell } from "pairz/features/web-shell";
-import { all, at, click, control, said, settled } from "../../../../features/spaces/tests/page.tsx";
-import { columnActions } from "../../mod.ts";
-import { columnActionsWeb, workflowsWeb } from "../../web.tsx";
-import type { Card, Workflow } from "../../features/workflows/contract.ts";
-import { org } from "./start.ts";
+import { test } from "../../testing/mod.ts";
+import { memoryStore } from "../../stores/memory/mod.ts";
+import { routines } from "../../features/routines/mod.ts";
+import { routinesWeb } from "../../features/routines/web.ts";
+import { spacesWeb } from "../../features/spaces/web.ts";
+import { webShell } from "../../features/web-shell/mod.ts";
+import { all, at, click, control, said, settled } from "../../features/spaces/tests/page.tsx";
+import { columnActions } from "../../packages/work/mod.ts";
+import { columnActionsWeb, workflowsWeb } from "../../packages/work/web.tsx";
+import type { Card, Workflow } from "../../packages/work/features/workflows/contract.ts";
+import { org } from "../../packages/work/tests/workflows/start.ts";
 
 /** The workflow of `org`, with a card of Alpha's, one of Beta's, and one of both that links them. */
 async function made() {

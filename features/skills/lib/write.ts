@@ -5,7 +5,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import { invalid } from "../../../runtime/mod.ts";
-import { ALL, only, PERSONAL, type Seen, shared } from "../../spaces/contract.ts";
+import { clashOf, only, type Seen } from "../../spaces/contract.ts";
 import type { SkillDoc } from "../collections/skill.ts";
 import { SKILL_MD } from "./check.ts";
 import { appSkills } from "./skills.ts";
@@ -52,16 +52,12 @@ export async function free(ctx: Context, list: Seen, name: string, self?: string
     name,
     ...(self ? { _id: { $ne: self } } : {}),
   });
-  const taken = others.map((one) => shared(list, one.in)).find((both) => both.length);
-  if (!taken) return;
-  if (taken.includes(ALL)) {
+  const clash = await clashOf({ db }, list, others);
+  if (!clash) return;
+  if (clash.all) {
     throw invalid(`All spaces have a skill called "${name}" already: pick another name.`);
   }
-  const found = taken[0] === only(list)
-    ? []
-    : await db.collection<{ name: string; kind: string }>("space").find({ _id: { $in: taken } });
-  const named = new Set(found.map((one) => one.kind === PERSONAL ? "a Personal space" : one.name));
-  const where = named.size ? `in ${[...named].sort().join(", ")}` : "here";
+  const where = only(list) ? "here" : `in ${[...new Set(clash.spaces)].join(", ")}`;
   throw invalid(`There's already a skill called "${name}" ${where}: pick another name.`);
 }
 

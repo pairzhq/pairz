@@ -7,7 +7,7 @@
  * The names come from one View (`seen.spaces`), read once for every label on the page
  * (`useSeeing`), so a list of a hundred rows reads no more than one.
  */
-import { type ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { useSharedOutput } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
@@ -18,7 +18,7 @@ import {
   GUESTS,
   isPersonal,
   only,
-  OUT,
+  outOf,
   type Seen,
   sees,
   spacesOn,
@@ -101,10 +101,6 @@ function namesOn(ids: string[], known: Spaces): { names: string[]; unseen: numbe
   return { names, unseen: on.size - names.length };
 }
 
-/** The spaces a list leaves out of all of them. */
-export const outOf = (list: Seen): string[] =>
-  list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1));
-
 /**
  * Who a list says sees it, in a few words: `short` names two at most, `full` every one. A space
  * the reader can't see is only counted.
@@ -185,21 +181,14 @@ export function listOfDraft(draft: Draft): Seen | undefined {
 }
 
 /** The verb that says who sees things of a collection: managing its spaces, or writing there. */
-export const verbOf = (on: string, known: Seeing): "manage" | "write" =>
+export const verbOf = (on: string, known: Spaces): "manage" | "write" =>
   known.managed.includes(on) ? "manage" : "write";
 
 /** The spaces the reader may show something of this collection to: shared, and in use. */
-export const openTo = <S extends Reached>(on: string, known: Seeing & { spaces: S[] }): S[] =>
+export const openTo = (on: string, known: Spaces): Spaces["spaces"] =>
   known.spaces.filter((space) =>
     space.kind !== "personal" && !space.archived && space.can.includes(verbOf(on, known))
   );
-
-/** Whether its reader may make one of these on the org's page: for all spaces, or in one of theirs. */
-export function mayMake(ctx: ViewContext<ReactNode>, on: string): boolean {
-  const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
-  const seeing = ctx.db.collection("space").query<Seeing>("seeing", {}).value;
-  return !!spaces && !!seeing && (seeing.all || openTo(on, { ...seeing, spaces }).length > 0);
-}
 
 /**
  * What of a list is the reader's to change (`seen.set`): all of it, who may in every space on it;

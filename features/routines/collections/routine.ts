@@ -30,14 +30,7 @@ import type { Call, Outcome, POST } from "../lib/routines.ts";
 import type { Schedule } from "../lib/schedule.ts";
 import { eventsOf } from "../lib/about.ts";
 import type { RoutineRun } from "./routineRun.ts";
-import {
-  ALL,
-  isPersonal,
-  listedFrom,
-  reachOf,
-  rightsTo,
-  type Seen,
-} from "../../spaces/contract.ts";
+import { ALL, isPersonal, reachOf, rightsTo, type Seen, seenIn } from "../../spaces/contract.ts";
 import { placesOf } from "../lib/places.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -171,7 +164,7 @@ export default defineCollection<RoutineFields>({
         if (typeof params?.in !== "string") return [];
         const place = params.in;
         // What runs in all spaces runs in no Personal one.
-        const where = isPersonal(place) ? { in: place } : listedFrom(place, ctx);
+        const where = isPersonal(place) ? { in: place } : { in: seenIn(place) };
         const found = await routines.find(
           params.routine === undefined ? where : { $and: [{ _id: params.routine }, where] },
           { sort: { at: 1 } },

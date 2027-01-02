@@ -28,25 +28,16 @@ import {
   Time,
 } from "../../../../hosts/web/mod.ts";
 import type { Team } from "../../../chat/contract.ts";
-import { threadPath } from "../../../chat/contract.ts";
 import type { Listed, Starts } from "../../collections/routine.ts";
 import { localZone, soon } from "../schedule.ts";
 import { DeleteRoutine } from "./delete.tsx";
 import { NewRoutine } from "./new.tsx";
-import {
-  type Example,
-  EXAMPLES,
-  type Place,
-  placeName,
-  routinePath,
-  standingOf,
-  whenSaid,
-  WRONG,
-} from "./routines.ts";
+import { type Example, EXAMPLES, routinePath, standingOf, whenSaid, WRONG } from "./routines.ts";
+import { threadPath } from "../../../chat/contract.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { ALL } from "../../../spaces/contract.ts";
-import { mayMake, SeenTag } from "../../../spaces/contract.web.ts";
+import { ALL, aroundOf, makesAt, placeName, tabOf } from "../../../spaces/contract.ts";
+import { SeenTag } from "../../../spaces/contract.web.ts";
 
 /** Now, again every half minute: what "in 3 hours" is said from. */
 export function useNow(): number {
@@ -63,18 +54,15 @@ const lastSaid = (outcome: NonNullable<Listed["last"]>["outcome"]) =>
   outcome === "waiting" ? say("waiting") : WRONG.includes(outcome) ? "Failed" : "Ran";
 
 export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const place = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  // What the org's page is filtered to, when it is.
-  const from = place === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : place;
+  const { place, from } = tabOf(item, ctx);
   const routines = ctx.db.collection("routine").query<Listed[]>("list", { in: from }).value;
   const asked = [...new Set((routines ?? []).flatMap((r) => r.agent ?? []))].sort();
   const team = ctx.db.collection("thread").query<Team>("agents", { in: place, names: asked }).value;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
-  const makes = mayMake(ctx, "routine");
+  const around = aroundOf(ctx);
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const compact = ctx.hints.mode === "panel";
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
-  if (!routines || !team || !places || !starts) {
+  if (!routines || !team || !around || !starts) {
     return (
       <div className="routines" aria-busy="true">
         {style}
@@ -82,7 +70,7 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
       </div>
     );
   }
-  const at = places.find((p) => p._id === place);
+  const at = around.places.find((p) => p._id === place);
   return (
     <>
       {style}
@@ -91,7 +79,7 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         place={place}
         from={from}
         where={at ? placeName(at) : "this space"}
-        writes={place === ALL ? makes : !!at?.can?.includes("write") && !at.archived}
+        writes={makesAt(around, place)}
         routines={routines}
         team={team}
         starts={starts}
@@ -288,7 +276,7 @@ function Routines(
               {standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
             </span>
             <span className="routines-row-when">
-              <SeenTag ctx={ctx} value={r.in} here={from} />
+              <SeenTag value={r.in} here={from} />
               {whenSaid(r.schedule, starts, { here })} ·{" "}
               {r.tool ? say("usesTool", { tool: r.tool.name }) : r.routine ? say("runsRoutine") : (
                 <>

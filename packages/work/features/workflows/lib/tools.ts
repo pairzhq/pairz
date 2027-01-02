@@ -13,13 +13,14 @@
  * fails the call with its words, and a write that needs the person's yes
  * (`needs_approval`) waits for it: neither is caught here.
  */
+import type { Filter } from "pairz";
 import type { Thread, ToolContext } from "pairz/features/chat/contract";
 import {
   ALL,
-  listedFrom,
   listOf,
   only,
   type Seen,
+  seenIn,
   sees,
   spacesOn,
 } from "pairz/features/spaces/contract";
@@ -45,9 +46,6 @@ export type Ctx = ToolContext;
 
 export const inSpace = (_agent: string, thread: Thread) => !!thread.in;
 
-/** Each tool works here, or in another space its work reaches. */
-export const ELSEWHERE = " In another space you can work in, give in (its id).";
-
 /** At most `most` characters of `text`, on one line. */
 export const gist = (text: string | undefined, most = 160) => {
   const flat = (text ?? "").replace(/\s+/g, " ").trim();
@@ -56,13 +54,13 @@ export const gist = (text: string | undefined, most = 160) => {
 
 /** The workflows seen where it works (`place`), oldest first. */
 export const workflowsOf = async (ctx: Ctx, place: string) =>
-  await ctx.db.collection<Workflow>("workflow").find(listedFrom(place, ctx), { sort: { at: 1 } });
+  await ctx.db.collection<Workflow>("workflow").find({ in: seenIn(place) }, { sort: { at: 1 } });
 
 /** A workflow's cards that are seen there, with the latest `latest` of each finished column. */
 export const cardsOn = async (ctx: Ctx, place: string, workflow: Workflow, latest?: number) =>
   cardsRead(
     await Promise.all(
-      cardReads(workflow, listedFrom(place, ctx), latest).map((r) =>
+      cardReads(workflow, { in: seenIn(place) }, latest).map((r) =>
         ctx.db.collection<Card>("card").find(r.filter, r.options)
       ),
     ),
@@ -177,33 +175,48 @@ export async function workflowNamed(
       : " It has none yet.");
 }
 
-/** The card `typed` names (its id, or its title) in the space, on `workflow` if given; else why not. */
+/**
+ * The card `typed` names, by its id (among those `seen`) or its title, whole or in part (among
+ * those `where` finds besides); or why not, said as `none` when there's none.
+ */
+async function oneCard(
+  ctx: Ctx,
+  typed: string,
+  none: (asked: string) => string,
+  { seen = {}, where = [] }: { seen?: Filter; where?: Filter[] },
+): Promise<Pick<Card, "_id" | "title"> | string> {
+  const cards = ctx.db.collection<Card>("card");
+  const asked = typed.trim().replace(/^\[|\]$/g, "");
+  if (!asked) return none(asked);
+  const byId = await cards.findOne({ _id: asked, ...seen });
+  if (byId) return byId;
+  const all = await cards.find({ $and: [seen, ...where, ...titled(asked)] }, {
+    sort: { at: -1 },
+    projection: { title: 1 },
+  });
+  const exact = all.filter((c) => fold(c.title) === fold(asked));
+  const close = exact.length ? exact : all.filter((c) => fold(c.title).includes(fold(asked)));
+  return close.length > 1
+    ? `Several cards match “${asked}”: ${close.slice(0, 6).map(cardNamed).join(", ")}. ` +
+      "Say which by its id."
+    : close[0] ?? none(asked);
+}
+
+/** The card `typed` names in the space, on `workflow` if given, with its workflow; else why not. */
 export async function cardFound(
   ctx: Ctx,
   space: string,
   typed: string,
   workflow?: Workflow,
 ): Promise<{ card: Card; workflow: Workflow } | string> {
-  const cards = ctx.db.collection<Card>("card");
-  const asked = typed.trim().replace(/^\[|\]$/g, "");
-  let card = await cards.findOne({ _id: asked, ...listedFrom(space, ctx) });
-  if (!card) {
-    const all = await cards.find({
-      $and: [
-        listedFrom(space, ctx),
-        ...(workflow ? [{ workflow: workflow._id }] : []),
-        ...titled(asked),
-      ],
-    }, { projection: { title: 1, workflow: 1 } });
-    const exact = all.filter((c) => fold(c.title) === fold(asked));
-    const close = exact.length ? exact : all.filter((c) => fold(c.title).includes(fold(asked)));
-    if (close.length > 1) {
-      return `Several cards match “${asked}”: ` +
-        close.slice(0, 6).map((c) => cardNamed(c)).join(", ") + ". Say which by its id.";
-    }
-    card = close[0] ? await cards.findOne({ _id: close[0]._id }) : null;
-  }
-  if (!card) return `No card “${asked}” here. read_workflow lists the cards with their ids.`;
+  const one = await oneCard(
+    ctx,
+    typed,
+    (asked) => `No card “${asked}” here. read_workflow lists the cards with their ids.`,
+    { seen: { in: seenIn(space) }, where: workflow ? [{ workflow: workflow._id }] : [] },
+  );
+  if (typeof one === "string") return one;
+  const card = (await ctx.db.collection<Card>("card").findOne({ _id: one._id }))!;
   const its = workflow?._id === card.workflow
     ? workflow
     : await ctx.db.collection<Workflow>("workflow").findOne({ _id: card.workflow });
@@ -245,7 +258,7 @@ export async function valuesNamed(
       return `“${workflow.name}” has no field “${typed}”. ` +
         (has.length ? `Its fields: ${fieldsSaid(has)}.` : "It has no fields of its own.");
     }
-    if (clearsValue(value)) {
+    if (empty(value)) {
       fields[field.id] = null;
       said.push(`${field.name} cleared`);
     } else if (field.type === "card") {
@@ -263,9 +276,6 @@ export async function valuesNamed(
   return { fields, said };
 }
 
-const clearsValue = (value: Values[string]) =>
-  value === null || value === "" || (Array.isArray(value) && !value.length);
-
 /**
  * The cards a card field is to point to, each by its title or id, among all it sees where it works,
  * in any workflow; or why not. Those it points to already that it can't see stay, where several go.
@@ -276,28 +286,23 @@ async function cardsNamed(
   field: WorkflowField,
   card?: Card,
 ): Promise<{ ids: string[]; said: string[] } | string> {
-  const cards = ctx.db.collection<Card>("card");
   const ids: string[] = [];
   const said: string[] = [];
   for (const one of typed) {
-    const asked = one.trim().replace(/^\[|\]$/g, "");
-    const found = await cards.findOne({ _id: asked });
-    const all = found ? [found] : await cards.find({
-      $and: [
-        ...(card ? [{ _id: { $ne: card._id } }] : []),
-        ...(field.workflow ? [{ workflow: field.workflow }] : []),
-        ...titled(asked),
-      ],
-    }, { sort: { at: -1 }, projection: { title: 1 } });
-    const exact = all.filter((c) => fold(c.title) === fold(asked));
-    const close = found || !exact.length ? all : exact;
-    if (!asked || !close.length) return `No card “${asked}” to point “${field.name}” to.`;
-    if (close.length > 1) {
-      return `Several cards match “${asked}”: ` +
-        close.slice(0, 6).map(cardNamed).join(", ") + ". Say which by its id.";
-    }
-    ids.push(close[0]._id);
-    said.push(cardNamed(close[0]));
+    const to = await oneCard(
+      ctx,
+      one,
+      (asked) => `No card “${asked}” to point “${field.name}” to.`,
+      {
+        where: [
+          ...(card ? [{ _id: { $ne: card._id } }] : []),
+          ...(field.workflow ? [{ workflow: field.workflow }] : []),
+        ],
+      },
+    );
+    if (typeof to === "string") return to;
+    ids.push(to._id);
+    said.push(cardNamed(to));
   }
   if (!field.many || !card) return { ids, said };
   const hidden = (await linksOn(ctx, card)).to.filter((l) => l.field === field.id && !l.card);
@@ -343,13 +348,17 @@ export function someoneNamed(typed: string, people: Someone[], agent: string): S
   return `Nobody called “${typed}” is in this space. Here: ${everyone(people)}.`;
 }
 
-/** Whether a value asks to clear a field: null, or nothing. */
+/** Whether a value is nothing: null, empty text, an empty list. */
+const empty = (value: unknown) =>
+  value === null || value === "" || (Array.isArray(value) && !value.length);
+
+/** Whether it asks to clear what a card has: nothing, or a word for it. */
 export const clears = (value: unknown) =>
-  value === null || value === "" || (Array.isArray(value) && !value.length) ||
+  empty(value) ||
   (typeof value === "string" && ["none", "nobody", "unassigned"].includes(fold(value)));
 
 /** The workflow's own fields, by name. */
 export type Values = Record<string, string | number | boolean | null | string[]>;
 
-/** Another space, by its id (your context lists them). */
+/** Another space you can work in, by its id (your context lists them). */
 export type In = string;

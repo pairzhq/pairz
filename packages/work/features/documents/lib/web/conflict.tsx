@@ -12,6 +12,7 @@ import { Badge, Button, Card, CodeBlock, Icon, Notice, Tabs, Textarea, Time } fr
 import { type Chunk, merge, mergeField, type Pick, textOf } from "../merge.ts";
 import { Diff } from "./changes.tsx";
 import { Face, type Shown } from "./people.tsx";
+import { say } from "./words.ts";
 
 /** What's there now, as the conflict screen shows it. */
 export type Theirs = { text: string; title: string; version: number; at: string; by: Shown };
@@ -44,12 +45,11 @@ export function Conflict(
         </span>
         <div>
           <h2 id="doc-conflict-title">
-            {who} saved version {theirs.version} while you were editing version {base.version}
+            {say("clashTitle", { who, version: theirs.version, base: base.version })}
           </h2>
           <p>
-            <Face who={theirs.by} size={18} /> {who} ·{" "}
-            <Time at={theirs.at} long />. You both changed the same lines, so nothing was saved yet.
-            Your text is safe here: choose what to keep.
+            <Face who={theirs.by} size={18} /> {who} · <Time at={theirs.at} long />.{" "}
+            {say("clashAbout")}
           </p>
         </div>
       </div>
@@ -60,19 +60,18 @@ export function Conflict(
             <div className="doc-choices">
               <button type="button" className="doc-choice" disabled={busy} onClick={onKeep}>
                 <span className="doc-choice-name">
-                  <Icon name="check" size={15} /> Keep mine
+                  <Icon name="check" size={15} /> {say("keepMine")}
                 </span>
                 <span className="doc-choice-says">
-                  Save yours as version {theirs.version + 1}, over {who}'s. Theirs stays in History.
+                  {say("keepMineAbout", { version: theirs.version + 1, who })}
                 </span>
               </button>
               <button type="button" className="doc-choice" disabled={busy} onClick={onTake}>
                 <span className="doc-choice-name">
-                  <Icon name="download" size={15} /> Take theirs
+                  <Icon name="download" size={15} /> {say("takeTheirs")}
                 </span>
                 <span className="doc-choice-says">
-                  Load {who}'s version{" "}
-                  {theirs.version}. Yours is put aside, to bring back if you change your mind.
+                  {say("takeTheirsAbout", { who, version: theirs.version })}
                 </span>
               </button>
               <button
@@ -82,23 +81,23 @@ export function Conflict(
                 onClick={() => setBy("hand")}
               >
                 <span className="doc-choice-name">
-                  <Icon name="branch" size={15} /> Merge by hand
+                  <Icon name="branch" size={15} /> {say("mergeByHand")}
                 </span>
                 <span className="doc-choice-says">
-                  Go through each place you both changed and choose. The rest is merged already.
+                  {say("mergeByHandAbout")}
                 </span>
               </button>
             </div>
             <div className="doc-conflict-diff">
               <Tabs
-                label="Which changes"
+                label={say("whichChanges")}
                 variant="line"
                 value={view}
                 onChange={setView}
                 tabs={[
-                  { value: "both", label: "Yours against theirs" },
-                  { value: "theirs", label: `${who}'s changes` },
-                  { value: "mine", label: "Your changes" },
+                  { value: "both", label: say("yoursTheirs") },
+                  { value: "theirs", label: say("whoseChanges", { who }) },
+                  { value: "mine", label: say("yourChanges") },
                 ]}
               />
               {view === "both"
@@ -106,8 +105,8 @@ export function Conflict(
                   <Diff
                     before={theirs.text}
                     after={mine.text}
-                    title={`− ${who}'s version ${theirs.version} · + yours`}
-                    empty="The texts are the same: only the titles differ."
+                    title={say("bothTitle", { who, version: theirs.version })}
+                    empty={say("onlyTitles")}
                   />
                 )
                 : view === "theirs"
@@ -115,20 +114,24 @@ export function Conflict(
                   <Diff
                     before={base.text}
                     after={theirs.text}
-                    title={`What ${who} changed since version ${base.version}`}
+                    title={say("whatTheyChanged", { who, version: base.version })}
                   />
                 )
                 : (
                   <Diff
                     before={base.text}
                     after={mine.text}
-                    title={`What you changed since version ${base.version}`}
+                    title={say("whatYouChanged", { version: base.version })}
                   />
                 )}
               {mine.title !== theirs.title
                 ? (
                   <p className="doc-conflict-titles">
-                    Titles: {who}'s <b>“{theirs.title}”</b>, yours <b>“{mine.title}”</b>.
+                    {say.nodes("bothTitles", {
+                      who,
+                      theirs: <b>“{theirs.title}”</b>,
+                      mine: <b>“{mine.title}”</b>,
+                    })}
                   </p>
                 )
                 : null}
@@ -159,7 +162,7 @@ function Side(
       className={`doc-side doc-side-${tone}`}
       title={title}
       code={lines.join("\n")}
-      empty="(nothing: these lines were taken out)"
+      empty={say("takenOut")}
       wrap
       lines={14}
     />
@@ -208,10 +211,12 @@ function ByHand(
   return (
     <div className="doc-hand">
       <div className="doc-hand-head">
-        <Button variant="ghost" size="sm" icon="chevron-left" onClick={back}>Back</Button>
+        <Button variant="ghost" size="sm" icon="chevron-left" onClick={back}>{say("back")}</Button>
         <p role="status">
-          {clashes.length ? `${settled} of ${clashes.length} settled` : "No lines clash any more"}
-          {title === undefined ? " · the title too" : ""}
+          {clashes.length
+            ? say("settledOf", { done: settled, count: clashes.length })
+            : say("noClashes")}
+          {title === undefined ? say("titleToo") : ""}
         </p>
       </div>
       {clashes.map(({ c, i }, n) => {
@@ -227,25 +232,31 @@ function ByHand(
             data-settled={!!p || undefined}
           >
             <header className="doc-clash-head">
-              <b>Clash {n + 1} of {clashes.length}</b>
-              {near.length ? <span className="doc-clash-near">after “{near.at(-1)}”</span> : null}
+              <b>{say("clashOf", { n: n + 1, count: clashes.length })}</b>
+              {near.length
+                ? (
+                  <span className="doc-clash-near">
+                    {say("clashNear", { line: near.at(-1)! })}
+                  </span>
+                )
+                : null}
               {p
                 ? (
                   <Badge tone="success">
                     {p === "mine"
-                      ? "Yours"
+                      ? say("yours")
                       : p === "theirs"
-                      ? `${who}'s`
+                      ? say("whose", { who })
                       : p === "both"
-                      ? "Both"
-                      : "Your own"}
+                      ? say("both")
+                      : say("yourOwn")}
                   </Badge>
                 )
-                : <Badge tone="warning">To choose</Badge>}
+                : <Badge tone="warning">{say("toChoose")}</Badge>}
             </header>
             <div className="doc-clash-sides">
-              <Side lines={c.theirs} title={`${who}'s`} tone="theirs" />
-              <Side lines={c.mine} title="Yours" tone="mine" />
+              <Side lines={c.theirs} title={say("whose", { who })} tone="theirs" />
+              <Side lines={c.mine} title={say("yours")} tone="mine" />
             </div>
             {editing === n
               ? (
@@ -258,14 +269,18 @@ function ByHand(
                 />
               )
               : (
-                <div className="doc-clash-picks" role="group" aria-label={`Clash ${n + 1}: keep`}>
+                <div
+                  className="doc-clash-picks"
+                  role="group"
+                  aria-label={say("clashKeep", { n: n + 1 })}
+                >
                   <Button
                     size="sm"
                     variant={p === "theirs" ? "primary" : "outline"}
                     aria-pressed={p === "theirs"}
                     onClick={() => pick(n, "theirs")}
                   >
-                    Use {who}'s
+                    {say("useTheirs", { who })}
                   </Button>
                   <Button
                     size="sm"
@@ -273,7 +288,7 @@ function ByHand(
                     aria-pressed={p === "mine"}
                     onClick={() => pick(n, "mine")}
                   >
-                    Use yours
+                    {say("useYours")}
                   </Button>
                   <Button
                     size="sm"
@@ -281,7 +296,7 @@ function ByHand(
                     aria-pressed={p === "both"}
                     onClick={() => pick(n, "both")}
                   >
-                    Both, {who}'s first
+                    {say("bothFirst", { who })}
                   </Button>
                   <Button
                     size="sm"
@@ -289,7 +304,7 @@ function ByHand(
                     icon="pencil"
                     onClick={() => setEditing(n)}
                   >
-                    Write it…
+                    {say("writeIt")}
                   </Button>
                 </div>
               )}
@@ -305,25 +320,25 @@ function ByHand(
             data-settled={title !== undefined || undefined}
           >
             <header className="doc-clash-head">
-              <b>The title</b>
+              <b>{say("theTitle")}</b>
               {title !== undefined
-                ? <Badge tone="success">Chosen</Badge>
-                : <Badge tone="warning">To choose</Badge>}
+                ? <Badge tone="success">{say("chosen")}</Badge>
+                : <Badge tone="warning">{say("toChoose")}</Badge>}
             </header>
-            <div className="doc-clash-picks" role="group" aria-label="The title: keep">
+            <div className="doc-clash-picks" role="group" aria-label={say("titleKeep")}>
               <Button
                 size="sm"
                 variant={title === theirs.title ? "primary" : "outline"}
                 onClick={() => setTitle(theirs.title)}
               >
-                {who}'s: “{theirs.title}”
+                {say("theirTitle", { who, title: theirs.title })}
               </Button>
               <Button
                 size="sm"
                 variant={title === mine.title ? "primary" : "outline"}
                 onClick={() => setTitle(mine.title)}
               >
-                Yours: “{mine.title}”
+                {say("yourTitle", { title: mine.title })}
               </Button>
             </div>
           </Card>
@@ -337,10 +352,10 @@ function ByHand(
           disabled={!ready}
           onClick={() => onSave(result())}
         >
-          Save the merge as version {theirs.version + 1}
+          {say("saveMerge", { version: theirs.version + 1 })}
         </Button>
         <Button disabled={!ready || busy} icon="pencil" onClick={() => onEdit(result())}>
-          Open it in the editor first
+          {say("editFirst")}
         </Button>
       </div>
     </div>
@@ -358,15 +373,15 @@ function OwnLines(
         autoGrow
         maxHeight={360}
         value={text}
-        aria-label="The lines to keep here"
+        aria-label={say("ownLines")}
         onChange={(event) => setText(event.target.value)}
         autoFocus
       />
       <div className="doc-clash-picks">
         <Button size="sm" variant="primary" onClick={() => done(text.split("\n"))}>
-          Use these lines
+          {say("useLines")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => done()}>Cancel</Button>
+        <Button size="sm" variant="ghost" onClick={() => done()}>{say("cancel")}</Button>
       </div>
     </div>
   );

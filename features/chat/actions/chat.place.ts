@@ -27,8 +27,7 @@
  * in one space. Internal: no one calls it but for who may.
  */
 import { type Context, defineAction, failure } from "../../../runtime/mod.ts";
-import { placeOf, type Seen, sharedWith } from "../../spaces/contract.ts";
-import type { Message } from "../collections/message.ts";
+import { placeOf, type Seen, sharedWith, thingAt } from "../../spaces/contract.ts";
 import type { Thread } from "../collections/thread.ts";
 import { isSubthread, placeIn } from "../lib/chat-of.ts";
 import { notesOf, subthreadsOf } from "../lib/notes.ts";
@@ -66,7 +65,7 @@ async function starts(ctx: Context, thread: Thread, list: Seen): Promise<boolean
   if (thread.starter) {
     throw refused("A space's first channel stays in its space: it's where the space opens.");
   }
-  if (list.length > 1 && (await sharedWith(ctx, "thread", thread._id)).length) {
+  if (list.length > 1 && (await sharedWith(`thread:${thread._id}`, ctx)).length) {
     throw refused("A chat with someone outside the org stays in one space: they're in it too.");
   }
   const notes = notesOf(thread._id);
@@ -107,84 +106,48 @@ const later = (id: string, ms = RESUME) => ({ at: Date.now() + ms, id: `chat.pla
 async function goesOn(ctx: Context, id: string): Promise<void> {
   const until = Date.now() + SPELL;
   const threads = ctx.db.collection<Thread>("thread");
-  const messages = ctx.db.collection<Message>("message");
-  const files = ctx.db.collection("file");
   const root = await threads.findOne({ _id: id });
   if (!root?.showing) return;
   const { since } = root.showing;
-  const notes = await threads.findOne({ _id: notesOf(id) });
-  const wholes = [root, ...(notes ? [notes] : [])];
-  const places = await Promise.all(wholes.map(async (whole) => ({
-    place: placeIn(whole)!,
-    whole: whole._id,
-    hanging: await subthreadsOf(ctx, whole._id),
-  })));
-  /** One commit: what changes, and how far it got. Whether a timer goes on from here. */
-  const step = async (
-    write: (tx: Parameters<Parameters<Context["transaction"]>[0]>[0]) => unknown,
-    n: number,
-    at: { thread: string; after?: string },
-  ): Promise<boolean> => {
+  /** One commit: these say `place`, and how far it got. Whether a timer goes on from here. */
+  const step = async (of: "message" | "file", ids: string[], place: string): Promise<boolean> => {
     const over = Date.now() > until;
     await ctx.transaction(async (tx) => {
-      await write(tx);
-      await tx.db.collection("thread").updateOne({ _id: id }, {
-        $inc: { "showing.done": n },
-        $set: { "showing.at": at },
-      });
+      await tx.db.collection(of).updateMany({ _id: { $in: ids } }, { $set: { in: place } });
+      if (of === "message") {
+        await tx.db.collection("thread").updateOne({ _id: id }, {
+          $inc: { "showing.done": ids.length },
+        });
+      }
       tx.schedule("chat.place", { id }, later(id, over ? 0 : RESUME));
     });
     return over;
   };
-  const from = root.showing.at;
-  // (Where it got to may be gone since: from the start, then, over what's left.)
-  let reached = !places.some(({ whole, hanging }) =>
-    [whole, ...hanging].includes(from?.thread ?? "")
-  );
-  for (const { place, whole, hanging } of places) {
+  const places: { place: string; whole: string }[] = [];
+  for (const whole of await threads.find({ _id: { $in: [id, notesOf(id)] } })) {
+    const place = placeIn(whole)!;
+    places.push({ place, whole: whole._id });
     // A subthread that says the conversation is read by its list, whatever its messages say still;
     // one that says a space, by what they say: so the first goes ahead of them, the other after.
-    const first = place.startsWith("thread:");
-    for (const thread of [whole, ...hanging]) {
-      if (!reached && thread !== from!.thread) continue;
-      let after = reached ? undefined : from!.after;
-      reached = true;
-      const says = (when: boolean) =>
-        when && thread !== whole
-          ? threads.updateOne({ _id: thread, in: { $ne: place } }, { $set: { in: [place] } })
-          : undefined;
-      await says(first);
-      const rest = { thread, in: { $ne: place } };
-      for (;;) {
-        const page = await messages.find(after ? { ...rest, at: { $gte: after } } : rest, {
-          sort: { at: 1 },
-          limit: PAGE,
-          projection: { at: 1 },
-        });
-        if (!page.length) break;
-        after = page.at(-1)!.at;
-        const ids = page.map((m) => m._id);
-        const over = await step(
-          (tx) =>
-            tx.db.collection("message").updateMany({ _id: { $in: ids } }, { $set: { in: place } }),
-          ids.length,
-          { thread, after },
-        );
-        if (over) return;
+    const first = !!thingAt(place);
+    for (const thread of [whole._id, ...await subthreadsOf(ctx, whole._id)]) {
+      const says = async () => {
+        if (thread === whole._id) return;
+        await threads.updateOne({ _id: thread, in: { $ne: place } }, { $set: { in: [place] } });
+      };
+      if (first) await says();
+      for (const [of, limit] of [["message", PAGE], ["file", FILES]] as const) {
+        for (let after = "";;) {
+          const page = await ctx.db.collection<{ _id: string; at: string }>(of).find(
+            { thread, in: { $ne: place }, at: { $gte: after } },
+            { sort: { at: 1 }, limit, projection: { at: 1 } },
+          );
+          if (!page.length) break;
+          after = page.at(-1)!.at;
+          if (await step(of, page.map((one) => one._id), place)) return;
+        }
       }
-      for (;;) {
-        const page = await files.find(rest, { limit: FILES, projection: { _id: 1 } });
-        if (!page.length) break;
-        const ids = page.map((f) => f._id);
-        const over = await step(
-          (tx) =>
-            tx.db.collection("file").updateMany({ _id: { $in: ids } }, { $set: { in: place } }),
-          0,
-          { thread, after },
-        );
-        if (over) return;
-      }
-      await says(!first);
+      if (!first) await says();
     }
   }
   // What was being said as it changed, by whoever had read where it was: it says so now too.

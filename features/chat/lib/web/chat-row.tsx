@@ -6,7 +6,6 @@
  * archived, restore it.
  */
 import type { ReactNode } from "react";
-import type { ViewContext } from "../../../../runtime/mod.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
 import { spaceIn } from "../chat-of.ts";
 import { pageIn, threadPath } from "./here.ts";
@@ -29,7 +28,7 @@ export const rowLatest = (t: Listed, drawn: Listed[]) => {
 };
 
 export function ChatRow(
-  { thread: t, latest = t.latest, compact, here, ctx, call, named = false }: {
+  { thread: t, latest = t.latest, compact, here, call, named = false }: {
     thread: Listed;
     /** Threads are named channels here: renaming one makes it one. */
     named?: boolean;
@@ -38,7 +37,6 @@ export function ChatRow(
     compact: boolean;
     /** The page it's listed on, a space's or the org's (`*`): who else sees it, it says. */
     here?: string;
-    ctx: ViewContext<ReactNode>;
     call: Call;
   },
 ): ReactNode {
@@ -59,7 +57,7 @@ export function ChatRow(
         <span className="chats-row-text">
           <span className="chats-row-title">
             {title}
-            {t.in && here ? <SeenTag ctx={ctx} value={t.in} here={here} /> : null}
+            {t.in && here ? <SeenTag value={t.in} here={here} /> : null}
           </span>
           {last ? <span className="chats-row-last">{last}</span> : null}
         </span>

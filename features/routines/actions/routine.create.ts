@@ -25,8 +25,8 @@ import {
   worked,
 } from "../lib/routines.ts";
 import { type Given, normalize, whenOf } from "../lib/schedule.ts";
-import { askedOf, covers, spacesInUse } from "../lib/places.ts";
-import { listFor, listOf, may, mustMake, only, shared } from "../../spaces/contract.ts";
+import { askedOf, spacesInUse } from "../lib/places.ts";
+import { allSee, inBoth, listFor, listOf, may, mustMake, only } from "../../spaces/contract.ts";
 
 /** @minLength 1 */
 type Space = string;
@@ -70,10 +70,10 @@ export default defineAction({
       : null;
     const there = chatPlace(chat);
     const seen = there ? await listOf(there, ctx.as()) : [];
-    if (post === "same" && input.thread && !shared(seen, list).length) {
+    if (post === "same" && input.thread && !inBoth(seen, list).length) {
       throw invalid("That chat isn't in this space, or isn't yours to see: pick one that is.");
     }
-    if (chat && schedule.kind === "event" && !covers(seen, list)) {
+    if (chat && schedule.kind === "event" && !allSee(seen, list)) {
       throw invalid(
         "More spaces see that chat than what starts this: pick one that only its spaces see.",
       );

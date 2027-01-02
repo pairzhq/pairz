@@ -14,10 +14,12 @@ import type { ViewContext } from "pairz";
 import {
   ALL,
   type Everyone,
-  listedAt,
   namesIn,
   only,
+  type Place,
+  placeName,
   type Seen,
+  seenIn,
   sees,
 } from "pairz/features/spaces/contract";
 import type { Card, NamedSpace, Pointing, Workflow } from "../../contract.ts";
@@ -26,25 +28,12 @@ import { cardReads, type Cards, cardsRead } from "../cards.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
 
-/** A space as `space.reached` answers: with what the person may do there. */
-export type Place = {
-  _id: string;
-  name: string;
-  kind: string;
-  owner?: string;
-  archived?: string;
-  can?: string[];
-};
-
-/** What a place is called where it shows: yours is "Personal", `*` the org. */
-export const placeName = (p?: Pick<Place, "name" | "kind">, place?: string) =>
-  place === ALL ? "the org" : !p ? "this space" : p.kind === "personal" ? "Personal" : p.name;
+/** What a place is called in a sentence: `*` is the org. */
+export const placeSaid = (place: Place | undefined, id?: string): string =>
+  id === ALL ? "the org" : place ? placeName(place) : "this space";
 
 export const placesOf = (ctx: ViewContext<ReactNode>) =>
   ctx.db.collection("space").query<Place[]>("reached", {}).value;
-
-/** Whether the person may add to a space. */
-export const writes = (place?: Place) => !!place?.can?.includes("write") && !place.archived;
 
 /**
  * Where a workflow is looked at from: the space its address says, when it sees it; else its only
@@ -89,7 +78,7 @@ export function cardsOn(
   latest?: number,
 ): Cards | undefined {
   const cards = ctx.db.collection<Card>("card");
-  const seen = place === ALL ? {} : listedAt(place);
+  const seen = place === ALL ? {} : { in: seenIn(place) };
   const found = cardReads(workflow, seen, latest).map((r) => cards.find(r.filter, r.options).value);
   return found.every((c) => c !== undefined) ? cardsRead(found, latest) : undefined;
 }

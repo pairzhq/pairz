@@ -253,7 +253,7 @@ function Done(
             ? say("isReady", { name: made.name })
             : say("worksNow", { name: made.name, place: placeName(space) })}
         </h3>
-        {org ? <SeenTag ctx={ctx} value={made.seen} /> : null}
+        {org ? <SeenTag value={made.seen} /> : null}
         <p>
           {error ?? say.nodes("askHandle", {
             handle: <b className="agent-handle">@{made.id}</b>,

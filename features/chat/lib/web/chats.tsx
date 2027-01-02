@@ -24,9 +24,8 @@ import {
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
 import { channels, starterOf, threadsOf, type ThreadsSettings } from "../threads.ts";
-import { ALL } from "../../../spaces/contract.ts";
+import { ALL, aroundOf, makesAt } from "../../../spaces/contract.ts";
 import { AddForSpaces, addStep, byName } from "./add.tsx";
-import { mayMake } from "../../../spaces/contract.web.ts";
 import { mayAdd } from "./here.ts";
 import { ChatRow, rowLatest } from "./chat-row.tsx";
 import { byDay, type Listed, matches } from "./listed.ts";
@@ -146,7 +145,6 @@ function Chats(
                   latest={rowLatest(t, shown)}
                   compact={compact}
                   here={space}
-                  ctx={ctx}
                   call={ctx.call}
                 />
               ))}
@@ -174,6 +172,7 @@ function namedView(
     channel: true,
   }).value;
   const found = ctx.db.collection<Space>("space").findOne({ _id: space }).value;
+  const around = space === ALL ? aroundOf(ctx) : undefined;
   const compact = ctx.hints.mode === "panel";
   const query = (ctx.hints.query ?? {}) as Record<string, unknown>;
   const style = <style href="chat-web" precedence="pairz">{STYLE}</style>;
@@ -201,7 +200,7 @@ function namedView(
         compact={compact}
         adding={query.add === "1"}
         // In the org, whoever may add one in some space: who sees it is said as it's added.
-        may={space === ALL ? mayMake(ctx, "thread") : mayAdd(ctx, space)}
+        may={space === ALL ? !!around && makesAt(around, ALL) : mayAdd(ctx, space)}
         ctx={ctx}
       />
     </>
@@ -282,7 +281,6 @@ function Named(
                       thread={t}
                       compact={compact}
                       here={space}
-                      ctx={ctx}
                       call={call}
                       named
                     />
@@ -373,7 +371,6 @@ export const othersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
           latest={rowLatest(t, shown)}
           compact={compact}
           here={space}
-          ctx={ctx}
           call={ctx.call}
           named
         />

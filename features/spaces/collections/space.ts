@@ -6,8 +6,9 @@
 import { type Actor, defineCollection, people } from "../../../runtime/mod.ts";
 import type { Working } from "../actions/space.agents.ts";
 import { outsideOf } from "../lib/outside.ts";
-import { inASpace, ORG, reachOf, type Verb, where } from "../lib/reach.ts";
+import { ORG, reachOf, type Verb } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
+import { runs, spacesIn, where } from "../lib/standing.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface SpaceFields {
@@ -61,13 +62,13 @@ export default defineCollection<SpaceFields>({
         const shared = (ctx.resources.shared ?? {}) as Shared;
         const reach = ctx.actor ? await reachOf(ctx.actor, ctx) : undefined;
         return {
-          all: !!reach?.get(ORG)?.can.has("manage"),
+          all: !!reach && runs(reach),
           managed: Object.keys(shared).filter((on) =>
             shared[on].list && shared[on].write === "manage"
           ).sort(),
           several: reach?.get(ORG)?.can.has("read")
             ? await ctx.call<boolean>("space.several", {})
-            : [...reach?.keys() ?? []].filter((key) => inASpace(key, reach!)).length > 1,
+            : !!reach && spacesIn(reach, "read").length > 1,
         };
       },
     },

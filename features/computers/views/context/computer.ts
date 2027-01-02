@@ -20,8 +20,8 @@ import { hadIn } from "../../lib/env-places.ts";
 import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
-import { answererOf, isSpace, NO_ONE_SPACE, staffOn, stateOf } from "../../lib/where.ts";
-import { nameOf, namesIn, outsideOf } from "../../../spaces/contract.ts";
+import { answererOf, NO_ONE_SPACE, staffOn, stateOf } from "../../lib/where.ts";
+import { nameOf, namesIn, outsideOf, spaceAt } from "../../../spaces/contract.ts";
 
 const ASKED = { terminal: "run commands", jobs: "start jobs", writes: "write or edit files" };
 
@@ -89,7 +89,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
   // Where the conversation is.
   const place = placeIn(thread);
   if (!person || !place) return undefined;
-  if (!isSpace(place, ctx)) return NO_ONE_SPACE;
+  if (!spaceAt(place)) return NO_ONE_SPACE;
   const desks = ctx.db.collection<Desk>("desk").find({ in: place }, {
     sort: { seen: -1 },
   });

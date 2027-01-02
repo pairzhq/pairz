@@ -9,12 +9,13 @@
 import type { Collection, Context, ViewContext } from "../../../runtime/mod.ts";
 import {
   ALL,
-  GUESTS,
   listFor,
   listOf,
   mustMake,
   placeOf,
   type Seen,
+  spaceAt,
+  thingAt,
 } from "../../spaces/contract.ts";
 import type { Thread } from "../collections/thread.ts";
 
@@ -52,13 +53,10 @@ export async function madeAt(
   return { in: list };
 }
 
-/** The space a place is, when it's one: not what all spaces see, nor a thread several do. */
-export const spaceAt = (place?: string): string | undefined =>
-  place && place !== ALL && place !== GUESTS && !place.startsWith("thread:") ? place : undefined;
-
 /** The space a thread is in, when only that one sees it. */
-export const spaceIn = (thread: Pick<Thread, "_id" | "in"> | null | undefined) =>
-  spaceAt(placeIn(thread));
+export const spaceIn = (
+  thread: Pick<Thread, "_id" | "in"> | null | undefined,
+): string | undefined => spaceAt(placeIn(thread));
 
 /**
  * Who sees a thread, inside a View: its list; of one in a channel several spaces see, the
@@ -68,9 +66,9 @@ export function seenOf(
   ctx: Pick<ViewContext, "db">,
   thread: Pick<Thread, "in"> | null | undefined,
 ): Seen | undefined {
-  const [at] = thread?.in ?? [];
-  return thread?.in?.length === 1 && at.startsWith("thread:")
-    ? ctx.db.collection<Thread>("thread").findOne({ _id: at.slice("thread:".length) }).value?.in
+  const channel = thread?.in?.length === 1 ? thingAt(thread.in[0]) : undefined;
+  return channel
+    ? ctx.db.collection<Thread>("thread").findOne({ _id: channel.id }).value?.in
     : thread?.in;
 }
 

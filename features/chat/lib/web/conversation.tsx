@@ -43,7 +43,7 @@ import type { Mention } from "../../collections/mention.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
-import { placeIn, seenOf, spaceAt, usedAt } from "../chat-of.ts";
+import { placeIn, seenOf, usedAt } from "../chat-of.ts";
 import { notesOf } from "../notes.ts";
 import type {
   ComposerControl,
@@ -86,6 +86,7 @@ import {
   namesIn,
   picturesIn,
   type Seen as SeenList,
+  spaceAt,
 } from "../../../spaces/contract.ts";
 import { SeenTag, useAlone } from "../../../spaces/contract.web.ts";
 import { DELEGATED } from "../types.ts";
@@ -392,7 +393,7 @@ export function talk(
   const list = within && !alone
     ? thread ? seenOf(ctx, thread) : seenOf(ctx, { in: [within] })
     : undefined;
-  const seen = list ? <SeenTag ctx={ctx} value={list} /> : undefined;
+  const seen = list ? <SeenTag value={list} /> : undefined;
   // Who answers in its space, and here by default, and what each is; and its people, for `@`.
   const team = ctx.db.collection("thread").query<Team>("agents", {
     ...(within ? { in: within } : {}),
@@ -470,7 +471,7 @@ export function talk(
   const hooks = added.filter((entry) => entry.beforeSend);
   // Who sees what's written here, when it's more than a space: said where it's typed.
   const note = o.note ??
-    (list ? <WritesTo ctx={ctx} list={list} /> : undefined);
+    (list ? <WritesTo list={list} /> : undefined);
   const made = o.made ?? (() => Promise.resolve(id));
 
   // A turn's steps fold into its answer, or into one row while it goes on.
@@ -616,13 +617,13 @@ function repliesUnder(
 }
 
 /** Who sees what's written here, over where it's typed; nothing where there's nobody else to say. */
-function WritesTo({ ctx, list }: { ctx: ViewContext<ReactNode>; list: SeenList }): ReactNode {
+function WritesTo({ list }: { list: SeenList }): ReactNode {
   if (useAlone(list)) return null;
   return (
     <span className="chat-shared">
       {list.join() === ALL
         ? say("writesToAll")
-        : say.nodes("writesTo", { who: <SeenTag ctx={ctx} value={list} /> })}
+        : say.nodes("writesTo", { who: <SeenTag value={list} /> })}
     </span>
   );
 }

@@ -37,13 +37,6 @@ type Reads = Pick<ReadContext, "db" | "resources">;
 export const placeIn = (routine: Pick<Routine, "_id" | "in">): string =>
   placeOf("routine", routine);
 
-/** Whether what has the list `other` is seen in every space that `list` says. */
-export const covers = (list: Seen, other: Seen): boolean =>
-  spacesOn(list).every((space) => sees(other, space)) &&
-  (!list.includes(ALL) ||
-    (other.includes(ALL) &&
-      other.every((one) => one === OUT || !one.startsWith(OUT) || list.includes(one))));
-
 /** The shared spaces in use, in order: what "all spaces" comes to, now. */
 export const spacesInUse = async (reads: Reads): Promise<string[]> =>
   (await reads.db.collection("space").find(

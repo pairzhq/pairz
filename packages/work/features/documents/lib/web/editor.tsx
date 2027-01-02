@@ -32,6 +32,7 @@ import {
   pasted,
 } from "./format.ts";
 import { MOD, modded } from "./people.tsx";
+import { type PHRASES, say } from "./words.ts";
 
 export type Mode = "write" | "preview" | "split";
 
@@ -99,39 +100,40 @@ export function Glyph(
 
 type Tool = {
   key: keyof typeof GLYPHS;
-  label: string;
+  /** What it's called, by its word's key. */
+  label: keyof typeof PHRASES;
   keys: string[];
   change(field: Field): Change | undefined;
 };
 
 /** The toolbar's tools, in order, each with its shortcut as it's shown. */
 const TOOLS: (Tool | "|")[] = [
-  { key: "bold", label: "Bold", keys: [MOD, "B"], change: (f) => mark(f, "bold") },
-  { key: "italic", label: "Italic", keys: [MOD, "I"], change: (f) => mark(f, "italic") },
+  { key: "bold", label: "bold", keys: [MOD, "B"], change: (f) => mark(f, "bold") },
+  { key: "italic", label: "italic", keys: [MOD, "I"], change: (f) => mark(f, "italic") },
   {
     key: "heading",
-    label: "Heading (again for a smaller one)",
+    label: "headingTool",
     keys: [MOD, "⌥", "1–3"],
     change: heading,
   },
   "|",
   {
     key: "bullet",
-    label: "Bulleted list",
+    label: "bullets",
     keys: [MOD, "⇧", "8"],
     change: (f) => lines(f, "bullet"),
   },
   {
     key: "number",
-    label: "Numbered list",
+    label: "numbers",
     keys: [MOD, "⇧", "7"],
     change: (f) => lines(f, "number"),
   },
-  { key: "task", label: "Checklist", keys: [MOD, "⇧", "9"], change: (f) => lines(f, "task") },
-  { key: "quote", label: "Quote", keys: [MOD, "⇧", "."], change: (f) => lines(f, "quote") },
+  { key: "task", label: "checklist", keys: [MOD, "⇧", "9"], change: (f) => lines(f, "task") },
+  { key: "quote", label: "quote", keys: [MOD, "⇧", "."], change: (f) => lines(f, "quote") },
   "|",
-  { key: "code", label: "Code", keys: [MOD, "E"], change: (f) => mark(f, "code") },
-  { key: "link", label: "Link", keys: [MOD, "K"], change: (f) => link(f) },
+  { key: "code", label: "code", keys: [MOD, "E"], change: (f) => mark(f, "code") },
+  { key: "link", label: "link", keys: [MOD, "K"], change: (f) => link(f) },
 ];
 
 /** What a key press does in the field, if it's a shortcut: the change to make. */
@@ -163,22 +165,22 @@ function shortcut(event: KeyboardEvent<HTMLTextAreaElement>, f: Field): Change |
 }
 
 /** The shortcuts, as the help lists them. */
-const KEYS: [string, string[]][] = [
-  ["Save", [MOD, "S"]],
-  ["Bold", [MOD, "B"]],
-  ["Italic", [MOD, "I"]],
-  ["Strikethrough", [MOD, "⇧", "X"]],
-  ["Code", [MOD, "E"]],
-  ["Code block", [MOD, "⇧", "C"]],
-  ["Link (words selected)", [MOD, "K"]],
-  ["Heading 1, 2, 3", [MOD, "⌥", "1–3"]],
-  ["Plain text", [MOD, "⌥", "0"]],
-  ["Bulleted list", [MOD, "⇧", "8"]],
-  ["Numbered list", [MOD, "⇧", "7"]],
-  ["Checklist", [MOD, "⇧", "9"]],
-  ["Quote", [MOD, "⇧", "."]],
-  ["Indent a list item", ["Tab"]],
-  ["Outdent it", ["⇧", "Tab"]],
+const KEYS: [keyof typeof PHRASES, string[]][] = [
+  ["save", [MOD, "S"]],
+  ["bold", [MOD, "B"]],
+  ["italic", [MOD, "I"]],
+  ["strike", [MOD, "⇧", "X"]],
+  ["code", [MOD, "E"]],
+  ["codeBlock", [MOD, "⇧", "C"]],
+  ["linkKeys", [MOD, "K"]],
+  ["headings", [MOD, "⌥", "1–3"]],
+  ["plainText", [MOD, "⌥", "0"]],
+  ["bullets", [MOD, "⇧", "8"]],
+  ["numbers", [MOD, "⇧", "7"]],
+  ["checklist", [MOD, "⇧", "9"]],
+  ["quote", [MOD, "⇧", "."]],
+  ["indent", ["Tab"]],
+  ["outdent", ["⇧", "Tab"]],
 ];
 
 function Keys({ keys }: { keys: string[] }): ReactNode {
@@ -210,7 +212,7 @@ export function Toolbar(
     if (c) apply(el, c);
   };
   return (
-    <div className="doc-toolbar" role="toolbar" aria-label="Formatting">
+    <div className="doc-toolbar" role="toolbar" aria-label={say("formatting")}>
       <div className="doc-tools" data-off={!editing || undefined}>
         {TOOLS.map((tool, i) =>
           tool === "|" ? <span key={i} className="doc-tools-gap" aria-hidden="true" /> : (
@@ -218,7 +220,7 @@ export function Toolbar(
               key={tool.key}
               text={
                 <>
-                  {tool.label} <Keys keys={tool.keys} />
+                  {say(tool.label)} <Keys keys={tool.keys} />
                 </>
               }
               describe={false}
@@ -226,7 +228,7 @@ export function Toolbar(
               <button
                 type="button"
                 className="doc-tool"
-                aria-label={tool.label}
+                aria-label={say(tool.label)}
                 disabled={!editing}
                 // Keep the field's focus and selection (mouse, pen or touch): the tool works on it.
                 onPointerDown={(event) => event.preventDefault()}
@@ -240,21 +242,21 @@ export function Toolbar(
         )}
         <span className="doc-tools-gap" aria-hidden="true" />
         <Popover
-          label="Keyboard shortcuts"
+          label={say("shortcuts")}
           width={300}
           align="start"
           trigger={(props) => (
-            <button {...props} type="button" className="doc-tool" aria-label="Keyboard shortcuts">
+            <button {...props} type="button" className="doc-tool" aria-label={say("shortcuts")}>
               <Glyph name="keys" />
             </button>
           )}
         >
           <div className="doc-help">
-            <p className="doc-help-title">Keyboard shortcuts</p>
+            <p className="doc-help-title">{say("shortcuts")}</p>
             <dl>
               {KEYS.map(([what, keys]) => (
                 <div key={what}>
-                  <dt>{what}</dt>
+                  <dt>{say(what)}</dt>
                   <dd>
                     <Keys keys={keys} />
                   </dd>
@@ -262,7 +264,7 @@ export function Toolbar(
               ))}
             </dl>
             <p className="doc-help-note">
-              Enter goes on with a list. Pasting a link over selected words links them.
+              {say("shortcutsNote")}
             </p>
           </div>
         </Popover>
@@ -270,14 +272,14 @@ export function Toolbar(
       {roomy
         ? (
           <Tabs
-            label="How it shows"
+            label={say("howShown")}
             className="doc-modes"
             value={mode === "split" && !split ? "write" : mode}
             onChange={onMode}
             tabs={[
-              { value: "write" as const, label: "Write" },
-              { value: "preview" as const, label: "Preview" },
-              ...(split ? [{ value: "split" as const, label: "Split" }] : []),
+              { value: "write" as const, label: say("write") },
+              { value: "preview" as const, label: say("preview") },
+              ...(split ? [{ value: "split" as const, label: say("split") }] : []),
             ]}
           />
         )
@@ -285,7 +287,7 @@ export function Toolbar(
           <IconButton
             className="doc-mode-toggle"
             icon={mode === "preview" ? "pencil" : "eye"}
-            label={mode === "preview" ? "Write" : "Preview"}
+            label={say(mode === "preview" ? "write" : "preview")}
             variant={mode === "preview" ? "secondary" : "ghost"}
             aria-pressed={mode === "preview"}
             onClick={() => onMode(mode === "preview" ? "write" : "preview")}
@@ -410,7 +412,7 @@ export function Editor(
           >
             {shown.trim()
               ? <Markdown text={shown} className="doc-md" />
-              : <p className="doc-empty-preview">Nothing written yet.</p>}
+              : <p className="doc-empty-preview">{say("nothingYet")}</p>}
           </div>
         )
         : null}

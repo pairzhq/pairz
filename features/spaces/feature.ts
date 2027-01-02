@@ -1,8 +1,8 @@
 /**
  * Spaces: who reaches what, for every collection that shares its documents.
  *
- * - **Spaces** hold documents (a document of a shared collection is `in` one)
- *   and have members: people, or other spaces, each with a role.
+ * - **Spaces** see what the org has (a document of a shared collection says which
+ *   see it, or the one it's in: `in`), and have members: people, or other spaces, each with a role.
  *   A space that's a member of another draws on it. Everyone has a Personal
  *   space (`space.personal`); shared spaces are for working with others,
  *   and those who manage one rename it (`space.rename`).
@@ -25,10 +25,12 @@
  * - **Until a time:** `member.set` with `until` (ISO 8601) gives a
  *   membership an end: past it, reach ignores it, and a timer removes it
  *   (`member.expire`, the system's). Set again without one, it lasts.
- * - **Rules** (the runtime's guard): reads of a shared collection only see
- *   what's reached; inserts and what writes leave must be in a space you may
- *   write; a document shared on its own is reached through its own members.
- *   A query naming a space it reaches is sent to the store as it is.
+ * - **Rules** (the runtime's guard, lib/rules.ts): what the org has is read
+ *   where a space you're in sees it, and worked on where you may write in one;
+ *   it's made, taken away, and shown to others (`seen.set`) by who may in every
+ *   space that sees it: what all spaces see (`*`), by who runs the org. A
+ *   document shared on its own is reached through its own members. A query
+ *   naming a space it reaches is sent to the store as it is.
  * - **Where an agent's work goes** (lib/labels.ts): it reads only what both
  *   its destination and its asker reach (a space and what it draws on; a
  *   chat shared with a contact, and what its space lets contacts read; its
@@ -69,8 +71,9 @@
  * Collections opt in through the `shared` resource:
  *
  * ```ts
- * resources: { shared: { note: {} } }            // documents say where: `in`
- * resources: { shared: { workflow: { field: "space" } } }
+ * resources: { shared: { note: { list: true } } }  // who sees each: `in`, a list of spaces
+ * resources: { shared: { comment: { part: "note" } } }  // part of one: goes with it
+ * resources: { shared: { desk: {} } }  // each in one space: `in`, a space's id
  * resources: { roles: { commenter: ["read"] } }  // more roles, as verbs
  * ```
  */

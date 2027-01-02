@@ -71,7 +71,7 @@ const app = defineFeature({
         <ul>
           {things.map((t) => (
             <li key={t._id} id={t._id}>
-              {t._id}: <SeenTag ctx={ctx} value={t.in} here={String(ctx.hints.in)} />
+              {t._id}: <SeenTag value={t.in} here={String(ctx.hints.in)} />
             </li>
           ))}
         </ul>

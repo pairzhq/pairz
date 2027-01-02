@@ -16,10 +16,10 @@ import type { RoutineFormHints } from "../../contract.ts";
 import { askedOf } from "../places.ts";
 import { localZone } from "../schedule.ts";
 import { type Pickable, RoutineForm } from "./form.tsx";
-import { type Draft, draftOf, type Example, picking, type Place, routinePath } from "./routines.ts";
+import { type Draft, draftOf, type Example, picking, routinePath } from "./routines.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
-import { ALL, only, type Seen } from "../../../spaces/contract.ts";
+import { ALL, only, type Place, type Seen } from "../../../spaces/contract.ts";
 import { SeenPick } from "../../../spaces/contract.web.ts";
 
 /** The agents answering in a space, as the form picks them. */

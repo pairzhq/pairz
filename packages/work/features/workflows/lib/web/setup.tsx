@@ -21,13 +21,12 @@ import {
   Skeleton,
   Spinner,
 } from "pairz/web";
-import { only, sees } from "pairz/features/spaces/contract";
+import { only, type Place, sees } from "pairz/features/spaces/contract";
 import { SeenBy, useAlone } from "pairz/features/spaces/web";
 import { type Column, type NamedSpace, type Stage, STAGES, type Workflow } from "../../contract.ts";
 import { type ColumnItem, NewColumn, RemoveColumn } from "./column.tsx";
 import { FieldsSetup } from "./fields-editor.tsx";
 import { StageMark } from "./glyphs.tsx";
-import type { Place } from "./load.ts";
 import { ManyPicker } from "./pickers.tsx";
 import { useWorkflowUpdate } from "./update-workflow.tsx";
 import { say } from "./words.ts";

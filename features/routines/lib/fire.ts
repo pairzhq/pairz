@@ -55,7 +55,6 @@ import {
   type Ran as Called,
   type Thread,
 } from "../../chat/contract.ts";
-import { placeIn } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
 import { type About, contentOf, filled, filledIn } from "./about.ts";

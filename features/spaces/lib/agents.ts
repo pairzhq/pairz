@@ -17,20 +17,10 @@ import type { Space } from "../collections/space.ts";
 import { readersOf } from "./audience.ts";
 import { declaredOf } from "./declared.ts";
 import { PERSONAL } from "./personal.ts";
-import { live, narrows, ORG, reachOf, verbsOn } from "./reach.ts";
+import { live, narrows, ORG, reachOf } from "./reach.ts";
 import type { Shared } from "./rules.ts";
-import {
-  ALL,
-  GUESTS,
-  isPersonal,
-  listOf,
-  only,
-  OUT,
-  type Seen,
-  sees,
-  spacesOn,
-  tidy,
-} from "./seen.ts";
+import { verbsOn } from "./standing.ts";
+import { ALL, allSee, GUESTS, listOf, only, type Seen, sees, spacesOn, tidy } from "./seen.ts";
 
 /** The collection of agents people made, and what the org says of the app's. */
 export const AGENT = "agent";
@@ -89,6 +79,17 @@ export async function placesOf(ctx: Reads, agent: string): Promise<Seen> {
   return listedFor(ctx, agent, kept?.in);
 }
 
+/** Every agent there is with its list: those the app declares, and what's `kept` of them and of people's. */
+export const listsOf = (ctx: Pick<ReadContext, "resources">, kept: Kept[]): Map<string, Seen> => {
+  const declared = declaredBy(ctx);
+  return new Map([
+    ...Object.keys(declared).map((id): [string, Seen] => [id, listedFor(ctx, id)]),
+    // What only says where one of the app's works is no agent once the app has it no more.
+    ...kept.filter((a) => declared[a._id] || a.name)
+      .map((a): [string, Seen] => [a._id, listedFor(ctx, a._id, a.in)]),
+  ]);
+};
+
 /** Every agent there is, each with its list, in the order people see them. As the system. */
 export async function everyAgent(ctx: Reads): Promise<Placed[]> {
   const declared = declaredBy(ctx);
@@ -96,15 +97,9 @@ export async function everyAgent(ctx: Reads): Promise<Placed[]> {
   const kept = keepsAgents(ctx)
     ? await ctx.db.collection<Kept>(AGENT).find({}, { projection: { in: 1, name: 1 } })
     : [];
-  const lists = new Map<string, Seen>([
-    ...Object.keys(declared).map((id): [string, Seen] => [id, listedFor(ctx, id)]),
-    // What only says where one of the app's works is no agent once the app has it no more.
-    ...kept.filter((a) => declared[a._id] || a.name)
-      .map((a): [string, Seen] => [a._id, listedFor(ctx, a._id, a.in)]),
-  ]);
   const rank = (id: string) =>
     first.includes(id) ? first.indexOf(id) : first.length + (declared[id] ? 0 : 1);
-  return [...lists].map(([id, list]) => ({ id, in: list }))
+  return [...listsOf(ctx, kept)].map(([id, list]) => ({ id, in: list }))
     .sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
 }
 
@@ -117,18 +112,10 @@ export function worksIn(
   return declaredOf(ctx, space) ? list.includes(space) : sees(list, space);
 }
 
-/**
- * Whether an agent works where a list says: in every space on it. Where all spaces see something,
- * in all of them; one person's Personal space left without it doesn't take it from everyone.
- */
-export function worksAt(ctx: Pick<ReadContext, "resources">, agent: Placed, list: Seen): boolean {
-  return spacesOn(list).every((space) => worksIn(ctx, agent, space)) &&
-    (list.includes(ALL)
-      ? agent.in.includes(ALL) &&
-        (!agent.in.includes(OUT) ||
-          agent.in.every((one) => !one.startsWith(OUT) || isPersonal(one) || list.includes(one)))
-      : list.length > 0);
-}
+/** Whether an agent works where a list says: in every space on it, the app's own naming it. */
+const worksAt = (ctx: Pick<ReadContext, "resources">, { in: its }: Placed, list: Seen): boolean =>
+  list.length > 0 && allSee(list, its) &&
+  spacesOn(list).every((space) => worksIn(ctx, { in: its }, space));
 
 /**
  * Who works at a place (a space, `*`, or a thing several spaces see: `thread:t1`): the agents

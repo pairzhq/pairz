@@ -488,6 +488,70 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.done` | Done |
 | `computers.dropTitle` | Drop to upload |
 | `computers.dropTo` | To {folder} on {computer} |
+| `computers.envAbout` | Jobs and shells on {space}'s computers start with those given to computers, the agents' too; its published apps get them all. |
+| `computers.envAboutOrg` | Jobs and shells on a space's computers, the agents' too, and its published apps start with what that space has. Personal spaces have only their own. |
+| `computers.envAdd` | Add a variable |
+| `computers.envAddIt` | Add it |
+| `computers.envApps` | Apps only |
+| `computers.envAppsOnly` | Only published apps get it |
+| `computers.envBoth` | Computers and apps |
+| `computers.envChange` | Change {name} |
+| `computers.envCopy` | Copy {name}'s value |
+| `computers.envCount` | one: One variable. / other: {count} variables. |
+| `computers.envCountSecret` | {count} variables, {secrets} secret. |
+| `computers.envCountSecrets` | one: One variable, secret. / other: {count} variables, all secret. |
+| `computers.envEmpty` | empty |
+| `computers.envExposed` | Any process on {whose} computers can read it |
+| `computers.envFor` | For {whose} computers and apps. |
+| `computers.envGive` | Give it to {whose} computers |
+| `computers.envGiveAbout` | Jobs and shells started there get it, the agents' too. Published apps always do, and start again with each change. |
+| `computers.envGiven` | Jobs and shells on {whose} computers get it, and their apps |
+| `computers.envKept` | Sealed: leave this empty to keep it, or type a new one. |
+| `computers.envKeptEnding` | Sealed, ending {end}: leave this empty to keep it, or type a new one. |
+| `computers.envKeptValue` | •••••••• (kept as it is) |
+| `computers.envLimit` | Only published apps are given it. They run on {whose} computers, so a command there that goes looking for it can still find it. |
+| `computers.envList` | {space}'s variables |
+| `computers.envListOrg` | Every space's variables |
+| `computers.envName` | Name |
+| `computers.envNameDigit` | A name can't start with a digit. |
+| `computers.envNameKept` | Its name stays as it is: to rename it, add it again under the new one. |
+| `computers.envNameless` | It needs a name. |
+| `computers.envNameOnly` | Capital letters, digits and _ only. |
+| `computers.envNameRead` | As programs read it: {name} |
+| `computers.envNew` | New variable |
+| `computers.envNone` | No variables yet |
+| `computers.envNoneAbout` | Give this space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names. |
+| `computers.envNoneAboutOrg` | Give every space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names. |
+| `computers.envOpen` | Anyone in the space can see it. |
+| `computers.envOpenSpaces` | Anyone in the spaces that have it can see it. |
+| `computers.envPaste` | Paste the secret |
+| `computers.envPersonal` | your Personal space |
+| `computers.envReads` | You can see {space}'s variables, and which secrets it has; those who manage it change them. |
+| `computers.envReadsOrg` | You can see your spaces' variables, and which secrets they have; those who manage each space change its own, and the org's owners and admins, what all spaces have. |
+| `computers.envRemove` | Remove {name} |
+| `computers.envRemoveAbout` | Jobs and shells started from now on won't have it; those running keep it. Published apps that had it start again without it. |
+| `computers.envRemoveAsk` | Remove {name}? |
+| `computers.envRemoveFrom` | It goes from {whose} computers and apps. To take it off one space, change who sees it instead. |
+| `computers.envRemoveIt` | Remove |
+| `computers.envRisk` | Any process on {whose} computers can read it, an agent's command too, and could print it. Leave it off the computers if only apps need it. |
+| `computers.envSave` | Save |
+| `computers.envSealed` | A secret: sealed, never shown |
+| `computers.envSealing` | Sealed when it's saved: no one sees it again, not even you. |
+| `computers.envSecret` | Secret |
+| `computers.envSecretAbout` | Sealed, never shown again; agents see only its name. |
+| `computers.envSecretEnding` | A secret, ending {end} |
+| `computers.envSecretRead` | A secret |
+| `computers.envSeenAbout` | its value, which anything that runs in those spaces can read |
+| `computers.envTaken` | There's a {name} already: change that one. |
+| `computers.envValue` | Value |
+| `computers.envValueNeeded` | Type its value. |
+| `computers.envWhich` | Which spaces have it |
+| `computers.envWhichAbout` | Anything that runs in those spaces can read it, secret or not. |
+| `computers.envWhose` | {space}'s |
+| `computers.envWhoseAll` | every space's |
+| `computers.envWhoseTheirs` | its spaces' |
+| `computers.envWhoseThis` | this space's |
+| `computers.envYou` | you |
 | `computers.failInstall` | {cli} didn't install on {computer}. What its installer said is below. |
 | `computers.failShared` | {computer} is shared with others' agents, so plans can't run on it. |
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
@@ -586,7 +650,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.replaceThere` | The one there: {size}, changed {time} |
 | `computers.replaceTitle` | Replace “{name}”? |
 | `computers.replaceYours` | Yours: {size}, changed {time} |
-| `computers.seenAt` | last seen {time} |
 | `computers.send` | Send |
 | `computers.shareKeptWarning` | {space}'s members, and the agents working for them, run commands, start jobs and change files on {computer}. They work in a folder of their own, but can read the rest of it, its other spaces' folders too. It all runs as you: share it with people you trust. |
 | `computers.shareOwnWarning` | Agents in {space} run on {computer} as you: they can read everything you can on it, including your own sign-ins (Claude Code, Codex, SSH keys). Share it only with people you trust. |
@@ -876,7 +939,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `memory.notedFromChat` | Noted from the chat |
 | `memory.orgIntro` | What agents learned in the org's spaces, and who sees each. {star} Core memories are always in mind; the rest come up when they're relevant. |
 | `memory.pageIntro` | What agents remember across chats. {star} Core memories are always in mind; the rest come up when they're relevant. |
-| `memory.personalSpace` | Personal |
 | `memory.searchMemories` | Search memories |
 | `memory.spaceIntro` | What agents learned in this space. {star} Core memories are always in mind; the rest come up when they're relevant. |
 | `memory.startChat` | Start a chat |

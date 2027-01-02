@@ -7,5 +7,5 @@
  */
 export { Glance, type Glanced } from "./lib/web/glance.tsx";
 export { SeenBy, SeenNew, SeenPick, SeenTag } from "./lib/web/seen-by.tsx";
-export { mayMake, useAlone } from "./lib/web/seeing.ts";
+export { useAlone } from "./lib/web/seeing.ts";
 export type { Guests } from "./lib/web/seen-choices.tsx";

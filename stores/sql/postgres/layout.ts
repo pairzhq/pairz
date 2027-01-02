@@ -181,8 +181,8 @@ export const remembered = (pool: PostgresPool) => {
   return schemas;
 };
 
-const flying = new WeakMap<PostgresPool, Map<string, Promise<void>>>();
-/** What a pool's stores are making now, by what: one makes it, the others wait on it. */
+const flying = new WeakMap<PostgresPool, Map<string, Promise<void | { made: Promise<void> }>>>();
+/** What a pool's stores are making now, by what: one makes it, the others go by it. */
 export const making = (pool: PostgresPool) => {
   let now = flying.get(pool);
   if (!now) flying.set(pool, now = new Map());

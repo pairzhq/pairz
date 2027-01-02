@@ -45,7 +45,7 @@ export const documentPath = (id: string, space?: string) =>
 export const versionId = (document: string, version: number) => `${document}:${version}`;
 
 /** The Documents tab of a space, or of the org (`"*"`). */
-export const documentsTab = (place: string) => placePath(place, "documents");
+export const documentsTab = (place: string): string => placePath(place, "documents");
 
 /** Text as it's matched: any case, any accents, spaces as one. */
 export const fold = (text: string) =>

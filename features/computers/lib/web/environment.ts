@@ -3,6 +3,7 @@
  * (capitals, digits and `_`, as typed: `api url` becomes `API_URL`), and a
  * job's own, one `NAME=value` a line (as a `.env` file says them).
  */
+import { say } from "./words.ts";
 
 /** What a space's variable may be named. */
 export const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
@@ -16,9 +17,9 @@ export const typedName = (typed: string): string =>
 
 /** What's wrong with a name, if anything. */
 export function nameProblem(name: string): string | undefined {
-  if (!name) return "It needs a name.";
-  if (/^[0-9]/.test(name)) return "A name can't start with a digit.";
-  return ENV_NAME.test(name) ? undefined : "Capital letters, digits and _ only.";
+  if (!name) return say("envNameless");
+  if (/^[0-9]/.test(name)) return say("envNameDigit");
+  return ENV_NAME.test(name) ? undefined : say("envNameOnly");
 }
 
 /**

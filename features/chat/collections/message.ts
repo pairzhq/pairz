@@ -3,7 +3,7 @@ import { type Collection, defineCollection, type Json, people } from "../../../r
 import { PARKED, questionsTo } from "../lib/awaits.ts";
 import { placeIn, rootOf } from "../lib/chat-of.ts";
 import type { Thread } from "./thread.ts";
-import { ALL, seenIn } from "../../spaces/contract.ts";
+import { ALL, isIn, seenIn } from "../../spaces/contract.ts";
 import { ALONE, DREW, lineage, SAID, SENT, SHOWN, TOLD } from "../lib/lineage.ts";
 import type { Integer, Step } from "../lib/types.ts";
 
@@ -182,10 +182,9 @@ export default defineCollection<MessageFields>({
           { projection: { in: 1 } },
         );
         return await messages.find({
-          ...(params.in === ALL
-            // All its reader sees, but what's in Personal spaces (`listedAt`, of a place).
-            ? { in: { $not: { $regex: "^personal:" } } }
-            : { in: { $in: [...new Set([params.in, ALL, ...shared.map((t) => placeIn(t)!)])] } }),
+          in: params.in === ALL
+            ? isIn(ALL)
+            : { $in: [...new Set([params.in, ALL, ...shared.map((t) => placeIn(t)!)])] },
           ...SENT,
         }, {
           sort: { at: -1 },

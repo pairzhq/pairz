@@ -44,7 +44,8 @@ import { workflowPath } from "../../contract.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
-import { CardsField, LinkedFrom, MORE_LINKS, useLinks } from "./links.tsx";
+import { LATEST_LINKS } from "../linked.ts";
+import { CardsField, LinkedFrom, useLinks } from "./links.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
 import { dayOf, dueShown, hueOf, type Names, type Someone, someoneOf, type Team } from "./shown.ts";
 import { among } from "../among.ts";
@@ -199,7 +200,7 @@ export function CardSheet(
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [latest, setLatest] = useState(MORE_LINKS);
+  const [latest, setLatest] = useState(LATEST_LINKS);
   const links = useLinks(card?._id, latest);
   // Someone in no space left on it owns it no more: said, as it happens with what was chosen here.
   const had = useRef(card);
@@ -763,10 +764,9 @@ export function CardSheet(
         {links
           ? (
             <LinkedFrom
-              ctx={ctx}
               links={links}
               place={place}
-              onOlder={() => setLatest(latest + MORE_LINKS)}
+              onOlder={() => setLatest(latest + LATEST_LINKS)}
             />
           )
           : null}

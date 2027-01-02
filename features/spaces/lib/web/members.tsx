@@ -29,6 +29,7 @@ import {
 import { sayText } from "../../../../hosts/web/words.ts";
 import { orgRoleName, useOrg } from "../../../web-shell/contract.ts";
 import type { Invitation, Reached, Request, SpaceAgents, SpaceMembers } from "../../contract.ts";
+import { aroundOf, makesAt } from "../around.ts";
 import { namesIn, picturesIn } from "../names.ts";
 import { ORG } from "../reach.ts";
 import type { Everyone, Someone } from "../who.ts";
@@ -36,7 +37,6 @@ import { AddAgent } from "./invite-dialog.tsx";
 import { InviteForm, inviteToOrg, inviteToSpace } from "./invite.tsx";
 import { MemberSheet } from "./member-sheet.tsx";
 import { Pending, type Waiting, waitingIn } from "./pending.tsx";
-import { mayMake } from "./seeing.ts";
 import { SeenTag } from "./seen-by.tsx";
 import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
@@ -96,7 +96,7 @@ const Loading = () => (
 export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const place = item._id ?? "";
   const whole = place === ORG;
-  const makes = mayMake(ctx, "agent");
+  const around = whole ? aroundOf(ctx) : undefined;
   const chosen = typeof ctx.hints.space === "string" ? ctx.hints.space : undefined;
   const id = whole ? chosen : place;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
@@ -127,7 +127,7 @@ export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   const pictures = picturesIn(ctx, people.map((one) => one.key));
   // Agents can be added where the app has them (its front end adds the invite surface's Agents).
   // On the org's page, whoever may have one in some space adds it, and says for which.
-  const adds = whole && !space ? makes : manages;
+  const adds = whole && !space ? !!around && makesAt(around, ORG, "manage") : manages;
   const adding = space || adds
     ? kindsOf(ctx.resources.spaceInvite, !space || space.kind === "personal")
       .find((k) => k.key === "agents")?.view
@@ -546,7 +546,7 @@ function Row(
           {about ? <span className="space-row-what">{about}</span> : null}
           {one.seen
             ? one.seen.length
-              ? <SeenTag ctx={where.ctx} value={one.seen} {...(space ? { here: space._id } : {})} />
+              ? <SeenTag value={one.seen} {...(space ? { here: space._id } : {})} />
               : <span className="space-row-what">{say("agentNowhere")}</span>
             : null}
         </span>

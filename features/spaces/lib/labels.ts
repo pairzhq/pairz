@@ -40,10 +40,10 @@
  */
 import type { Actor, Labels, ReadContext } from "../../../runtime/mod.ts";
 import { behalfOf, whereOf } from "../../../runtime/mod.ts";
-import { audienceOf, beyond, covered } from "./audience.ts";
-import { CHAT, coverOf, docKey, narrows, ORG, sharedWith } from "./reach.ts";
+import { beyond } from "./audience.ts";
+import { approved, CHAT, coverOf, narrows, sharedWith } from "./reach.ts";
 import type { Shared } from "./rules.ts";
-import { GUESTS, type Seen, spacesOn } from "./seen.ts";
+import { isAll, placeKey, type Seen, spacesOn } from "./seen.ts";
 
 /** The `shared` resource; an entry is a collection's own key, never what objects inherit. */
 const sharedOf = (ctx: ReadContext) => (ctx.resources.shared ?? {}) as Shared;
@@ -51,24 +51,21 @@ const entryOf = (shared: Shared, collection: string) =>
   Object.hasOwn(shared, collection) ? shared[collection] : undefined;
 
 /**
- * Where a document written in `space` is shown: the conversation it's part
- * of (a message's chat) or is, when that's shared on its own with someone
- * outside its space; else its space.
+ * Where a document that says `says` is shown: the conversation it's part of (a message's chat) or
+ * is, when that's shared on its own with someone outside its space; else where it says.
  */
-async function destinationOf(
+async function shownTo(
   collection: string,
   doc: Record<string, unknown>,
-  space: string,
-  shared: Shared,
+  says: string | Seen,
+  part: string | undefined,
   ctx: ReadContext,
-): Promise<string> {
-  const part = entryOf(shared, collection)?.part;
-  const whole = part
-    ? typeof doc[part] === "string" ? docKey(part, doc[part] as string) : undefined
-    : collection === CHAT && typeof doc._id === "string"
-    ? docKey(CHAT, doc._id)
-    : undefined;
-  return whole && (await sharedWith(whole, ctx)).length ? whole : space;
+): Promise<string | Seen> {
+  const of = part ?? (collection === CHAT ? CHAT : undefined);
+  const id = part ? doc[part] : doc._id;
+  if (!of || typeof id !== "string") return says;
+  const whole = placeKey(of, id);
+  return (await sharedWith(whole, ctx)).length ? whole : says;
 }
 
 /** The most of a document a share's ask shows of it. */
@@ -102,11 +99,6 @@ export const needsApproval = (to: string, named: string, preview?: string) => {
 const atWork = (actor: Actor | undefined) =>
   actor?.kind === "agent" && typeof actor.thread === "string" ? actor : undefined;
 
-/** Whether a place was approved for this work (`approved`, set by its turn from a yes). */
-const approved = (actor: Actor, target: string, space: string) =>
-  Array.isArray(actor.approved) &&
-  (actor.approved.includes(target) || actor.approved.includes(space));
-
 export const labels: Labels = {
   read(collection, docs, ctx) {
     const shared = entryOf(sharedOf(ctx), collection);
@@ -117,7 +109,7 @@ export const labels: Labels = {
       // Nor what all spaces see: it's in each of them.
       ...(Array.isArray(doc[field]) ? spacesOn(doc[field] as Seen) : [doc[field]]).filter((
         one,
-      ): one is string => typeof one === "string" && one !== ORG && one !== GUESTS),
+      ): one is string => typeof one === "string" && !isAll(one)),
       ...(Array.isArray(doc.drew) ? doc.drew as string[] : []),
     ]);
   },
@@ -126,32 +118,20 @@ export const labels: Labels = {
     const shared = entryOf(all, collection);
     if (!shared || shared.works) return doc;
     // Who only watches it (`own`) was let to by people already: it's shown to those whose it is.
-    const says = doc[shared.own ?? shared.field ?? "in"];
+    const says = doc[shared.own ?? shared.field ?? "in"] as string | Seen | undefined;
+    if (!says) return doc;
     const narrow = narrows(actor) && whereOf(actor) !== undefined;
-    if (Array.isArray(says)) {
-      const list = says as Seen;
-      // Where it's made is where it shows: nobody else is told.
-      const wider = narrow ? await beyond(actor, list, ctx) : undefined;
-      if (wider && !approved(actor, wider.to, wider.to)) {
-        throw needsApproval(wider.to, wider.named, previewOf(doc));
-      }
-      return doc;
+    const to = narrow ? await shownTo(collection, doc, says, shared.part, ctx) : says;
+    const wider = narrow ? await beyond(actor, to, ctx) : undefined;
+    if (wider && !approved(actor, wider.to, says)) {
+      throw needsApproval(wider.to, wider.named, previewOf(doc));
     }
-    const space = says;
-    if (typeof space !== "string") return doc;
-    // What everyone it's shown to reaches: checked, and all its record may say.
-    let cover: Set<string> | undefined;
-    if (narrow) {
-      const target = await destinationOf(collection, doc, space, all, ctx);
-      cover = await coverOf(target, ctx);
-      if (!approved(actor, target, space) && !await covered(actor, target, ctx)) {
-        throw needsApproval(target, (await audienceOf(target, ctx)).named, previewOf(doc));
-      }
-    }
-    if (!shared.drew || actor.kind !== "agent") return doc;
+    if (!shared.drew || actor.kind !== "agent" || typeof says !== "string") return doc;
+    // All its record may say: what everyone it's shown to reaches.
+    const cover = narrow ? await coverOf(to as string, ctx) : undefined;
     const drew = [
       ...new Set([...(Array.isArray(doc.drew) ? doc.drew as string[] : []), ...read]),
-    ].filter((one) => one !== space && (!cover || cover.has(one))).sort();
+    ].filter((one) => one !== says && (!cover || cover.has(one))).sort();
     return drew.length ? { ...doc, drew } : doc;
   },
   async elevate(actor, allow, ctx) {
@@ -160,7 +140,7 @@ export const labels: Labels = {
     // (`behalf`): an agent working for someone or for nobody.
     const agent = atWork(actor) ?? atWork(behalfOf(actor));
     if (!agent) return true;
-    const outside = await sharedWith(docKey(CHAT, agent.thread as string), ctx);
+    const outside = await sharedWith(placeKey(CHAT, agent.thread as string), ctx);
     if (!outside.some((member) => member.startsWith("contact:"))) return true;
     // An Action of the app's own (no `allow`) is what its tool chose to do; one people call is
     // let in only if a contact could call it themselves.

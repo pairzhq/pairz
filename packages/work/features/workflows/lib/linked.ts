@@ -4,15 +4,7 @@
  * is only that it's there: never which, nor what it's called.
  */
 import type { ReadContext } from "pairz";
-import type {
-  Card,
-  Link,
-  LinkedCard,
-  Links,
-  NamedSpace,
-  Pointing,
-  Workflow,
-} from "../contract.ts";
+import type { Card, Link, LinkedCard, Links, NamedSpace, Pointing, Workflow } from "../contract.ts";
 import type { CardLink } from "../collections/cardLink.ts";
 import { onWorkflow } from "./workflow-fields.ts";
 

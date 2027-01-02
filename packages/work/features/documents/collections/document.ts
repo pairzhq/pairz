@@ -14,7 +14,7 @@
  * - `rights`: what the asker may do with one (`{ document }`).
  */
 import { type Collection, defineCollection, type Filter, people, type ReadContext } from "pairz";
-import { listedAt, rightsTo, type Seen } from "pairz/features/spaces/contract";
+import { rightsTo, type Seen, seenIn } from "pairz/features/spaces/contract";
 import { excerptOf, fold, type Without } from "../lib/text.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -126,7 +126,7 @@ export default defineCollection<DocumentFields>({
         if (typeof asked?.in !== "string") return [];
         const limit = Number(asked.limit) > 0 ? Math.floor(Number(asked.limit)) : undefined;
         const words = fold(asked.search ?? "").split(" ").filter(Boolean);
-        const where = listedAt(asked.in);
+        const where = { in: seenIn(asked.in) };
         const found = words.length
           ? await saying(docs, where, words, limit ?? Infinity)
           : await docs.find(where, { sort: { savedAt: -1 }, ...(limit ? { limit } : {}) });

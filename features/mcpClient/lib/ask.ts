@@ -16,8 +16,7 @@ import { type Context, inPerson, personOf } from "../../../runtime/mod.ts";
 import { digest } from "../../accounts/contract.ts";
 import {
   agentsNamed,
-  ask,
-  type Asking,
+  askPerson,
   type Grant,
   originOf,
   type ToolContext,
@@ -52,15 +51,10 @@ export async function allowed(
   // Whoever has no person has no integration either (lib/usable.ts).
   const person = personOf(ctx.actor)!;
   const use = `use ${tool.name} in ${app.name}`;
-  // What it asks about, and what this feature keeps of its own: for its card, and to forget it by.
-  const about: Asking & { integration: string; tool: string } = {
-    owner: person,
-    for: person,
-    agent: ctx.agent,
-    thread: ctx.thread,
-    ...(ctx.in ? { in: ctx.in } : {}),
+  return await askPerson(ctx, person, {
     work: APP,
     on: `${app.id}/${tool.name}`,
+    // What this feature keeps of its own: for its card, and to forget it by.
     integration: app.id,
     tool: tool.name,
     name: app.name,
@@ -77,8 +71,9 @@ export async function allowed(
       "always",
       "deny",
     ],
-  };
-  return await ask(ctx, { ...about, doing: use, question: `May I ${use}?` });
+    doing: use,
+    question: `May I ${use}?`,
+  });
 }
 
 /** What the caller lets agents do without asking, by integration, the newest first. */
