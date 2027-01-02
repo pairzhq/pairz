@@ -5,15 +5,8 @@
  */
 import type { ReactNode } from "react";
 import { Icon } from "pairz/web";
-import {
-  ALL,
-  mayIn,
-  type Place,
-  placeName,
-  type Seen,
-  sees,
-  spacesOn,
-} from "pairz/features/spaces/contract";
+import { ALL, mayIn, type Place, type Seen, sees, spacesOn } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { type AllRights, rightsOn } from "./load.ts";
 import { ManyPicker } from "./pickers.tsx";

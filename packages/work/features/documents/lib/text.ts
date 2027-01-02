@@ -96,4 +96,6 @@ export function excerptOf(text: string, title = "", most = 220): string {
 
 /** "2.1 KB", for a size in bytes. */
 export const kb = (bytes: number) =>
-  bytes < 1000 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
+  bytes < 1000
+    ? `${bytes} ${bytes === 1 ? "byte" : "bytes"}`
+    : `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;

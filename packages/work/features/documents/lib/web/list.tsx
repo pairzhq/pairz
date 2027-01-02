@@ -15,15 +15,8 @@
  */
 import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import {
-  ALL,
-  aroundOf,
-  makesAt,
-  placeName,
-  type Seen,
-  tabOf,
-} from "pairz/features/spaces/contract";
-import { SeenNew, SeenTag } from "pairz/features/spaces/web";
+import { ALL, aroundOf, makesAt, type Seen, tabOf } from "pairz/features/spaces/contract";
+import { placeName, SeenNew, SeenTag } from "pairz/features/spaces/web";
 import {
   Button,
   Chip,
@@ -426,6 +419,8 @@ function Documents(
               </p>
             </div>
           )
+          : place === ALL
+          ? null
           : (
             <p className="docs-start-hint">
               {say("editorsAdd", { space: where })}

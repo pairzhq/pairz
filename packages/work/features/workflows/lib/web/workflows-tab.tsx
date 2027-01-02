@@ -29,6 +29,7 @@ import { Glyph, StageMark } from "./glyphs.tsx";
 import { cardsOn, placeSaid, toldOf } from "./load.ts";
 import { counted } from "./shown.ts";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -39,7 +40,7 @@ const byMade = (workflows: Workflow[]) => [...workflows].sort((a, b) => a.at.loc
 /** What the empty tab says about agents: the app's `workflowsText.agentHint`, else this. */
 const hintOf = (ctx: ViewContext<ReactNode>): string =>
   (ctx.resources.workflowsText as { agentHint?: string } | undefined)?.agentHint ??
-    "Agents read workflows too: ask one to set it up, or to move a card for you.";
+    say("agentHint");
 
 export const workflowsTabView = (
   item: { _id?: string },
@@ -175,7 +176,7 @@ function Workflows(
             <div className="workflows-head">
               <Select
                 size="sm"
-                aria-label="Which workflow"
+                aria-label={say("whichWorkflow")}
                 value={shown._id}
                 onChange={(event) => setChosen(event.target.value)}
               >
@@ -198,14 +199,12 @@ function Workflows(
     <>
       <div className="workflows-head">
         <p className="workflows-intro">
-          Where the work in {where}{" "}
-          stands: one real outcome per card, with its owner and an honest column. Agents read and
-          keep these too.
+          {say("intro")}
         </p>
         {can
           ? (
             <Button variant="primary" icon="plus" onClick={() => setMaking(true)}>
-              New workflow
+              {say("newWorkflow")}
             </Button>
           )
           : null}
@@ -272,8 +271,10 @@ function WorkflowItem(
           )
           : null}
         <span className="workflows-item-meta">
-          <span>{mine.length ? counted(mine.length, older.length > 0) : "No cards yet"}</span>
-          {mine.length ? <span>· {countSaid(done, older.length > 0)} done</span> : null}
+          <span>{mine.length ? counted(mine.length, older.length > 0) : say("noCardsYet")}</span>
+          {mine.length
+            ? <span>· {say("doneCount", { count: countSaid(done, older.length > 0) })}</span>
+            : null}
           <span>
             · <Time at={latest} />
           </span>
@@ -293,7 +294,7 @@ function Archived(
 ): ReactNode {
   return (
     <details className="workflows-archived">
-      <summary>Archived ({workflows.length})</summary>
+      <summary>{say("archivedCount", { count: workflows.length })}</summary>
       <ul className="workflows-list">
         {workflows.map((w) => (
           <WorkflowItem key={w._id} workflow={w} space={space} told={told[w._id]} />
@@ -321,7 +322,7 @@ function Empty(
     await act(async () => {
       await call("workflow.create", {
         in: space,
-        name: where === "Personal" ? "My workflow" : `${where} workflow`,
+        name: isPersonal(space) ? say("myWorkflow") : say("spaceWorkflow", { space: where }),
       });
     }, true);
   };
@@ -330,7 +331,7 @@ function Empty(
       <EmptyState
         icon="check-circle"
         tone="primary"
-        title="Keep the work in a workflow"
+        title={say("emptyTitle")}
         action={can
           ? (
             <Button
@@ -339,14 +340,12 @@ function Empty(
               loading={busy}
               onClick={onNew ?? (() => void make())}
             >
-              Make a workflow
+              {say("makeOne")}
             </Button>
           )
           : null}
       >
-        Columns that cards go through: one real outcome per card, with its owner, an honest column,
-        and any blocker. Agents here read it before they act and move cards as the work moves.{" "}
-        {can ? "" : `Editors of ${where} make workflows here.`}
+        {say("emptyAbout")} {can || space === ALL ? "" : say("editorsMake", { space: where })}
       </EmptyState>
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
       {compact ? null : (
@@ -365,17 +364,17 @@ function Empty(
               </div>
             ))}
           </div>
-          <ol className="workflows-teach" aria-label="How a workflow works">
+          <ol className="workflows-teach" aria-label={say("howItWorks")}>
             <li>
-              <b>One outcome per card</b>
-              <span>Something real that will be done, not a process step.</span>
+              <b>{say("teachOutcome")}</b>
+              <span>{say("teachOutcomeAbout")}</span>
             </li>
             <li>
-              <b>An owner, an honest column</b>
-              <span>A person or an agent; moved when the state changes.</span>
+              <b>{say("teachOwner")}</b>
+              <span>{say("teachOwnerAbout")}</span>
             </li>
             <li>
-              <b>Read by agents too</b>
+              <b>{say("teachAgents")}</b>
               <span>{hint}</span>
             </li>
           </ol>

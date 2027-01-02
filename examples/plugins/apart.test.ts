@@ -4,6 +4,7 @@
  * nowhere. Each space's is its own install now, with all it had; the org's is for the rest, its
  * workflow there once who runs the org brings it. Nobody gets or loses anything by itself.
  */
+import { readFileSync } from "node:fs";
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { defineFeature, type Doc, type Runtime, unshape } from "../../runtime/mod.ts";
 import { type Install, pluginOf, plugins } from "../../packages/plugins/mod.ts";
@@ -27,7 +28,7 @@ import {
 } from "./harness.ts";
 
 const KEPT: Record<string, Doc[]> = JSON.parse(
-  await Deno.readTextFile(new URL("./rc134.json", import.meta.url)),
+  readFileSync(new URL("./rc134.json", import.meta.url), "utf8"),
 );
 
 const said = (name: string, more: Record<string, unknown>, files: Record<string, string>) =>

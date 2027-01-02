@@ -7,7 +7,8 @@
  */
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
-import { ALL, type Place, placeName, placePath } from "../../../spaces/contract.ts";
+import { ALL, type Place, placePath } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 import { describe, type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
 import { sayText } from "../../../../hosts/web/words.ts";
 import { say } from "./words.ts";

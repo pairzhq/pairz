@@ -14,7 +14,8 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { confirmStep, go, type PaletteGroup, type PaletteItem } from "../../../../hosts/web/mod.ts";
 import type { Shown } from "../../lib/skills.ts";
 import { skillPath, skillsTab } from "../../lib/web/skills.ts";
-import { mayIn, type Place, placeName } from "../../../spaces/contract.ts";
+import { mayIn, type Place } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
