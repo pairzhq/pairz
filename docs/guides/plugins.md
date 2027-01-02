@@ -61,7 +61,7 @@ reviews/
 | `version`                      | `1.0.0`                                                                                                                                                                        |
 | `title`, `description`, `icon` | what people read; the icon is an emoji                                                                                                                                         |
 | `maker`                        | who makes it                                                                                                                                                                   |
-| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-the-whole-org))                                                                                            |
+| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-several-spaces-or-the-whole-org))                                                                          |
 | `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                                                                                                |
 | `uses`                         | agents the app has already, by name: they join the space                                                                                                                       |
 | `integrations`                 | MCP servers: `name`, `url` (https), `tools`, `mode`, who signs in (`each`, the default, `space`, `none`), and `header`, where a key goes when it isn't `Authorization: Bearer` |
@@ -229,17 +229,15 @@ const { state, parts, start, answers } = await runtime.call("plugin.install", {
   They run as that person.
 - **All of it, or nothing.** An install is one transaction: when a server restarts or an Action
   refuses halfway, nothing of it is there. So are an update and a removal, and two at once are one
-  after the other. The whole org's is changed a space at a time, each in a transaction of its own,
-  so chats go on meanwhile. One that stops halfway leaves every space whole, on one version or the
-  other, and goes on when it's asked again.
+  after the other.
 - **An integration nobody signs in to** (`"mode": "none"`) is asked for its tools right after. One
   that doesn't answer, or asks for a sign-in after all, is installed and says so in Integrations.
 - **What was there is used as it is.** An integration the space has already, or an agent that works
   there already, isn't added again.
 - **Installed twice, it stays as it is.**
 
-The record is a document of `pluginInstall`, read by whoever reads the space. It has the version, a
-hash of the plugin's files, who installed it, and the id of each part.
+The record is a document of `pluginInstall`, read by whoever is in a space that has it. It has the
+version, a hash of the plugin's files, who installed it, and the id of each part.
 
 After that, the parts are the space's: its people change them as any other workflow or agent.
 
@@ -299,62 +297,44 @@ app offers any that space could have. The one picked is installed there, and its
 the space's default responder (`answers: true` in `plugin.install`); "Start without one" is one
 press.
 
-## For the whole org
+## For several spaces, or the whole org
 
-A plugin with `"org"` in `where` is installed for every space at once, by the org's owners and
-admins:
+A plugin is installed once, for the spaces on its list: one, several or, with `"org"` in `where`,
+all of them and those to come. Whoever installs it manages each; for all, they run the org:
 
 ```ts
+await runtime.call("plugin.install", { plugin: "reviews", space: [kitchen, shop] }, { actor: ana });
 await runtime.call("plugin.install", { plugin: "reviews", space: "*" }, { actor: owner });
 ```
 
-Its record is `reviews@org`. What the org can share is kept once, and each space has its own of the
-rest:
+What it brings is made once, for the same spaces: its skills, its agents, its integrations, one
+workflow where each space has its own cards, and routines that run once in each. On the org's page,
+installing one asks who it's for, and the list shows who has each.
 
-| Kept once, for every space                                                             | Each space's own, once it turns the plugin on |
-| -------------------------------------------------------------------------------------- | --------------------------------------------- |
-| its skills, read by the agents of every space                                          | its workflows                                 |
-| its agents, and the app's it `uses`, which work in every space in use and each new one | its routines                                  |
-| its integrations, added to the org                                                     | its prices                                    |
+- **Who has it changes** on its screen ("Seen by"), or with
+  `seen.set { on: "pluginInstall", id, in }`, by those who manage every space that has it, before
+  and after. Its parts go with it. One of them that somebody gave a list of its own keeps that. Who
+  manages one space may take it off theirs alone.
+- **A space has a plugin once.** Where some have one of their own, an install for more spaces is
+  refused, and says which. Two installs of a plugin, in different spaces, are two: each is updated
+  and taken away by itself.
+- **For all spaces, a workflow is said by its name in a skill or an agent:** `{{workflow.jobs}}`
+  becomes `Reviews`, since a space that's left out may have one of its own, and the same agents. In
+  a routine and a price, and for the spaces you name, it's the id.
+- **What's charged for a card is its own space's.** What its agents use has the plugin's price in
+  the spaces that have it, and the usual one anywhere else.
+- **Its `answers` agent** is the default responder where nobody was chosen (nor no agent).
+- **Guests too,** when its list says so (`["*", "*guests"]`): its skills are read for them.
+- **An integration's `mode`** is `each` or `none` for all spaces. One account for a space (`space`)
+  is for the spaces you name.
 
-Its `answers` agent is the default responder where nobody was chosen (nor no agent). Someone from
-outside, in a chat shared with them, reads none of its skills.
+An agent of the app's that it `uses` works in its spaces besides those where it did, and only there
+once the plugin is gone.
 
-A plugin with workflows, routines or prices waits in each space to be turned on, by those who manage
-it, with the same Action. On its page the button says "Turn on here":
-
-```ts
-await runtime.call("plugin.install", { plugin: "reviews", space }, { actor: ana });
-```
-
-That record, `reviews@<space>`, hangs from the org's (`under`). Taking it away there turns the
-plugin off in that space alone: its routines and prices go, its workflow and its cards stay, and its
-agents still work there, at the usual price.
-
-- **In a skill or an agent, a workflow is said by its name.** Each space has a workflow of its own,
-  so `{{workflow.jobs}}` becomes `Reviews` there, and the agent finds the one where it's working.
-  `{{routine.weekly}}` is its name too. In a routine and a price, they're the ids of that space's.
-- **An integration's `mode` is `each` or `none`.** One account for a space (`space`) has no space to
-  be in.
-- **Another version comes to the whole org at once.** The org's owners and admins update it, and
-  every space that turned it on is updated with it. What someone changed in a space stays, and is
-  offered there. A space can't go ahead of the org.
-- **Taken away, it leaves every space,** the prices of all of them first.
-- **A space that's put away** isn't changed, except that its prices go with the rest. Once it's
-  brought back, those who manage it update it, or take away what's left.
-- **A Personal space is a space like any other:** the agents work there, and there's a workflow only
-  once the plugin is turned on there, by its person, or an owner or admin of the org, who manage
-  every space.
-- **A plugin is the org's, or some spaces' own, never both.** Where a space has installed it by
-  itself, the org's install is refused, and says which. Once the org has it, a space turns on the
-  org's.
-
-The record says which of the app's agents the plugin brings to the org's team (`team`). When the
-org's owners take one off (`agent.delete`), the org's own document of that agent says so, as for any
-agent of the app's. It stays off if the plugin is taken away and installed again, until
-`agent.restore` or `agent.reset` puts it back.
-
-In a front end, `pluginsWeb` adds Plugins to the org's page, where its owners and admins install.
+**From before 1.0.0-rc.135,** when each space turned on what the whole org had: what a space had
+turned on is that space's own install, with its workflow, cards, routines and prices as they were,
+and the org's is for the others. Its page says what it hasn't added yet ("Add the rest"): press it,
+and the other spaces have the workflow and the routines too.
 
 ## From outside
 
@@ -518,12 +498,12 @@ page shows, and its agents arrive.
 - **A partner's comes first.** In an org made from
   [a partner's link](many-orgs.md#partners-and-their-links), it's the partner's plugin instead, when
   the app offers it and that version is approved for the partner. Otherwise it's the app's.
-- **For the whole org when it can be.** In the first space someone makes, usually their Personal
-  one, it's turned on as that person, when each space has its own of something. One that only a
-  space takes is installed there, and its agent answers there. Its agents work in no other space, so
-  a partner's like that comes with the app's own plugin beside it, for the whole org: every other
-  space has someone to answer. (The app's own, when it's only for a space, leaves the others with no
-  agents: give it `"org"` in `where`.)
+- **For the whole org when it can be,** its guests included. Its routines come once somebody who
+  runs the org is there, since they run as somebody. One that only a space takes is installed in the
+  first space someone makes, usually their Personal one, and its agent answers there. Its agents
+  work in no other space, so a partner's like that comes with the app's own plugin beside it, for
+  the whole org: every other space has someone to answer. (The app's own, when it's only for a
+  space, leaves the others with no agents: give it `"org"` in `where`.)
 - **Chosen once.** One that fails is tried again with the same plugin, after a moment or as the org
   opens again.
 - **An org from before gets none by itself,** nor does someone joining an org.

@@ -55,10 +55,9 @@ an app that offers it.
 - **`plugin.remove`** `{ plugin, space, discard? }` takes away what it added, prices first.
   Workflows, cards, documents and chats stay, and so does an agent or a skill someone changed,
   unless `discard` names it. Installed again, it finds its workflows.
-- **In `*`, for the whole org,** by its owners and admins: its skills and integrations are kept
-  once, and its agents, with the app's it `uses`, work in every space and join new ones. Each space
-  then turns it on for a workflow, routines and prices of its own, and `plugin.update` and
-  `plugin.remove` in `*` cover them all.
+- **For several spaces, or all,** by someone who manages each, or who runs the org (`space: "*"`):
+  one install, with one workflow where each space has its own cards, and routines that run in each.
+  `seen.set` `{ on: "pluginInstall", id, in }` changes who has it, and what it brought goes with it.
 - **What a new org starts with:** `pluginDefaults: { org: "reviews" }` names it, a partner's link
   says another, and it's installed by itself as the org first opens. `plugin.adopt`, in an app's
   `upgrades`, gives the orgs from before an app's own agents as a plugin.
@@ -76,8 +75,8 @@ an app that offers it.
   (`resources.directory.pluginApproved`). A workflow's column or field that a price reads isn't
   taken off without asking, where the app has workflows.
 - **The record,** in the collection `pluginInstall`: the version, a hash of its files, who installed
-  it, what they said yes to, and each part's id and hash. It's read where its space is read, and
-  only these Actions write it.
+  it, what they said yes to, and each part's id and hash. Whoever is in a space that has it reads
+  it, and only these Actions write it.
 
 Its front end's words are `plugins.<key>`: see
 [WORDS.md](https://github.com/pairzhq/pairz/blob/main/packages/plugins/WORDS.md).

@@ -18,10 +18,10 @@
  *   agreed to waits for a yes to that version.
  * - **`plugin.remove`** takes away what it added, prices first. Workflows, cards,
  *   documents and chats stay, and an agent or a skill someone changed.
- * - **For the whole org** (`plugin.install` in `*`, by its owners and
- *   admins): its skills and integrations are kept once, and its agents, with
- *   the app's it uses, work in every space and join new ones. A space turns
- *   it on for what it has its own of: its workflows, routines and prices.
+ * - **For several spaces, or the whole org** (`plugin.install` in `*`, by
+ *   its owners and admins): one install, with one workflow where each space
+ *   has its own cards, and routines that run in each. Who has it changes with
+ *   `seen.set` (`plugin.seen`), and what it brought goes with it.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
  *   offers it and it's approved for them (and the app's beside it, when the
@@ -40,8 +40,8 @@
  *   `plugin.check`, waits the same way.
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
- * - **The record** (`pluginInstall`) keeps the version and each part's id, in
- *   its space, and only these Actions write it.
+ * - **The record** (`pluginInstall`) keeps who has it, the version and each
+ *   part's id, and only these Actions write it.
  *
  * What a plugin may bring follows what the app has: agents with
  * `@pairz/team`, workflows with `@pairz/work`, skills, routines and
