@@ -25,8 +25,7 @@ import {
   worked,
 } from "../lib/routines.ts";
 import { type Given, normalize, whenOf } from "../lib/schedule.ts";
-import { covers } from "../lib/places.ts";
-import { inBoth, listOf, may, mustMake, only } from "../../spaces/contract.ts";
+import { allSee, inBoth, listOf, may, mustMake, only } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Makes a routine: a message to an agent, a tool or another routine, run in a " +
@@ -70,7 +69,7 @@ export default defineAction({
     if (post === "same" && input.thread && !inBoth(seen, list).length) {
       throw invalid("That chat isn't in this space, or isn't yours to see: pick one that is.");
     }
-    if (chat && schedule.kind === "event" && !covers(seen, list)) {
+    if (chat && schedule.kind === "event" && !allSee(seen, list)) {
       throw invalid(
         "More spaces see that chat than what starts this: pick one that only its spaces see.",
       );

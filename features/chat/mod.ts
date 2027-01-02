@@ -2465,20 +2465,6 @@ export const chat: Feature = defineFeature({
           "showing": {
             "type": "object",
             "properties": {
-              "at": {
-                "type": "object",
-                "properties": {
-                  "after": {
-                    "type": "string"
-                  },
-                  "thread": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "thread"
-                ]
-              },
               "done": {
                 "type": "integer"
               },

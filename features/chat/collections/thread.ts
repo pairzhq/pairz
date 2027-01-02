@@ -49,12 +49,11 @@ interface ThreadFields {
   // its conversation's place.
   in?: string[];
   // Who sees it changed, and its messages are on their way to say so (`chat.place`): how many it
-  // has, how many say it, and where that got to.
+  // has, and how many say it.
   showing?: {
     of: Integer;
     done: Integer;
     since: string;
-    at?: { thread: string; after?: string; [field: string]: unknown };
     [field: string]: unknown;
   };
   // The chat these are notes about (`chat.notes`): one shared with someone outside its space (a

@@ -33,10 +33,16 @@ export const without = (space: string): string => `${OUT}${space}`;
  */
 export const isPersonal = (one: string): boolean => /^-?personal:/.test(one);
 
-const isMark = (one: string) => one === ALL || one === GUESTS || one.startsWith(OUT);
+/** Whether a place (or an entry of a list) is what all spaces see, with guests or without. */
+export const isAll = (one: string): boolean => one === ALL || one === GUESTS;
+const isMark = (one: string) => isAll(one) || one.startsWith(OUT);
 
 /** The spaces a list names: not its marks. */
 export const spacesOn = (list: Seen): string[] => list.filter((one) => !isMark(one));
+
+/** The spaces a list leaves out of all of them. */
+export const outOf = (list: Seen): string[] =>
+  list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(OUT.length));
 
 /** The one space a list names, when that's all it says. */
 export const only = (list: Seen): string | undefined =>
@@ -74,6 +80,15 @@ export function usedIn(list: Seen): Filter {
     .map((one): Filter => ({ in: one === ALL ? { $in: [ALL], $ne: OUT } : seenIn(one) }));
   return each.length > 1 ? { $and: each } : each[0] ?? { in: { $in: [] } };
 }
+
+/**
+ * Whether every space on `list` sees what has `its`. Where all spaces are on it, all must: one
+ * person's Personal space left out doesn't take it from them.
+ */
+export const allSee = (list: Seen, its: Seen): boolean =>
+  spacesOn(list).every((space) => sees(its, space)) &&
+  (!list.includes(ALL) || (its.includes(ALL) &&
+    outOf(its).every((space) => isPersonal(space) || outOf(list).includes(space))));
 
 /** Who sees what has one of these lists, or the other. */
 export function inEither(a: Seen, b: Seen): Seen {
