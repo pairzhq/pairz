@@ -168,6 +168,17 @@
 **Upgrading.** Nothing to do. Someone whose sign-in ended before the upgrade signs in once. Going
 back to rc.134 needs nothing put back.
 
+### Fixed
+
+- **On PostgreSQL, two upserts that make one new document at the same moment both succeed.** One
+  makes it and the other updates it, as on the other stores. The later one failed as the first's
+  duplicate (`duplicate_key`), which showed as an error on someone's first page in an org: as they
+  came in, two steps kept their new profile at once. The store now asks a second time, and finds the
+  document. An upsert whose filter misses the document that has its `_id` is still refused as its
+  duplicate.
+
+**Upgrading.** Nothing to do. Going back to rc.134 needs nothing put back.
+
 ## 1.0.0-rc.134 — 2027-01-01
 
 ### Fixed
