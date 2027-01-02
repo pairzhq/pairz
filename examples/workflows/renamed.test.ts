@@ -264,11 +264,15 @@ for (const [name, make] of Object.entries(open)) {
     const all = async (collection: string) =>
       (await everything(rt, collection)).sort((a, b) => a._id < b._id ? -1 : 1);
     try {
-      // The same boards and cards, each where it was.
-      assert.deepEqual(await all("workflow"), was.board);
+      // The same boards and cards, each where it was: in a list of one.
+      const listed = (docs: Doc[]) => docs.map((doc) => ({ ...doc, in: [doc.in] }));
+      assert.deepEqual(await all("workflow"), listed(was.board));
       assert.deepEqual(
-        (await all("card")).map(({ workflow, ...card }) => ({ ...card, board: workflow })),
-        was.card,
+        (await all("card")).map(({ workflow, own, ...card }) => {
+          assert.deepEqual(own, card.in);
+          return { ...card, board: workflow };
+        }),
+        listed(was.card),
       );
       // A card that enters the column starts its routine still, and the plugin's.
       stamped.length = 0;
