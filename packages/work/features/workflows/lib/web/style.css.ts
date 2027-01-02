@@ -104,6 +104,8 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-quick-end { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .board-quick-hint { color: var(--muted-foreground); font-size: 12px; }
 .board-quick-hint .pairz-kbd { margin: 0 1px; }
+.board-quick-whose { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--muted-foreground); font-size: 12.5px; }
+.board-quick-whose .card-prop { color: var(--foreground); font-size: 12.5px; }
 .board-quick-buttons { display: flex; gap: 4px; }
 .board-grow { margin-right: auto; }
 .board-column-error { padding: 0 12px 6px; }
@@ -281,6 +283,20 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .card-field-read, .card-field-link { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
 .card-field-read { white-space: pre-wrap; }
 .card-field-link { color: var(--primary-text); text-underline-offset: 3px; }
+.card-links { display: grid; flex: 1; justify-items: start; gap: 4px; min-width: 0; padding: 3px 0; }
+.card-linked { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; max-width: 100%; min-height: 30px;
+  padding: 2px 4px 2px 9px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--muted) 45%, var(--card)); font-size: 13.5px; }
+.card-linked > a { min-width: 0; overflow-wrap: anywhere; color: inherit; font-weight: 560; text-decoration: none; }
+.card-linked > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.card-linked > a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.card-linked-at { padding-right: 5px; color: var(--muted-foreground); font-size: 12px; }
+.card-linked[data-unseen] { padding-right: 9px; color: var(--muted-foreground); font-style: italic; }
+.card-from { display: grid; justify-items: start; gap: 8px; }
+.card-from h3 { margin: 0; color: var(--muted-foreground); font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+.card-from ul { display: grid; gap: 2px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.card-from .card-linked { display: flex; border-color: transparent; background: transparent; padding-left: 0; }
+.card-from .seen-tag { margin-left: auto; }
 .card-desc { display: grid; gap: 8px; }
 .card-desc-head { display: flex; align-items: center; gap: 10px; min-height: 30px; }
 .card-desc-head h3 { flex: 1; margin: 0; font-size: 13px; font-weight: 650; color: var(--muted-foreground);
@@ -327,6 +343,33 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-fields-off p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
 .board-fields-off ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .board-new-fields { display: grid; gap: 10px; }
+
+/* A workflow's Setup: the process, its fields, and who sees it */
+.board-setup { flex: 1; display: grid; align-content: start; gap: 28px; width: 100%; max-width: 780px; min-height: 0;
+  padding: 6px 2px 40px; overflow-y: auto; scrollbar-width: thin; }
+.board-setup > section { display: grid; gap: 10px; min-width: 0; }
+.board-setup h2 { margin: 0; font-size: 15px; font-weight: 660; letter-spacing: -.01em; }
+.board-setup > section > p { margin: -6px 0 2px; max-width: 68ch; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+.board-setup-quiet { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--muted-foreground); font-size: 13px; }
+.board-setup-columns { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border);
+  border-radius: var(--radius-xl); background: var(--card); list-style: none; }
+.board-setup-column { display: grid; gap: 8px; min-width: 0; padding: 10px 12px 12px 14px; }
+.board-setup-column + .board-setup-column { border-top: 1px solid var(--border); }
+.board-setup-column[data-open] { background: color-mix(in oklab, var(--primary) 5%, var(--card)); }
+.board-setup-column-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; min-height: 34px; }
+.board-setup-column-head .board-column-name { font-size: 14px; }
+.board-setup-column-tools { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+.board-setup-column-tools .pairz-select { width: 124px; margin-right: 4px; }
+.board-setup-item { display: grid; gap: 4px; min-width: 0; padding-left: 22px; }
+.board-setup-item > h3 { margin: 0; color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+.board-setup-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13.5px; }
+.board-setup-form { display: grid; gap: 12px; min-width: 0; }
+.board-setup-save { display: flex; justify-content: flex-end; gap: 6px; }
+.board-setup-fields { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.board-setup .board-new-column { width: 100%; }
+.board-setup .board-new-column > button { min-height: 40px; }
+.board-field-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.board-field-cards .pairz-select { flex: 0 1 220px; min-width: 150px; }
 
 /* A board's page */
 .board-page.pairz-page-full > .pairz-page-inner { display: flex; flex-direction: column; height: 100%; padding-bottom: 8px; }
