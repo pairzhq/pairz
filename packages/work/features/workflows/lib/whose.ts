@@ -3,7 +3,16 @@
  * several, or all. Who sees it (`in`) is those, and the spaces its workflow has see every card
  * (`watch`), which are there only to watch. Pure.
  */
-import { ALL, GUESTS, OUT, type Seen, sees, spacesOn, tidy } from "pairz/features/spaces/contract";
+import {
+  ALL,
+  allSee,
+  GUESTS,
+  OUT,
+  type Seen,
+  sees,
+  spacesOn,
+  tidy,
+} from "pairz/features/spaces/contract";
 import { invalid } from "./errors.ts";
 
 /** Who sees a card that's `own`'s, in a workflow these see every card of. */
@@ -16,10 +25,7 @@ export const seenBy = (own: Seen, watch: string[] = []): Seen =>
  */
 export function ownOf(given: Seen, on: Seen): Seen | undefined {
   const own = tidy([...given, ...(given.includes(ALL) ? on.filter((o) => o.startsWith(OUT)) : [])]);
-  return own && spacesOn(own).every((space) => sees(on, space)) &&
-      [ALL, GUESTS].every((mark) => !own.includes(mark) || on.includes(mark))
-    ? own
-    : undefined;
+  return own && allSee(own, on) && (on.includes(GUESTS) || !own.includes(GUESTS)) ? own : undefined;
 }
 
 /** The spaces that are to see every card of a workflow, each once; refused unless they see it. */

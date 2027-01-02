@@ -65,6 +65,7 @@ export default {
   // Runs post in chats, in spaces, as their makers.
   requires: ["chat", "spaces"],
   reshapes,
+  upgrades: ["routine.upgradeLast"],
   // An event that starts routines says which space it happened in: a shared collection's change
   // does; any other, by its entry.
   check: ({ resources }) => {

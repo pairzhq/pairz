@@ -45,7 +45,7 @@ export const usersOf = async (
   ctx: Context,
   { kind }: PartKind,
   id: string,
-  self?: string,
+  self: string,
 ): Promise<Install[]> =>
   (await installsIn(ctx.as(), { _id: { $ne: self } }))
     .filter((one) => Object.values(one.parts[kind] ?? {}).includes(id));
