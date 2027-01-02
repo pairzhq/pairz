@@ -82,11 +82,12 @@ async function wait(tx: TransactionScope, thread: string, progress: Progress, ms
  */
 export async function extract(ctx: Context, thread: string, pending: string[], held?: number) {
   const { extractor, quiet = QUIET } = settingsOf(ctx);
-  const messages = (await ctx.db.collection<Message>("message").find({ _id: { $in: pending } }))
-    .sort((a, b) => a.at < b.at ? -1 : 1);
+  const messages = ctx.db.collection<Message>("message");
   // Off without its model: the messages are let go, read by nobody.
-  while (extractor && messages.length) {
-    const some = messages.slice(0, MOST);
+  for (let at = 0; extractor && at < pending.length; at += MOST) {
+    const part = pending.slice(at, at + MOST);
+    const some = await messages.find({ _id: { $in: part } }, { sort: { at: 1 } });
+    if (!some.length) continue;
     try {
       await read(ctx, extractor, some, some.at(-1)!);
     } catch (error) {
@@ -95,12 +96,11 @@ export async function extract(ctx: Context, thread: string, pending: string[], h
       return await ctx.transaction(async (tx) => {
         const now = await tx.db.collection<Progress>("memoryProgress").findOne({ _id: thread });
         const came = (now?.pending ?? []).filter((id) => !pending.includes(id));
-        const waiting = [...messages.map((m) => m._id), ...came];
+        const waiting = [...pending.slice(at), ...came];
         await wait(tx, thread, { pending: waiting, held: next }, next);
       });
     }
-    messages.splice(0, some.length);
-    if (messages.length) await done(ctx, thread, some.map((m) => m._id));
+    if (at + MOST < pending.length) await done(ctx, thread, part);
   }
   await done(ctx, thread, pending);
 }

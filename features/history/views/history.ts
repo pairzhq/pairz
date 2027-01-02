@@ -16,7 +16,7 @@ const HEADER = "Earlier in this conversation, summarized, oldest first. Each lin
 /**
  * The conversation an agent is sent: the outline's lines with its own steps'
  * among them, then the messages still whole, each through its View. Without
- * an outline, every message. Those that wait for credit to be summarized, and
+ * an outline, every message. Those whose lines aren't written yet, and
  * would be too much for a prompt, are counted in their place. With `from` (where the agent's window by age
  * starts), only lines whose newest message is that new.
  */
@@ -63,10 +63,10 @@ export default function historyView(
   return [{ role: "user", text: `${HEADER}\n<chat>\n${named}\n</chat>` }, ...gap, ...whole(recent)];
 }
 
-/** Said in the place of messages that wait to be summarized: an agent asks, rather than guess. */
+/** Said in the place of messages with no line yet: an agent asks, rather than guess. */
 const waitingSaid = (n: number) =>
   `[${n === 1 ? "1 earlier message isn't" : `${n} earlier messages aren't`} shown here: ` +
-  "summarizing them waits until this org has credit. Ask when you need something from them.]";
+  "their summary isn't written yet. Ask when you need something from them.]";
 
 /** Two runs of lines, each in order, as one in order of `until` (lines without one first). */
 function interleave(a: [Line, string][], b: [Line, string][]): string[] {
