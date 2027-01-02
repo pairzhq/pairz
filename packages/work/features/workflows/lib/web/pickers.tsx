@@ -8,6 +8,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { Avatar, Icon, Input, Popover, type PopoverTrigger } from "pairz/web";
 import { fold } from "../columns.ts";
 import { hueOf, type Someone } from "./shown.ts";
+import { say } from "./words.ts";
 
 /** An option's face: a person's initial, an agent's emoji, or nobody's dashed ring. */
 export function Face({ someone, size = 24 }: { someone?: Someone; size?: number }): ReactNode {
@@ -68,7 +69,7 @@ const fits = (someone: Someone, typed: string) =>
 
 /** Whom a card goes to: one of the space's people or agents, or nobody. */
 export function AssigneePicker(
-  { people, value, onChange, trigger, label = "Owner" }: {
+  { people, value, onChange, trigger, label = say("owner") }: {
     people: Someone[];
     value?: string;
     onChange(key: string | null): void;
@@ -95,7 +96,7 @@ export function AssigneePicker(
     >
       <Face someone={someone} />
       <span className="board-option-text">
-        <span>{someone?.name ?? "Nobody yet"}</span>
+        <span>{someone?.name ?? say("nobody")}</span>
         {someone?.note && someone.note !== someone.name
           ? <span className="board-option-note">{someone.note}</span>
           : null}
@@ -107,15 +108,15 @@ export function AssigneePicker(
     <Popover label={label} trigger={trigger} width={300}>
       {(close) => (
         <div role="menu" aria-label={label}>
-          <Search label="Find someone here" typed={typed} type={setTyped} />
+          <Search label={say("findHere")} typed={typed} type={setTyped} />
           <div className="board-options">
             {typed ? null : option(undefined, close)}
-            {humans.length ? <p className="board-options-head">People</p> : null}
+            {humans.length ? <p className="board-options-head">{say("people")}</p> : null}
             {humans.map((p) => option(p, close))}
-            {agents.length ? <p className="board-options-head">Agents</p> : null}
+            {agents.length ? <p className="board-options-head">{say("agents")}</p> : null}
             {agents.map((p) => option(p, close))}
             {!shown.length
-              ? <p className="board-option-none">Nobody here called “{typed}”.</p>
+              ? <p className="board-option-none">{say("nobodyCalled", { name: typed })}</p>
               : null}
           </div>
         </div>
@@ -148,10 +149,10 @@ export function LabelPicker(
     setTyped("");
   };
   return (
-    <Popover label="Labels" trigger={trigger} width={280}>
-      <div role="menu" aria-label="Labels">
+    <Popover label={say("labels")} trigger={trigger} width={280}>
+      <div role="menu" aria-label={say("labels")}>
         <Search
-          label="Find or make a label"
+          label={say("findOrMake")}
           typed={typed}
           type={setTyped}
           maxLength={32}
@@ -186,14 +187,12 @@ export function LabelPicker(
               >
                 <Icon name="plus" size={16} />
                 <span className="board-option-text">
-                  <span>Make “{fresh}”</span>
+                  <span>{say("makeLabel", { name: fresh })}</span>
                 </span>
               </button>
             )
             : null}
-          {!shown.length && !fresh
-            ? <p className="board-option-none">Type a label to make one.</p>
-            : null}
+          {!shown.length && !fresh ? <p className="board-option-none">{say("typeLabel")}</p> : null}
         </div>
       </div>
     </Popover>
@@ -254,7 +253,7 @@ export function ManyPicker<T extends string>(
               </Fragment>
             );
           })}
-          {!shown.length ? <p className="board-option-none">Nothing matches.</p> : null}
+          {!shown.length ? <p className="board-option-none">{say("noMatches")}</p> : null}
         </div>
       </div>
     </Popover>

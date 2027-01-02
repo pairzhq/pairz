@@ -11,6 +11,7 @@ import { Avatar, Icon, Menu, type MenuItem, Tooltip } from "pairz/web";
 import type { Card, Links, WorkflowField } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
 import { dueShown, hueOf, onTile, says, type Someone } from "./shown.ts";
+import { say } from "./words.ts";
 
 export function CardTile(
   {
@@ -120,9 +121,9 @@ export function CardTile(
                 : null}
               {says(card)
                 ? (
-                  <span className="board-card-mark" title="Has a description">
+                  <span className="board-card-mark" title={say("described")}>
                     <Glyph name="lines" size={14} />
-                    <span className="board-sr">Has a description.</span>
+                    <span className="board-sr">{say("described")}.</span>
                   </span>
                 )
                 : null}
@@ -138,7 +139,7 @@ export function CardTile(
                         title={owner.name}
                       />
                     </Tooltip>
-                    <span className="board-sr">Owned by {owner.name}.</span>
+                    <span className="board-sr">{say("ownedBy", { name: owner.name })}</span>
                   </span>
                 )
                 : null}
@@ -149,7 +150,7 @@ export function CardTile(
       {menu
         ? (
           <span className="board-card-menu" data-no-drag>
-            <Menu label={`${card.title}: more`} align="end" size="sm" items={menu} />
+            <Menu label={say("more", { name: card.title })} align="end" size="sm" items={menu} />
           </span>
         )
         : null}

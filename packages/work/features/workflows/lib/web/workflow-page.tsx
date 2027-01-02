@@ -95,14 +95,14 @@ export const workflowPageView = (
     return (
       <div className="board-missing">
         {style}
-        <Title text="No such workflow" />
+        <Title text={say("noSuch")} />
         <EmptyState
           icon="search"
           heading="h1"
-          title="No workflow here"
-          action={<Button variant="primary" icon="home" href="/">Go home</Button>}
+          title={say("notHere")}
+          action={<Button variant="primary" icon="home" href="/">{say("goHome")}</Button>}
         >
-          It may have been deleted, or it's in a space you're not in.
+          {say("notHereAbout")}
         </EmptyState>
       </div>
     );
@@ -247,7 +247,7 @@ function WorkflowScreen(
       <Notice
         tone="neutral"
         icon="archive"
-        title="This workflow is archived"
+        title={say("isArchived")}
         action={setUp
           ? (
             <Button
@@ -258,12 +258,12 @@ function WorkflowScreen(
                   e,
                 ) => setError(message(e)))}
             >
-              Restore
+              {say("restore")}
             </Button>
           )
           : undefined}
       >
-        It's kept apart from the workflows in use; its cards still change.
+        {say("archivedAbout")}
       </Notice>
     )
     : null;
@@ -314,10 +314,15 @@ function WorkflowScreen(
                     />
                   )
                   : <a href={workflowPath(workflow._id, place)}>{workflow.name}</a>}
-                {workflow.archived ? <Badge>Archived</Badge> : null}
+                {workflow.archived ? <Badge>{say("archived")}</Badge> : null}
               </h2>
               <div className="board-head-actions">
-                <Menu label={`${workflow.name}: more`} align="end" size="sm" items={menu} />
+                <Menu
+                  label={say("more", { name: workflow.name })}
+                  align="end"
+                  size="sm"
+                  items={menu}
+                />
               </div>
             </div>
             {mode === "inline" || describing
@@ -397,9 +402,9 @@ function WorkflowScreen(
       }
       back={{
         href: workflowsTab(place),
-        label: `${place === ALL ? "Org" : where} · ${say("tab")}`,
+        label: `${place === ALL ? say("org") : where} · ${say("tab")}`,
       }}
-      badges={workflow.archived ? <Badge>Archived</Badge> : null}
+      badges={workflow.archived ? <Badge>{say("archived")}</Badge> : null}
       description={
         <WorkflowAbout
           workflow={workflow}
@@ -410,7 +415,7 @@ function WorkflowScreen(
         />
       }
       actions={menu.length
-        ? <Menu label={`${workflow.name}: more`} align="end" items={menu} />
+        ? <Menu label={say("more", { name: workflow.name })} align="end" items={menu} />
         : null}
       width="full"
       className="board-page"

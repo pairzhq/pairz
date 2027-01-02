@@ -27,6 +27,7 @@ import { countSaid } from "../cards.ts";
 import { usual } from "../order.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
+import { counted as cardsSaid } from "./shown.ts";
 import { say } from "./words.ts";
 
 /** What another feature sets for a column, and what each column has of it (`marks`), by id. */
@@ -110,7 +111,7 @@ export function ColumnView(
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string>();
   const all = countSaid(total, older);
-  const counted = shown === total ? all : `${shown} of ${all}`;
+  const counted = shown === total ? all : say("shownOf", { shown, count: all });
   const swap = (by: number) => {
     const next = [...columns];
     const [moved] = next.splice(index, 1);
@@ -119,21 +120,21 @@ export function ColumnView(
   };
   const items: (MenuItem | "separator")[] = [
     ...(can
-      ? [{ label: "Add a card", icon: "plus" as const, onSelect: () => onAdding(true) }]
+      ? [{ label: say("addCard"), icon: "plus" as const, onSelect: () => onAdding(true) }]
       : []),
     ...(setUp
-      ? [{ label: "Rename", icon: "pencil" as const, onSelect: () => setRenaming(true) }]
+      ? [{ label: say("rename"), icon: "pencil" as const, onSelect: () => setRenaming(true) }]
       : []),
     ...(setUp && index > 0
       ? [{
-        label: compact ? "Move up" : "Move left",
+        label: say(compact ? "up" : "left"),
         icon: "chevron-left" as const,
         onSelect: () => swap(-1),
       }]
       : []),
     ...(setUp && index < columns.length - 1
       ? [{
-        label: compact ? "Move down" : "Move right",
+        label: say(compact ? "down" : "right"),
         icon: "chevron" as const,
         onSelect: () => swap(1),
       }]
@@ -143,7 +144,7 @@ export function ColumnView(
       ? [
         "separator" as const,
         {
-          label: total ? "Remove column…" : "Remove column",
+          label: say(total ? "removeColumnMenu" : "removeColumn"),
           icon: "trash" as const,
           tone: "destructive" as const,
           onSelect: () =>
@@ -157,7 +158,10 @@ export function ColumnView(
       className="board-column"
       data-column={column.id}
       data-over={over || undefined}
-      aria-label={`${column.name}, ${counted} card${total === 1 ? "" : "s"}`}
+      aria-label={say("columnSaid", {
+        column: column.name,
+        cards: shown === total ? cardsSaid(total, older) : say("cardsPart", { shown, count: all }),
+      })}
     >
       <header className="board-column-head">
         {compact
@@ -166,7 +170,7 @@ export function ColumnView(
               type="button"
               className="board-fold"
               aria-expanded={!folded}
-              aria-label={folded ? `Show ${column.name}` : `Fold ${column.name}`}
+              aria-label={say(folded ? "show" : "fold", { name: column.name })}
               onClick={onFold}
             >
               <Icon name="chevron-down" size={15} />
@@ -178,7 +182,7 @@ export function ColumnView(
           ? (
             <InlineEdit
               className="board-column-rename"
-              label="The column's name"
+              label={say("columnName")}
               value={column.name}
               maxLength={40}
               size="sm"
@@ -191,7 +195,7 @@ export function ColumnView(
             <button
               type="button"
               className="board-column-name"
-              title="Rename"
+              title={say("rename")}
               onClick={() => setRenaming(true)}
             >
               {column.name}
@@ -220,13 +224,18 @@ export function ColumnView(
                 ? (
                   <IconButton
                     icon="plus"
-                    label={`Add a card to ${column.name}`}
+                    label={say("addCardTo", { column: column.name })}
                     size="sm"
                     onClick={() => onAdding(true)}
                   />
                 )
                 : null}
-              <Menu label={`${column.name}: more`} align="end" size="sm" items={items} />
+              <Menu
+                label={say("more", { name: column.name })}
+                align="end"
+                size="sm"
+                items={items}
+              />
             </span>
           )
           : null}
@@ -248,7 +257,7 @@ export function ColumnView(
               : (
                 <button type="button" className="board-add" onClick={() => onAdding(true)}>
                   <Icon name="plus" size={15} />
-                  Add a card
+                  {say("addCard")}
                 </button>
               )}
           </div>
@@ -311,8 +320,8 @@ function QuickAdd(
         autoGrow
         rows={2}
         maxLength={300}
-        aria-label={`A new card in ${column.name}`}
-        placeholder="What's the outcome?"
+        aria-label={say("newCardIn", { workflow: column.name })}
+        placeholder={say("outcome")}
         value={title}
         onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
         onKeyDown={(event) => {
@@ -344,10 +353,10 @@ function QuickAdd(
       {error ? <p role="alert" className="board-error">{error}</p> : null}
       <div className="board-quick-end">
         <span className="board-quick-hint">
-          <Kbd>Enter</Kbd> adds · <Kbd>Esc</Kbd> closes
+          {say.nodes("quickKeys", { enter: <Kbd>Enter</Kbd>, esc: <Kbd>Esc</Kbd> })}
         </span>
         <span className="board-quick-buttons">
-          <IconButton icon="close" label="Close" size="sm" onClick={onClose} />
+          <IconButton icon="close" label={say("close")} size="sm" onClick={onClose} />
           <Button
             size="sm"
             variant="primary"
@@ -355,7 +364,7 @@ function QuickAdd(
             disabled={!title.trim()}
             onClick={() => void add()}
           >
-            Add
+            {say("add")}
           </Button>
         </span>
       </div>
@@ -380,7 +389,7 @@ export function RemoveColumn(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
-    <Sheet open onClose={onClose} label={`Remove ${column.name}`}>
+    <Sheet open onClose={onClose} label={say("removeNamed", { name: column.name })}>
       <form
         className="card-sheet"
         onSubmit={async (event: FormEvent) => {
@@ -398,16 +407,16 @@ export function RemoveColumn(
       >
         <SheetHead close={onClose}>
           <StageMark stage={column.stage} />
-          Remove “{column.name}”
+          {say("removeNamed", { name: column.name })}
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
-            It has {total} card{total === "1" ? "" : "s"}. Move {total === "1" ? "it" : "them"} to:
+            {say("removeCards", { count: total })}
           </p>
           <Select
             value={into}
             onChange={(event) => setInto(event.target.value)}
-            aria-label="Where its cards go"
+            aria-label={say("whereCards")}
           >
             {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
@@ -415,11 +424,13 @@ export function RemoveColumn(
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-meta">
-            {total === "1" ? "It goes" : "They go"} to the {end}, in the order they're in.
+            {say(end === "top" ? "goTop" : "goBottom")}
           </span>
           <span className="card-sheet-end">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" variant="destructive" loading={busy}>Move and remove</Button>
+            <Button variant="ghost" onClick={onClose}>{say("cancel")}</Button>
+            <Button type="submit" variant="destructive" loading={busy}>
+              {say("moveAndRemove")}
+            </Button>
           </span>
         </footer>
       </form>
@@ -466,8 +477,8 @@ export function NewColumn(
               size="sm"
               autoFocus
               maxLength={40}
-              placeholder="The column's name"
-              aria-label="The new column's name"
+              placeholder={say("columnName")}
+              aria-label={say("newColumnName")}
               value={name}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
@@ -479,7 +490,9 @@ export function NewColumn(
             />
             {error ? <p role="alert" className="board-error">{error}</p> : null}
             <div className="board-new-column-end">
-              <Button size="sm" variant="ghost" onClick={() => onOpen(false)}>Cancel</Button>
+              <Button size="sm" variant="ghost" onClick={() => onOpen(false)}>
+                {say("cancel")}
+              </Button>
               <Button
                 size="sm"
                 variant="primary"
@@ -487,7 +500,7 @@ export function NewColumn(
                 loading={busy}
                 disabled={!name.trim()}
               >
-                Add column
+                {say("addThisColumn")}
               </Button>
             </div>
           </form>
@@ -495,7 +508,7 @@ export function NewColumn(
         : (
           <button type="button" onClick={() => onOpen(true)}>
             <Icon name="plus" size={16} />
-            Add a column
+            {say("addColumn")}
           </button>
         )}
     </div>

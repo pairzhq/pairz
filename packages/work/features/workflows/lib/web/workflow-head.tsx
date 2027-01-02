@@ -32,7 +32,7 @@ export function WorkflowName(
   if (renaming) {
     return (
       <InlineEdit
-        label="The workflow's name"
+        label={say("workflowName")}
         value={workflow.name}
         maxLength={80}
         save={(name) => call("workflow.update", { workflow: workflow._id, name })}
@@ -45,7 +45,7 @@ export function WorkflowName(
     <button
       type="button"
       className="board-name"
-      title="Rename"
+      title={say("rename")}
       onClick={() => onRenaming(true)}
     >
       {workflow.name}
@@ -93,8 +93,8 @@ export function WorkflowAbout(
           autoGrow
           rows={2}
           maxLength={2000}
-          aria-label="What the workflow is for"
-          placeholder="What this workflow is for, and what done looks like"
+          aria-label={say("workflowFor")}
+          placeholder={say("aboutHint")}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -110,12 +110,20 @@ export function WorkflowAbout(
         {error ? <span role="alert" className="board-error">{error}</span> : null}
         <span className="board-about-edit-end">
           <span className="board-quick-hint board-grow">
-            <Kbd>{MOD}</Kbd>
-            <Kbd>Enter</Kbd> saves
+            {say.nodes("saves", {
+              keys: (
+                <>
+                  <Kbd>{MOD}</Kbd>
+                  <Kbd>Enter</Kbd>
+                </>
+              ),
+            })}
           </span>
-          <Button size="sm" variant="ghost" onClick={() => onWriting(false)}>Cancel</Button>
+          <Button size="sm" variant="ghost" onClick={() => onWriting(false)}>
+            {say("cancel")}
+          </Button>
           <Button size="sm" variant="primary" loading={busy} onClick={() => void save()}>
-            Save
+            {say("save")}
           </Button>
         </span>
       </span>
@@ -130,7 +138,7 @@ export function WorkflowAbout(
       data-empty={!workflow.description || undefined}
       onClick={() => onWriting(true)}
     >
-      {workflow.description || "Add a description: what this workflow is for"}
+      {workflow.description || say("addAbout")}
     </button>
   );
 }
@@ -167,40 +175,40 @@ export function workflowMenu(
   return [
     ...(inline
       ? [{
-        label: "Open its page",
+        label: say("openPage"),
         icon: "external" as const,
         href: workflowPath(workflow._id, place),
       }]
       : []),
     { label: say("setup"), icon: "settings" as const, href: setupPath(workflow._id, place) },
     ...(onNewWorkflow
-      ? [{ label: "New workflow…", icon: "plus" as const, onSelect: onNewWorkflow }]
+      ? [{ label: say("newWorkflowMenu"), icon: "plus" as const, onSelect: onNewWorkflow }]
       : []),
     ...(can
       ? [
-        { label: "Rename", icon: "pencil" as const, onSelect: onRename },
+        { label: say("rename"), icon: "pencil" as const, onSelect: onRename },
         {
-          label: workflow.description ? "Edit the description" : "Add a description",
+          label: say(workflow.description ? "editDescription" : "addDescription"),
           icon: "note" as const,
           onSelect: onDescribe,
         },
-        { label: "Add a column", icon: "plus" as const, onSelect: onAddColumn },
+        { label: say("addColumn"), icon: "plus" as const, onSelect: onAddColumn },
         "separator" as const,
         workflow.archived
           ? {
-            label: "Restore",
+            label: say("restore"),
             icon: "restore" as const,
             onSelect: () =>
               void call("workflow.update", { workflow: workflow._id, archived: false }),
           }
           : {
-            label: "Archive",
+            label: say("archive"),
             icon: "archive" as const,
             onSelect: () =>
               void call("workflow.update", { workflow: workflow._id, archived: true }),
           },
         {
-          label: "Delete workflow…",
+          label: say("setupDeleteButton"),
           icon: "trash" as const,
           tone: "destructive" as const,
           onSelect: onDelete,
@@ -227,26 +235,25 @@ export function DeleteWorkflow(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
-    <Sheet open onClose={onClose} label={`Delete ${workflow.name}`}>
+    <Sheet open onClose={onClose} label={say("deleteAsk", { name: workflow.name })}>
       <div className="card-sheet">
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          Delete “{workflow.name}”?
+          {say("deleteAsk", { name: workflow.name })}
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
             {others
-              ? `Every card in it goes with it: the ${cards} you see here, and other spaces'.`
+              ? say("deleteOthers", { count: cards })
               : cards !== "0"
-              ? `Its ${cards} card${cards === "1" ? "" : "s"} go with it, for everyone who sees it.`
-              : "It has no cards."}{" "}
-            It can't be brought back. Conversations that mention it keep what they said.
+              ? say("deleteCards", { count: cards })
+              : say("deleteNone")} {say("deleteGone")}
           </p>
           {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-end">
-            <Button variant="ghost" onClick={onClose}>Keep it</Button>
+            <Button variant="ghost" onClick={onClose}>{say("inUseKeep")}</Button>
             <Button
               variant="destructive"
               icon="trash"
@@ -264,7 +271,7 @@ export function DeleteWorkflow(
                 }
               }}
             >
-              Delete workflow
+              {say("deleteWorkflow")}
             </Button>
           </span>
         </footer>
@@ -336,8 +343,8 @@ export function NewWorkflow(
           <Input
             ref={named}
             maxLength={80}
-            placeholder="Launch plan"
-            aria-label="The workflow's name"
+            placeholder={say("workflowExample")}
+            aria-label={say("workflowName")}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -345,8 +352,8 @@ export function NewWorkflow(
             autoGrow
             rows={2}
             maxLength={2000}
-            placeholder="What it's for, and what done looks like (optional)"
-            aria-label="What the workflow is for"
+            placeholder={say("workflowForHint")}
+            aria-label={say("workflowFor")}
             value={about}
             onChange={(event) => setAbout(event.target.value)}
             onKeyDown={(event) => {
@@ -357,7 +364,7 @@ export function NewWorkflow(
             }}
           />
           <p className="board-quick-hint card-sheet-say">
-            It starts with Backlog, To do, Doing, Blocked, In review and Done; change them anytime.
+            {say("startsWith")}
           </p>
           <section className="board-new-fields" aria-labelledby="board-new-fields">
             <h3 id="board-new-fields">{say("fields")}</h3>
@@ -379,9 +386,9 @@ export function NewWorkflow(
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-end">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" onClick={onClose}>{say("cancel")}</Button>
             <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !seen}>
-              Make the workflow
+              {say("makeWorkflow")}
             </Button>
           </span>
         </footer>

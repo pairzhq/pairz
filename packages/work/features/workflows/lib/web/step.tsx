@@ -65,20 +65,23 @@ export const workflowStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
           {quiet ? <Glyph name="board" size={13} /> : <Icon name="alert" size={13} />}
         </span>
         <span className="board-step-head" data-failed>
-          {answer.head || "The workflow didn't answer."}
+          {answer.head || say("noAnswer")}
         </span>
       </span>
     );
   }
   const cards = /: \d+ columns, (\d+\+?) cards?/.exec(call.output ?? "")?.[1];
-  const head = tool === "read_workflow" ? <>Read the workflow</> : tool === "list_workflows"
+  const head = tool === "read_workflow"
+    ? <>{say("readWorkflow")}</>
+    : tool === "list_workflows"
     ? (
       <>
-        Looked at{" "}
-        {answer.workflows.length === 1 ? "the workflow" : `${answer.workflows.length} workflows`}
+        {answer.workflows.length === 1
+          ? say("lookedAt")
+          : say("lookedAtMany", { count: answer.workflows.length })}
       </>
     )
-    : <>{said(tool === "create_workflow" ? "Made a workflow" : answer.head)}</>;
+    : <>{said(tool === "create_workflow" ? say("madeWorkflow") : answer.head)}</>;
   return (
     <span className="board-step">
       {style}
@@ -88,7 +91,12 @@ export const workflowStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
       <span className="board-step-head">
         {head} {answer.workflows.slice(0, 3).map((b) => link(b, answer.card))}
         {cards && tool === "read_workflow"
-          ? <span className="board-step-note">· {cards} card{cards === "1" ? "" : "s"}</span>
+          ? (
+            <span className="board-step-note">
+              ·{" "}
+              {cards === "1" ? say("cardsCount", { count: 1 }) : say("cardsMany", { count: cards })}
+            </span>
+          )
           : null}
       </span>
     </span>

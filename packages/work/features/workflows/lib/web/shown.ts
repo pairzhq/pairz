@@ -15,6 +15,7 @@ import { fold } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
 import { shownIn } from "../order.ts";
 import type { Where } from "../among.ts";
+import { formatDate } from "pairz/web/words";
 import { say } from "./words.ts";
 
 /** How many hues labels take (see style.css: `--board-hue-0` … `-7`). */
@@ -34,29 +35,33 @@ export type DueShown = {
   title: string;
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "Nov 2", or "Nov 2, 2027" in another year than `today`'s. */
-export function dayOf(due: string, today: string): string {
-  const [y, m, d] = due.split("-").map(Number);
-  const year = Number(today.slice(0, 4));
-  return `${MONTHS[m - 1]} ${d}${y !== year ? `, ${y}` : ""}`;
-}
+/** "Nov 2", or "Nov 2, 2027" in another year than `today`'s, as the page's language writes it. */
+export const dayOf = (due: string, today: string): string =>
+  formatDate(new Date(`${due}T00:00:00Z`), {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+    ...(due.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+  });
 
 export function dueShown(due: string, today: string, done = false): DueShown {
   const days = daysUntil(due, today);
   const day = dayOf(due, today);
   const title = days === 0
-    ? "Due today"
+    ? say("dueToday")
     : days > 0
-    ? `Due in ${days} day${days === 1 ? "" : "s"}`
-    : `${-days} day${days === -1 ? "" : "s"} overdue`;
-  if (done) return { text: day, tone: "done", title: `Was due ${day}` };
+    ? say("dueIn", { count: days })
+    : say("overdueBy", { count: -days });
+  if (done) return { text: day, tone: "done", title: say("wasDue", { day }) };
   if (days < 0) {
-    return { text: `Overdue · ${days === -1 ? "yesterday" : day}`, tone: "overdue", title };
+    return {
+      text: say("overdue", { day: days === -1 ? say("yesterday") : day }),
+      tone: "overdue",
+      title,
+    };
   }
-  if (days === 0) return { text: "Today", tone: "today", title };
-  if (days === 1) return { text: "Tomorrow", tone: "soon", title };
+  if (days === 0) return { text: say("today"), tone: "today", title };
+  if (days === 1) return { text: say("tomorrow"), tone: "soon", title };
   return { text: day, tone: days <= 3 ? "soon" : "later", title };
 }
 
@@ -107,7 +112,7 @@ export function someoneOf(key: string, team?: Team, me?: string, names?: Names):
   return {
     key,
     kind,
-    name: id === me ? `${name} (you)` : name,
+    name: id === me ? say("andYou", { name }) : name,
     ...(/^[^:@\s]+@/.test(id) ? { note: id } : {}),
   };
 }
@@ -321,4 +326,4 @@ export const says = (card: Pick<Card, "description">) => !!card.description?.tri
 
 /** A workflow's card count, as words: "1 card", "12 cards", "50+ cards" with older ones not shown. */
 export const counted = (n: number, more = false) =>
-  `${countSaid(n, more)} card${n === 1 && !more ? "" : "s"}`;
+  more ? say("cardsMany", { count: countSaid(n, more) }) : say("cardsCount", { count: n });
