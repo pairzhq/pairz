@@ -128,7 +128,7 @@ for (const [store, make] of Object.entries(stores)) {
         $and: [{ "tags.agent": { $in: ["reader", "checker"] } }, { "tags.space": shop }],
       }, "its agents' work, where the plugin is on");
       const [routine] = await everything(rt, "routine");
-      assertEquals([routine.in, routine.agent, routine.by], [shop, "reader", "bob"]);
+      assertEquals([routine.in, routine.agent, routine.by], [[shop], "reader", "bob"]);
       assertEquals((await get(rt, shop, bob)).answers, { id: "reader", name: "Reader" });
       assertEquals(await listed(shop), [["installed", true]]);
       assertEquals(await listed(launch, ana), [["offered", true]]);
@@ -173,7 +173,9 @@ for (const [store, make] of Object.entries(stores)) {
       workflows.push((await install(old, space, {}, by)).parts.workflows!.jobs);
     }
     const kept = await card(old, workflows[0]);
-    const [routine] = (await everything(old, "routine")).filter((r) => r.in === shop);
+    const [routine] = (await everything(old, "routine")).filter((r) =>
+      (r.in as string[])[0] === shop
+    );
     await old.call("routine.update", { routine: routine._id, text: "My way." }, { actor: bob });
     await old.call("space.archive", { space: attic, archived: true }, { actor: bob });
     await old.close();
@@ -286,8 +288,8 @@ async function noneHalfMade(rt: Runtime, said: string) {
     );
   }
   // Each space's routine is of the version its record says.
-  for (const { in: space, text } of await everything(rt, "routine")) {
-    const { version } = on.find((one) => one.space === space)!;
+  for (const { in: seen, text } of await everything(rt, "routine")) {
+    const { version } = on.find((one) => one.space === (seen as string[])[0])!;
     assertEquals(String(text).startsWith("Say what changed"), version === "1.1.0", said);
   }
 }
