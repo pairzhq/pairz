@@ -869,6 +869,15 @@ export async function postgresStore(options: {
           changes: gone.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      async rewrite(collection, docs) {
+        await flush();
+        await run(
+          tx,
+          `UPDATE ${t("nodes")} t SET doc = v.doc::jsonb FROM unnest($2::text[], $3::text[]) ` +
+            `AS v (id, doc) WHERE t.tenant = ${T} AND t.collection = $1 AND t.id = v.id`,
+          [collection, docs.map((doc) => doc._id), docs.map((doc) => JSON.stringify(doc))],
+        );
+      },
       async clear(collection) {
         await flush();
         const [row] = await run(

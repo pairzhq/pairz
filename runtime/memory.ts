@@ -260,6 +260,13 @@ export function memoryStore(): Store {
           changes: found.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      async rewrite(collection, docs) {
+        for (const doc of docs) {
+          if (await exists(collection, doc._id)) {
+            staged(collection).set(doc._id, structuredClone(doc));
+          }
+        }
+      },
       clear(collection) {
         const docs = staged(collection);
         let had = 0;

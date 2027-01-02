@@ -29,6 +29,7 @@ import {
 } from "./prices.ts";
 import { createExecutor, type Executor } from "./executor.ts";
 import { pendingUpgrades, upgradeCall, upgradeFailed, UPGRADES } from "./upgrades.ts";
+import { reshape } from "./reshape.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
 import type {
@@ -842,6 +843,10 @@ export async function createOwner(
   // What was used, kept as documents by 1.0.0-rc.119 and older, moves onto events before anything
   // reads it, or hears of it.
   if (used.has("usage")) await moveUsage(store, epoch);
+  // Documents older releases stored become what this one reads (reshape.ts), before anything does.
+  for (const [name, documents] of Object.entries(await reshape(store, epoch, registry.reshapes))) {
+    if (documents) console.log(JSON.stringify({ severity: "NOTICE", reshape: name, documents }));
+  }
   // The upgrades this store hasn't done (upgrades.ts): they run before anything else (below).
   const upgrades = await pendingUpgrades(store, epoch, registry.upgrades);
   /** While upgrades run: what they commit waits for Processors and timers until they're done. */

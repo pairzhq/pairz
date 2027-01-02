@@ -20,6 +20,7 @@ import type {
 import type { Actor, Edge, Event, Filter, FindOptions, Update } from "./store.ts";
 import type { Owner } from "./owner.ts";
 import type { Use } from "./use.ts";
+import type { Reshape } from "./reshape.ts";
 
 /** The TypeScript type a JSON Schema describes. Deferred so generics stay cheap. */
 export type Infer<S> = S extends JSONSchema ? FromSchema<S> : never;
@@ -744,6 +745,13 @@ export type Feature = {
    * so it must be safe to run again.
    */
   upgrades?: string[];
+  /**
+   * How documents older releases stored become what this one reads, when only their shape
+   * changed, by name (`{ "chat.seen": { collection: "thread", doc } }`; see reshape.ts): each
+   * made once per store as the owner starts, before any upgrade, a page at a time, going on from
+   * where it was if it's stopped. Nothing records it, and no Processor hears of it.
+   */
+  reshapes?: Record<string, Reshape>;
   /**
    * Checks the configuration it understands once every feature is merged (an
    * agent's model, a context's View…) and throws what's wrong, so a mistake

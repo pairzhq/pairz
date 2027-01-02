@@ -732,6 +732,10 @@ export async function sqliteStore(options: {
           changes: found.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      rewrite(collection, docs) {
+        for (const doc of docs) write(collection, doc);
+        return Promise.resolve();
+      },
       clear(collection) {
         run(writer, "DELETE FROM main.vectors WHERE collection = ?", [collection]);
         const gone = run(writer, "DELETE FROM main.nodes WHERE collection = ?", [collection]);

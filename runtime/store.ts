@@ -194,6 +194,12 @@ export type Transaction = Reader & {
     options?: { many?: boolean },
   ): Promise<{ deleted: number; changes: Change[] }>;
   /**
+   * Writes documents the collection has, by `_id`, each whole, in one go, and
+   * says nothing of what they were: for changing how very many are stored
+   * (reshape.ts). One it hasn't is left out. Nothing records it.
+   */
+  rewrite(collection: string, docs: Doc[]): Promise<void>;
+  /**
    * Deletes a whole collection (its documents and their vectors) in one go,
    * reading none of them, and says how many documents it had: for moving a
    * collection's data elsewhere. Nothing records it.
