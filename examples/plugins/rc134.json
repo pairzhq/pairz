@@ -1,0 +1,665 @@
+{
+  "space": [
+    {
+      "name": "Launch",
+      "kind": "shared",
+      "agent": "assistant",
+      "_id": "launch"
+    },
+    {
+      "name": "Plain",
+      "kind": "shared",
+      "agent": "assistant",
+      "_id": "plain"
+    },
+    {
+      "name": "Shop",
+      "kind": "shared",
+      "agent": "assistant",
+      "_id": "shop"
+    }
+  ],
+  "member": [
+    {
+      "member": "person:ana",
+      "space": "*",
+      "role": "owner",
+      "_id": "*|person:ana"
+    },
+    {
+      "member": "person:bob",
+      "space": "*",
+      "role": "member",
+      "_id": "*|person:bob"
+    },
+    {
+      "member": "agent:assistant",
+      "space": "launch",
+      "role": "editor",
+      "_id": "launch|agent:assistant"
+    },
+    {
+      "member": "agent:helper",
+      "space": "launch",
+      "role": "editor",
+      "_id": "launch|agent:helper"
+    },
+    {
+      "member": "agent:reader",
+      "space": "launch",
+      "role": "editor",
+      "_id": "launch|agent:reader"
+    },
+    {
+      "member": "person:ana",
+      "space": "launch",
+      "role": "manager",
+      "_id": "launch|person:ana"
+    },
+    {
+      "member": "person:gus",
+      "space": "launch",
+      "role": "editor",
+      "_id": "launch|person:gus"
+    },
+    {
+      "member": "agent:assistant",
+      "space": "plain",
+      "role": "editor",
+      "_id": "plain|agent:assistant"
+    },
+    {
+      "member": "agent:helper",
+      "space": "plain",
+      "role": "editor",
+      "_id": "plain|agent:helper"
+    },
+    {
+      "member": "agent:reader",
+      "space": "plain",
+      "role": "editor",
+      "_id": "plain|agent:reader"
+    },
+    {
+      "member": "person:ana",
+      "space": "plain",
+      "role": "manager",
+      "_id": "plain|person:ana"
+    },
+    {
+      "member": "agent:assistant",
+      "space": "shop",
+      "role": "editor",
+      "_id": "shop|agent:assistant"
+    },
+    {
+      "member": "agent:helper",
+      "space": "shop",
+      "role": "editor",
+      "_id": "shop|agent:helper"
+    },
+    {
+      "member": "agent:reader",
+      "space": "shop",
+      "role": "editor",
+      "_id": "shop|agent:reader"
+    },
+    {
+      "member": "person:bob",
+      "space": "shop",
+      "role": "manager",
+      "_id": "shop|person:bob"
+    }
+  ],
+  "agent": [
+    {
+      "name": "Reader",
+      "description": "Reads jobs",
+      "instructions": "Follow triage, on Jobs.",
+      "model": "fake/echo",
+      "tools": [
+        "read_board"
+      ],
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T03:44:17.967Z",
+      "_id": "reader"
+    }
+  ],
+  "skill": [
+    {
+      "in": "*",
+      "name": "triage",
+      "description": "Sorts jobs",
+      "size": 17,
+      "files": [],
+      "by": "person:ana",
+      "at": "2027-01-02T03:44:17.954Z",
+      "_id": "3584a1cc-3e10-40ff-8652-8cc34cfc3480"
+    },
+    {
+      "in": "*",
+      "name": "plan",
+      "description": "Plans",
+      "size": 14,
+      "files": [],
+      "by": "person:ana",
+      "at": "2027-01-02T03:44:18.000Z",
+      "_id": "c12408e3-8969-4f7c-ba06-0ead03c126f6"
+    }
+  ],
+  "skillFile": [
+    {
+      "skill": "3584a1cc-3e10-40ff-8652-8cc34cfc3480",
+      "in": "*",
+      "path": "SKILL.md",
+      "text": "Put each on Jobs.",
+      "_id": "3584a1cc-3e10-40ff-8652-8cc34cfc3480:SKILL.md"
+    },
+    {
+      "skill": "c12408e3-8969-4f7c-ba06-0ead03c126f6",
+      "in": "*",
+      "path": "SKILL.md",
+      "text": "Plan on Plans.",
+      "_id": "c12408e3-8969-4f7c-ba06-0ead03c126f6:SKILL.md"
+    }
+  ],
+  "board": [
+    {
+      "in": "launch",
+      "name": "Jobs",
+      "columns": [
+        {
+          "id": "to-do",
+          "name": "To do",
+          "stage": "todo"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "stage": "done"
+        }
+      ],
+      "by": "person:ana",
+      "at": "2027-01-02T03:44:18.033Z",
+      "_id": "0f96fa6fa589"
+    },
+    {
+      "in": "shop",
+      "name": "Jobs",
+      "columns": [
+        {
+          "id": "to-do",
+          "name": "To do",
+          "stage": "todo"
+        },
+        {
+          "id": "done",
+          "name": "Done",
+          "stage": "done"
+        }
+      ],
+      "by": "person:bob",
+      "at": "2027-01-02T03:44:18.120Z",
+      "_id": "72a8d7c62b2d"
+    }
+  ],
+  "card": [
+    {
+      "in": "shop",
+      "board": "72a8d7c62b2d",
+      "column": "done",
+      "order": 1024,
+      "title": "In shop",
+      "by": "person:bob",
+      "at": "2027-01-02T03:44:18.158Z",
+      "_id": "408b7e0c7a1b",
+      "updatedBy": "person:bob",
+      "updated": "2027-01-02T03:44:18.164Z"
+    },
+    {
+      "in": "launch",
+      "board": "0f96fa6fa589",
+      "column": "done",
+      "order": 1024,
+      "title": "In launch",
+      "by": "person:ana",
+      "at": "2027-01-02T03:44:18.080Z",
+      "_id": "9fad13d0fd40",
+      "updatedBy": "person:ana",
+      "updated": "2027-01-02T03:44:18.086Z"
+    }
+  ],
+  "routine": [
+    {
+      "in": "launch",
+      "name": "Weekly",
+      "text": "Say what's on 0f96fa6fa589.",
+      "agent": "reader",
+      "schedule": {
+        "kind": "weekly",
+        "days": [
+          1
+        ],
+        "time": "09:00",
+        "timezone": "UTC"
+      },
+      "post": "same",
+      "by": "ana",
+      "at": "2027-01-02T03:44:18.053Z",
+      "next": "2027-01-04T09:00:00.000Z",
+      "runs": 0,
+      "_id": "0ca68857-fb9d-4379-be74-b64c87fb2bd3"
+    },
+    {
+      "in": "shop",
+      "name": "Weekly",
+      "text": "Say what's on 72a8d7c62b2d.",
+      "agent": "reader",
+      "schedule": {
+        "kind": "weekly",
+        "days": [
+          1
+        ],
+        "time": "09:00",
+        "timezone": "UTC"
+      },
+      "post": "same",
+      "by": "bob",
+      "at": "2027-01-02T03:44:18.139Z",
+      "paused": "2027-01-02T03:44:18.139Z",
+      "runs": 0,
+      "_id": "55715445-7c81-4c79-8df9-328e54e93bed"
+    }
+  ],
+  "priceRule": [
+    {
+      "use": {
+        "$and": [
+          {
+            "tags.agent": {
+              "$in": [
+                "reader"
+              ]
+            }
+          },
+          {
+            "tags.space": "launch"
+          }
+        ]
+      },
+      "price": 0,
+      "space": "launch",
+      "plugin": "jobs",
+      "install": "jobs@launch",
+      "order": 1,
+      "installedAt": "2027-01-02T03:44:18.030Z",
+      "_id": "jobs@launch/ai"
+    },
+    {
+      "on": "card.updated",
+      "where": {
+        "doc.board": "0f96fa6fa589",
+        "doc.column": "done"
+      },
+      "once": "doc._id",
+      "price": 5,
+      "space": "launch",
+      "plugin": "jobs",
+      "install": "jobs@launch",
+      "order": 0,
+      "installedAt": "2027-01-02T03:44:18.030Z",
+      "_id": "jobs@launch/done"
+    },
+    {
+      "use": {
+        "$and": [
+          {
+            "tags.agent": {
+              "$in": [
+                "reader"
+              ]
+            }
+          },
+          {
+            "tags.space": "shop"
+          }
+        ]
+      },
+      "price": 0,
+      "space": "shop",
+      "plugin": "jobs",
+      "install": "jobs@shop",
+      "order": 1,
+      "installedAt": "2027-01-02T03:44:18.115Z",
+      "_id": "jobs@shop/ai"
+    },
+    {
+      "on": "card.updated",
+      "where": {
+        "doc.board": "72a8d7c62b2d",
+        "doc.column": "done"
+      },
+      "once": "doc._id",
+      "price": 5,
+      "space": "shop",
+      "plugin": "jobs",
+      "install": "jobs@shop",
+      "order": 0,
+      "installedAt": "2027-01-02T03:44:18.115Z",
+      "_id": "jobs@shop/done"
+    }
+  ],
+  "pluginInstall": [
+    {
+      "plugin": "idle",
+      "title": "Idle",
+      "version": "1.0.0",
+      "digest": "ce69bf727014842adac307acb8c540d2",
+      "scope": "org",
+      "space": "*",
+      "by": "person:ana",
+      "state": "installed",
+      "agreed": {
+        "tools": [],
+        "agents": [],
+        "integrations": [],
+        "events": [],
+        "starts": [],
+        "charges": []
+      },
+      "parts": {
+        "skills": {
+          "plan": "c12408e3-8969-4f7c-ba06-0ead03c126f6"
+        }
+      },
+      "hashes": {
+        "skills": {
+          "plan": "e4ec445d1b062889c59dfcfbdf6e97ca"
+        }
+      },
+      "said": {
+        "skills": {
+          "plan": "d6aece7bc7a98f7fe3c8e823e010447e"
+        }
+      },
+      "found": {},
+      "team": [],
+      "at": "2027-01-02T03:44:17.996Z",
+      "installed": "2027-01-02T03:44:17.996Z",
+      "_id": "idle@org"
+    },
+    {
+      "plugin": "jobs",
+      "title": "Jobs",
+      "version": "1.0.0",
+      "digest": "7810699a222a41a4ddc36eedf51db22d",
+      "scope": "space",
+      "space": "launch",
+      "by": "person:ana",
+      "state": "installed",
+      "agreed": {
+        "tools": [
+          "read_board"
+        ],
+        "agents": [
+          "helper"
+        ],
+        "integrations": [],
+        "events": [],
+        "starts": [
+          {
+            "name": "Weekly",
+            "when": "ea1abb2f1a2ec3945d1456d758838154"
+          }
+        ],
+        "charges": [
+          {
+            "name": "done",
+            "title": "done",
+            "price": 5,
+            "per": "once",
+            "rule": "a8c54f68e0a100283836f4a604938672"
+          },
+          {
+            "name": "ai",
+            "title": "ai",
+            "price": 0,
+            "per": "use",
+            "rule": "27d08e199392c81e664b44f34fae9e0f"
+          }
+        ]
+      },
+      "parts": {
+        "boards": {
+          "jobs": "0f96fa6fa589"
+        },
+        "routines": {
+          "weekly": "0ca68857-fb9d-4379-be74-b64c87fb2bd3"
+        },
+        "prices": {
+          "done": "jobs@launch/done",
+          "ai": "jobs@launch/ai"
+        }
+      },
+      "hashes": {
+        "boards": {
+          "jobs": "b927aa34beef09ae7b0dd3b78365e0af"
+        },
+        "routines": {
+          "weekly": "24199177464020529135ad8f0690c74f"
+        },
+        "prices": {
+          "done": "5517a391fc722c8bbb9246d419529a55",
+          "ai": "016b37f15a32171b549fd2ff775ca65d"
+        }
+      },
+      "said": {
+        "boards": {
+          "jobs": {
+            "key": "jobs",
+            "name": "Jobs",
+            "columns": [
+              "To do",
+              "Done"
+            ]
+          }
+        },
+        "routines": {
+          "weekly": "46f2681c4fe7f954dfb54a64fb6bf8d5"
+        },
+        "prices": {
+          "done": "e2219b573932d09fe6ae6b62b854c9d2",
+          "ai": "f536c6f7316fce4108c2503adee3a7df"
+        }
+      },
+      "found": {},
+      "under": "jobs@org",
+      "at": "2027-01-02T03:44:18.030Z",
+      "installed": "2027-01-02T03:44:18.030Z",
+      "_id": "jobs@launch"
+    },
+    {
+      "plugin": "jobs",
+      "title": "Jobs",
+      "version": "1.0.0",
+      "digest": "7810699a222a41a4ddc36eedf51db22d",
+      "scope": "org",
+      "space": "*",
+      "by": "person:ana",
+      "state": "installed",
+      "agreed": {
+        "tools": [
+          "read_board"
+        ],
+        "agents": [
+          "helper"
+        ],
+        "integrations": [],
+        "events": [],
+        "starts": [
+          {
+            "name": "Weekly",
+            "when": "ea1abb2f1a2ec3945d1456d758838154"
+          }
+        ],
+        "charges": [
+          {
+            "name": "done",
+            "title": "done",
+            "price": 5,
+            "per": "once",
+            "rule": "a8c54f68e0a100283836f4a604938672"
+          },
+          {
+            "name": "ai",
+            "title": "ai",
+            "price": 0,
+            "per": "use",
+            "rule": "27d08e199392c81e664b44f34fae9e0f"
+          }
+        ]
+      },
+      "parts": {
+        "uses": {
+          "helper": "helper"
+        },
+        "skills": {
+          "triage": "3584a1cc-3e10-40ff-8652-8cc34cfc3480"
+        },
+        "agents": {
+          "reader": "reader"
+        }
+      },
+      "hashes": {
+        "uses": {
+          "helper": "9a0faa2984bb3115295251cce04b23c1"
+        },
+        "skills": {
+          "triage": "bdc79742e9cd4f250586dfb2d3ebd7a4"
+        },
+        "agents": {
+          "reader": "e43872e15193b760305532c2e8974c1b"
+        }
+      },
+      "said": {
+        "uses": {
+          "helper": "904f41bf5e539c854cea8059af5a1070"
+        },
+        "skills": {
+          "triage": "9f6ec107784e3ef5e9d120df054f4cb7"
+        },
+        "agents": {
+          "reader": "081249666767af6412dfdecd4968d33e"
+        }
+      },
+      "found": {},
+      "team": [
+        "helper"
+      ],
+      "at": "2027-01-02T03:44:17.935Z",
+      "installed": "2027-01-02T03:44:17.935Z",
+      "_id": "jobs@org"
+    },
+    {
+      "plugin": "jobs",
+      "title": "Jobs",
+      "version": "1.0.0",
+      "digest": "7810699a222a41a4ddc36eedf51db22d",
+      "scope": "space",
+      "space": "shop",
+      "by": "person:bob",
+      "state": "installed",
+      "agreed": {
+        "tools": [
+          "read_board"
+        ],
+        "agents": [
+          "helper"
+        ],
+        "integrations": [],
+        "events": [],
+        "starts": [
+          {
+            "name": "Weekly",
+            "when": "ea1abb2f1a2ec3945d1456d758838154"
+          }
+        ],
+        "charges": [
+          {
+            "name": "done",
+            "title": "done",
+            "price": 5,
+            "per": "once",
+            "rule": "a8c54f68e0a100283836f4a604938672"
+          },
+          {
+            "name": "ai",
+            "title": "ai",
+            "price": 0,
+            "per": "use",
+            "rule": "27d08e199392c81e664b44f34fae9e0f"
+          }
+        ]
+      },
+      "parts": {
+        "boards": {
+          "jobs": "72a8d7c62b2d"
+        },
+        "routines": {
+          "weekly": "55715445-7c81-4c79-8df9-328e54e93bed"
+        },
+        "prices": {
+          "done": "jobs@shop/done",
+          "ai": "jobs@shop/ai"
+        }
+      },
+      "hashes": {
+        "boards": {
+          "jobs": "b927aa34beef09ae7b0dd3b78365e0af"
+        },
+        "routines": {
+          "weekly": "9af2b5636bcf32136eb9b1f2c9474b50"
+        },
+        "prices": {
+          "done": "ec34476e86be12bc414baeeefbd08a5b",
+          "ai": "b224bbc13a409d561787945e93d242a6"
+        }
+      },
+      "said": {
+        "boards": {
+          "jobs": {
+            "key": "jobs",
+            "name": "Jobs",
+            "columns": [
+              "To do",
+              "Done"
+            ]
+          }
+        },
+        "routines": {
+          "weekly": "42b17d4a1a8c7e94c5956643fbf8b350"
+        },
+        "prices": {
+          "done": "f03ccb66567c5d1c5a39c11f4112e242",
+          "ai": "f536c6f7316fce4108c2503adee3a7df"
+        }
+      },
+      "found": {},
+      "under": "jobs@org",
+      "at": "2027-01-02T03:44:18.115Z",
+      "installed": "2027-01-02T03:44:18.115Z",
+      "_id": "jobs@shop"
+    }
+  ],
+  "sys.once": [
+    {
+      "_id": "jobs@launch/done:9fad13d0fd40",
+      "at": "2027-01-02T03:44:18.091Z"
+    },
+    {
+      "_id": "jobs@shop/done:408b7e0c7a1b",
+      "at": "2027-01-02T03:44:18.168Z"
+    }
+  ]
+}

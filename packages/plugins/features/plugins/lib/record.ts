@@ -35,15 +35,15 @@ export const installAt = async (
 /** Whether every space on a list has what has another one. */
 export const allHave = (list: Seen, its: Seen): boolean => matches({ in: its }, usedIn(list));
 
-/** Other installs of a plugin that some space on a list has, with the spaces that would have both. */
+/** Another install of a plugin that some space on a list has, and the spaces that would have both. */
 export const clashing = async (
   ctx: Pick<Context, "as">,
   plugin: string,
   list: Seen,
   self?: string,
-): Promise<string[]> =>
+): Promise<{ in: Seen; both: string[] }[]> =>
   (await installsIn(ctx.as(), { plugin, ...(self ? { _id: { $ne: self } } : {}) }))
-    .flatMap((one) => shared(one.in, list));
+    .map((one) => ({ in: one.in, both: shared(one.in, list) })).filter(({ both }) => both.length);
 
 /** JSON with its keys in one order, so equal values read the same. */
 export const plain = (value: unknown): string =>

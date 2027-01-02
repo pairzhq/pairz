@@ -128,7 +128,7 @@ const business = (given: Plugin = priced()): Feature =>
         allow: () => true,
         input: { type: "object", properties: {}, additionalProperties: true },
         run: (ctx, { files, space }: { files: Record<string, string>; space: string }) =>
-          installing(ctx, pluginOf(files), space),
+          installing(ctx, pluginOf(files), [space], {}),
       },
     },
   });
@@ -251,7 +251,7 @@ for (const [store, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${store}: taken away, it charges nothing; back, nothing twice; the whole org's, only where it's on`, async () => {
+  test(`${store}: taken away, it charges nothing; back, nothing twice; the whole org's, each card once`, async () => {
     const { orgs, done } = await make();
     const given = priced({ where: ["org", "space"] });
     const { rt, space } = await opened(orgs[0], [], given);
@@ -277,8 +277,7 @@ for (const [store, make] of Object.entries(stores)) {
       await again(first);
       assertEquals(await balance(), 95);
 
-      // Back, now as the whole org's: the same workflow, and what it charged for stays charged for.
-      await call("plugin.install", { plugin, space: "*" });
+      // Back: the same workflow, and what it charged for stays charged for.
       await add("Three");
       assertEquals(await balance(), 95, "not on here yet");
       const back = await installed(rt, space);
@@ -294,12 +293,34 @@ for (const [store, make] of Object.entries(stores)) {
       for (const collection of ["pluginInstall", "priceRule", "skill", "agent", "workflow"]) {
         assertEquals(await other.rt.call("test.all", { collection }), [], collection);
       }
-      const { plugins } = await other.rt.call<{ plugins: { state: string; everywhere?: true }[] }>(
+      // For all spaces, each card is charged for once, in its own.
+      const { space: shop } = await call<{ space: string }>("space.create", { name: "Shop" });
+      await call("seen.set", { on: "pluginInstall", id: install, in: ["*"] });
+      await call("card.create", { workflow, in: [space], title: "Five", column: "done" });
+      assertEquals(await balance(), 80);
+      const { card } = await call<{ card: string }>("card.create", {
+        workflow,
+        in: [shop],
+        title: "Six",
+        column: "done",
+      });
+      assertEquals(await balance(), 75);
+      await again(card);
+      await again(first);
+      assertEquals(await balance(), 75);
+      await rt.idle();
+      const paid = (await uses(rt)).filter((one) => one.price === 5);
+      assertEquals(
+        paid.map((one) => one.tags!.space),
+        [space, space, space, space, shop],
+      );
+
+      const { plugins } = await other.rt.call<{ plugins: { state: string; in?: string[] }[] }>(
         "plugin.list",
         { space: other.space },
         { actor: ana },
       );
-      assertEquals(plugins.map((one) => [one.state, one.everywhere]), [["offered", undefined]]);
+      assertEquals(plugins.map((one) => [one.state, one.in]), [["offered", undefined]]);
     } finally {
       await rt.close();
       await other.rt.close();
@@ -348,13 +369,7 @@ test("an agent of a space's plugin works at its price there, and at the usual on
     const { space: other } = await rt.call<{ space: string }>("space.create", { name: "Other" }, {
       actor: ana,
     });
-    await rt.call("member.set", {
-      space: other,
-      member: { kind: "agent", id: agent },
-      role: "editor",
-    }, {
-      actor: ana,
-    });
+    await rt.call("seen.set", { on: "agent", id: agent, in: [space, other] }, { actor: ana });
     await rt.call("agent.update", { agent, model: "script/m" }, { actor: ana });
     const asked = async (where: string) => {
       const before = new Set((await uses(rt)).map((use) => use._id));

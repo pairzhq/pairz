@@ -16,12 +16,12 @@
  * plugin the app offers says still, but for the names, stays agreed.
  */
 import type { Context, Doc, Reshape } from "pairz";
-import { ALL, GUESTS, OUT, type Seen, spacesOn, tidy } from "pairz/features/spaces/contract";
+import { ALL, GUESTS, OUT, placesOf, type Seen, spacesOn, tidy } from "pairz/features/spaces/contract";
 import type { ByPart, Import, Install } from "../contract.ts";
 import { KINDS } from "./kinds.ts";
 import { offeredTo } from "./offered.ts";
 import type { Plugin } from "./plugin.ts";
-import { hashOf, installsOf, plain } from "./record.ts";
+import { hashOf, installsIn, installsOf, plain } from "./record.ts";
 import { termsOf } from "./terms.ts";
 
 type Json = Record<string, unknown>;
@@ -67,6 +67,32 @@ export const reshapes: Record<string, Reshape> = {
     back: (doc) => Array.isArray(doc.in) ? placed(doc) : undefined,
   },
 };
+
+/**
+ * Has the app's agents that the whole org's plugins brought work in every space to come too: each
+ * says so itself now, where the install's record did. Where one doesn't work by now somebody took
+ * it out, so there it stays out; and one the org took off everywhere stays off.
+ */
+export async function everywhere(ctx: Context): Promise<number> {
+  const system = ctx.as();
+  const installs = await installsIn(system, { in: ALL, "parts.uses": { $exists: true } });
+  const spaces = (await system.db.collection("space").find({}, { projection: { _id: 1 } }))
+    .map(({ _id }) => _id);
+  let agents = 0;
+  for (const id of new Set(installs.flatMap(({ parts }) => Object.values(parts.uses!)))) {
+    const now = await placesOf(system, id);
+    const said = await system.db.collection("agent").findOne({ _id: id });
+    if (now.includes(ALL) || (said && !now.length)) continue;
+    const out = said ? spaces.filter((space) => !now.includes(space)) : [];
+    await system.call("seen.set", {
+      on: "agent",
+      id,
+      in: [ALL, GUESTS, ...out.map((space) => `${OUT}${space}`)],
+    });
+    agents++;
+  }
+  return agents;
+}
 
 /** What the whole org's kept for the spaces that turned it on. */
 const SHARED = ["integrations", "uses", "skills", "agents"] as const;
