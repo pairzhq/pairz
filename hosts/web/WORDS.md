@@ -403,6 +403,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 
 | Key | English |
 |---|---|
+| `computers.addComputer` | Add a computer |
+| `computers.addWhere` | Add a computer to which space? |
 | `computers.antigravityCli` | Antigravity |
 | `computers.antigravityTitle` | Google AI plan, through Antigravity |
 | `computers.appGone` | That app isn't published anymore. |
@@ -492,6 +494,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.filesUpTo` | Up to {folder} |
 | `computers.filesViewOnly` | Only {owner} changes files on {computer} here. You can open and download them. |
 | `computers.filesWhere` | Where in the folder |
+| `computers.findSpace` | Find a space |
 | `computers.fix` | Fix |
 | `computers.flowConnected` | Connected |
 | `computers.flowDone` | Your agents now run on {plans}. |
@@ -526,6 +529,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.openApp` | Open in Apps |
 | `computers.openSignIn` | Open the sign-in page |
 | `computers.openTerminal` | Open {computer}'s terminal |
+| `computers.orgNone` | No computers yet |
+| `computers.orgNoneAbout` | A computer is in a space, where its agents run commands, files and jobs on it. Add one, and say which space it's for. |
 | `computers.orInstall` | Or install it from {computer}'s terminal, then check again: |
 | `computers.output` | What {cli} says |
 | `computers.paletteConnect` | Connect your {plan} |
@@ -551,7 +556,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.publishName` | Name |
 | `computers.publishNameHint` | 3 to 40 lowercase letters, digits and hyphens. |
 | `computers.publishTitle` | Publish under a name |
+| `computers.putHere` | Put it in your Personal space |
 | `computers.recommended` | Recommended |
+| `computers.rename` | Rename… |
+| `computers.renameNew` | Its new name |
+| `computers.renameTitle` | Rename {computer} |
+| `computers.renameTo` | Rename it “{name}” |
 | `computers.replace` | Replace |
 | `computers.replaceAll` | one: Do the same for the other file that's already there / other: Do the same for the other {count} files that are already there |
 | `computers.replaceFolderText` | A file can't replace a folder. Upload yours beside it under another name, or skip it. |
@@ -563,8 +573,11 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.replaceYours` | Yours: {size}, changed {time} |
 | `computers.seenAt` | last seen {time} |
 | `computers.send` | Send |
+| `computers.shareKeptWarning` | {space}'s members, and the agents working for them, run commands, start jobs and change files on {computer}. They work in a folder of their own, but can read the rest of it, its other spaces' folders too. It all runs as you: share it with people you trust. |
 | `computers.shareOwnWarning` | Agents in {space} run on {computer} as you: they can read everything you can on it, including your own sign-ins (Claude Code, Codex, SSH keys). Share it only with people you trust. |
 | `computers.shareSignedIn` | {computer} is signed in to your {plan}. Sign out of it first: a computer shared with others can't keep plan sign-ins. |
+| `computers.shareWith` | Share with another space… |
+| `computers.shareWithTitle` | Share {computer} with… |
 | `computers.signOutFailed` | Couldn't sign out of {computer}: {why} |
 | `computers.signOutOn` | Sign out on {computer} |
 | `computers.signOutServer` | Disconnect {plan} |
@@ -632,11 +645,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.whereLocal` | On this computer |
 | `computers.whereLocalAbout` | Free. Works while this computer is on. Needs one line in your terminal, once. |
 | `computers.whereNone` | Open this page on your computer to connect it. |
-| `computers.yoursAbout` | Where your plans run, and your agents' work. |
-| `computers.yoursNone` | No computer yet. A plan that runs through its app needs one: connecting it sets one up for you. |
+| `computers.yoursAlsoIn` | Also in {spaces} |
+| `computers.yoursIn` | In {spaces} |
 | `computers.yoursServes` | Runs {plans} |
 | `computers.yoursServesNone` | No plans signed in here |
-| `computers.yoursTitle` | Your computers |
 
 ## host
 
