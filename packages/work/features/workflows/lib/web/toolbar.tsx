@@ -11,10 +11,10 @@ import type { ReactNode } from "react";
 import { Badge, Button, IconButton, Input } from "pairz/web";
 import { sees } from "pairz/features/spaces/contract";
 import type { Card, WorkflowField } from "../../contract.ts";
-import { countSaid } from "../cards.ts";
 import { Glyph } from "./glyphs.tsx";
 import { Face, ManyPicker } from "./pickers.tsx";
 import {
+  counted,
   fieldFilters,
   filtering,
   type Filters,
@@ -62,7 +62,7 @@ export function Toolbar(
 ): ReactNode {
   const count = (key: string) => cards.filter((c) => (c.assignee ?? "none") === key).length;
   const owners = [
-    { value: "none", label: "Nobody yet", leading: <Face size={22} />, count: count("none") },
+    { value: "none", label: say("nobody"), leading: <Face size={22} />, count: count("none") },
     ...people.map((p) => ({
       value: p.key,
       label: p.name,
@@ -74,15 +74,15 @@ export function Toolbar(
   const byField = fieldFilters(fields, cards);
   const chosen = people.filter((p) => filters.assignees.includes(p.key));
   return (
-    <div className="board-toolbar" role="group" aria-label="Filter the board">
+    <div className="board-toolbar" role="group" aria-label={say("filterBoard")}>
       <div className="board-filters" onFocus={onLook} onPointerDown={onLook}>
         <Input
           size="sm"
           icon="search"
           type="search"
           className="board-search"
-          placeholder="Filter cards"
-          aria-label="Filter cards by words"
+          placeholder={say("filterCards")}
+          aria-label={say("filterWords")}
           value={filters.search}
           onChange={(event) => onFilters({ ...filters, search: event.target.value })}
         />
@@ -116,8 +116,8 @@ export function Toolbar(
           )
           : null}
         <ManyPicker
-          label="Owners"
-          search={owners.length > 8 ? "Find someone" : undefined}
+          label={say("owners")}
+          search={owners.length > 8 ? say("findSomeone") : undefined}
           options={owners}
           value={filters.assignees}
           onChange={(assignees) => onFilters({ ...filters, assignees })}
@@ -139,15 +139,15 @@ export function Toolbar(
                   </span>
                 )
                 : null}
-              {compact ? null : "Owner"}
+              {compact ? null : say("owner")}
             </Button>
           )}
         />
         {labels.length
           ? (
             <ManyPicker
-              label="Labels"
-              search={labels.length > 8 ? "Find a label" : undefined}
+              label={say("labels")}
+              search={labels.length > 8 ? say("findLabel") : undefined}
               options={labels.map(({ label, count }) => ({
                 value: label,
                 label,
@@ -170,7 +170,7 @@ export function Toolbar(
                   {...props}
                 >
                   <Glyph name="label" size={14} />
-                  {compact ? null : "Label"}
+                  {compact ? null : say("label")}
                   {filters.labels.length
                     ? <Badge tone="primary">{filters.labels.length}</Badge>
                     : null}
@@ -207,7 +207,7 @@ export function Toolbar(
         {filtering(filters)
           ? (
             <Button size="sm" variant="ghost" onClick={() => onFilters(NO_FILTERS)}>
-              Clear
+              {say("clear")}
             </Button>
           )
           : null}
@@ -215,15 +215,19 @@ export function Toolbar(
       <span className="board-toolbar-end">
         {compact ? null : (
           <span className="board-count" aria-live="polite">
-            {filtering(filters) ? `${shown} of ` : ""}
-            {countSaid(cards.length, older)} card
-            {(filtering(filters) ? shown : cards.length) === 1 ? "" : "s"}
+            {filtering(filters)
+              ? say("cardsShown", { shown, cards: counted(cards.length, older) })
+              : counted(cards.length, older)}
           </span>
         )}
         {can
           ? compact
-            ? <IconButton icon="plus" label="New card" variant="outline" onClick={onNew} />
-            : <Button size="sm" variant="primary" icon="plus" onClick={onNew}>New card</Button>
+            ? <IconButton icon="plus" label={say("newCard")} variant="outline" onClick={onNew} />
+            : (
+              <Button size="sm" variant="primary" icon="plus" onClick={onNew}>
+                {say("newCard")}
+              </Button>
+            )
           : null}
       </span>
     </div>

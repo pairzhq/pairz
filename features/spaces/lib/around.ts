@@ -1,6 +1,6 @@
 /**
  * What lists and pages of things say about spaces, in their Views: whose things one lists, the
- * spaces its reader is in, what each is called, where they may make something, and where the page
+ * spaces its reader is in, where they may make something, and where the page
  * of a thing goes back to. Each read is live, as any in a View.
  */
 import type { ViewContext } from "../../../runtime/mod.ts";
@@ -16,10 +16,6 @@ export type Place = {
   archived?: string;
   can?: string[];
 };
-
-/** What a space is called where it shows: yours is "Personal". */
-export const placeName = (place: Pick<Place, "name" | "kind">): string =>
-  place.kind === "personal" ? "Personal" : place.name;
 
 /** Whether its reader may do something in a space that's in use. */
 export const mayIn = (place: Place | undefined, verb: Verb): boolean =>
