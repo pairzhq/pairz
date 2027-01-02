@@ -7,7 +7,8 @@
  * where its folder is; what waits for a yes, from whom, and where they
  * answer (for platform staff, on a computer that isn't theirs: all of it,
  * from its owner, each time); and the space's environment its shell and jobs
- * have, by name.
+ * have, by name. Where more than one space sees the conversation, that
+ * there's no computer there, and what to do.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { personOf } from "../../../../runtime/mod.ts";
@@ -18,8 +19,8 @@ import { OS_NAMES } from "../../lib/program/release.ts";
 import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
-import { answererOf, staffOn, stateOf } from "../../lib/where.ts";
-import { nameOf, namesIn, outsideOf } from "../../../spaces/contract.ts";
+import { answererOf, isSpace, NO_ONE_SPACE, staffOn, stateOf } from "../../lib/where.ts";
+import { nameOf, namesIn, outsideOf, placeOf } from "../../../spaces/contract.ts";
 
 const ASKED = { terminal: "run commands", jobs: "start jobs", writes: "write or edit files" };
 
@@ -84,8 +85,11 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
       }`
       : "";
   const person = personOf(ctx.actor);
+  // Where the conversation is.
   if (!person || !thread.in) return undefined;
-  const desks = ctx.db.collection<Desk>("desk").find({ in: thread.in }, {
+  const place = placeOf("thread", { _id: thread._id, in: [thread.in].flat() });
+  if (!isSpace(place, ctx)) return NO_ONE_SPACE;
+  const desks = ctx.db.collection<Desk>("desk").find({ in: place }, {
     sort: { seen: -1 },
   });
   if (desks.status !== "ready") return undefined;
@@ -178,7 +182,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
         `returned (or their no). Reading files, listing and searching need no yes.`,
       ]
       : []),
-    ...environment(ctx, thread.in),
+    ...environment(ctx, place),
   ].join("\n");
 };
 

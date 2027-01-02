@@ -9,8 +9,7 @@
 import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
-import { deskIn, removeDesk } from "../lib/desks.ts";
-import { must } from "../../spaces/contract.ts";
+import { deskIn, mustWorkIn, removeDesk } from "../lib/desks.ts";
 
 export default defineAction({
   description: "Moves one of your computers to another space",
@@ -24,7 +23,7 @@ export default defineAction({
       throw Object.assign(new Error("No such computer of yours here"), { code: "invalid" });
     }
     if (desk.in === input.to) return { desk: desk._id };
-    await must(ctx, "write", input.to, "You can't work in this space.");
+    await mustWorkIn(ctx, input.to);
     const moved = await deskIn(ctx, computer, input.to, desk.answers);
     await removeDesk(ctx, desk);
     return { desk: moved._id };

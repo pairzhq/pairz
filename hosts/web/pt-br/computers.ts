@@ -129,6 +129,8 @@ export const computers: Words = {
   "computers.replaceTitle": "Substituir “{name}”?",
   "computers.replaceYours": "O seu: {size}, alterado {time}",
   "computers.send": "Enviar",
+  "computers.shareKeptWarning":
+    "Os membros de {space}, e os agentes que trabalham para eles, rodam comandos, iniciam jobs e mudam arquivos em {computer}. Eles trabalham em uma pasta própria, mas podem ler o resto dele, inclusive as pastas dos outros espaços. Tudo roda como você: compartilhe com pessoas de confiança.",
   "computers.shareOwnWarning":
     "Os agentes de {space} rodam em {computer} como você: eles podem ler tudo o que você pode lá, inclusive seus próprios logins (Claude Code, Codex, chaves SSH). Compartilhe só com pessoas de confiança.",
   "computers.shareSignedIn":
@@ -224,14 +226,25 @@ export const computers: Words = {
     "No limite desde {time}: seus agentes usam seu próximo plano, ou os modelos do app, até ele voltar.",
   "computers.cardLimitedUntil":
     "{model} está no limite até {time}: seus agentes usam seu próximo plano, ou os modelos do app, para ele até lá.",
-  "computers.yoursTitle": "Seus computadores",
   "computers.computersTab": "Computadores",
   "computers.environmentsTab": "Ambientes",
-  "computers.yoursAbout": "Onde seus planos rodam, e o trabalho dos seus agentes.",
   "computers.yoursServes": "Roda {plans}",
   "computers.yoursServesNone": "Nenhum plano conectado aqui",
-  "computers.yoursNone":
-    "Nenhum computador ainda. Um plano que roda pelo app dele precisa de um: conectá-lo monta um para você.",
+  "computers.yoursIn": "Em {spaces}",
+  "computers.yoursAlsoIn": "Também em {spaces}",
+  "computers.orgNone": "Nenhum computador ainda",
+  "computers.orgNoneAbout":
+    "Um computador fica em um espaço, onde os agentes dele rodam comandos, arquivos e jobs. Adicione um e diga para qual espaço é.",
+  "computers.addComputer": "Adicionar um computador",
+  "computers.addWhere": "Adicionar um computador a qual espaço?",
+  "computers.findSpace": "Encontrar um espaço",
+  "computers.rename": "Renomear…",
+  "computers.renameTitle": "Renomear {computer}",
+  "computers.renameNew": "O novo nome",
+  "computers.renameTo": "Renomear para “{name}”",
+  "computers.shareWith": "Compartilhar com outro espaço…",
+  "computers.shareWithTitle": "Compartilhar {computer} com…",
+  "computers.putHere": "Colocar no seu espaço Pessoal",
   "computers.terminal": "Terminal",
   "computers.online": "Online",
   "computers.seenAt": "visto por último {time}",

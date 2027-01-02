@@ -1,5 +1,5 @@
 /**
- * What Your plans, Your computers and the welcome's step read, live, as a
+ * What Your plans, a person's own Computers tab and the welcome's step read, live, as a
  * View reads: the person's computers (what each last said of its CLIs),
  * where each is shared (its desks, and the spaces they reach), the kinds of
  * computer the app keeps (cloud computers) and whether they can make one,
@@ -73,6 +73,7 @@ export function plansData(ctx: ViewContext<ReactNode>): PlansData | undefined {
         name: nameOf(computer),
         ...(kind ? { kind: { view: kind.view, ...(kind.icon ? { icon: kind.icon } : {}) } } : {}),
         shared: sharedIn(desks[i] ?? [], spaces),
+        spaces: spaces.filter((s) => desks[i]?.some((d) => d.in === s._id)),
       };
     }),
     kinds: kinds.map((k, i) => {
