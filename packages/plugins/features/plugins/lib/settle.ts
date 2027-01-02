@@ -12,56 +12,36 @@
  * what the plugin says of it is offered, until they take it.
  */
 import { type Context, failure, isPublic } from "pairz";
+import { ALL, either, placeOf as placeIn, type Seen } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import { differences } from "./differ.ts";
 import { KINDS } from "./kinds.ts";
 import type { Its, KindName, Part, PartKind, Place } from "./kinds/kind.ts";
-import { ORG } from "pairz/features/spaces/contract";
 import { keyFrom } from "./ids.ts";
 import { filled, type Names, NONE } from "./names.ts";
 import type { Plugin } from "./plugin.ts";
-import { forget, hashOf, installsIn, installsOf, plain, put, save } from "./record.ts";
+import { follow } from "./seen.ts";
+import { forget, hashOf, installsIn, plain, put, save } from "./record.ts";
 
 /** What people and Actions call a part: `agents/checker`. */
 export const nameOf = (kind: KindName, key: string): string => `${kind}/${key}`;
 
-type Where = Pick<Install, "scope" | "under">;
+/** The parts of a plugin, in the order they're made. */
+export const partsOf = (plugin: Plugin): { kind: PartKind; part: Part }[] =>
+  KINDS.flatMap((kind) => kind.parts(plugin).map((part) => ({ kind, part })));
 
-/**
- * The parts of a plugin an install has, in the order they're made: in a
- * space, all; for the whole org, those kept once; and in a space that uses
- * one of the whole org's, the others.
- */
-export const partsOf = (
-  plugin: Plugin,
-  { scope, under }: Where,
-): { kind: PartKind; part: Part }[] =>
-  KINDS.filter((kind) => scope === "org" ? kind.org : !under || !kind.org)
-    .flatMap((kind) => kind.parts(plugin).map((part) => ({ kind, part })));
+/** Whether a part of the plugin isn't there yet, whatever became of it since. */
+export const missing = (plugin: Plugin, record: Install): boolean =>
+  partsOf(plugin).some(({ kind, part }) => record.parts[kind.kind]?.[part.key] === undefined);
 
-/** The whole org's install a space's hangs from, which everyone there may know. */
-export const above = async (ctx: Context, { under }: Where): Promise<Install | null> =>
-  under ? await installsOf(ctx.as()).findOne({ _id: under }) as Install | null : null;
-
-/** A plugin's parts where an install is: its own, and those the whole org keeps for it. */
-export const partsThere = async (
-  ctx: Context,
-  record: Where & Pick<Install, "parts">,
-): Promise<Install["parts"]> => ({ ...record.parts, ...(await above(ctx, record))?.parts });
-
-/**
- * The names of what's made so far, as the plugin's text calls it. What the
- * whole org keeps is read in every space, and each has a workflow of its own: so
- * there a workflow, or a routine, goes by its name, which agents find it by.
- */
+/** The names of what's made so far, as the plugin's text calls it. */
 export async function namesOf(
   ctx: Context,
   plugin: Plugin,
-  record: Where & Pick<Install, "parts">,
+  { parts }: Pick<Install, "parts">,
 ): Promise<Names> {
   // Braces in one from outside are its own.
   if (plugin.outside) return NONE;
-  const parts = await partsThere(ctx, record);
   const called = async (kind: KindName) => {
     const how = KINDS.find((k) => k.kind === kind)?.called;
     return Object.fromEntries(
@@ -72,44 +52,62 @@ export async function namesOf(
     );
   };
   const own = (plugin.manifest.agents ?? []).map((key) => parts.agents?.[key]);
-  const org = record.scope === "org";
-  const { workflows = [], routines = [] } = plugin.manifest;
   return {
-    workflow: org
-      ? Object.fromEntries(workflows.map(({ key, name }) => [key, name]))
-      : await called("workflows"),
+    workflow: await called("workflows"),
     skill: await called("skills"),
-    routine: org
-      ? Object.fromEntries(routines.map(({ key, name }) => [key ?? keyFrom(name), name]))
-      : await called("routines"),
+    routine: await called("routines"),
     agent: { ...await called("uses"), ...await called("agents") },
     ...(own.every((id) => id !== undefined) ? { agents: own as string[] } : {}),
   };
 }
 
+/**
+ * The same, as what its agents and skills say them. For all spaces, a
+ * workflow, or a routine, goes by its name, which agents find it by: a space
+ * that's left out may have one of its own by that name, and the same agents.
+ */
+export function calledIn({ manifest, outside }: Plugin, names: Names, list: Seen): Names {
+  if (outside || !list.includes(ALL)) return names;
+  const { workflows = [], routines = [] } = manifest;
+  return {
+    ...names,
+    workflow: Object.fromEntries(workflows.map(({ key, name }) => [key, name])),
+    routine: Object.fromEntries(routines.map(({ key, name }) => [key ?? keyFrom(name), name])),
+  };
+}
+
 /** Where a record's parts go, and what they're called by now. */
-export const placeOf = async (
+export async function placeOf(
   ctx: Context,
   plugin: Plugin,
   record: Install,
   running = false,
-): Promise<Place> => ({
-  space: record.space,
-  install: record._id,
-  at: record.at,
-  plugin,
-  names: await namesOf(ctx, plugin, record),
-  running,
-  apps: (plugin.manifest.integrations ?? [])
-    .flatMap(({ name }) => record.parts.integrations?.[name] ?? []),
-});
+): Promise<Place> {
+  const names = await namesOf(ctx, plugin, record);
+  return {
+    in: placeIn("pluginInstall", record),
+    list: record.in,
+    install: record._id,
+    at: record.at,
+    plugin,
+    names,
+    called: calledIn(plugin, names, record.in),
+    running,
+    apps: (plugin.manifest.integrations ?? [])
+      .flatMap(({ name }) => record.parts.integrations?.[name] ?? []),
+  };
+}
 
 /**
  * What a part is written from, its names filled in: a hash of it, or, for
  * one that later versions add to, what the plugin says of it, whole.
  */
 export const sayingOf = async (kind: PartKind, part: Part, place: Place): Promise<unknown> =>
-  kind.lasting ? part.said : await hashOf(filled(kind.source?.(part) ?? part.said, place.names));
+  kind.lasting
+    ? part.said
+    : await hashOf(
+      filled(kind.source?.(part) ?? part.said, kind.authored ? place.called : place.names),
+    );
 
 /** How a part stands against what its plugin says of it now. */
 export type Standing = {
@@ -144,7 +142,7 @@ export async function standingOf(
     record.found[kind.kind]?.[part.key] ||
     plain(record.said[kind.kind]?.[part.key]) === plain(saying)
   ) return as("same");
-  const now = await kind.read(ctx, id, record.space);
+  const now = await kind.read(ctx, id, record.in);
   if (now === undefined) return as("gone");
   if (await hashOf(now) === record.hashes[kind.kind]?.[part.key]) return as("behind", now);
   // One they made just as the plugin says it now isn't theirs to keep apart.
@@ -154,22 +152,28 @@ export async function standingOf(
 
 /**
  * Brings a record's parts to what the plugin says, each kept on it as it's made. `take`: parts to
- * write as the plugin says them though someone changed them (`agents/checker`).
+ * write as the plugin says them though someone changed them (`agents/checker`); `without`: kinds
+ * that aren't made yet, which an update brings.
  */
 export async function settle(
   ctx: Context,
   plugin: Plugin,
   record: Install,
-  { running, take = [] }: { running?: boolean; take?: readonly string[] } = {},
+  { running, take = [], without = [] }: {
+    running?: boolean;
+    take?: readonly string[];
+    without?: readonly KindName[];
+  } = {},
 ): Promise<void> {
   const place = () => placeOf(ctx, plugin, record, running);
-  const all = partsOf(plugin, record);
+  const all = partsOf(plugin);
   for (const { kind, part } of all) {
     const { kind: name } = kind;
     const id = record.parts[name]?.[part.key];
+    if (id === undefined && without.includes(name)) continue;
     if (id !== undefined) {
       if (!take.includes(nameOf(name, part.key))) continue;
-      if (await kind.read(ctx, id, record.space) !== undefined) continue;
+      if (await kind.read(ctx, id, record.in) !== undefined) continue;
       // One they took away, and want again.
       forget(record, name, part.key);
     }
@@ -178,7 +182,7 @@ export async function settle(
       .catch((error) => Promise.reject(at(part.title, error)));
     put(record.parts, name, part.key, made.id);
     if (made.found) put(record.found, name, part.key, made.found);
-    put(record.hashes, name, part.key, await hashOf(await kind.read(ctx, made.id, record.space)));
+    put(record.hashes, name, part.key, await hashOf(await kind.read(ctx, made.id, record.in)));
     put(record.said, name, part.key, await sayingOf(kind, part, here));
   }
   const last = await place();
@@ -194,7 +198,7 @@ export async function settle(
     }
     put(record.said, kind.kind, part.key, saying);
     if (theirs) continue;
-    put(record.hashes, kind.kind, part.key, await hashOf(await kind.read(ctx, id, record.space)));
+    put(record.hashes, kind.kind, part.key, await hashOf(await kind.read(ctx, id, record.in)));
   }
   // What this version hasn't goes, but what someone changed, which is theirs now.
   for (const [kind, key] of recorded(record)) {
@@ -224,37 +228,31 @@ export async function changedSince(
   key: string,
   record: Install,
 ): Promise<boolean> {
-  const now = await kind.read(ctx, record.parts[kind.kind]![key], record.space);
+  const now = await kind.read(ctx, record.parts[kind.kind]![key], record.in);
   return now === undefined || await hashOf(now) !== record.hashes[kind.kind]?.[key];
 }
 
 /**
  * Takes a part away, if it's the plugin's to take: not one that was there
- * before it, nor one another plugin of the same place found there and uses,
- * which from now on is that one's, to go when it does; nor the org's, while
- * a space's plugin uses it.
+ * before it. One that other plugins found there and use is from now on the
+ * first one's, to go when it does, and only for who uses it still.
  */
 export async function takeAway(ctx: Context, kind: PartKind, key: string, record: Install) {
   const { kind: name } = kind;
-  const { space } = record;
   const found = record.found[name]?.[key];
   if (found === true || kind.lasting || !kind.remove) return;
   const id = record.parts[name]![key];
-  const others = await installsIn(ctx, {
-    ...(space === ORG ? {} : { space }),
-    _id: { $ne: record._id },
-  });
-  for (const other of others) {
-    const [theirs] = Object.entries(other.parts[name] ?? {}).find(([, one]) => one === id) ?? [];
-    if (theirs === undefined) continue;
-    if (other.space === space) {
-      if (found) put(other.found, name, theirs, found);
-      else delete other.found[name]?.[theirs];
-      await save(ctx, other);
-      return;
-    }
-    // The org's, which a space's plugin uses: an agent leaves the others (kinds/uses.ts).
-    if (name !== "uses") return;
+  const users = (await installsIn(ctx.as(), { _id: { $ne: record._id } }))
+    .filter((one) => Object.values(one.parts[name] ?? {}).includes(id));
+  if (!users.length) {
+    if (await kind.read(ctx, id, record.in) !== undefined) await kind.remove(ctx, id, found);
+    return;
   }
-  if (await kind.read(ctx, id, space) !== undefined) await kind.remove(ctx, id, space, found);
+  const [heir] = users;
+  const [theirs] = Object.entries(heir.parts[name]!).find(([, one]) => one === id)!;
+  if (found) put(heir.found, name, theirs, found);
+  else delete heir.found[name]?.[theirs];
+  await save(ctx.as(), heir);
+  const now = users.map((one) => one.in).reduce(either, found ?? heir.in);
+  await follow(ctx, kind, id, either(now, record.in), now);
 }

@@ -81,7 +81,7 @@ export default {
     pluginStart: actionsOnly("Ask plugin.started what the org started with."),
   }),
   // Before a new org's timer: one with something on its record isn't new.
-  upgrades: ["plugin.before", "plugin.upgradeWorkflows"],
+  upgrades: ["plugin.before", "plugin.upgradeWorkflows", "plugin.upgradeSeen"],
   reshapes,
   // Offered by the name it's known by everywhere, so it's found by it.
   check({ resources }) {

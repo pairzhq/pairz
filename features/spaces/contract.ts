@@ -121,6 +121,7 @@ export {
 export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
+  either,
   GUESTS,
   listedAt,
   listOf,

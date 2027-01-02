@@ -1,26 +1,25 @@
 /**
- * Skills (`skill.create`), kept in the space for the agents there; those of
- * a plugin of the whole org's, once, for every space's. A name
- * the space or the app has already is given a number (`triage-2`), and
- * `{{skill.triage}}` says which one it got.
+ * Skills (`skill.create`), for the agents of the spaces the install is for. A
+ * name one of those spaces or the app has already is given a number
+ * (`triage-2`), and `{{skill.triage}}` says which one it got.
  */
 import type { Context } from "pairz";
 import { type Skill, skillPathProblem } from "pairz/features/skills/contract";
-import { ORG } from "pairz/features/spaces/contract";
+import { type Seen, shared } from "pairz/features/spaces/contract";
 import { filled } from "../names.ts";
 import type { Part, PartKind, Place } from "./kind.ts";
 
 type Its = Part & { said: Skill };
-type Kept = { _id: string; name: string; description: string };
+type Kept = { _id: string; in: Seen; name: string; description: string };
 type File = { path: string; text: string };
 
-const input = ({ key, said }: Its, { names }: Place) => ({
+const input = ({ key, said }: Its, { called }: Place) => ({
   name: key,
-  description: filled(said.description, names),
-  instructions: filled(said.instructions, names),
+  description: filled(said.description, called),
+  instructions: filled(said.instructions, called),
   files: Object.entries(said.files ?? {}).map(([path, text]) => ({
     path,
-    text: filled(text, names),
+    text: filled(text, called),
   })),
 });
 
@@ -29,7 +28,7 @@ const nameOf = async (ctx: Context, id: string) =>
 
 export const skills: PartKind<Its> = {
   kind: "skills",
-  org: true,
+  of: "skill",
   on: (app) => !!app.actions["skill.create"],
   parts: ({ manifest, skills }) =>
     (manifest.skills ?? []).flatMap((key) =>
@@ -38,7 +37,7 @@ export const skills: PartKind<Its> = {
         : []
     ),
   action: "skill.create",
-  input: (part, place) => ({ ...input(part, place), in: place.space }),
+  input: (part, place) => ({ ...input(part, place), in: place.in }),
   check({ said }, _place, _app, tell) {
     for (const path of Object.keys(said.files ?? {})) {
       const wrong = skillPathProblem(path);
@@ -47,13 +46,16 @@ export const skills: PartKind<Its> = {
   },
   authored: true,
   async create(ctx, part, place) {
-    const here = await ctx.db.collection("skill").query<Kept[]>("list", { in: place.space });
-    // The org's is read everywhere, so its name is no space's either.
-    if (place.space === ORG) here.push(...await ctx.db.collection<Kept>("skill").find({}));
+    // The app's, and those any space of it has.
+    const here = [
+      ...await ctx.db.collection("skill").query<Pick<Kept, "name">[]>("list", { in: place.in }),
+      ...(await ctx.as().db.collection<Kept>("skill").find({}, { projection: { name: 1, in: 1 } }))
+        .filter((one) => shared(one.in, place.list).length),
+    ];
     for (let n = 1;; n++) {
       const name = n === 1 ? part.key : `${part.key}-${n}`;
       if (here.some((one) => one.name === name)) continue;
-      const given = { ...input(part, place), in: place.space, name };
+      const given = { ...input(part, place), in: place.in, name };
       return { id: (await ctx.call<{ skill: string }>("skill.create", given)).skill };
     }
   },

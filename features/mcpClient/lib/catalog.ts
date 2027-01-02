@@ -15,7 +15,7 @@ import {
   matches,
   personOf,
 } from "../../../runtime/mod.ts";
-import { digest, seal } from "../../accounts/contract.ts";
+import { seal } from "../../accounts/contract.ts";
 import {
   listedAt,
   listOf,

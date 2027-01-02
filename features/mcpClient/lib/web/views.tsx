@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { ORG, PERSONAL, personalOf, placePath } from "../../../spaces/contract.ts";
+import { ORG, PERSONAL, placePath } from "../../../spaces/contract.ts";
 import { Glance } from "../../../spaces/contract.web.ts";
 import { CanUse, type SkillShown } from "./can-use.tsx";
 import { type Call, idOf, useHere } from "./here.ts";

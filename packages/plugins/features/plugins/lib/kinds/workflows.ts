@@ -5,12 +5,14 @@
  * an install that was removed is used again by the next.
  */
 import type { Context } from "pairz";
+import type { Seen } from "pairz/features/spaces/contract";
 import type { WorkflowSaid } from "../manifest.ts";
 import { idsOf } from "../ids.ts";
+import { allHave } from "../record.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Workflow = {
-  in: string;
+  in: Seen;
   name: string;
   description?: string;
   columns: { id: string; name: string }[];
@@ -25,9 +27,9 @@ type Workflow = {
 };
 type Its = Part & { said: WorkflowSaid };
 
-const input = ({ said: { key: _, columns, fields, ...said } }: Its, { space }: Place) => ({
+const input = ({ said: { key: _, columns, fields, ...said } }: Its, place: Place) => ({
   ...said,
-  in: space,
+  in: place.in,
   columns: columns.map((name) => ({ name })),
   ...(fields?.length ? { fields } : {}),
 });
@@ -112,6 +114,7 @@ const twice = (names: string[]): string | undefined => {
 
 export const workflows: PartKind<Its> = {
   kind: "workflows",
+  of: "workflow",
   on: (app) => !!app.actions["workflow.create"],
   parts: ({ manifest }) =>
     (manifest.workflows ?? []).map((said, i) => ({
@@ -139,9 +142,9 @@ export const workflows: PartKind<Its> = {
       const more = workflow ? brought(workflow, said, before as WorkflowSaid) : {};
       if (Object.keys(more).length) await ctx.call("workflow.update", { workflow: id, ...more });
     },
-    async again(ctx, id, space) {
+    async again(ctx, id, list) {
       const workflow = await workflowOf(ctx, id);
-      if (workflow?.in !== space) return false;
+      if (!workflow || !allHave(list, workflow.in)) return false;
       if (workflow.archived) await ctx.call("workflow.update", { workflow: id, archived: false });
       return true;
     },
