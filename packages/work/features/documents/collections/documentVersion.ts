@@ -3,8 +3,8 @@
  * who saved it and when (an agent, for whom), how (`kind`: made, saved,
  * renamed, restored from an older one, or an agent's write, append or edit;
  * `merged` when it was saved over someone else's changes, line by line), and
- * what changed (`added` and `removed` lines). It lives in the document's
- * space, so it's read and written as the document is; its `_id` is
+ * what changed (`added` and `removed` lines). It's part of the document, so
+ * it's read and written as the document is; its `_id` is
  * `<document>:<version>`, so a version is had once. A long text is stored
  * once by its content (the runtime's blobs), so a version that keeps it
  * costs little.
@@ -21,7 +21,7 @@ export { versionId } from "../lib/text.ts";
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface VersionFields {
   document: string;
-  // The document's space.
+  // Where the document is (spaces' `placeOf`): the one space that sees it, or itself.
   in: string;
   /**
    * @integer

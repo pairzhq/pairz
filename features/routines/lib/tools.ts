@@ -5,7 +5,13 @@
  */
 import type { ViewContext } from "../../../runtime/mod.ts";
 import { personOf } from "../../../runtime/mod.ts";
-import { type Thread, type ToolContext, workIn, type WorkVerb } from "../../chat/contract.ts";
+import {
+  placeIn,
+  type Thread,
+  type ToolContext,
+  workIn,
+  type WorkVerb,
+} from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import { chatTitle } from "./routines.ts";
 import { describe, moment, oftenPerDay, type Schedule } from "./schedule.ts";
@@ -17,7 +23,7 @@ type Space = { _id: string; can?: string[] };
 export const offer = (_agent: string, thread: Thread, ctx: ViewContext) => {
   if (!thread.in || !personOf(ctx.actor)) return false;
   const spaces = ctx.db.collection("space").query<Space[]>("reached", {}).value;
-  return !!spaces?.find((s) => s._id === thread.in)?.can?.includes("write");
+  return !!spaces?.find((s) => s._id === placeIn(thread))?.can?.includes("write");
 };
 
 /**

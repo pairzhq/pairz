@@ -55,7 +55,7 @@ import { agentsNamed, handles, NO_ANSWER, now, type Roster, rosterOf } from "../
 import { peopleNamed } from "../lib/people.ts";
 import { authorOf, respondersIn } from "../lib/responders.ts";
 import { CONTACT_TEXT, letIn } from "../lib/contact-send.ts";
-import { chatOf, subthreadOf } from "../lib/chat-of.ts";
+import { chatOf, madeAt, placeIn, subthreadOf, usedAt } from "../lib/chat-of.ts";
 import { questionsTo } from "../lib/awaits.ts";
 import { deliver } from "../lib/delivery.ts";
 import { movedBy, revived, startedWith } from "../lib/summary.ts";
@@ -271,7 +271,7 @@ export default defineAction({
     const threadId = named ?? crypto.randomUUID();
     const existing = named ? await threads.findOne({ _id: threadId }) : null;
     const from = fromOf(ctx.actor) ?? input.from ?? "user";
-    const where = existing ? existing.in : root ? root.in : input.in;
+    let where = existing ? placeIn(existing) : root ? root.in : input.in;
     const roster = await rosterOf(ctx, where);
     // Who answers what names nobody. Made under an agent's message, a thread is with that agent.
     const author = !existing && root ? await authorOf(ctx, root, roster) : undefined;
@@ -337,7 +337,7 @@ export default defineAction({
             tags: {
               thread: threadId,
               purpose: "transcription",
-              ...(where ? { space: where } : {}),
+              ...usedAt(where),
             },
           });
           return { transcript: text.trim() };
@@ -352,6 +352,13 @@ export default defineAction({
         }
       },
     ));
+    // A new conversation, where it's started: its own place, when several spaces see it.
+    const seen = existing || root ? {} : await madeAt(ctx, where, said);
+    if (seen.in) where = placeIn({ _id: threadId, in: seen.in });
+    // Transcribing takes a while: who sees the conversation may have changed meanwhile.
+    else if (existing && attached.length) {
+      where = placeIn(await threads.findOne({ _id: threadId }) ?? existing);
+    }
     // The drafts go where the message goes, with what their audio says, drafts still: nobody
     // else reads them yet. Only the system reaches a draft in no conversation; once there, its
     // sender's commit below sends it, under the rules as the message is.
@@ -408,15 +415,25 @@ export default defineAction({
         await tx.db.collection("thread").updateOne({ _id: threadId }, movedBy(sent), NO_ANSWER);
         if (chat !== threadId) await revived(tx, chat);
       } else {
-        await tx.db.collection("thread").insertOne({
+        const thread = {
           _id: threadId,
           ...(own.length ? { agents: own } : {}),
-          ...(root ? { parent: { thread: root.thread, message: root._id }, fork: true } : {}),
-          ...(where ? { in: where } : {}),
           ...(title ? { title } : {}),
           ...startedWith(sent),
           at: sent.at,
-        });
+        };
+        // Under a message, its subthread: the message says it has one now, and which reply opened it.
+        if (root) {
+          await tx.call("chat.hung", {
+            thread: {
+              ...thread,
+              parent: { thread: root.thread, message: root._id },
+              fork: true,
+              ...(where ? { in: where } : {}),
+            },
+            reply: sent._id,
+          });
+        } else await tx.db.collection("thread").insertOne({ ...thread, ...seen });
       }
       if (ids.length) {
         const { matchedCount } = await tx.db.collection("file").updateMany(
@@ -430,10 +447,6 @@ export default defineAction({
         }
       }
       await tx.db.collection("message").insertOne(sent);
-      // The message it hangs from says it has a thread now, and the reply that opened it, with it.
-      if (root && !root.subthread) {
-        await tx.call("chat.hung", { message: root._id, subthread: threadId, reply: sent._id });
-      }
       // Said where it hangs from too, to nobody there: everyone reads it, no agent answers it.
       if (root && input.also && said.trim()) {
         const copy = {

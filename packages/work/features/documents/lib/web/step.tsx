@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import type { ShownCall, Thread } from "pairz/features/chat/contract";
+import { spaceIn } from "pairz/features/chat/contract";
 import { Button, Icon, Spinner } from "pairz/web";
 import type { Document } from "../../contract.ts";
 import { documentPath } from "../text.ts";
@@ -63,7 +64,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
   const thread = typeof ctx.hints.thread === "string"
     ? ctx.db.collection<Thread>("thread").findOne({ _id: ctx.hints.thread }).value
     : undefined;
-  const space = thread?.in;
+  const space = spaceIn(thread);
   const id = output.match(/\/document\/([\w-]+)/)?.[1];
   const doc = id ? ctx.db.collection<Document>("document").findOne({ _id: id }).value : undefined;
   const style = <style href="documents-web" precedence="pairz">{STYLE}</style>;
@@ -74,7 +75,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
       : <b>{title}</b>;
 
   if (call.name === "list_documents") {
-    const many = output.match(/^Documents here \((\d+)\)/)?.[1];
+    const many = output.match(/^Documents here \((\d+\+?)\)/)?.[1];
     return (
       <span className="doc-step-line">
         {style}
@@ -153,7 +154,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
           {w.made ? "Made it" : w.unchanged ? "No changes" : verb.done + " it"} · version{" "}
           {w.version}
           {w.unchanged ? null : <Counts added={w.added} removed={w.removed} />}
-          {doc === null ? <span>· since deleted</span> : null}
+          {doc === null ? <span>· since deleted, or not shown to you</span> : null}
         </span>
       </span>
       {doc === null

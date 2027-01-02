@@ -7,7 +7,7 @@
 import { principalOf } from "../../../../runtime/mod.ts";
 import type { Tool, ToolContext } from "../../../chat/contract.ts";
 import { PERSONAL } from "../../lib/personal.ts";
-import { memberKey } from "../../lib/reach.ts";
+import { memberKey, ORG } from "../../lib/reach.ts";
 import { nameOf, namesFor } from "../../lib/names.ts";
 
 // What it's asked with: `pairz gen` writes its input from this type (a `//` comment, so the input
@@ -30,7 +30,7 @@ export default {
     // Found by name, whoever can see it: the person named it. Nobody asks into a Personal space.
     const system = ctx.as();
     const found = (await system.db.collection<{ _id: string; name: string }>("space")
-      .find({ kind: { $ne: PERSONAL } }))
+      .find({ kind: { $ne: PERSONAL }, _id: { $ne: ORG } }))
       .find((s) => s.name.toLowerCase() === space.toLowerCase() || s._id === space);
     if (!found) return `No space called "${space}".`;
     await system.db.collection("request").updateOne(

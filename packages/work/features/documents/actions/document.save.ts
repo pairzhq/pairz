@@ -13,7 +13,7 @@ import { type DocumentVersion, versionId } from "../collections/documentVersion.
 import { merge, mergeField } from "../lib/merge.ts";
 import { keyOf, UNTITLED } from "../lib/text.ts";
 import { agentNamer, nameOf, peopleOf } from "../lib/who.ts";
-import { commit, fail, load, plainly } from "../lib/write.ts";
+import { changing, commit, fail } from "../lib/write.ts";
 
 export default defineAction({
   description: "Saves a document's new text (and title) as its next version, " +
@@ -37,8 +37,7 @@ export default defineAction({
   }) => {
     const author = { by: keyOf(ctx.actor!) };
     const asked = input.title === undefined ? undefined : input.title.trim() || UNTITLED;
-    return await ctx.transaction(async (tx) => {
-      const doc = await load(tx.db, input.document);
+    return await changing(ctx, input.document, async (tx, doc) => {
       if (input.base > doc.version) {
         throw fail(`There's no version ${input.base} yet: it's at ${doc.version}.`, "invalid");
       }
@@ -82,8 +81,6 @@ export default defineAction({
         ...written,
         ...(merging ? { merged: true, text, title } : {}),
       };
-    }).catch((error) => {
-      throw plainly(error);
     });
   },
 });

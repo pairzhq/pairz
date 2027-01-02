@@ -34,7 +34,10 @@ export async function joinEverywhere(ctx: Context, agent: string): Promise<void>
   if (!ctx.resources.roster) return;
   await must(ctx, "manage", ORG, "Only the org's owners and admins change its team.");
   if (await takenOff(ctx, agent)) return;
-  const spaces = await ctx.db.collection("space").find({ archived: { $exists: false } });
+  const spaces = await ctx.db.collection("space").find({
+    _id: { $ne: ORG },
+    archived: { $exists: false },
+  });
   await mustFit(ctx, agent, spaces.find(({ kind }) => kind === PERSONAL));
   const member = `agent:${agent}`;
   await ctx.as().transaction(async ({ db }) => {

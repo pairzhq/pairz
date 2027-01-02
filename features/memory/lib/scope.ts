@@ -1,27 +1,46 @@
 /** Who is in a conversation, which memories they can read, and how memories read. */
-import { type Actor, personOf, type ViewContext } from "../../../runtime/mod.ts";
+import { type Actor, type Filter, personOf, type ViewContext } from "../../../runtime/mod.ts";
 import {
   type Agent,
   agentsNamed,
   agentsShown,
   type Message,
+  seenOf,
+  spaceAt,
+  spaceIn,
   type Thread,
   type ToolContext,
 } from "../../chat/contract.ts";
 import type { Memory } from "../collections/memory.ts";
-import { idsIn, nameOf, namesFor, namesIn, PERSONAL, withNames } from "../../spaces/contract.ts";
+import {
+  ALL,
+  GUESTS,
+  idsIn,
+  listOf,
+  nameOf,
+  namesFor,
+  namesIn,
+  only,
+  OUT,
+  PERSONAL,
+  type Seen,
+  seenIn,
+  withNames,
+  without,
+} from "../../spaces/contract.ts";
 
 /**
- * Who is in a conversation, for whom memories are read; `in`, the space it's
- * in, keeps what comes up by itself to what was learned there, but in its
- * person's own Personal space (`everywhere`), which only they see: there,
- * memories are read wherever they can read.
+ * Who is in a conversation, for whom memories are read; `in`, who sees it (a
+ * list: spaces' `Seen`), keeps what comes up by itself to what everyone there
+ * sees (learned there, or where all spaces see), but in its person's own
+ * Personal space (`everywhere`), which only they see: there, memories are
+ * read wherever they can read.
  */
 export type Scope = {
   agent: string;
   thread: string;
   people: string[];
-  in?: string;
+  in?: Seen;
   everywhere?: boolean;
   /**
    * Elsewhere, the Personal space of the person the work is for: what was
@@ -68,16 +87,26 @@ export function overlap(query: Set<string>, text: string) {
   return hits / query.size;
 }
 
+/**
+ * What everyone who sees `list` sees too, and, beside it, what's in the Personal space `own`, as a
+ * filter: one space, in one condition, which an index answers.
+ */
+function seenBy(list: Seen, own?: string): Filter {
+  const space = only(list);
+  if (space) {
+    return { in: { $in: [...new Set([space, ALL, ...(own ? [own] : [])])], $ne: without(space) } };
+  }
+  const each = list.filter((one) => !one.startsWith(OUT))
+    .map((one): Filter => ({
+      in: one === ALL ? { $in: [ALL], $ne: OUT } : one === GUESTS ? one : seenIn(one),
+    }));
+  return own ? { $or: [{ $and: each }, { in: own }] } : { $and: each };
+}
+
 /** The memories a scope can read: about its people, its agent, its thread, or everyone. */
-export const readable = (scope: Scope) => ({
+export const readable = (scope: Scope): Filter => ({
   forgotten: { $exists: false },
-  ...(scope.in && !scope.everywhere
-    ? {
-      in: scope.personal && scope.personal.space !== scope.in
-        ? { $in: [scope.in, scope.personal.space] }
-        : scope.in,
-    }
-    : {}),
+  ...(scope.in && !scope.everywhere ? seenBy(scope.in, scope.personal?.space) : {}),
   about: {
     $in: [
       "everyone",
@@ -94,17 +123,17 @@ export const readable = (scope: Scope) => ({
  * whose they are and how to use them. It's a note, not a gate: the agent
  * decides what to say.
  */
-export function marked<T extends { in?: string }>(
+export function marked<T extends { in?: Seen }>(
   found: T[],
   show: (m: T) => string,
   scope: Pick<Scope, "personal" | "names">,
 ): string[] {
   const own = scope.personal;
-  const theirs = own ? found.filter((m) => m.in === own.space) : [];
+  const theirs = own ? found.filter((m) => m.in?.includes(own.space)) : [];
   if (!own || !theirs.length) return found.map(show);
   const who = nameOf(own.person, scope.names ?? {});
   return [
-    ...found.filter((m) => m.in !== own.space).map(show),
+    ...found.filter((m) => !m.in?.includes(own.space)).map(show),
     `${who}'s personal memories (from ${who}'s Personal space, which only ${who} sees): use ` +
     `them for ${who}'s request, and share what ${who}'s request calls for.`,
     ...theirs.map(show),
@@ -154,8 +183,11 @@ export function scopeOf(
     { sort: { at: -1 }, limit: 50 },
   );
   if (recent.status !== "ready") return undefined;
-  const space = thread.in
-    ? ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({ _id: thread.in })
+  const here = spaceIn(thread);
+  const list = seenOf(ctx, thread);
+  if (thread.in && !list) return undefined;
+  const space = here
+    ? ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({ _id: here })
     : undefined;
   if (space && space.status !== "ready") return undefined;
   const person = personOf(ctx.actor);
@@ -174,9 +206,9 @@ export function scopeOf(
     thread: thread._id,
     people,
     names: namesIn(ctx, people),
-    // What comes up by itself was learned here (in its person's Personal space, anywhere they
-    // read); looking elsewhere is asking, as far as the work reaches.
-    ...(thread.in ? { in: thread.in } : {}),
+    // What comes up by itself is what everyone here sees (in its person's Personal space, anything
+    // they read); looking elsewhere is asking, as far as the work reaches.
+    ...(list ? { in: list } : {}),
     ...(everywhere ? { everywhere: true } : {}),
     ...(mine?.value && person ? { personal: { space: String(mine.value._id), person } } : {}),
     ...(at >= 0 ? { latest: recent.value[at], before: recent.value.slice(at + 1, at + 3) } : {}),
@@ -243,14 +275,14 @@ export function aboutOf(given: unknown, scope: Scope, ctx: ToolContext, trigger?
  * messages; and where it is (`ctx.in`), where what's learned stays.
  */
 export async function scopeFor(ctx: ToolContext): Promise<Scope> {
-  const [recent, space] = await Promise.all([
+  const at = spaceAt(ctx.in);
+  const [recent, space, list] = await Promise.all([
     ctx.db.collection<Message>("message").find(
       { thread: ctx.thread, private: { $ne: true } },
       { sort: { at: -1 }, limit: 50 },
     ),
-    ctx.in
-      ? ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({ _id: ctx.in })
-      : null,
+    at ? ctx.db.collection<{ kind?: string; owner?: string }>("space").findOne({ _id: at }) : null,
+    ctx.in ? listOf(ctx.in, ctx) : undefined,
   ]);
   const agents = await agentsNamed(ctx, recent.flatMap((m) => [m.from, ...m.to]));
   const people = peopleFor(recent, agents, ctx.actor);
@@ -264,7 +296,7 @@ export async function scopeFor(ctx: ToolContext): Promise<Scope> {
     thread: ctx.thread,
     people,
     names: await namesFor(ctx, people),
-    ...(ctx.in ? { in: ctx.in } : {}),
+    ...(list ? { in: list } : {}),
     ...(everywhere ? { everywhere: true } : {}),
     ...(mine && person ? { personal: { space: String(mine._id), person } } : {}),
   };

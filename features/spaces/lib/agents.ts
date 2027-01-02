@@ -12,6 +12,7 @@
  * belongs, or works in a space they reach), or one the app declares.
  */
 import {
+  type Collection,
   type Context,
   forbidden,
   type ReadContext,
@@ -21,6 +22,11 @@ import type { Member } from "../collections/member.ts";
 import { PERSONAL } from "./personal.ts";
 import { live, ORG, rolesOf } from "./reach.ts";
 import type { Shared } from "./rules.ts";
+import { readersOf } from "./audience.ts";
+import { ALL, type Seen, spacesOn } from "./seen.ts";
+
+/** What reads: a transaction's, or a reader's. */
+type Reads = { collection<T>(name: string): Pick<Collection<T>, "find" | "findOne"> };
 
 type Declared = Record<string, { default?: boolean; outside?: boolean }>;
 
@@ -62,7 +68,7 @@ type OrgAgent = {
  * so: `in: "*"`, `off`). `db` reads as the system.
  */
 export async function broughtTo(
-  db: Pick<TransactionScope["db"], "collection">,
+  db: Reads,
   ctx: Pick<Context, "resources">,
 ): Promise<Brought[]> {
   const brought = startingAgents(ctx);
@@ -88,7 +94,7 @@ export async function takenOff(ctx: Context, agent: string): Promise<boolean> {
 
 /** The org's team: the agents that join its new spaces, those brought first, then the org's own, oldest first. */
 export async function teamOf(
-  db: TransactionScope["db"],
+  db: Reads,
   ctx: Pick<Context, "resources">,
 ): Promise<string[]> {
   const declared = (ctx.resources.agents ?? {}) as Declared;
@@ -199,6 +205,24 @@ export async function unseat(system: Context, id: string, spaces: string[]) {
  */
 export async function rosterIn(ctx: Pick<ReadContext, "db" | "resources">, space: string) {
   return (await peopledIn(ctx, space)).agents;
+}
+
+/**
+ * Who's where several spaces see what's said (`list`): the agents every one of those spaces sees
+ * (all of them: the org's team), and everyone who reads it, by id. `system` reads what's only said
+ * here: names of who's there. Kept.
+ */
+export const peopledBy = (system: ReadContext, list: Seen) =>
+  system.kept(`spaces.peopled:${list.join()}`, (system) => peopling(system, list));
+
+async function peopling(system: ReadContext, list: Seen) {
+  const spaces = list.includes(ALL) ? [] : spacesOn(list);
+  const each = await Promise.all(spaces.map((space) => rosterIn(system, space)));
+  const agents = list.includes(ALL)
+    ? await teamOf(system.db, system)
+    : (each[0] ?? []).filter((agent) => each.every((roster) => roster.includes(agent)));
+  const { people } = await readersOf(list, system);
+  return { agents, people: [...people].map((one) => one.slice("person:".length)).sort() };
 }
 
 /** `rosterIn`, with the space's people (their ids), in the same read. */

@@ -12,6 +12,7 @@ import { type Actor, createRuntime, defineAction, defineFeature } from "../../..
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
 import { chat, type Prompt, type ToolContext } from "../../chat/mod.ts";
+import { placeIn } from "../../chat/contract.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
@@ -44,10 +45,11 @@ const app = defineFeature({
       run: async (ctx, input) => {
         // Where its chat is (`in`, on the actor), as its turn's work is.
         const { thread } = input as { thread: string };
-        const there = await ctx.as().db.collection<{ in?: string }>("thread").findOne({
-          _id: thread,
-        });
-        const placed = there?.in ? ctx.as({ ...ctx.actor!, in: there.in }) : ctx;
+        const there = await ctx.as().db.collection<{ _id: string; in?: string[] }>("thread")
+          .findOne({
+            _id: thread,
+          });
+        const placed = there?.in ? ctx.as({ ...ctx.actor!, in: placeIn(there) }) : ctx;
         return await placed.call("computer.allowed", input);
       },
     }),
@@ -60,9 +62,9 @@ const app = defineFeature({
       run: async (ctx, input) =>
         tools[input.tool!].run((input.input ?? {}) as Record<string, unknown>, {
           // As a turn's tools run: where its chat is (`in`, on the actor).
-          ...await ctx.as().db.collection<{ in?: string }>("thread")
+          ...await ctx.as().db.collection<{ _id: string; in?: string[] }>("thread")
             .findOne({ _id: input.thread! })
-            .then((t) => t?.in ? ctx.as({ ...ctx.actor!, in: t.in }) : ctx),
+            .then((t) => t?.in ? ctx.as({ ...ctx.actor!, in: placeIn(t) }) : ctx),
           agent: "assistant",
           thread: input.thread!,
           trigger: "test",

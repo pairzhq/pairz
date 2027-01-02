@@ -28,6 +28,7 @@ import { setThreadsOpen, threadsOpen } from "./lane.ts";
 import { NotesLoading } from "./notes-lane.tsx";
 import { calledBy, repliesPath } from "./replies.tsx";
 import STYLE from "./style.css.ts";
+import { pageIn } from "./here.ts";
 import { say } from "./words.ts";
 
 /** The most threads the list shows, latest first. */
@@ -116,7 +117,7 @@ export const threadsView = (chat: { _id?: string }, ctx: ViewContext<ReactNode>)
               const inside = (t.path ?? []).map((up) => calledBy(up.title, up.root, 28));
               return (
                 <li key={t._id}>
-                  <a className="threads-row" href={repliesPath(t._id, beside, space ?? t.in)}>
+                  <a className="threads-row" href={repliesPath(t._id, beside, pageIn(t, space))}>
                     {inside.length
                       ? (
                         <span className="threads-path">

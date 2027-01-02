@@ -12,7 +12,7 @@
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { personOf } from "../../../../runtime/mod.ts";
-import { agentsShown, type Thread } from "../../../chat/contract.ts";
+import { agentsShown, placeIn, type Thread } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import { OS_NAMES } from "../../lib/program/release.ts";
@@ -20,7 +20,7 @@ import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
 import { answererOf, isSpace, NO_ONE_SPACE, staffOn, stateOf } from "../../lib/where.ts";
-import { nameOf, namesIn, outsideOf, placeOf } from "../../../spaces/contract.ts";
+import { nameOf, namesIn, outsideOf } from "../../../spaces/contract.ts";
 
 const ASKED = { terminal: "run commands", jobs: "start jobs", writes: "write or edit files" };
 
@@ -86,8 +86,8 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
       : "";
   const person = personOf(ctx.actor);
   // Where the conversation is.
-  if (!person || !thread.in) return undefined;
-  const place = placeOf("thread", { _id: thread._id, in: [thread.in].flat() });
+  const place = placeIn(thread);
+  if (!person || !place) return undefined;
   if (!isSpace(place, ctx)) return NO_ONE_SPACE;
   const desks = ctx.db.collection<Desk>("desk").find({ in: place }, {
     sort: { seen: -1 },

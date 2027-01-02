@@ -5,12 +5,20 @@
  * Trusted code asks here before it goes on as the system, and no one else
  * works this out.
  */
-import { type Context, forbidden, personOf } from "../../../runtime/mod.ts";
+import {
+  type Actor,
+  type Context,
+  forbidden,
+  matches,
+  personOf,
+  type ReadContext,
+} from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
 import { docKey, reachOf, type Verb, verbsOn } from "./reach.ts";
-import { ALL, listOf, type Seen, thingAt } from "./seen.ts";
+import { whole } from "./rules.ts";
+import { ALL, GUESTS, listOf, type Seen, spacesOn, thingAt } from "./seen.ts";
 
 export async function may(
   ctx: Context,
@@ -50,6 +58,66 @@ export async function mustSee(
   message: string,
 ): Promise<void> {
   if (!(await verbsAt(ctx, at)).has(verb)) throw forbidden(message);
+}
+
+/** Whether `actor` may make, take away or say who sees what has this list: in every space on it. */
+async function mayWhole(
+  actor: Actor | undefined,
+  verb: Verb,
+  list: Seen,
+  ctx: ReadContext,
+): Promise<boolean> {
+  if (!actor || actor.kind === "system") return true;
+  const reach = await reachOf(actor, ctx);
+  // A space put away is read, not written in: nothing new is only there.
+  const named = spacesOn(list);
+  const away = named.filter((space) => reach.get(space)?.can.has(verb) === false);
+  if (verb === "write" && named.length && away.length === list.length) return false;
+  const rule = await whole(actor, reach, verb, ctx);
+  return rule === true || matches({ in: list }, rule);
+}
+
+/**
+ * What the asker may do with what has this list, for a page to offer: work on it (`write`), and,
+ * as who may in every space on it, take it away or say who sees it (`whole`).
+ */
+export async function rightsTo(
+  ctx: ReadContext,
+  list: Seen,
+  verb: Verb = "write",
+): Promise<{ write: boolean; whole: boolean }> {
+  const { actor } = ctx;
+  if (!actor || actor.kind === "system") return { write: true, whole: true };
+  return {
+    write: verbsOn(list, await reachOf(actor, ctx)).has(verb),
+    whole: await mayWhole(actor, verb, list, ctx),
+  };
+}
+
+/**
+ * Refuses, in words for whoever called, making something with this list where the caller may not:
+ * what all spaces see is for who runs the org to make, and what several see, for who may write in
+ * each. Work that would show it to more people than are where it is asks its person first
+ * (`needs_approval`, showing `says`).
+ */
+export async function mustMake(ctx: Context, list: Seen, says: string): Promise<void> {
+  const { actor } = ctx;
+  // As it would be once its person said yes.
+  const yes = actor && {
+    ...actor,
+    approved: [...Array.isArray(actor.approved) ? actor.approved : [], ALL],
+  };
+  if (!await mayWhole(yes, "write", list, ctx.as())) {
+    throw forbidden(
+      list.includes(ALL) || list.includes(GUESTS)
+        ? "Only the org's owners and admins make what all spaces see. Make it in a space."
+        : list.length > 1
+        ? "Only someone who may write in every space that sees this makes things here. Make it " +
+          "in a space of yours."
+        : "You can read what's in this space but not add to it: an editor or a manager of it can.",
+    );
+  }
+  await mustCover(ctx, list, says);
 }
 
 /**

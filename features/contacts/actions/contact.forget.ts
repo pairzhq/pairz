@@ -18,6 +18,7 @@
 import { defineAction, failure, inPerson } from "../../../runtime/mod.ts";
 import { type Member, must } from "../../spaces/contract.ts";
 import type { Contact } from "../collections/contact.ts";
+import { placeIn, type Thread } from "../../chat/contract.ts";
 import { CONTACT } from "../contract.ts";
 
 export default defineAction({
@@ -34,11 +35,12 @@ export default defineAction({
       .map((m) => m.space.slice("thread:".length));
     if (input.chats) {
       // Each chat's own space decides: it may have moved since the contact came.
-      const threads = await system.db.collection<{ _id: string; in?: string }>("thread")
+      const threads = await system.db.collection<Pick<Thread, "_id" | "in">>("thread")
         .find({ _id: { $in: chats } });
       for (const thread of threads) {
-        if (thread.in) {
-          await must(ctx, "manage", thread.in, "Only those who manage its chats erase them.");
+        const place = placeIn(thread);
+        if (place) {
+          await must(ctx, "manage", place, "Only those who manage its chats erase them.");
         }
       }
       for (const thread of threads) await system.call("chat.erase", { thread: thread._id });

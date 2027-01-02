@@ -226,9 +226,9 @@ const commands: Commands = {
       if (!sure) {
         const moving = await term.runtime.query<Moving | null>("thread.moving", {
           thread: here,
-          to: to._id,
+          in: [to._id],
         });
-        if (!moving) return await term.print(dim("Usage: /move <space>, one /spaces lists."));
+        if (!moving?.to) return await term.print(dim("Usage: /move <space>, one /spaces lists."));
         const owners = [moving.to, ...moving.drew].flatMap((p) =>
           p.kind === "personal" && p.owner && p.owner !== term.me ? [p.owner] : []
         );
