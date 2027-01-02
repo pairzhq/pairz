@@ -9,7 +9,7 @@ export default tool({
   annotations: { readOnly: true },
   offer,
   description: "The routines in this space: what each sends, to whom, when it runs next. In " +
-    "another space you can read, give in (its id).",
+    "another space you can read, give in (its id), or * for the org's.",
   run: async (input: { in?: In }, ctx) => {
     const where = await whereFor(ctx, input.in, "read");
     if ("missing" in where) return where.missing;

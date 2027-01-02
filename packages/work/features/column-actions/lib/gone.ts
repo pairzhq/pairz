@@ -16,7 +16,7 @@ export async function gone(
   const { workflows, columns } = cardsOf(routine) ?? {};
   if (!workflows) return undefined;
   const found = await ctx.as().db.collection<Workflow>("workflow").find({
-    in: routine.in,
+    in: { $in: routine.in },
     _id: { $in: workflows },
   });
   if (!found.length) return "Its workflow was deleted.";

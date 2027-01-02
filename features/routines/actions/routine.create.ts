@@ -1,9 +1,10 @@
 /**
  * `routine.create`: a routine in a space, made by someone who may write
- * there (an editor): what it does (what to send, to which of the agents
+ * there (an editor), or in all of them (`in: "*"`), by who runs the org:
+ * what it does (what to send, to which of the agents
  * answering there; a tool of theirs to call; or another routine there to
- * run), when, and where it posts: always the same chat (`thread`, one in
- * that space they can read; else its first run's), a new one each run
+ * run), when, and where it posts: always the same chat (`thread`, one seen
+ * there that they can read; else its first run's, in each space), a new one each run
  * (`post: "new"`), or one for each document that starts it (`post: "card"`).
  * It runs as them from then on: its timer is set in the same commit. One
  * that something which happens starts has none: `routine.start` hears it.
@@ -24,7 +25,8 @@ import {
   worked,
 } from "../lib/routines.ts";
 import { type Given, normalize, whenOf } from "../lib/schedule.ts";
-import { may } from "../../spaces/contract.ts";
+import { chatPlace, covers, meets } from "../lib/places.ts";
+import { listOf, may, mustMake, only } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Makes a routine: a message to an agent, a tool or another routine, run in a " +
@@ -55,16 +57,32 @@ export default defineAction({
     }
     asked(ctx);
     inOwnName(ctx);
-    const schedule = await started(ctx, input.in, normalize(input.schedule as Given));
-    const work = await worked(ctx, input.in, input, schedule);
+    const list = await listOf(input.in, ctx.as());
+    await mustMake(ctx, list, input.name ?? input.text ?? "");
+    const schedule = await started(ctx, list, normalize(input.schedule as Given));
     const post = posted(input.post ?? "same", schedule);
     // Read as the caller: a chat they can't see is as good as not there.
     const chat = post === "same" && input.thread
       ? await ctx.db.collection<Thread>("thread").findOne({ _id: input.thread })
       : null;
-    if (post === "same" && input.thread && chat?.in !== input.in) {
+    const there = chat && chatPlace(chat);
+    const seen = there ? await listOf(there, ctx.as()) : [];
+    if (post === "same" && input.thread && !meets(seen, list)) {
       throw invalid("That chat isn't in this space, or isn't yours to see: pick one that is.");
     }
+    if (chat && schedule.kind === "event" && !covers(seen, list)) {
+      throw invalid(
+        "More spaces see that chat than what starts this: pick one that only its spaces see.",
+      );
+    }
+    // It works where it posts: in a chat several spaces see, with what they all have.
+    const work = await worked(
+      ctx,
+      there && only(seen) === undefined ? there : input.in,
+      list,
+      input,
+      schedule,
+    );
     const chatName = input.chatName?.trim();
     const id = crypto.randomUUID();
     const at = new Date().toISOString();
@@ -72,7 +90,7 @@ export default defineAction({
     await ctx.transaction(async (tx) => {
       await tx.db.collection("routine").insertOne({
         _id: id,
-        in: input.in,
+        in: list,
         name: input.name?.trim() || nameFrom(work.text ?? work.tool?.name ?? ""),
         ...work,
         schedule,

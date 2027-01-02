@@ -1,11 +1,11 @@
 /**
- * `routine.delete`, by its maker or a manager of its space: its timer goes,
- * and it with its runs, and what they wait on someone for. The chats it
+ * `routine.delete`, by its maker or who manages all its spaces: its timer
+ * goes, and it with its runs, and what they wait on someone for. The chats it
  * posted in stay, as they are.
  */
 import { defineAction, people } from "../../../runtime/mod.ts";
 import { withdraw } from "../../chat/contract.ts";
-import { asked, type ById, editable, timerOf } from "../lib/routines.ts";
+import { asked, type ById, editable, forbidden, timerOf } from "../lib/routines.ts";
 
 export default defineAction({
   description: "Deletes a routine; the chats it posted in stay",
@@ -15,10 +15,14 @@ export default defineAction({
     asked(ctx);
     const found = await editable(ctx, routine);
     await ctx.transaction(async (tx) => {
-      await tx.db.collection("routine").deleteOne({ _id: routine });
-      await tx.db.collection("routineRun").deleteMany({ routine });
+      const gone = await tx.db.collection("routine").deleteOne({ _id: routine });
+      if (!gone.deletedCount) {
+        throw forbidden("Only who may write in every space this routine runs in deletes it.");
+      }
       tx.unschedule(timerOf(routine));
     });
+    // Its runs go with it, those of spaces its maker isn't in too.
+    await ctx.as().db.collection("routineRun").deleteMany({ routine });
     // Its tool's calls that wait for a yes have no run to go on with.
     await withdraw(ctx, {
       "origin.id": routine,
