@@ -1,3 +1,30 @@
+## Unreleased
+
+### Fixed
+
+- **A conversation whose summaries stop still gets its answers.** When an org's credits ran out and
+  its agents went on working on people's own plans, messages waited for their summaries (rc.120).
+  After some hours they were more than one read may carry (16 MiB): summaries failed from then on,
+  credit or not, where prompts start stopped moving, and then each message was answered with
+  "something went wrong". A summarizer that failed for hours ended the same way. Now:
+  - **Where prompts start moves whether or not the summaries can be written.** As before, a prompt
+    takes up to twice the tail's maximum, and says how many earlier messages it leaves out.
+  - **What waits is read from the conversation,** 64 messages at a time and each one alone, so no
+    run or read grows with it. With no credit, an exchange in a conversation of 1,500 messages
+    read 23 documents, not 1,800.
+  - **Nothing said is left out.** A message that a failed run never counted gets its line in its
+    place, and so does a step whose tools ran for so long that the summaries had gone past its time.
+  - **Prompts change once when it catches up,** as the last line is written, so the provider's cache
+    holds as it did: on a test conversation the share read from it is what rc.134 had, with credit
+    and without.
+- **A turn of several hundred heavy steps no longer fails the message after it.** One read answers
+  up to 64 MiB (it was Oxian's 16).
+- **Memory notes that wait for credit are read 40 at a time,** not all at once first.
+
+**Upgrading.** Nothing to do: a conversation already stuck answers the next message, and has its
+summaries written meanwhile, which the org's credit pays for. Going back to rc.134 needs nothing put
+back, but messages still waiting for a summary then never get one.
+
 ## 1.0.0-rc.134 — 2027-01-01
 
 ### Fixed
