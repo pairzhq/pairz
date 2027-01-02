@@ -352,7 +352,7 @@ org's owners take one off (`agent.delete`), the org's own document of that agent
 agent of the app's. It stays off if the plugin is taken away and installed again, until
 `agent.restore` or `agent.reset` puts it back.
 
-In a front end, `pluginsWeb` adds Plugins to the org's page, for its owners and admins.
+In a front end, `pluginsWeb` adds Plugins to the org's page, where its owners and admins install.
 
 ## From outside
 

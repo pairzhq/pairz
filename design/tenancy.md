@@ -65,7 +65,7 @@ membership and the org's own people line up without a mapping.
 Since 2026-11-09 the directory is a product package, `@pairz/directory` (see
 [features.md](features.md)): an app serving one org has none of it. Its front end (`directoryWeb`)
 fills the web shell's `orgs` slot (the switcher, going between orgs, staff's line) and draws the
-org's page (`/org`) and the platform console (`/console`); the roles in an org, below, stay the
+platform console (`/console`); the org's page (`/org`) and the roles in an org, below, are the
 spaces feature's, in every org's runtime.
 
 ## Signing in and entering an org

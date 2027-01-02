@@ -114,7 +114,7 @@ shapes, for features built on them (`@pairz/work/contract`), with the same names
 | Package            | What it has                                                                                                                                                           |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@pairz/work`      | `boards` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `columnActionsWeb`, `documentsWeb` |
-| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                          |
+| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, staff's console                                                                          |
 | `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                         |
 | `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                              |
 | `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                   |
@@ -1534,8 +1534,8 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Start an app](guides/the-compiler.md#start-an-app).
 - Assemble features from declarations → `pairz gen` →
   [The files and their names](guides/the-compiler.md#the-files-and-their-names).
-- Declare what the browser reads besides Views (`spaceTabs`, `suggestions`, `welcome`) →
-  `resources/web/` →
+- Declare what the browser reads besides Views (`tabs`, `suggestions`, `welcome`) → `resources/web/`
+  →
   [What the browser reads besides Views](guides/the-compiler.md#what-the-browser-reads-besides-views).
 - Load only one host's declarations → `#pairz/features/<name>/web.ts` →
   [Load a feature](guides/the-compiler.md#load-a-feature).
