@@ -41,7 +41,7 @@
 import type { Actor, Labels, ReadContext } from "../../../runtime/mod.ts";
 import { behalfOf, whereOf } from "../../../runtime/mod.ts";
 import { beyond } from "./audience.ts";
-import { CHAT, coverOf, narrows, sharedWith } from "./reach.ts";
+import { approved, CHAT, coverOf, narrows, sharedWith } from "./reach.ts";
 import type { Shared } from "./rules.ts";
 import { isAll, placeKey, type Seen, spacesOn } from "./seen.ts";
 
@@ -98,11 +98,6 @@ export const needsApproval = (to: string, named: string, preview?: string) => {
 /** An agent answering in a conversation (`thread`), if that's who `actor` is. */
 const atWork = (actor: Actor | undefined) =>
   actor?.kind === "agent" && typeof actor.thread === "string" ? actor : undefined;
-
-/** Whether one of these places was approved for this work (`approved`, set by its turn from a yes). */
-const approved = (actor: Actor, ...places: unknown[]) =>
-  Array.isArray(actor.approved) &&
-  places.some((one) => (actor.approved as unknown[]).includes(one));
 
 export const labels: Labels = {
   read(collection, docs, ctx) {
