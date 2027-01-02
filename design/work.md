@@ -175,7 +175,7 @@ machine agreed, medians within 3%.)
   | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
   | sessions and accounts | `session.end`, `account.connect`, `account.complete`, `account.callback`, `account.disconnect`, `modelKey.set/remove`                                                                                  |
   | who's where           | `space.create`, `space.leave`, `member.set`, `member.remove`, `invitation.*`, `request.*`, `org.role`, `org.remove`, `org.invite`, `org.uninvite`, `org.rename`                                        |
-  | showing to new eyes   | `share`, `chat.move`, `memory.move`, `app.publish`                                                                                                                                                     |
+  | showing to new eyes   | `share`, `seen.set`, `chat.move`, `app.publish`                                                                                                                                                        |
   | trust                 | `agent.create/update/delete`, `api_key.*`, `computer.code`, `computer.work`, `computer.approve`, `computer.allowOrigin`, `computer.forgetGrant`, `contact.forget`, `voice.block/unblock`, `whatsapp.*` |
   | money                 | `tiers.choose`, `tiers.pick`, `billing.setPlan/grant/waive/pay/budget/redeem/checkout/portal`                                                                                                          |
 

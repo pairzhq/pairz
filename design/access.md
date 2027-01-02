@@ -264,11 +264,24 @@ The access feature's first part, `spaces` (`features/spaces`):
 - **A Personal space is its person's alone:** only agents join it (to work there for them). Inviting
   a person or a space into it, granting a request for it, or asking into it (`request_access`) is
   refused: working with others is what shared spaces are for.
-- **Moving a conversation** (`chat.move`, `/move <space>`): a person who may write in both spaces
-  moves it with everything in it (messages, files, the subthreads agents opened) in one commit, or
-  none of it; the rules check both ends. Answers marked as drawing on other spaces keep their marks;
-  forks and the memories learned in it stay. Not while an agent is writing in it (a running turn
-  writes where the conversation was when it started; a waiting one reads it again when resumed).
+- **Who sees a conversation** is its list (`seen.set`): one space, several, or all of them. Moving
+  it (`chat.move`, `/move <space>`) is the same, to another space alone. Whoever may write in every
+  space on the list, before and after, changes it; what all spaces see, who runs the org. Messages
+  and files don't keep a list, they say their **place**: the one space, `*`, or the conversation
+  itself when several see it. So going from several spaces to several others writes the list alone.
+  Between one, several and all, what's in it is rewritten (`chat.place`), in pages, each its own
+  commit that says how far it got, and a timer goes on from there: 270,000 messages took 44 s in the
+  background, the caller waiting 4. **The list changes first:** who's taken off loses it in that
+  commit; who's on both lists misses nothing (a message not yet rewritten is read by the list of the
+  conversation it's in); who's new sees its history arrive. Forks and what was learned in it stay.
+  Not while an agent is writing in it (a running turn writes where the conversation was when it
+  started; a waiting one reads it again when resumed). A contact's chat and a space's first channel
+  stay in one space.
+- **What's said where more than one space reads.** An agent in such a channel reads what all its
+  readers do, and its person's own Personal space; what it learns there gets the channel's list, so
+  it comes back only where everyone could have read it. From one space to a channel others read, its
+  person says yes first, told how many would. Who answers there: the agents every space on the list
+  has; for all spaces, the org's team, and the org's default (`space.agent` with `space: "*"`).
 - **Views follow reach:** what the rules read for an observed View counts as its reads, so being let
   in or removed changes what it shows at once.
 - **Measured** (`examples/access-bench.ts`, 100k notes in 1,000 spaces, latest 50 through the

@@ -410,10 +410,10 @@ page; it's how the web does what the terminal's slash commands do.
 - **Steps** are lists over the one before ("Move “Plan” to…", then a space), a View or items for
   what's typed (a new name), or a question (`confirm`: archive it?); Escape and Backspace go back. A
   step's `pick` is what a value chosen further on does: spaces' picker (`space.pick`, the only one)
-  hands the space chosen to whatever asked (`chat.move`, `memory.move`, `note.move`,
-  `computer.move`). Items' menus open the palette at such a step (`openPalette(step)`, as `go` moves
-  on from anywhere), so moving looks and works the same from a menu or from ⌘K. An item may show a
-  View in a dialog instead (inviting someone: `space.invite`).
+  hands the space chosen to whatever asked (`chat.move`, `seen.set`, `note.move`, `computer.move`).
+  Items' menus open the palette at such a step (`openPalette(step)`, as `go` moves on from
+  anywhere), so moving looks and works the same from a menu or from ⌘K. An item may show a View in a
+  dialog instead (inviting someone: `space.invite`).
 - **The shell adds its own:** the side panel, home, signing out.
 - **Keyboard first, and accessible:** a modal `<dialog>` (focus kept in it, given back after), its
   field a combobox over a listbox of grouped options (the active one by `aria-activedescendant`), ↑

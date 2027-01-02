@@ -7,9 +7,10 @@ order: 11
 
 # Chats: their lists, archive and files
 
-A chat is a `thread` document of the chat feature, in a space (`in`). People find chats in lists:
-the sidebar, a space's Chats tab, the command palette, the terminal's `/threads`. Agents find them
-with `list_conversations`. Every one of those lists is one named query, `thread.recent`.
+A chat is a `thread` document of the chat feature, with the spaces that see it (`in`, a list).
+People find chats in lists: the sidebar, a space's Chats tab, the command palette, the terminal's
+`/threads`. Agents find them with `list_conversations`. Every one of those lists is one named query,
+`thread.recent`.
 
 When a chat's work is done, a person archives it. It's put away, for everyone who sees it, until
 someone restores it or a new message brings it back.
@@ -38,6 +39,29 @@ const chats = ctx.db.collection("thread").query<Thread[]>("recent", { in: space 
 It answers at most `limit` chats (20 unless asked). A chat's subthreads, which agents open beside
 it, aren't listed: they show under the message that opened them. A chat's staff notes (a contact's
 chat's, see `chat.notes`) are listed beside it.
+
+## Who sees a chat
+
+A chat's `in` is a list: one space (`["alpha"]`), several (`["alpha", "beta"]`), or all of them and
+new ones (`["*"]`; `["*", "*guests"]` lets the org's guests read it too). `seen.set` changes it, for
+whoever may write in every space on it; what all spaces see, for who runs the org. `chat.move` shows
+it to another space instead.
+
+```ts
+await runtime.call("chat.open", { in: "*", title: "general", channel: true }, { actor: owner });
+await runtime.call("seen.set", { on: "thread", id: launch, in: ["alpha", "beta"] }, { actor: ana });
+```
+
+- **In lists.** With `in: space`, `thread.recent` answers what that space sees, what all see
+  included; `named: true` leaves only what names it. `in: "*"` answers the org's.
+- **Messages and files** say one place (`in`, a string): the space, `"*"`, or, when several spaces
+  see the chat, the chat (`thread:<id>`). In code, `placeIn(thread)` gives it, and `spaceIn(thread)`
+  the one space, if there's only one (`pairz/features/chat/contract`). A tool's `ctx.in` is a place
+  too.
+- **A long chat** may take a while to follow: its thread says how far it got (`showing`), and who's
+  taken off loses it at once.
+- **What can't:** a chat with someone outside the org stays in one space; a space's first channel
+  stays in its space; a thread under a message goes with its chat.
 
 ## Archiving a chat
 
