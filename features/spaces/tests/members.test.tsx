@@ -134,7 +134,7 @@ const pick = async (name: string, value: string) => {
   assert(select, name);
   await act(() => {
     select.value = value;
-    select.dispatchEvent(new window.Event("change", { bubbles: true }));
+    select.dispatchEvent(new globalThis.Event("change", { bubbles: true }));
   });
   await settled();
 };
@@ -144,7 +144,7 @@ const type = async (name: string, value: string) => {
   const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")!.set!;
   await act(() => {
     set.call(input, value);
-    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    input.dispatchEvent(new globalThis.Event("input", { bubbles: true }));
   });
 };
 
@@ -175,7 +175,7 @@ test("who runs the org has everyone once, and changes them in one sheet", async 
       const role = document.querySelector<HTMLSelectElement>(".member-body > .pairz-field select")!;
       await act(() => {
         role.value = "finance";
-        role.dispatchEvent(new window.Event("change", { bubbles: true }));
+        role.dispatchEvent(new globalThis.Event("change", { bubbles: true }));
       });
       await settled();
       assertEquals(rows()[2], "Cy | cy@example.com · In Alpha | Finance");
