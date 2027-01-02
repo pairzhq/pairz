@@ -311,6 +311,30 @@ test("one that posts in a chat its spaces share runs there once, and in its othe
   }
 });
 
+test("one for all asks an agent all spaces have, in each space's own chat; one they lack isn't asked", async () => {
+  const { rt, advance } = await start();
+  try {
+    const asks = { ...hourly, tool: undefined, text: "What's new?" };
+    const routine = await make(rt, { ...asks, agent: "lead" });
+    await advance(HOUR);
+    await advance(PACE);
+    await advance(PACE);
+    const all = await runs(rt, routine);
+    assertEquals(ran(all), ["alpha", "beta", "hr"]);
+    assertEquals(new Set(all.map((run) => run.outcome)), new Set(["sent"]));
+    const chats = await rt.call<Thread[]>("t.find", { c: "thread" }, own);
+    assertEquals(
+      all.map((run) => chats.find((chat) => chat._id === run.thread)?.in),
+      all.map((run) => [run.in]),
+    );
+    const answered = await rt.call<Doc[]>("t.find", { c: "message", f: { from: "lead" } }, own);
+    assertEquals(answered.length, 3);
+    assertStringIncludes(await refusal(make(rt, { ...asks, agent: "nobody" })), "nobody");
+  } finally {
+    await rt.close();
+  }
+});
+
 test("what happens starts it once: where what it's about is seen and it runs", async () => {
   const { rt, settle } = await start();
   try {

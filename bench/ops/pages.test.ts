@@ -43,13 +43,27 @@
  *     by a title few have (it looks in them all)  3,251 / 21,222
  *
  * (Choosing one of 20,000 by its title took at most 71 ms the first time, PostgreSQL 16.)
+ *
+ * Measured 2027-01-02, in pages, for what the Documents page reads (who may do what with each, and
+ * the spaces its reader is in, counted), with 1,000 / 50,000 documents of 20 spaces:
+ *
+ *   a space's latest 50                           679 / 888
+ *   the org's, for someone in three spaces        825 / 1,081
+ *   the org's, for who runs it                    37 / 47
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Outline } from "../../features/history/mod.ts";
-import { type Actor, defineFeature, type Store, type ViewContext } from "../../runtime/mod.ts";
+import {
+  type Actor,
+  defineFeature,
+  type Doc,
+  type Runtime,
+  type Store,
+  type ViewContext,
+} from "../../runtime/mod.ts";
 import { type PostgresPool, postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { env, test } from "../../testing/mod.ts";
-import { workflows } from "../../packages/work/mod.ts";
+import { documents, workflows } from "../../packages/work/mod.ts";
 import type { Card, Workflow } from "../../packages/work/contract.ts";
 import { cardReads } from "../../packages/work/features/workflows/lib/cards.ts";
 import { listedAt } from "../../features/spaces/contract.ts";
@@ -389,10 +403,122 @@ const seen = (url: string, n: number) =>
     return seen.pages;
   });
 
+/** Documents of the person's spaces, as stored: 1,000 a commit. */
+async function put(
+  open: () => Promise<Store>,
+  collection: string,
+  n: number,
+  doc: (k: number) => Doc,
+) {
+  const store = await open();
+  const { epoch } = await store.open();
+  for (let from = 0; from < n; from += 1_000) {
+    const docs = Array.from({ length: Math.min(1_000, n - from) }, (_, i) => doc(from + i));
+    await store.transaction(epoch, (tx) => tx.insert(collection, docs));
+  }
+  await store.close();
+}
+
+/** Twenty spaces; Ana runs the org, and Bob is in three of them. */
+async function spaces20(runtime: Runtime) {
+  await runtime.call("put", {
+    docs: [
+      ...Array.from(
+        { length: 20 },
+        (_, i) => ["space", { _id: `space-${i}`, name: `${i}`, kind: "shared" }],
+      ),
+      ["member", { _id: "*|person:ana", space: "*", member: "person:ana", role: "owner" }],
+      ["member", { _id: "*|person:bob", space: "*", member: "person:bob", role: "member" }],
+      ...[3, 7, 18].map((i) => ["member", {
+        _id: `space-${i}|person:bob`,
+        space: `space-${i}`,
+        member: "person:bob",
+        role: "editor",
+      }]),
+    ],
+  });
+}
+
+const putting = defineFeature({
+  name: "putting",
+  actions: {
+    put: {
+      run: async (ctx, { docs }: { docs: [string, Doc][] }) => {
+        for (const [on, doc] of docs) await ctx.as().db.collection(on).insertOne(doc);
+      },
+    },
+  },
+});
+
+/** One list in ten is all spaces', one of all but one, one of two spaces; the rest are one's. */
+const seenBy = (k: number) =>
+  k % 10 === 0
+    ? ["*"]
+    : k % 10 === 1
+    ? ["*", "-", "-space-18"]
+    : k % 10 === 2
+    ? [`space-${k % 19}`, "space-19"]
+    : [`space-${k % 20}`];
+
+/** The pages it takes to list the latest 50 of `n` documents: a space's, the org's, and search. */
+const documentsOf = (url: string, n: number) =>
+  within(url, async (base, schema) => {
+    const features = [documents, putting];
+    const first = await start(features, postgresStore({ pool: base, schema }));
+    await spaces20(first.runtime);
+    await first.runtime.close();
+    await put(() => postgresStore({ pool: base, schema }), "document", n, (k) => {
+      const at = new Date(1.7e12 + k * 60_000).toISOString();
+      return {
+        _id: `doc-${k}`,
+        in: seenBy(k),
+        title: `Document ${k}`,
+        text: crypto.randomUUID().repeat(40),
+        version: 1,
+        bytes: 1_440,
+        by: "person:ana",
+        at,
+        savedBy: "person:ana",
+        savedAt: at,
+      };
+    });
+    await base.writes.query(`ANALYZE "${schema}".nodes`);
+    const { seen, pool } = counting(base);
+    const { runtime } = await start(features, postgresStore({ pool, schema }));
+    await runtime.idle();
+    const pages: Record<string, number> = {};
+    for (
+      const [what, who, asked] of [
+        ["space", "bob", { in: "space-18", limit: 50 }],
+        ["org, member", "bob", { in: "*", limit: 50 }],
+        ["org, owner", "ana", { in: "*", limit: 50 }],
+      ] as const
+    ) {
+      seen.pages = 0;
+      const found = await runtime.query<unknown[]>("document.list", asked, {
+        actor: { kind: "person", id: who },
+      });
+      assertEquals(found.length, 50, what);
+      pages[what] = seen.pages;
+    }
+    await runtime.close();
+    return pages;
+  });
+
 for (const [name, url] of Object.entries(databases)) {
   test(`${name}: what a space sees is found as quickly among many documents as among few`, async () => {
     const [few, many] = [await seen(url, 1_000), await seen(url, 20_000)];
     assert(many < few * 1.5, `${many} pages at 20,000 documents, ${few} at 1,000`);
+  });
+
+  test(`${name}: a page of documents reads as much among many as among few`, async () => {
+    const [few, many] = [await documentsOf(url, 1_000), await documentsOf(url, 20_000)];
+    for (const [what, pages] of Object.entries(few)) {
+      assert(
+        many[what] < pages * 1.5,
+        `${what}: ${many[what]} at 20,000 documents, ${pages} at 1,000`,
+      );
+    }
   });
 
   test(`${name}: a turn reads as much of the database in a long channel as in a short one`, async () => {
