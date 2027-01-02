@@ -50,7 +50,12 @@ export type WentBack = {
 };
 
 /** The upgrades of this release: made again as it next opens the store. */
-const UPGRADED = ["member.upgradeAgents", "mcp.upgradePersonal", "plugin.upgradeInstalls"];
+const UPGRADED = [
+  "member.upgradeAgents",
+  "mcp.upgradePersonal",
+  "routine.upgradeLast",
+  "plugin.upgradeInstalls",
+];
 
 /** The spaces people share, by name; those somebody reads who doesn't read what all spaces see. */
 type Places = { spaces: string[]; guests: Set<string>; owner?: string };

@@ -12,15 +12,21 @@ export default defineAction({
   run: async (ctx) => {
     const system = ctx.as();
     const runs = system.db.collection<RoutineRun>("routineRun");
-    const routines = await system.db.collection("routine").find({}, { projection: { _id: 1 } });
+    // Marks from before the release before was gone back to say what was latest then.
+    await runs.updateMany({ last: true }, { $unset: { last: "" } });
+    const started = { times: { $exists: false } };
+    const routines = await runs.aggregate<{ _id: string }>([
+      { $match: started },
+      { $group: { _id: "$routine" } },
+    ]);
     let marked = 0;
     for (const { _id: routine } of routines) {
       const latest = await runs.aggregate<{ _id: string; at: string }>([
-        { $match: { routine, times: { $exists: false } } },
+        { $match: { routine, ...started } },
         { $group: { _id: "$in", at: { $max: "$at" } } },
       ]);
       for (const { _id: place, at } of latest) {
-        await runs.updateOne({ routine, in: place, at, times: { $exists: false } }, {
+        await runs.updateOne({ routine, in: place, at, ...started }, {
           $set: { last: true },
         });
         marked++;
