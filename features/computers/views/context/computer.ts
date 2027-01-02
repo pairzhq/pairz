@@ -87,8 +87,8 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
       : "";
   const person = personOf(ctx.actor);
   // Where the conversation is.
-  const place = placeIn(thread);
-  if (!person || !place) return undefined;
+  if (!person || !thread.in) return undefined;
+  const place = placeIn(thread)!;
   if (!isSpace(place, ctx)) return NO_ONE_SPACE;
   const desks = ctx.db.collection<Desk>("desk").find({ in: place }, {
     sort: { seen: -1 },

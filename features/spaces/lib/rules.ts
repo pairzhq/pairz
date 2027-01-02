@@ -239,11 +239,10 @@ async function severalOf(
   type Thing = { _id: string; in: string[] };
   const things = ctx.db.collection<Thing>(of);
   if (!named) {
-    const found = await things.find(
-      every([{ "in.1": { $exists: true } }, ...(sees === true ? [] : [sees])]),
-      { projection: { in: 1 } },
-    );
-    return found.map((doc) => placeOf(of, doc)).filter((place) => place !== GUESTS);
+    // Few, in the whole org, and the same for whoever asks: read once, then told apart here.
+    const found = await things.find({ "in.1": { $exists: true } }, { projection: { in: 1 } });
+    return found.filter((doc) => sees === true || matches(doc, sees))
+      .map((doc) => placeOf(of, doc)).filter((place) => place !== GUESTS);
   }
   const found = await things.find({ _id: { $in: named } }, { projection: { in: 1 } });
   const places = new Set<string>();

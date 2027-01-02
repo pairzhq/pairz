@@ -106,10 +106,10 @@ function seeing(ctx: ViewContext, at: Seen): Seen | undefined {
 export function skillsShown(
   ctx: ViewContext,
   agent: string,
-  thread: { in?: string | Seen },
+  thread: { in?: Seen },
 ): Shown[] | undefined {
   if (!thread.in) return merged(ctx, agent, []);
-  const list = seeing(ctx, [thread.in].flat());
+  const list = seeing(ctx, thread.in);
   const made = list && ctx.db.collection<SkillDoc>("skill").find(usedIn(list), BY_NAME).value;
   return made && merged(ctx, agent, made);
 }
