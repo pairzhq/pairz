@@ -11,64 +11,54 @@ import type { FieldType, Stage, Workflow } from "../../contract.ts";
 import { fieldSaid, type GivenField, kept, onWorkflow } from "../../lib/workflow-fields.ts";
 import { columnOf, fold } from "../../lib/columns.ts";
 import { onWorkflow as saidOn } from "../../lib/said.ts";
-import {
-  ELSEWHERE,
-  type In,
-  inSpace,
-  seenSaid,
-  spacesNamed,
-  workflowNamed,
-} from "../../lib/tools.ts";
+import { type In, inSpace, seenSaid, spacesNamed, workflowNamed } from "../../lib/tools.ts";
 
 type FieldChange = {
   /**
-   * The field's name now, or a new field's.
+   * Its name now, or a new one's.
    * @minLength 1
    * @maxLength 60
    */
   name: string;
   /**
-   * Its new name.
    * @minLength 1
    * @maxLength 60
    */
   rename?: string;
-  /** What it holds: say it for a new field. */
+  /** Said for a new one. */
   type?: FieldType;
-  /** A card needs it filled in to leave the first column. */
+  /** Needed to leave the first column. */
   required?: boolean;
-  /** A choice's options, by name: the whole list, in order. Cards keep one you take off. */
+  /** A choice's, all of them, in order. Cards keep one taken off. */
   options?: string[];
-  /** A card field's: whether it points to several cards, rather than one. */
+  /** A card field's: it points to several. */
   many?: boolean;
-  /** A card field's: the only workflow whose cards it points to, by name or id; empty for any. */
+  /** A card field's: only this workflow's cards (its name or id); empty, any. */
   workflow?: string | null;
-  /** Its place among the fields: 1 is first, and the first two show on the cards. */
+  /** 1 is first; the first two show on the cards. */
   place?: number;
-  /** Take it off the workflow. Cards keep their values: name it again to bring it back. */
+  /** Take it off. Naming it again brings it back, with its cards' values. */
   remove?: boolean;
 };
 
 type ColumnChange = {
   /**
-   * The column's name now (or its id), or a new column's.
+   * Its name now, or its id, or a new one's.
    * @minLength 1
    * @maxLength 40
    */
   name: string;
   /**
-   * Its new name.
    * @minLength 1
    * @maxLength 40
    */
   rename?: string;
-  /** What its cards are, whatever its name: "Lab work" may be doing, "Paused" blocked. */
+  /** What its cards are, whatever its name: "Lab work" is doing. */
   stage?: Stage;
-  /** Its place, left to right: 1 is first. */
+  /** 1 is leftmost. */
   place?: number;
-  /** Take it off the workflow; into says where its cards go. */
   remove?: boolean;
-  /** With remove: the column its cards go to, by name or id. */
+  /** With remove: the column its cards go to. */
   into?: string;
 };
 
@@ -184,13 +174,14 @@ async function mayTakeOff(
 export default tool({
   code: true,
   offer: inSpace,
-  description: "Set up a workflow in this space (its first unless you name one): its name, what " +
-    "it's for, its columns and its cards' own fields: add one, rename it, change it, move it, take " +
-    "it off or bring it back (what you don't name stays as it is); who sees it, and who sees every " +
-    "card; or archive or delete it. Every space that sees it has the same setup, so changing it " +
-    "takes someone who may change things in each. What a card entering a column starts is a " +
-    "routine, on card.created and card.updated, where doc.workflow and doc.column are theirs " +
-    "(their ids) and changed is column." + ELSEWHERE,
+  description:
+    "Set up a workflow of this space (its first, unless you name one): its name, what it's " +
+    "for, its columns and its cards' own fields (add, rename, change, move, take off, bring " +
+    "back: what you don't name stays as it is), who sees it and who sees every card; or " +
+    "archive or delete it. Every space that sees it has the same setup, so changing it takes " +
+    "someone who may change things in each. To have a card that enters a column start " +
+    "something, set up a routine on card.created and card.updated, where doc.workflow and " +
+    "doc.column are their ids and changed is column.",
   run: async (input: {
     in?: In;
     /** Its name or id. */
@@ -201,19 +192,18 @@ export default tool({
      * @maxLength 80
      */
     name?: string;
-    /** What it's for, in a line or two; empty to clear. */
+    /** What it's for; empty clears. */
     description?: string | null;
-    /** The fields to change, by name, one change each. */
+    /** One change for each field named. */
     fields?: FieldChange[];
-    /** The columns to change, by name, one change each. */
+    /** One change for each column named. */
     columns?: ColumnChange[];
-    /** The spaces that see it, by name or id, or all: the whole list. */
+    /** Every space that's to see it, by name or id, or all. */
     seen_by?: string[];
-    /** The spaces, of those, that see every card, whoever's it is: the whole list; none for nobody. */
+    /** Those of them that see every card, whoever's; [] for none. */
     every_card?: string[];
-    /** Whether it's put away, apart from those in use. */
     archived?: boolean;
-    /** Delete it, with its cards: your person is asked first. */
+    /** With its cards; your person is asked first. */
     delete?: boolean;
   }, ctx) => {
     const where = await workIn(ctx, input.in, "write");

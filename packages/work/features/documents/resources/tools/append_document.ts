@@ -1,12 +1,12 @@
 /** `append_document`, for agents: text added to the end of a document. */
 import { tool } from "pairz/features/chat/contract";
-import { change, ELSEWHERE, type In, inSpace } from "../../lib/tools.ts";
+import { change, type In, inSpace } from "../../lib/tools.ts";
 
 export default tool({
   code: true,
   offer: inSpace,
   description: "Add text to the end of a document of this space (by its title or id), after a " +
-    "blank line. Markdown." + ELSEWHERE,
+    "blank line. Markdown.",
   // At most 4 × LIMIT characters (tests/documents/limits.test.ts).
   run: ({ document, text, in: there }: {
     /**

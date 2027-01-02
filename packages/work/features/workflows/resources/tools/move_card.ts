@@ -2,29 +2,22 @@
 import { tool, workIn } from "pairz/features/chat/contract";
 import { usual } from "../../lib/order.ts";
 import { cardNamed, onWorkflow } from "../../lib/said.ts";
-import {
-  cardFound,
-  columnNamed,
-  ELSEWHERE,
-  type In,
-  inSpace,
-  workflowNamed,
-} from "../../lib/tools.ts";
+import { cardFound, columnNamed, type In, inSpace, workflowNamed } from "../../lib/tools.ts";
 
 export default tool({
   code: true,
   offer: inSpace,
-  description: "Move a card in this space (by its id from read_workflow, or its title) to a " +
-    "column of its workflow, by the column's name or id: when its state changes, not later. At " +
-    "the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: " +
-    "read_workflow says which." + ELSEWHERE,
+  description:
+    "Move a card in this space to a column of its workflow when its state changes, not " +
+    "later. It goes to the column's bottom (a finished column's top) unless you say. A card " +
+    "entering some columns starts work: read_workflow says which.",
   run: async (input: {
     in?: In;
-    /** Its id, or its title. */
+    /** Its id (from read_workflow), or its title. */
     card: string;
-    /** The column's name or id. */
+    /** Its name or id. */
     column: string;
-    /** The workflow's name or id, if the title is on several. */
+    /** Its name or id, if the title is on several. */
     workflow?: string;
     at?: "top" | "bottom";
   }, ctx) => {

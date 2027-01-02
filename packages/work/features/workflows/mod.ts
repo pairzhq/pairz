@@ -1245,7 +1245,7 @@ export const workflows: Feature = defineFeature({
           "properties": {
             "assignee": {
               "type": "string",
-              "description": "Who owns it: me (you), an agent's name, or a person's name or email."
+              "description": "me (you), an agent's name, or a person's name or email."
             },
             "at": {
               "type": "string",
@@ -1253,15 +1253,15 @@ export const workflows: Feature = defineFeature({
                 "bottom",
                 "top"
               ],
-              "description": "Where in the column (by default the bottom, or a finished column's top)."
+              "description": "By default the bottom, or a finished column's top."
             },
             "column": {
               "type": "string",
-              "description": "The column's name or id."
+              "description": "Its name or id."
             },
             "description": {
               "type": "string",
-              "description": "Markdown: the outcome, how we'll know it's done, any blocker."
+              "description": "Markdown."
             },
             "due": {
               "type": "string",
@@ -1291,18 +1291,18 @@ export const workflows: Feature = defineFeature({
                   }
                 ]
               },
-              "description": "The workflow's own fields, by name, a choice by its option's, a card by its title or id: {\"Pages\": 12, \"Size\": \"Small\", \"Needs\": [\"Saved cards\"]}."
+              "description": "By name; a choice by its option's, a card by its title or id: {\"Pages\": 12, \"Size\": \"Small\", \"Needs\": [\"Saved cards\"]}."
             },
             "for": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "The spaces it's for, by name or id, or all, among those that see the workflow."
+              "description": "The spaces it's for, by name or id, or all."
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             },
             "labels": {
               "type": "array",
@@ -1319,7 +1319,7 @@ export const workflows: Feature = defineFeature({
             },
             "workflow": {
               "type": "string",
-              "description": "The workflow's name or id."
+              "description": "Its name or id."
             }
           },
           "required": [
@@ -1353,7 +1353,7 @@ export const workflows: Feature = defineFeature({
                       "review",
                       "todo"
                     ],
-                    "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                    "description": "What its cards are, whatever its name: \"Lab work\" is doing."
                   }
                 },
                 "required": [
@@ -1362,7 +1362,7 @@ export const workflows: Feature = defineFeature({
                 ],
                 "additionalProperties": false
               },
-              "description": "Its columns, left to right (only if the usual ones don't fit)."
+              "description": "Left to right, if the usual ones don't fit."
             },
             "description": {
               "type": "string",
@@ -1375,7 +1375,7 @@ export const workflows: Feature = defineFeature({
                 "properties": {
                   "many": {
                     "type": "boolean",
-                    "description": "A card field's: it points to several cards (the epic is one; what it needs may be many)."
+                    "description": "A card field's: it points to several."
                   },
                   "name": {
                     "type": "string",
@@ -1387,11 +1387,11 @@ export const workflows: Feature = defineFeature({
                     "items": {
                       "type": "string"
                     },
-                    "description": "A choice's options, by name."
+                    "description": "A choice's."
                   },
                   "required": {
                     "type": "boolean",
-                    "description": "A card needs it filled in to leave the first column."
+                    "description": "Needed to leave the first column."
                   },
                   "type": {
                     "type": "string",
@@ -1404,7 +1404,7 @@ export const workflows: Feature = defineFeature({
                       "number",
                       "text"
                     ],
-                    "description": "What it holds."
+                    "description": "What a workflow's own field holds."
                   }
                 },
                 "required": [
@@ -1417,7 +1417,7 @@ export const workflows: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             },
             "name": {
               "type": "string",
@@ -1438,7 +1438,7 @@ export const workflows: Feature = defineFeature({
           "properties": {
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             }
           },
           "additionalProperties": false
@@ -1458,19 +1458,19 @@ export const workflows: Feature = defineFeature({
             },
             "card": {
               "type": "string",
-              "description": "Its id, or its title."
+              "description": "Its id (from read_workflow), or its title."
             },
             "column": {
               "type": "string",
-              "description": "The column's name or id."
+              "description": "Its name or id."
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             },
             "workflow": {
               "type": "string",
-              "description": "The workflow's name or id, if the title is on several."
+              "description": "Its name or id, if the title is on several."
             }
           },
           "required": [
@@ -1487,15 +1487,15 @@ export const workflows: Feature = defineFeature({
           "properties": {
             "card": {
               "type": "string",
-              "description": "One card, by its id or title, whole: nothing else of the workflow."
+              "description": "Its id or title."
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             },
             "latest": {
               "type": "integer",
-              "description": "How many of the latest cards of a finished column: 50, unless given.",
+              "description": "How many of a finished column's latest: 50, unless given.",
               "minimum": 1
             },
             "workflow": {
@@ -1516,25 +1516,25 @@ export const workflows: Feature = defineFeature({
                 "string",
                 "null"
               ],
-              "description": "me, an agent's name, a person's name or email; empty to unassign."
+              "description": "me (you), an agent's name, or a person's name or email."
             },
             "card": {
               "type": "string",
-              "description": "Its id, or its title."
+              "description": "Its id (from read_workflow), or its title."
             },
             "description": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "Markdown; replaces what it says."
+              "description": "Markdown; replaces it whole."
             },
             "due": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "YYYY-MM-DD; empty to clear."
+              "description": "YYYY-MM-DD"
             },
             "fields": {
               "type": "object",
@@ -1560,18 +1560,18 @@ export const workflows: Feature = defineFeature({
                   }
                 ]
               },
-              "description": "The workflow's own fields to change, by name: {\"Pages\": 12}; a card field's cards by title or id, the whole list. The others stay as they are."
+              "description": "Those to change, by name: {\"Pages\": 12}; a card field's cards, all of them, by title or id."
             },
             "for": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "The spaces it's for, by name or id, or all: the whole list, among those that see the workflow."
+              "description": "Every space it's for, by name or id, or all."
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             },
             "labels": {
               "type": [
@@ -1581,7 +1581,8 @@ export const workflows: Feature = defineFeature({
               "items": {
                 "type": "string",
                 "maxLength": 32
-              }
+              },
+              "description": "All of them."
             },
             "title": {
               "type": "string",
@@ -1590,7 +1591,7 @@ export const workflows: Feature = defineFeature({
             },
             "workflow": {
               "type": "string",
-              "description": "The workflow's name or id, if the title is on several."
+              "description": "Its name or id, if the title is on several."
             }
           },
           "required": [
@@ -1605,8 +1606,7 @@ export const workflows: Feature = defineFeature({
           "type": "object",
           "properties": {
             "archived": {
-              "type": "boolean",
-              "description": "Whether it's put away, apart from those in use."
+              "type": "boolean"
             },
             "columns": {
               "type": "array",
@@ -1615,25 +1615,23 @@ export const workflows: Feature = defineFeature({
                 "properties": {
                   "into": {
                     "type": "string",
-                    "description": "With remove: the column its cards go to, by name or id."
+                    "description": "With remove: the column its cards go to."
                   },
                   "name": {
                     "type": "string",
-                    "description": "The column's name now (or its id), or a new column's.",
+                    "description": "Its name now, or its id, or a new one's.",
                     "minLength": 1,
                     "maxLength": 40
                   },
                   "place": {
                     "type": "number",
-                    "description": "Its place, left to right: 1 is first."
+                    "description": "1 is leftmost."
                   },
                   "remove": {
-                    "type": "boolean",
-                    "description": "Take it off the workflow; into says where its cards go."
+                    "type": "boolean"
                   },
                   "rename": {
                     "type": "string",
-                    "description": "Its new name.",
                     "minLength": 1,
                     "maxLength": 40
                   },
@@ -1647,7 +1645,7 @@ export const workflows: Feature = defineFeature({
                       "review",
                       "todo"
                     ],
-                    "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                    "description": "What its cards are, whatever its name: \"Lab work\" is doing."
                   }
                 },
                 "required": [
@@ -1655,25 +1653,25 @@ export const workflows: Feature = defineFeature({
                 ],
                 "additionalProperties": false
               },
-              "description": "The columns to change, by name, one change each."
+              "description": "One change for each column named."
             },
             "delete": {
               "type": "boolean",
-              "description": "Delete it, with its cards: your person is asked first."
+              "description": "With its cards; your person is asked first."
             },
             "description": {
               "type": [
                 "string",
                 "null"
               ],
-              "description": "What it's for, in a line or two; empty to clear."
+              "description": "What it's for; empty clears."
             },
             "every_card": {
               "type": "array",
               "items": {
                 "type": "string"
               },
-              "description": "The spaces, of those, that see every card, whoever's it is: the whole list; none for nobody."
+              "description": "Those of them that see every card, whoever's; [] for none."
             },
             "fields": {
               "type": "array",
@@ -1682,11 +1680,11 @@ export const workflows: Feature = defineFeature({
                 "properties": {
                   "many": {
                     "type": "boolean",
-                    "description": "A card field's: whether it points to several cards, rather than one."
+                    "description": "A card field's: it points to several."
                   },
                   "name": {
                     "type": "string",
-                    "description": "The field's name now, or a new field's.",
+                    "description": "Its name now, or a new one's.",
                     "minLength": 1,
                     "maxLength": 60
                   },
@@ -1695,25 +1693,24 @@ export const workflows: Feature = defineFeature({
                     "items": {
                       "type": "string"
                     },
-                    "description": "A choice's options, by name: the whole list, in order. Cards keep one you take off."
+                    "description": "A choice's, all of them, in order. Cards keep one taken off."
                   },
                   "place": {
                     "type": "number",
-                    "description": "Its place among the fields: 1 is first, and the first two show on the cards."
+                    "description": "1 is first; the first two show on the cards."
                   },
                   "remove": {
                     "type": "boolean",
-                    "description": "Take it off the workflow. Cards keep their values: name it again to bring it back."
+                    "description": "Take it off. Naming it again brings it back, with its cards' values."
                   },
                   "rename": {
                     "type": "string",
-                    "description": "Its new name.",
                     "minLength": 1,
                     "maxLength": 60
                   },
                   "required": {
                     "type": "boolean",
-                    "description": "A card needs it filled in to leave the first column."
+                    "description": "Needed to leave the first column."
                   },
                   "type": {
                     "type": "string",
@@ -1726,14 +1723,14 @@ export const workflows: Feature = defineFeature({
                       "number",
                       "text"
                     ],
-                    "description": "What it holds: say it for a new field."
+                    "description": "Said for a new one."
                   },
                   "workflow": {
                     "type": [
                       "string",
                       "null"
                     ],
-                    "description": "A card field's: the only workflow whose cards it points to, by name or id; empty for any."
+                    "description": "A card field's: only this workflow's cards (its name or id); empty, any."
                   }
                 },
                 "required": [
@@ -1741,11 +1738,11 @@ export const workflows: Feature = defineFeature({
                 ],
                 "additionalProperties": false
               },
-              "description": "The fields to change, by name, one change each."
+              "description": "One change for each field named."
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space you can work in, by its id (your context lists them)."
             },
             "name": {
               "type": "string",
@@ -1758,7 +1755,7 @@ export const workflows: Feature = defineFeature({
               "items": {
                 "type": "string"
               },
-              "description": "The spaces that see it, by name or id, or all: the whole list."
+              "description": "Every space that's to see it, by name or id, or all."
             },
             "workflow": {
               "type": "string",

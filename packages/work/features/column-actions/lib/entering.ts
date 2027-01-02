@@ -5,8 +5,7 @@
  * names. Pure.
  */
 import type { Routine, Schedule } from "pairz/features/routines/contract";
-import type { Seen } from "pairz/features/spaces/contract";
-import { meet } from "../../workflows/contract.ts";
+import { type Seen, shared } from "pairz/features/spaces/contract";
 
 type Filter = Record<string, unknown>;
 
@@ -63,7 +62,8 @@ export const onWorkflow = (
   workflow: { _id: string; in: Seen },
 ): boolean => {
   const cards = cardsOf(routine);
-  return !!cards && (cards.workflows?.includes(workflow._id) ?? meet(routine.in, workflow.in));
+  return !!cards &&
+    (cards.workflows?.includes(workflow._id) ?? shared(routine.in, workflow.in).length > 0);
 };
 
 /** The columns a routine starts at, by id: none, for one that's not about a column. */

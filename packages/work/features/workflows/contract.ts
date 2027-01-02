@@ -17,12 +17,10 @@
  * the workflow's Setup (`WorkflowColumnItem`, for the web).
  */
 import type { Context, ViewContext } from "pairz";
-import type { Seen } from "pairz/features/spaces/contract";
+import { placePath, type Seen } from "pairz/features/spaces/contract";
 import type { IconName } from "pairz/web";
 
 export { shownIn } from "./lib/order.ts";
-/** Whether a space may see what has either of two lists. */
-export { meet } from "./lib/among.ts";
 
 /** The stages of work there are, first to last: what any workflow's columns stand for. */
 export const STAGES = ["backlog", "todo", "doing", "blocked", "review", "done"] as const;
@@ -225,5 +223,4 @@ const pathOf = (workflow: string, query: Record<string, string | undefined>) => 
 };
 
 /** The Workflows tab of a space, or of the org (`*`). */
-export const workflowsTab = (space: string) =>
-  space === "*" ? "/org?tab=workflows" : `/space/${encodeURIComponent(space)}?tab=workflows`;
+export const workflowsTab = (space: string) => placePath(space, "workflows");

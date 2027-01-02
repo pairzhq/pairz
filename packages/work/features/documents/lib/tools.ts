@@ -102,9 +102,5 @@ export async function change(
   });
 }
 
-/** Each tool works here, in another space its work reaches, or with what all spaces see. */
-export const ELSEWHERE = " In another space you can work in, give in (its id), or * for what all " +
-  "spaces see.";
-
-/** Another space, by its id (your context lists them), or *, all of them. */
+/** Another space you can work in, by its id (your context lists them), or * for what all spaces see. */
 export type In = string;
