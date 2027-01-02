@@ -8,9 +8,9 @@
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
+import { among } from "../../features/workflows/lib/among.ts";
 import type { Card, Links, Workflow, WorkflowField } from "../../features/workflows/contract.ts";
 import {
-  among,
   byColumn,
   dueShown,
   fieldFilters,
@@ -96,11 +96,11 @@ test("who someone is, and the space's people in order: you, people, then agents"
   assert.equal(someoneOf("person:ana@example.com", team, "ana@example.com").name, "ana (you)");
   const people = peopleOf(
     [
-      { member: "agent:north" },
-      { member: "person:zoe@example.com" },
-      { member: "person:ana@example.com" },
-      { member: "space:other" },
-      { member: "person:bob@example.com" },
+      { key: "agent:north", in: [] },
+      { key: "person:zoe@example.com", in: [] },
+      { key: "person:ana@example.com", in: [] },
+      { key: "space:other", in: [] },
+      { key: "person:bob@example.com", in: [] },
     ],
     team,
     "ana@example.com",
@@ -122,7 +122,7 @@ test("people by their profiles' names; the id someone signed in with never shows
     "Dee Ray (you)",
   );
   const people = peopleOf(
-    [{ member: "person:google:1139" }, { member: "person:ana" }],
+    [{ key: "person:google:1139", in: [] }, { key: "person:ana", in: [] }],
     undefined,
     undefined,
     [],
@@ -257,16 +257,25 @@ test("in the org, filters by whose cards are: a space's, those for all included"
 });
 
 test("who a card can go to: those in a space that sees it", () => {
-  const who = (kind: "person" | "agent", at: string[]) => ({ key: "x", name: "X", kind, in: at });
-  assert.ok(among(["alpha"], who("person", ["*", "alpha"])));
-  assert.ok(!among(["alpha"], who("person", ["*", "beta"])));
-  assert.ok(among(["*"], who("person", ["*"])));
+  const person = (spaces: string[], role?: "member" | "guest") => ({
+    ...(role ? { role } : {}),
+    in: spaces.map((space) => ({ space, role: "editor" })),
+  });
+  const agent = (...seen: string[]) => ({ in: [], seen });
+  assert.ok(among(["alpha"], person(["alpha"], "member")));
+  assert.ok(!among(["alpha"], person(["beta"], "member")));
+  assert.ok(among(["*"], person([], "member")));
   // A guest is in their space alone, and only what names it, or guests, is theirs.
-  assert.ok(!among(["*"], who("person", ["alpha"])));
-  assert.ok(among(["*"], who("agent", ["alpha"])));
-  assert.ok(!among(["*", "-", "-hr"], who("person", ["*", "hr"])));
+  assert.ok(!among(["*"], person(["alpha"], "guest")));
+  assert.ok(among(["*", "*guests"], person(["alpha"], "guest")));
+  assert.ok(among(["alpha"], person(["alpha"], "guest")));
+  assert.ok(!among(["*", "-", "-hr"], person(["hr"], "member")));
+  // An agent works where its own list says.
+  assert.ok(among(["alpha"], agent("*")));
+  assert.ok(among(["*"], agent("alpha")));
+  assert.ok(!among(["beta"], agent("alpha")));
+  assert.ok(!among(["hr"], agent("*", "-", "-hr")));
 });
-
 test("filters by the workflow's choices and checkboxes, and by the words in its fields", () => {
   const cards = [
     card({ _id: "1", fields: { size: "s", ok: true, site: "https://example.com/shop" } }),

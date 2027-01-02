@@ -21,7 +21,7 @@ import { partsOf } from "../../features/column-actions/lib/web/actions.tsx";
 const at = "2026-11-02T09:00:00.000Z";
 const WORKFLOW: Workflow = {
   _id: "b1",
-  in: "s1",
+  in: ["s1"],
   name: "Jobs",
   columns: [{ id: "todo", name: "To do", stage: "todo" }, {
     id: "done",
@@ -36,7 +36,8 @@ const WORKFLOW: Workflow = {
 };
 const card = (id: string, column: string, order: number): Card => ({
   _id: id,
-  in: "s1",
+  in: ["s1"],
+  own: ["s1"],
   workflow: "b1",
   column,
   order,
@@ -47,7 +48,7 @@ const CARDS = [card("a", "todo", 1), card("b", "done", 2), card("c", "done", 1)]
 
 const routine = (more: Partial<ListedRoutine> = {}): ListedRoutine => ({
   _id: "r1",
-  in: "s1",
+  in: ["s1"],
   name: "Check",
   text: "Check {card.fields.site}",
   agent: "lead",
@@ -236,7 +237,7 @@ test("a new action is routines' own form: when is said already, the card's parts
     const done: string[] = [];
     const { ctx, made } = here([routine()], {
       hints: {
-        in: "s1",
+        in: ["s1"],
         schedule: entering("b1", "done"),
         parts: partsOf(WORKFLOW),
         done: (id: string) => done.push(id),
@@ -271,7 +272,7 @@ test("a new action is routines' own form: when is said already, the card's parts
     assert.ok(said().includes("Saved paused"));
     await act(async () => document.querySelector("form")!.requestSubmit());
     assert.deepEqual(made, [["routine.create", {
-      in: "s1",
+      in: ["s1"],
       text: "Check {card.fields.site} now",
       agent: "lead",
       schedule: entering("b1", "done"),
