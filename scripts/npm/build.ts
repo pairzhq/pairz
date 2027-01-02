@@ -140,7 +140,7 @@ function optionsFor(rootDir: string, outDir: string, paths?: Record<string, stri
     target: "ES2022",
     module: "NodeNext",
     moduleResolution: "NodeNext",
-    lib: ["ES2024", "DOM", "DOM.Iterable"],
+    lib: ["ES2025", "DOM", "DOM.Iterable"],
     types: ["node"],
     jsx: "react-jsx",
     jsxImportSource: "react",
