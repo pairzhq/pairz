@@ -7,6 +7,7 @@
  * The names come from one View (`seen.spaces`), read once for every label on the page
  * (`useSeeing`), so a list of a hundred rows reads no more than one.
  */
+import { useMemo } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { useSharedOutput } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
@@ -38,9 +39,34 @@ export const seenSpacesView = (_: unknown, ctx: ViewContext<unknown>): Spaces | 
   };
 };
 
-/** The spaces to say who sees things by; none until they're read. */
-export const useSeeing = (): Spaces | undefined =>
-  useSharedOutput("seen.spaces") as Spaces | undefined;
+/** Spaces its reader isn't in that they're told the names of all the same, by what's shown. */
+export type Told = { _id: string; name: string }[];
+
+/** The spaces to say who sees things by, with those it's told (`told`); none until they're read. */
+export function useSeeing(told: Told = []): Spaces | undefined {
+  const known = useSharedOutput("seen.spaces") as Spaces | undefined;
+  const key = told.map((space) => `${space._id} ${space.name}`).join("\n");
+  return useMemo(() => {
+    const more = told.filter(({ _id }) => known && !known.spaces.some((one) => one._id === _id));
+    return known && more.length
+      ? {
+        ...known,
+        spaces: [
+          ...known.spaces,
+          ...more.map(({ _id, name }) => ({
+            _id,
+            name,
+            kind: "shared",
+            can: [],
+            called: name,
+            mine: false,
+          })),
+        ].sort((a, b) => Number(b.kind === "personal") - Number(a.kind === "personal") ||
+          a.called.localeCompare(b.called, undefined, { sensitivity: "base" })),
+      }
+      : known;
+  }, [known, key]);
+}
 
 /** Spaces of a list by name, in the order they're listed, and how many its reader can't see. */
 function namesOn(ids: string[], known: Spaces): { names: string[]; unseen: number } {

@@ -36,6 +36,7 @@ import type {
   FieldValue,
   LinkedCard,
   Links,
+  NamedSpace,
   Workflow,
   WorkflowField,
 } from "../../contract.ts";
@@ -147,6 +148,7 @@ export function CardSheet(
     can,
     whole,
     place,
+    told,
     call,
     onClose,
     onMove,
@@ -172,6 +174,8 @@ export function CardSheet(
     whole: boolean;
     /** Where it's seen from: a space, or the org (`*`). */
     place: string;
+    /** The workflow's spaces, by name, for who sees its every card. */
+    told?: NamedSpace[];
     call: Call;
     onClose(): void;
     /** Moves the card to a column, the way the workflow does it (where its cards go, unless given). */
@@ -496,6 +500,7 @@ export function CardSheet(
                         name={card.title}
                         value={card.own}
                         guests={workflow.in.includes(GUESTS)}
+                        told={told}
                       />
                     )
                     : (

@@ -236,3 +236,46 @@ test("the org's Workflows are all its reader sees, each saying which spaces use 
     await rt.close();
   }
 });
+
+test("who sees every card reads whose each is, by name, and filters by it; nobody else is told", async () => {
+  const { rt, workflow, both, call, as } = await made();
+  const path = `/workflow/${workflow}`;
+  const names = (who: string) =>
+    rt.query<Record<string, { name: string }[]>>("workflow.spaces", { workflows: [workflow] }, as(who))
+      .then((told) => told[workflow]?.map((space) => space.name));
+  try {
+    assert.equal(await names("rita"), undefined);
+    await call("ana", "workflow.update", { workflow, watch: ["mgmt"] });
+    await rt.idle();
+    // Rita is in Management alone: the squads aren't hers to read, but for their names here.
+    await at(rt, "rita", `${path}?in=mgmt`, async () => {
+      assert.deepEqual(
+        all("[data-card] .seen-tag-who").sort(),
+        ["alpha", "alpha", "alpha, beta", "beta", "beta"],
+      );
+      await click("beta3", ".board-option");
+      assert.deepEqual(tiles(), ["Beta's other", "Beta's secret", "Launch day"]);
+    });
+    await at(rt, "rita", `${path}?in=mgmt&card=${both}`, () => {
+      assert.match(all(".card-sheet .seen-by-text").join(), /alpha, beta/);
+      assert.deepEqual(all(".card-from .seen-tag-who").sort(), ["alpha", "beta"]);
+    });
+    await at(rt, "rita", `${path}?in=mgmt&setup=`, () => {
+      assert.match(page(), /alpha \+2/);
+    });
+    // And nowhere else: what's beta's alone is a space she's not in.
+    const own = await call<{ workflow: string }>("bea", "workflow.create", { in: "beta", name: "B" });
+    await call("ana", "seen.set", { on: "workflow", id: own.workflow, in: ["beta", "mgmt"] });
+    await at(rt, "rita", "/space/mgmt?tab=workflows", () => {
+      assert.match(page(), /alpha \+2/);
+      assert.match(page(), /mgmt, 1 more space/);
+    });
+    // Bob sees Alpha's cards, not every one: Beta and Management are never named to him.
+    for (const who of ["bob", "gus", "bea"]) assert.equal(await names(who), undefined);
+    await at(rt, "bob", `${path}?in=alpha`, () => {
+      assert.doesNotMatch(document.body.innerHTML, /beta|mgmt/);
+    });
+  } finally {
+    await rt.close();
+  }
+});

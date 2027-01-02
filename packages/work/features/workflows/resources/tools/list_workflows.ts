@@ -29,7 +29,7 @@ export default tool({
     const workflows = await workflowsOf(ctx, space);
     const here = await hereSaid(ctx, space);
     if (!workflows.length) return `No workflows in ${here} yet. Make one with create_workflow.`;
-    const whose = await seenSaid(ctx, space, workflows.map((w) => w.in));
+    const whose = await seenSaid(ctx, space, workflows.map((w) => w.in), workflows);
     const line = async (w: Workflow) => {
       const { cards, older } = await cardsOn(ctx, space, w);
       const columns = w.columns.flatMap((c) => {

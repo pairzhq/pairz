@@ -168,9 +168,13 @@ export type LinkedCard = {
   _id: string;
   title: string;
   own: Seen;
-  workflow: { _id: string; name: string };
+  /** Its workflow, and the spaces that see it, to who sees its every card (`workflow.spaces`). */
+  workflow: { _id: string; name: string; spaces?: NamedSpace[] };
   column: Pick<Column, "name" | "stage">;
 };
+
+/** A space, by its name. */
+export type NamedSpace = { _id: string; name: string };
 
 /** A link between two cards: its own id, and the card at its other end, when its reader sees it. */
 export type Link = { _id: string; card?: LinkedCard };

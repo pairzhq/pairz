@@ -102,14 +102,14 @@ export default tool({
     const [{ cards, older }, uses, [seen]] = await Promise.all([
       cardsOn(ctx, space, workflow, latest),
       usesOf(ctx, workflow),
-      seenSaid(ctx, space, [workflow.in]),
+      seenSaid(ctx, space, [workflow.in], [workflow]),
     ]);
     const [people, pointing, whose] = await Promise.all([
       peopleIn(ctx, space, [...new Set(cards.flatMap((c) => c.in))]),
       onWorkflow(workflow).some((f) => f.type === "card")
         ? ctx.db.collection("card").query<Pointing>("pointing", { cards: cards.map((c) => c._id) })
         : {} as Pointing,
-      seenSaid(ctx, space, cards.map((c) => c.own)),
+      seenSaid(ctx, space, cards.map((c) => c.own), [workflow]),
     ]);
     const more = new Map(
       cards.map((c, i) => [c._id, { to: pointing[c._id], whose: whose[i] }]),
@@ -167,7 +167,7 @@ async function whole(
     linksOn(ctx, card),
     peopleIn(ctx, space, card.in),
     namesFor(ctx, card.assignee?.startsWith("person:") ? [card.assignee] : []),
-    seenSaid(ctx, space, [card.own]),
+    seenSaid(ctx, space, [card.own], [workflow]),
   ]);
   const line = cardLine(
     card,

@@ -265,7 +265,12 @@ export function LinkedFrom(
                           </span>
                         )
                         : null}
-                      <SeenTag ctx={ctx} value={link.card.own} here={place} />
+                      <SeenTag
+                        ctx={ctx}
+                        value={link.card.own}
+                        here={place}
+                        told={link.card.workflow.spaces}
+                      />
                     </>
                   }
                 />
