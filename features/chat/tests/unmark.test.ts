@@ -315,7 +315,7 @@ test("on the first start with it, each marked message goes where only its reader
     const made = (await f.store.findOne("thread", { _id: notes })) as Thread | null;
     assertEquals(
       [made?.about, made?.in, made?.title, made?.messages],
-      [f.carlas, f.shop, "Carla", 2],
+      [f.carlas, [f.shop], "Carla", 2],
     );
     for (const id of ["run1:reply", "run1:step", "c3"]) {
       assertEquals((await doc(id))?.thread, notes);
@@ -343,7 +343,7 @@ test("on the first start with it, each marked message goes where only its reader
     // for whom it was held; views say both in the reader's words.
     const forAna = `${f.team}:held:ana`;
     const heldForAna = (await f.store.findOne("thread", { _id: forAna })) as Thread | null;
-    assertEquals([heldForAna?.in, heldForAna?.title, heldForAna?.held], [f.personal, "Plan", {
+    assertEquals([heldForAna?.in, heldForAna?.title, heldForAna?.held], [[f.personal], "Plan", {
       from: f.team,
     }]);
     assertEquals([(await doc("h1"))?.thread, (await doc("h1"))?.in], [forAna, f.personal]);

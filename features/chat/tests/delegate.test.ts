@@ -154,7 +154,7 @@ test("work handed to another space opens a chat its members see, and its answer 
     // On the record: the hand-over, a grant of its own, by North for Ana from where it works;
     // what it wrote is in the other space.
     const opened = events.find((e) =>
-      e.type === "thread.created" && (e.data.doc as { in?: string }).in === pm
+      e.type === "thread.created" && (e.data.doc as { in?: string[] }).in?.[0] === pm
     )!;
     const by = opened.actor!;
     const via = by.via as Actor;

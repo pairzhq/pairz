@@ -151,12 +151,12 @@ export const app = defineFeature({
         },
         run: async (input, ctx) => {
           ran("pick");
-          const thread = await ctx.db.collection<{ in: string }>("thread").findOne({
+          const thread = await ctx.db.collection<{ in: string[] }>("thread").findOne({
             _id: ctx.thread,
           });
           await ctx.db.collection("booking").replaceOne(
             { _id: ctx.thread },
-            { thread: ctx.thread, in: thread!.in, trip: input.trip },
+            { thread: ctx.thread, in: thread!.in[0], trip: input.trip },
             { upsert: true },
           );
           return `Picked ${input.trip}.`;
@@ -369,7 +369,7 @@ export const hands = defineFeature({
       run: async (ctx, input: { thread: string; to: string }) => {
         await ctx.call("space.keep", { id: input.to });
         await ctx.db.collection("thread").updateOne({ _id: input.thread }, {
-          $set: { in: input.to },
+          $set: { in: [input.to] },
         });
       },
     },

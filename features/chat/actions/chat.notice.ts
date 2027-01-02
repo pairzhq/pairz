@@ -11,8 +11,9 @@
  */
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Message } from "../collections/message.ts";
+import type { Thread } from "../collections/thread.ts";
 import { now } from "../lib/agents.ts";
-import { chatOfId } from "../lib/chat-of.ts";
+import { chatOfId, placeIn } from "../lib/chat-of.ts";
 import { noted } from "../lib/summary.ts";
 import type { Integer } from "../lib/types.ts";
 
@@ -24,12 +25,11 @@ type Notice = {
   of: string;
   replyTo?: string;
   run?: string;
-  // The agent, at home: its run's thread (in space `in`), what it answers (none: nobody asked),
+  // The agent, at home: its run's thread, what it answers (none: nobody asked),
   // its hops, whom it worked for.
   agent: string;
   thread: string;
   trigger?: string;
-  in?: string;
   hops: Integer;
   by?: { kind: string; id: string; [field: string]: unknown };
   text: string;
@@ -44,10 +44,12 @@ export default defineAction({
     if (input.run && (await messages.findOne({ _id: `${input.run}:reply` }))?.stopped) {
       return { told: false };
     }
+    // Where the chat is now: it may have moved since the run.
+    const thread = await system.db.collection<Thread>("thread").findOne({ _id: input.thread });
     const notice = {
       _id: `${input.of}:ended`,
       thread: input.thread,
-      ...(input.in ? { in: input.in } : {}),
+      ...(thread?.in ? { in: placeIn(thread) } : {}),
       from: "system",
       to: [input.agent],
       text: input.text,

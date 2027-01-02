@@ -244,7 +244,7 @@ export default defineAction({
       // A try cut short after its step was written writes it again, the same; in the chat's space.
       await tx.db.collection("message").replaceOne({ _id: step }, {
         thread,
-        in: there?.in ?? line.in,
+        in: here,
         from: line.client,
         to: [],
         private: true,

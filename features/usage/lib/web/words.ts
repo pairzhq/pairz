@@ -12,6 +12,7 @@ export const say = defineWords("usage", {
   notTiedToAnyone: "Not tied to anyone",
   you: "You",
   spaceNotRecorded: "Space not recorded",
+  spaceOrg: "The org's own",
   spaceNotReached: "A space you don't reach",
   yourPersonalSpace: "Your Personal space",
   personalSpaceOf: "{name}'s Personal space",

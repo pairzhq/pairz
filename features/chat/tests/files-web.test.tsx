@@ -46,8 +46,8 @@ const MESSAGES = [
 ];
 
 const THREADS = [
-  { _id: starterOf("s1"), title: "general", channel: true },
-  { _id: "launch", title: "Launch plan", channel: true },
+  { _id: starterOf("s1"), title: "general", channel: true, in: ["s1"] },
+  { _id: "launch", title: "Launch plan", channel: true, in: ["s1"] },
 ];
 
 const TEAM = { here: ["maya"], default: ["maya"], agents: { maya: { name: "Maya" } } };
@@ -63,9 +63,12 @@ function viewCtx(messages: unknown[]) {
       collection: (name: string) => ({
         find: (filter: unknown, options: unknown) => {
           asked.push([name, filter, options]);
-          return { value: name === "message" ? messages : THREADS };
+          return { value: THREADS };
         },
-        query: () => ({ value: TEAM }),
+        query: (query: string, params: unknown) => {
+          asked.push([name, query, params]);
+          return { value: name === "message" ? messages : TEAM };
+        },
       }),
     },
   };
@@ -76,10 +79,10 @@ function viewCtx(messages: unknown[]) {
 test("files sent, newest first, each with who sent it, where, and the message it came with", () => {
   const { ctx, asked } = viewCtx(MESSAGES);
   const drawn = html(filesView({ _id: "s1" }, ctx));
-  // Only the space's sent messages with files: never an agent's private steps.
-  const [, filter, options] = asked.find(([name]) => name === "message")!;
-  assertEquals(filter, { in: "s1", files: { $exists: true }, private: { $ne: true } });
-  assertEquals((options as { sort: unknown }).sort, { at: -1 });
+  // What was sent in the space's conversations, and what those are called.
+  assertEquals(asked.filter(([name]) => name === "message"), [
+    ["message", "files", { in: "s1", limit: 500 }],
+  ]);
   const order = ["chart.png", "notes.txt", "brief.pdf"].map((n) => drawn.indexOf(n));
   assert(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1])), drawn);
   assertStringIncludes(drawn, "Maya in #Launch plan");

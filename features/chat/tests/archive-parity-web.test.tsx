@@ -46,7 +46,7 @@ const header = () =>
     call,
   });
 
-test("a chat's header, without archive, draws as rc.64 did", () => {
+test("a chat's header, without archive, draws as rc.64 did, its details in its menu", () => {
   assertEquals(drawn(header()), MARKUP);
   const menu = find(header(), Menu)!;
   const items = (menu.props as { items: (MenuItem | "separator")[] }).items;
@@ -57,6 +57,7 @@ test("a chat's header, without archive, draws as rc.64 did", () => {
     [
       ["Rename…", "pencil", undefined],
       ["Move to another space…", "move", undefined],
+      ["Details", "info", undefined],
       ["New chat", "compose", "/?in=s1"],
     ],
   );
@@ -91,6 +92,10 @@ const MARKUP = [
   '<button type="button" role="menuitem" tabindex="-1" class="pairz-menu-item">',
   "<svg/>",
   '<span class="pairz-menu-label">Move to another space…</span>',
+  "</button>",
+  '<button type="button" role="menuitem" tabindex="-1" class="pairz-menu-item">',
+  "<svg/>",
+  '<span class="pairz-menu-label">Details</span>',
   "</button>",
   '<a role="menuitem" tabindex="-1" class="pairz-menu-item" href="/?in=s1">',
   "<svg/>",

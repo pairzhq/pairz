@@ -347,7 +347,7 @@ export const say = defineWords("chat", {
   movingTheirs: "{name} will see this whole conversation, in their Personal space.",
   movingDrew: "It drew on {spaces}.",
   showingDrew: "{what}, some of it drawn from {spaces}",
-  fileCount: { one: "{count} file", other: "{count} files" },
+  fileCount: { one: "{count} file sent", other: "{count} files sent" },
   // Its details (details.tsx), and who sees what's written in it
   details: "Details",
   seenLabel: "Seen by",

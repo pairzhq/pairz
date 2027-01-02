@@ -8,7 +8,8 @@
  * the devices and the tabs, which no actor reads.
  */
 import type { ProcessorDef } from "../../../runtime/mod.ts";
-import { chatUrl, deliver, fresh, gist, looking, nameOf } from "../lib/deliver.ts";
+import { threadPath } from "../../chat/contract.ts";
+import { deliver, fresh, gist, looking, nameOf } from "../lib/deliver.ts";
 
 type Ask = {
   owner?: string;
@@ -32,7 +33,7 @@ const askedProcessor: ProcessorDef = {
     await deliver(ctx, ask.owner, {
       title: agent ? `${agent} asks for your yes` : "An agent asks for your yes",
       body: gist(ask.text ?? ask.detail),
-      url: chatUrl(ask.thread, ask.in),
+      url: threadPath(ask.thread, ask.in),
       tag: `ask:${ask.thread}`,
     }, 3600);
   },

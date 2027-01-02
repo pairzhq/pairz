@@ -181,7 +181,7 @@ test("Send it to me only: Ana gets it in her Personal space; Launch hears where 
     // In her Personal space: a conversation of its own, with the answer.
     const mine = `${asked.reply!.replace(/:reply$/, "")}:mine`;
     const chat = await s.rt.call<Thread | null>("test.thread", { id: mine });
-    assertEquals(chat?.in, s.personal);
+    assertEquals(chat?.in, [s.personal]);
     const answer = (await s.history(mine)).find((m) => m.from === "scout")!;
     assertStringIncludes(answer.text!, "scout heard");
     assertEquals([answer.in, answer.to], [s.personal, ["ana"]]);

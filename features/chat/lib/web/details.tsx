@@ -44,10 +44,14 @@ export const detailsItem = (thread: string): MenuItem => ({
 
 /** The dialog a conversation's details open in, while they're open. */
 export function Details({ thread, title }: { thread: string; title: string }): ReactNode {
-  const open = useSyncExternalStore((listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  }, () => shown === thread, () => false);
+  const open = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => shown === thread,
+    () => false,
+  );
   // Left for another page, they don't open by themselves on the way back.
   useEffect(() => () => showDetails(), [thread]);
   return open
