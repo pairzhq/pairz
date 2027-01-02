@@ -47,15 +47,15 @@ const member = (space: string, who: string, role: string): [string, Doc] => [
   { _id: `${space}|${who}`, space, member: who, role },
 ];
 
-/** Own runs the org; Al writes in Alpha, and Gus is its guest; a channel for each list. */
-async function start() {
+/** Own runs the org; Al writes in Alpha, and Gus is its guest; a channel for each list of its spaces. */
+async function start(here = ["alpha", "beta"]) {
   const rt = await createRuntime({
     store: memoryStore(),
     features: [models, identity, spaces, contacts, chat, webShell, spacesWeb, chatWeb, app],
   });
   await rt.call("test.put", {
     docs: [
-      ...["alpha", "beta"].map((id): [string, Doc] => [
+      ...here.map((id): [string, Doc] => [
         "space",
         { _id: id, name: id[0].toUpperCase() + id.slice(1), kind: "shared" },
       ]),
@@ -72,7 +72,7 @@ async function start() {
       notices: ["*", "*guests"],
       launch: ["alpha", "beta"],
       design: ["alpha"],
-    })
+    }).filter(([, list]) => list.every((id) => id.startsWith("*") || here.includes(id)))
   ) {
     await rt.call("chat.open", {
       thread: title,
@@ -140,6 +140,28 @@ test("a channel all spaces see: under the org, and what's written there says who
         // Nothing there offers what they'd be refused: changing it, or answering in a thread.
         assertEquals(all(".chat-head [role=menuitem]"), ["Details", "New chat"]);
         assertEquals(document.querySelector('[aria-label="Reply in thread"]'), null);
+      });
+    });
+  } finally {
+    await rt.close();
+  }
+});
+
+test("with one space, the org is a place over it all the same: its channels are its own", async () => {
+  const rt = await start(["alpha"]);
+  try {
+    await browser(async () => {
+      await at(rt, "al", "/thread/design?in=alpha", () => {
+        assertEquals([under().Pairz, under().Alpha], [["general", "notices"], ["design"]]);
+        assertEquals(document.querySelector(".chat-seen"), null);
+      });
+      await at(rt, "al", "/thread/general?in=*", () => {
+        assertEquals(said(document.querySelector(".chat-seen .seen-tag-who")!), "All spaces");
+      });
+      // Its guest has no row for the org: what's marked for them is in their space.
+      await at(rt, "gus", "/thread/design?in=alpha", () => {
+        assertEquals(under(), { Alpha: ["design", "notices"] });
+        assertEquals(all(".chat-seen, .seen-tag, .seen-by, .seen-by-text"), []);
       });
     });
   } finally {

@@ -10597,7 +10597,7 @@ What's said of guests: whether it may be opened to them (false: never), and what
 
 ```ts
 import { SeenBy } from "pairz/features/spaces/web";
-function SeenBy({ ctx, on, id, name, value, about, guests, told, always }: {
+function SeenBy({ ctx, on, id, name, value, about, guests, told }: {
   ctx: ViewContext<ReactNode>;
   on: string;
   id: string;
@@ -10609,14 +10609,12 @@ function SeenBy({ ctx, on, id, name, value, about, guests, told, always }: {
   guests?: Guests;
   /** Spaces they're told the names of, though they're not in them (as `SeenTag`'s). */
   told?: Told;
-  /** Shown though the org has one space: where it's all there is to say (an agent's page). */
-  always?: boolean;
 }): ReactNode
 ```
 
 A button that says who sees something and changes it (`seen.set`): `on` its collection, `id`
-itself, `name` as people call it. To whoever may change nothing of it, the words alone; in an
-org with one space to show it to, nothing.
+itself, `name` as people call it. To whoever may change nothing of it, the words alone; to a
+guest of one space, nothing.
 
 ### SeenNew
 
@@ -10656,8 +10654,7 @@ function SeenPick({ ctx, on, value, onChange, guests, which, start, label, note 
 The same choices as `SeenBy`'s, for something being made where no space says whom it's for (on
 the org's page): `value` is the list chosen so far, and `onChange` hears each choice, undefined
 while it names nobody. Given none, it starts from all spaces for who runs the org, else the only
-space that could see it, and says so at once. With one space to be for, that's whom it's for, and
-nothing is asked.
+space that could see it, and says so at once.
 
 ### SeenTag
 
@@ -11027,8 +11024,6 @@ type PageTab = {
   when?: string;
   /** It lists things by who sees them: on the org's page, a choice of a space shows over it, and its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `{ in: seenIn("*") }`). */
   bySpace?: boolean;
-  /** It lists what the org's spaces have: on the org's page, it's there once there are several. In an org of one, that space's page has it (an address that names it opens it all the same). */
-  several?: boolean;
   /** A section of this tab (its key), listed in its menu rather than among the tabs. */
   under?: string;
   /** Among its tab's sections, the heading it's listed under ("Channels"). */

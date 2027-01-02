@@ -26296,17 +26296,6 @@
           "private": [],
           "atomic": true,
           "internal": true
-        },
-        {
-          "name": "space.several",
-          "summary": "Whether the org has more than one shared space in use",
-          "input": {
-            "type": "object",
-            "additionalProperties": false
-          },
-          "recorded": false,
-          "private": [],
-          "internal": true
         }
       ],
       "tools": [

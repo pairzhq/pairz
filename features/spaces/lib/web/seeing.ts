@@ -82,11 +82,11 @@ export function useSeeing(told: Told = []): Spaces | undefined {
 }
 
 /**
- * Whether there's nobody else to show something to, and so nothing to say of who sees it: its org
- * has one shared space, which does (or all do). In a Personal space, there's that one to show it to.
+ * Whether nothing is said of who sees something: to a guest of one space, of what it sees. In their
+ * Personal space, there's that one to show it to.
  */
 export const alone = (list: Seen, known: Spaces): boolean =>
-  !known.several && !!list.length && !list.some(isPersonal);
+  known.lone && !!list.length && !list.some(isPersonal);
 
 /** The same, for what's around a control (its heading, its field): until it's known, so it is. */
 export function useAlone(list: Seen): boolean {

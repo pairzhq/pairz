@@ -309,11 +309,9 @@ through resource kinds (no list of tabs or sections anywhere):
   where the org has it (`when`). Overview comes first: the spaces, those an owner or admin reaches
   without being in them marked, and what front ends show at a glance (`overview`). What's set for
   the org is in its Settings: About, Models, Billing, Usage, Partner. In an app of one org, the org
-  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. Nor
-  is there a row, a tab that lists what spaces see, or a "Seen by" label while the org has one
-  shared space or none (a tab says so with `several`): its page is the spaces, the people and the
-  settings. A tab that lists things by who sees them (`bySpace`) has a choice of a space over it,
-  kept in the address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
+  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. A
+  tab that lists things by who sees them (`bySpace`) has a choice of a space over it, kept in the
+  address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
   `{ in: seenIn(space) }`; none: `seenIn("*")`, which leaves Personal spaces' out).
 - **Seen by** (spaces' web contract): `SeenTag` says who sees a thing on its row, nothing when it's
   the page's own space alone; `SeenBy`, where it's open, is a button that says the same and opens a

@@ -1,3 +1,18 @@
+## Unreleased
+
+### Changed
+
+- **The org always has its row, its tabs and "Seen by",** with one shared space too, or none. rc.136
+  hid them until there were two, so there was no way to the org's page from the sidebar, and nothing
+  that said what all spaces would see of what one has. What all spaces see is under the org, no
+  longer under the one space. A new thing made on the org's page asks who sees it, starting at all
+  spaces. Guests still have no row for the org, and one in a single space isn't told of others.
+
+### Upgrading
+
+- **`PageTab.several` is gone,** with the Action `space.several` and `SeenBy`'s `always`: take them
+  out of your own tabs and pages. `space.seeing` answers `lone` in place of `several`.
+
 ## 1.0.0-rc.136 — 2027-01-02
 
 ### Changed

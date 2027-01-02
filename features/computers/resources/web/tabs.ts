@@ -8,7 +8,6 @@ export default {
       return say("computersTab");
     },
     view: "computer.space",
-    several: true,
     bySpace: true,
     icon: "computer",
     order: 65,
@@ -20,7 +19,6 @@ export default {
       return say("variablesTab");
     },
     view: "env.space",
-    several: true,
     bySpace: true,
     icon: "lock",
     under: "computer",
@@ -31,7 +29,6 @@ export default {
       return say("apps");
     },
     view: "computer.apps",
-    several: true,
     bySpace: true,
     icon: "globe",
     order: 70,

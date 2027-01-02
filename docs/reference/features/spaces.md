@@ -128,7 +128,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 33 Actions, people may call 24; agents may call 10; contacts and someone signed out may call
+Of its 32 Actions, people may call 24; agents may call 10; contacts and someone signed out may call
 none.
 
 | Action               | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                               |
@@ -162,8 +162,8 @@ An agent works for a person, and calls what both may. A key calls only what its 
 routine is work done for a person, which they set going.
 
 Only the app's own code calls `member.expire`, `member.upgradeAgents`, `org.join`, `org.seats`,
-`org.summary`, `space.agents`, `space.keep`, `space.roster` and `space.several`: its features, its
-schedules and the system.
+`org.summary`, `space.agents`, `space.keep` and `space.roster`: its features, its schedules and the
+system.
 
 | Action the app calls   | What it does                                                                           |
 | ---------------------- | -------------------------------------------------------------------------------------- |
@@ -175,7 +175,6 @@ schedules and the system.
 | `space.agents`         | Where every agent works, and in which of these spaces.                                 |
 | `space.keep`           | Makes or keeps a space the app declares, as declared.                                  |
 | `space.roster`         | Who's in a space: its agents, its default responder, and its people.                   |
-| `space.several`        | Whether the org has more than one shared space in use.                                 |
 
 What each Action takes (`features.json` has each whole schema):
 
@@ -213,7 +212,6 @@ What each Action takes (`features.json` has each whole schema):
 | `space.personal`       | nothing                    |                           |
 | `space.rename`         | `name`, `space`            |                           |
 | `space.roster`         | `space`                    |                           |
-| `space.several`        | nothing                    |                           |
 
 Agents act through its tool, as whoever they work for:
 

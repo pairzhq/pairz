@@ -7,7 +7,6 @@ export default {
       return say("chats");
     },
     view: "chats",
-    several: true,
     bySpace: true,
     icon: "chat",
     order: 10,
@@ -17,7 +16,6 @@ export default {
       return say("files");
     },
     view: "chat.files",
-    several: true,
     bySpace: true,
     icon: "folder",
     order: 30,

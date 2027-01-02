@@ -53,7 +53,7 @@ export default defineCollection<SpaceFields>({
      * What the asker may say of who sees things, beside where they may write and manage
      * (`reached`): whether what all spaces see is theirs to say (`all`: who runs the org), and
      * the collections where it takes managing a space, not only writing in it (`managed`), and
-     * whether there's more than one space to say it of (`several`: the org's; to a guest, theirs).
+     * whether they're a guest of one space (`lone`), who isn't told that there are others.
      */
     seeing: {
       description: "What the asker may say of who sees the org's things",
@@ -66,9 +66,8 @@ export default defineCollection<SpaceFields>({
           managed: Object.keys(shared).filter((on) =>
             shared[on].list && shared[on].write === "manage"
           ).sort(),
-          several: reach?.get(ORG)?.can.has("read")
-            ? await ctx.call<boolean>("space.several", {})
-            : !!reach && spacesIn(reach, "read").length > 1,
+          lone: !reach?.get(ORG)?.can.has("read") &&
+            (!reach || spacesIn(reach, "read").length < 2),
         };
       },
     },
@@ -110,4 +109,4 @@ export type Space = SpaceFields & { _id: string };
 export type Reached = Space & { can: Verb[] };
 
 /** What the asker may say of who sees things, as `space.seeing` answers. */
-export type Seeing = { all: boolean; managed: string[]; several: boolean };
+export type Seeing = { all: boolean; managed: string[]; lone: boolean };
