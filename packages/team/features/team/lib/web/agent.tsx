@@ -16,6 +16,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import {
+  addedOf,
   Avatar,
   Badge,
   Button,
@@ -119,18 +120,12 @@ export const agentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         options={options}
         kinds={work.kinds}
         editing={query.edit === "1"}
-        panels={panelsOf(ctx.resources.agentPanels)}
+        panels={addedOf<AgentPanel>(ctx.resources.agentPanels)}
         ctx={ctx}
       />
     </>
   );
 };
-
-/** The Views an `agentPanels` resource draws on an agent's page, in order. */
-const panelsOf = (given: unknown) =>
-  Object.entries((given ?? {}) as Record<string, AgentPanel | null>)
-    .flatMap(([key, panel]) => panel?.view ? [{ ...panel, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
 
 function AgentPage(
   { id, agent, here, answers, its, options, kinds, editing: asked, panels, ctx }: {

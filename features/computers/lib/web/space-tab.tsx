@@ -18,7 +18,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Notice, Skeleton } from "../../../../hosts/web/mod.ts";
+import { addedOf, Notice, Skeleton } from "../../../../hosts/web/mod.ts";
 import {
   ALL,
   nameOf as personName,
@@ -32,7 +32,7 @@ import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
 import { Desks } from "./desks.tsx";
-import { blockedBy, type JobAction, jobActionsOf, type Kind, kindsIn, queryOf } from "./kinds.ts";
+import { blockedBy, type JobAction, type Kind, kindsIn, queryOf } from "./kinds.ts";
 import { machineOf, type Named, namedOf } from "./names.ts";
 import { PreviewsTab } from "./serve.tsx";
 import { type PlansData, plansData } from "./plans-data.ts";
@@ -142,7 +142,7 @@ export const spaceComputersView = (
         kinds={offered}
         kindOf={kindOf}
         previews={previews ?? []}
-        jobActions={jobActionsOf(ctx.resources.jobActions)}
+        jobActions={addedOf<JobAction>(ctx.resources.jobActions)}
         {...(yours ? { yours } : {})}
         {...(typeof ctx.hints.item === "string" ? { item: ctx.hints.item } : {})}
       />

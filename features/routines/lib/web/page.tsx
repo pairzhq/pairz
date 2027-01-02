@@ -13,6 +13,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Avatar,
   Badge,
   Button,
@@ -159,7 +160,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
         me={ctx.viewer?.name}
         editing={editing && routine.editable}
         names={names}
-        panels={panelsOf(ctx.resources.routinePanels)}
+        panels={addedOf<RoutinePanel>(ctx.resources.routinePanels)}
       />
     </>
   );
@@ -199,12 +200,6 @@ function wentSaid(run: RoutineRun, title?: string): string {
 /** Data as it is: a tool's input, a filter. */
 const Json = ({ value }: { value?: Record<string, unknown> }): ReactNode =>
   value && Object.keys(value).length ? <pre className="routine-data">{typed(value)}</pre> : null;
-
-/** The Views a `routinePanels` resource draws on a routine's page, in order. */
-const panelsOf = (given: unknown) =>
-  Object.entries((given ?? {}) as Record<string, RoutinePanel | null>)
-    .flatMap(([key, panel]) => panel?.view ? [{ ...panel, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
 
 function RoutinePage(
   {

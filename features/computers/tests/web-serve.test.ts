@@ -5,16 +5,10 @@
  * an agent's ask to publish, in words.
  */
 import { assert, assertEquals } from "@std/assert";
+import { addedOf } from "../../../hosts/web/mod.ts";
 import type { Preview } from "../collections/preview.ts";
 import { addressOf, asked, publishOf, sentence } from "../lib/web/asked.ts";
-import {
-  blockedBy,
-  jobActionsOf,
-  kindByComputer,
-  kindsOf,
-  queryOf,
-  titled,
-} from "../lib/web/kinds.ts";
+import { blockedBy, kindByComputer, kindsOf, queryOf, titled } from "../lib/web/kinds.ts";
 import {
   jobToStart,
   portsOf,
@@ -73,9 +67,7 @@ test("kinds of computer: in their order, complete ones only, and which computers
   assertEquals(of.c1.key, "cloud");
   assertEquals(titled("Delete {name}?", "Build box"), "Delete Build box?");
   assertEquals(
-    jobActionsOf({ b: { view: "b", order: 2 }, a: { view: "a", order: 2 }, z: null }).map((a) =>
-      a.key
-    ),
+    addedOf({ b: { view: "b", order: 2 }, a: { view: "a", order: 2 }, z: null }).map((a) => a.key),
     ["a", "b"],
   );
 });

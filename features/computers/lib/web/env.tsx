@@ -15,6 +15,7 @@
 import { type ReactNode, useId, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Button,
   Card,
   Checkbox,
@@ -37,7 +38,7 @@ import { SeenBy, SeenPick, SeenTag } from "../../../spaces/contract.web.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import type { EnvChanged } from "../../contract.ts";
 import { nameProblem, oneLine, typedName } from "./environment.ts";
-import { type EnvAction, envActionsOf } from "./kinds.ts";
+import type { EnvAction } from "./kinds.ts";
 import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -70,7 +71,7 @@ export const envSpaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         vars={vars}
         manages={managing(spaces, org.all)}
         compact={compact}
-        actions={space ? envActionsOf(ctx.resources.envActions) : []}
+        actions={space ? addedOf<EnvAction>(ctx.resources.envActions) : []}
       />
     </>
   );
