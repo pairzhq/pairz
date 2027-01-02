@@ -33,7 +33,7 @@ const memories: Memory[] = [
     updated: "2026-02-01T10:00:00.000Z",
     was: "Ana lives in Porto",
     source: { thread: "t1" },
-    in: "s1",
+    in: ["s1"],
   }),
   memory({ _id: "3", text: "Ben likes tea", about: "person:ben" }),
   memory({ _id: "4", text: "Maya writes launch copy", about: "agent:maya" }),
@@ -44,11 +44,10 @@ const memories: Memory[] = [
 const list = (items: Memory[]) => (
   <MemoryList
     memories={items}
-    spaces={{ s1: "Acme" }}
     agents={{ maya: { name: "Maya", icon: "🦉" } }}
     names={{ ben: "Ben" }}
     me="ana"
-    call={call}
+    ctx={context({})}
   />
 );
 
@@ -77,8 +76,8 @@ function everything(): string[] {
   return [
     renderToStaticMarkup(list(memories)),
     renderToStaticMarkup(list([])),
-    renderToStaticMarkup(<MemoryCard memory={memories[1]} by="Maya" space="Acme" call={call} />),
-    renderToStaticMarkup(<MemoryCard memory={memories[0]} call={call} />),
+    renderToStaticMarkup(<MemoryCard memory={memories[1]} by="Maya" ctx={context({})} />),
+    renderToStaticMarkup(<MemoryCard memory={memories[0]} ctx={context({})} />),
     JSON.stringify(
       memoryPaletteView(null, context({ memory: memories }, { in: "s1" })),
     ),
@@ -121,7 +120,7 @@ test("with none replaced, the English reads as before", () => {
   assertStringIncludes(empty, "Nothing remembered yet");
   assertStringIncludes(empty, "Start a chat");
   const card = renderToStaticMarkup(
-    <MemoryCard memory={memories[1]} space="Acme" call={call} />,
+    <MemoryCard memory={memories[1]} ctx={context({})} />,
   );
   assertStringIncludes(card, "Noted from the chat");
   assertStringIncludes(card, "updated");
@@ -140,7 +139,7 @@ test("in another language, blanks are filled where that language puts them", () 
     assertStringIncludes(markup, "Sobre você");
     assertStringIncludes(markup, "Sobre Ben");
     assertStringIncludes(
-      renderToStaticMarkup(<MemoryCard memory={memories[0]} by="Maya" call={call} />),
+      renderToStaticMarkup(<MemoryCard memory={memories[0]} by="Maya" ctx={context({})} />),
       "Por Maya",
     );
     assertEquals(moveStep(memories[2], call).title, "Mover “Ben likes tea” para…");

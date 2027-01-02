@@ -26,7 +26,7 @@ import {
   Title,
 } from "../../../../hosts/web/mod.ts";
 import { archiveItem, type Archiving } from "./archive.tsx";
-import { useDetails } from "./details.tsx";
+import { Details, detailsItem, showDetails } from "./details.tsx";
 import { moveStep } from "./move.tsx";
 import { renameItem } from "./rename.tsx";
 import { responderItem } from "./responder.tsx";
@@ -91,7 +91,6 @@ export function Header(
 ): ReactNode {
   const shown = people.slice(0, 4);
   const personal = space?.kind === "personal";
-  const details = useDetails(thread, title);
   const items = [
     ...(made ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
     ...(responder ? [responderItem(thread, responder)] : []),
@@ -104,7 +103,7 @@ export function Header(
           openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
       },
     ]),
-    ...(made ? [details.item] : []),
+    ...(made ? [detailsItem(thread)] : []),
     ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),
     ...(fresh ? [{ label: say("newChat"), icon: "compose" as const, href: fresh }] : []),
   ];
@@ -135,7 +134,7 @@ export function Header(
               type="button"
               className="chat-seen"
               title={say("openDetails")}
-              onClick={details.open}
+              onClick={() => showDetails(thread)}
             >
               {seen}
             </button>
@@ -182,7 +181,7 @@ export function Header(
         )
         : null}
       {items.length ? <Menu label={say("chatMore")} align="end" items={items} /> : null}
-      {details.dialog}
+      {made ? <Details thread={thread} title={title} /> : null}
     </header>
   );
 }

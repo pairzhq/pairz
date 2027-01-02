@@ -67,7 +67,7 @@ test("a memory moves to a space its person may write in, and no other", async ()
             text: "Ana likes gardens",
             about: "person:ana",
             by: "ana",
-            in: input.in,
+            in: [input.in],
             at: new Date().toISOString(),
           })).insertedId,
       }),
@@ -90,12 +90,12 @@ test("a memory moves to a space its person may write in, and no other", async ()
     });
     const insertedId = await rt.call<string>("test.remember", { in: personal }, { actor: ana });
     // Into Launch, where she writes: moved.
-    assertEquals(await rt.call("memory.move", { memory: insertedId, to: launch }, { actor: ana }), {
-      moved: true,
-    });
+    const show = (to: string) =>
+      rt.call("seen.set", { on: "memory", id: insertedId, in: [to] }, { actor: ana });
+    assertEquals(await show(launch), { in: [launch] });
     // Into Finance, where she only reads: refused.
     assertEquals(
-      await refused(rt.call("memory.move", { memory: insertedId, to: finance }, { actor: ana })),
+      await refused(show(finance)),
       "forbidden",
     );
   } finally {

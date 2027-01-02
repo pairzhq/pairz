@@ -161,6 +161,7 @@ export function SpaceTree(
           open={folds[s._id] ?? s._id === here}
           fold={(open) => fold(s._id, open)}
           under={under}
+          all={guest}
         />
       ))}
       {guest ? null : (
@@ -260,7 +261,7 @@ function Archived(
  * it (`spaceSidebar`, those for that kind of place), a fold.
  */
 function Row(
-  { place, name, title, face, here, path, open, fold, under: given }: {
+  { place, name, title, face, here, path, open, fold, under: given, all = false }: {
     /** The space, or `*`, the org. */
     place: string;
     name: string;
@@ -272,6 +273,8 @@ function Row(
     open: boolean;
     fold(open: boolean): void;
     under: SpaceSidebar[];
+    /** What all spaces see goes under it too: they have no row for the org (its guests). */
+    all?: boolean;
   },
 ): ReactNode {
   const id = useId();
@@ -313,7 +316,7 @@ function Row(
                 key={u.view}
                 kind={u.view}
                 item={{ _id: place }}
-                hints={{ in: place, ...(path ? { path } : {}) }}
+                hints={{ in: place, ...(all ? { all } : {}), ...(path ? { path } : {}) }}
               />
             ))}
           </div>

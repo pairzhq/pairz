@@ -6,7 +6,7 @@
  * (`chat.moving`). While its messages are on their way to who sees it now
  * (`chat.place`), it says how far they've got.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useSyncExternalStore } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   DetailList,
@@ -25,28 +25,42 @@ import { threadTitle } from "./listed.ts";
 import { names } from "./who.ts";
 import { say } from "./words.ts";
 
-/** Its header's way in: a menu's item, and the dialog it opens. */
-export function useDetails(thread: string, title: string): {
-  item: MenuItem;
-  open(): void;
-  dialog: ReactNode;
-} {
-  const [shown, setShown] = useState(false);
-  return {
-    item: { label: say("details"), icon: "info", onSelect: () => setShown(true) },
-    open: () => setShown(true),
-    dialog: shown
-      ? (
-        <Dialog open onClose={() => setShown(false)} title={title} className="chat-details">
-          <LazyView
-            kind="chat.details"
-            item={{ _id: thread }}
-            fallback={<Skeleton height={120} radius="lg" />}
-          />
-        </Dialog>
-      )
-      : null,
-  };
+/** Whose details are open on this page, and who's told when that changes. */
+let shown: string | undefined;
+const listeners = new Set<() => void>();
+
+/** Opens a conversation's details over its page; closes them, without one. */
+export function showDetails(thread?: string): void {
+  shown = thread;
+  for (const listener of listeners) listener();
+}
+
+/** Its header's way in: an item of its menu. */
+export const detailsItem = (thread: string): MenuItem => ({
+  label: say("details"),
+  icon: "info",
+  onSelect: () => showDetails(thread),
+});
+
+/** The dialog a conversation's details open in, while they're open. */
+export function Details({ thread, title }: { thread: string; title: string }): ReactNode {
+  const open = useSyncExternalStore((listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  }, () => shown === thread, () => false);
+  // Left for another page, they don't open by themselves on the way back.
+  useEffect(() => () => showDetails(), [thread]);
+  return open
+    ? (
+      <Dialog open onClose={() => showDetails()} title={title} className="chat-details">
+        <LazyView
+          kind="chat.details"
+          item={{ _id: thread }}
+          fallback={<Skeleton height={120} radius="lg" />}
+        />
+      </Dialog>
+    )
+    : null;
 }
 
 export const detailsView = (t: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
