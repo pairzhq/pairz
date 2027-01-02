@@ -1,6 +1,6 @@
 # @pairz/work
 
-Kanban boards, columns that start work and shared Markdown documents, in a space, for people and
+Kanban workflows, columns that start work and shared Markdown documents, in a space, for people and
 agents: features for [Pairz](https://github.com/pairzhq/pairz), beside its `chat` and `spaces`.
 
 ```sh
@@ -19,7 +19,7 @@ import { spaces } from "pairz/features/spaces";
 import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { routines } from "pairz/features/routines";
-import { boards, columnActions, documents } from "@pairz/work";
+import { columnActions, documents, workflows } from "@pairz/work";
 
 const runtime = await createRuntime({
   store,
@@ -30,7 +30,7 @@ const runtime = await createRuntime({
     identity,
     contacts,
     routines,
-    boards,
+    workflows,
     columnActions,
     documents,
     app,
@@ -40,53 +40,61 @@ const runtime = await createRuntime({
 
 ```ts
 // In the browser, beside the web shell's front ends:
-import { boardsWeb, columnActionsWeb, documentsWeb } from "@pairz/work/web";
+import { columnActionsWeb, documentsWeb, workflowsWeb } from "@pairz/work/web";
 
 await web({
-  features: [webShell, chatWeb, spacesWeb, routinesWeb, boardsWeb, columnActionsWeb, documentsWeb],
+  features: [
+    webShell,
+    chatWeb,
+    spacesWeb,
+    routinesWeb,
+    workflowsWeb,
+    columnActionsWeb,
+    documentsWeb,
+  ],
   root,
 });
 ```
 
-| Import                 | What it has                                                                                                                         |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `@pairz/work`          | `boards` (kanban), `columnActions` (a card entering a column starts work), `documents` (shared Markdown with versions and merges)   |
-| `@pairz/work/web`      | `boardsWeb`, `columnActionsWeb`, `documentsWeb`: a space's Board and Documents tabs, their pages, and what a column does            |
-| `@pairz/work/contract` | their shapes (`Board`, `Card`, `Document`…) and addresses, and when a card enters a column (`entering`), for features built on them |
+| Import                 | What it has                                                                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/work`          | `workflows` (kanban), `columnActions` (a card entering a column starts work), `documents` (shared Markdown with versions and merges)   |
+| `@pairz/work/web`      | `workflowsWeb`, `columnActionsWeb`, `documentsWeb`: a space's Workflow and Documents tabs, their pages, and what a column does         |
+| `@pairz/work/contract` | their shapes (`Workflow`, `Card`, `Document`…) and addresses, and when a card enters a column (`entering`), for features built on them |
 
-Each works without the others, except that `columnActions` needs `boards` and Pairz's `routines`.
-Boards and documents live in spaces (read where the space is read, changed where it's written),
+Each works without the others, except that `columnActions` needs `workflows` and Pairz's `routines`.
+Workflows and documents live in spaces (read where the space is read, changed where it's written),
 change only through their Actions, and give agents tools wherever a conversation is in a space.
 
-- **Boards** are kanban: columns in order (a new one starts with Backlog, To do, Doing, Blocked, In
-  review and Done), cards dragged within and across them, owners, labels and due dates, and fields
-  of the board's own. Its collections are `board` and `card`; its tools, `list_boards`,
-  `read_board`, `create_board`, `update_board`, `create_card`, `update_card` and `move_card`. The
-  app words the one line about agents on an empty Board tab (`boardsText: { agentHint: "…" }`, a
-  resource).
-  - **A column's name is the board's own; its stage is one of six** (`STAGES`: `backlog`, `todo`,
+- **Workflows** are kanban: columns in order (a new one starts with Backlog, To do, Doing, Blocked,
+  In review and Done), cards dragged within and across them, owners, labels and due dates, and
+  fields of the workflow's own. Its collections are `workflow` and `card`; its tools,
+  `list_workflows`, `read_workflow`, `create_workflow`, `update_workflow`, `create_card`,
+  `update_card` and `move_card`. The app words the one line about agents on an empty Workflow tab
+  (`workflowsText: { agentHint: "…" }`, a resource).
+  - **A column's name is the workflow's own; its stage is one of six** (`STAGES`: `backlog`, `todo`,
     `doing`, `blocked`, `review`, `done`), so code and agents know what "Lab work" stands for. Say
     it (`columns: [{ name: "Lab work", stage: "doing" }]`), or a new column takes the one its name
     suggests. Renaming a column keeps its stage; its menu changes it.
   - **A column whose stage is `done` has its latest on top,** as a card goes there unless someone
     puts it elsewhere; in the others it goes to the bottom. It only grows, so it shows its first 50
-    cards: "Show older" shows 50 more, and the filters go through every card. Agents' `read_board`
-    does the same: `latest` says how many.
-  - **Agents know their space's boards each turn** (the `boards` context): each one's name and
-    description, and its cards in `doing` or `blocked`. So write a board's goal in its description.
-    Turn it off with `context: { boards: null }`, a resource.
+    cards: "Show older" shows 50 more, and the filters go through every card. Agents'
+    `read_workflow` does the same: `latest` says how many.
+  - **Agents know their space's workflows each turn** (the `workflows` context): each one's name and
+    description, and its cards in `doing` or `blocked`. So write a workflow's goal in its
+    description. Turn it off with `context: { workflows: null }`, a resource.
 - **Documents** are Markdown where every save is a version (who, what, when), a save that started
   from an old version is merged line by line or refused as a `conflict` for the person to settle, an
   old version comes back as a new one, and who has one open is live. Its collections are `document`,
   `documentVersion` and `documentPresence`; its tools, `list_documents`, `read_document`,
   `write_document`, `append_document` and `edit_document`.
 
-## A board's own fields
+## A workflow's own fields
 
-A board can say what each of its cards holds besides a title, an owner, labels and a due date:
+A workflow can say what each of its cards holds besides a title, an owner, labels and a due date:
 
 ```ts
-const { board } = await ctx.call("board.create", {
+const { workflow } = await ctx.call("workflow.create", {
   in: space,
   name: "Reviews",
   columns: [{ name: "To do" }, { name: "Reading", stage: "doing" }, { name: "Done" }],
@@ -96,48 +104,52 @@ const { board } = await ctx.call("board.create", {
     { name: "Size", type: "choice", options: ["Small", "Large"] },
   ],
 });
-await ctx.call("card.create", { board, title: "The shop", fields: { pages: 12, size: "small" } });
+await ctx.call("card.create", {
+  workflow,
+  title: "The shop",
+  fields: { pages: 12, size: "small" },
+});
 ```
 
 - **Types:** `text`, `number`, `date` (`YYYY-MM-DD`), `choice` (its option's id), `checkbox` (true
   or false) and `link` (http or https). A value that doesn't fit is refused, naming the field.
 - **Ids** are made from the names, as columns' are (`Page count` is `page-count`), and kept when a
-  field or an option is renamed. `board.create` answers with them. Actions take values by id;
+  field or an option is renamed. `workflow.create` answers with them. Actions take values by id;
   agents' tools, by name.
 - **`required`** is checked when a card leaves the first column, whoever moves it, and when one is
   made past it. A checkbox is filled in once it's ticked.
-- **Changing them** is `board.update`'s `fields`: the whole list in its new order, as `columns` is.
-  One left out is taken off: it stays in `board.fields` as `removed`, cards keep their values, and
-  adding it back by its name shows them. A new type is refused while cards hold values that don't
-  fit it, saying how many. An option taken off stays on the cards that have it.
-- **The record:** a card's events hold the card (`doc.board`, `doc.column`, `doc.fields.pages`) and
-  what changed (`changed: ["fields", …]`, not which field), so a Processor's `where` can filter on
-  them.
+- **Changing them** is `workflow.update`'s `fields`: the whole list in its new order, as `columns`
+  is. One left out is taken off: it stays in `workflow.fields` as `removed`, cards keep their
+  values, and adding it back by its name shows them. A new type is refused while cards hold values
+  that don't fit it, saying how many. An option taken off stays on the cards that have it.
+- **The record:** a card's events hold the card (`doc.workflow`, `doc.column`, `doc.fields.pages`)
+  and what changed (`changed: ["fields", …]`, not which field), so a Processor's `where` can filter
+  on them.
 
-A feature that depends on a board's column or field says so in a `boardUses` resource. Taking one
-off is then refused (`in_use`, naming what uses it) until it's called with `confirm: true`; the web
-asks the person, and an agent's tool asks whom it works for:
+A feature that depends on a workflow's column or field says so in a `workflowUses` resource. Taking
+one off is then refused (`in_use`, naming what uses it) until it's called with `confirm: true`; the
+web asks the person, and an agent's tool asks whom it works for:
 
 ```ts
 resources: {
-  boardUses: {
+  workflowUses: {
     digests: {
-      find: async (board, ctx) =>
-        (await ctx.as().db.collection("digest").find({ board: board._id }))
+      find: async (workflow, ctx) =>
+        (await ctx.as().db.collection("digest").find({ workflow: workflow._id }))
           .map((d) => ({ name: `the digest “${d.name}”`, field: d.field })),
     },
   },
 }
 ```
 
-An entry with `starts: true` is one that a card entering its `column` sets off: `read_board` says so
-to agents.
+An entry with `starts: true` is one that a card entering its `column` sets off: `read_workflow` says
+so to agents.
 
-On the web, `boardColumnItems` adds an entry to every column's menu, which opens a View in a sheet
-(item `{ board, column }`):
+On the web, `workflowColumnItems` adds an entry to every column's menu, which opens a View in a
+sheet (item `{ workflow, column }`):
 `{ digest: { title: "Send a digest", view: "digest.column", order: 10 } }`. With `marks`, the
 columns that have something of it show its icon:
-`marks: (board, ctx) => ({ [column]: "2 digests" })`.
+`marks: (workflow, ctx) => ({ [column]: "2 digests" })`.
 
 ## When a card enters a column
 
@@ -153,7 +165,7 @@ import { entering } from "@pairz/work/contract";
 await ctx.call("routine.create", {
   in: space,
   name: "Read it",
-  schedule: entering(board, "reading"),
+  schedule: entering(workflow, "reading"),
   text: "Read {card.fields.site} and say what's unclear.",
   agent: "reader",
   post: "card",
@@ -164,16 +176,16 @@ await ctx.call("routine.create", {
   column or changing it there starts nothing, and nor does the routine's own work moving it back.
   Fifty cards moved at once start fifty runs. Taking off a column sends its cards into another one,
   which starts that one's actions. The runs of one routine stop at 200 an hour, routines' limit.
-- **Who it runs as:** whoever set it up, only in the board's space. It reads nothing of their
+- **Who it runs as:** whoever set it up, only in the workflow's space. It reads nothing of their
   Personal space, and uses none of the apps they signed in to for themselves, since anyone who can
   move a card starts it. It uses the integrations shared with the space.
 - **What it fills in:** `{card.title}`, and a field by its id, `{card.fields.site}`. A choice is its
   option's id.
 - **Its column gone:** taking off a column or a field that a routine uses asks first (`in_use`).
-  Taken off anyway, or with its board archived or deleted, the routine pauses and says why. It turns
-  on again once the column is back, by the same name, or once it starts at another. A field taken
-  off stays on the cards, so its routine goes on.
-- **Agents** don't set these up on a board. `read_board` tells them which columns start work.
+  Taken off anyway, or with its workflow archived or deleted, the routine pauses and says why. It
+  turns on again once the column is back, by the same name, or once it starts at another. A field
+  taken off stays on the cards, so its routine goes on.
+- **Agents** don't set these up on a workflow. `read_workflow` tells them which columns start work.
 
 Through 1.0.0-rc.32 these were `pairz/plugins/work` and `pairz/plugins/work/web`. Their names
 (collections, Actions, events, Views, resources) are the same, so an app's data stays as it is: only
@@ -182,9 +194,9 @@ its imports change. See
 
 ## How it's made
 
-Each feature is laid out as an app's are, a file per declaration in `features/boards/`,
+Each feature is laid out as an app's are, a file per declaration in `features/workflows/`,
 `features/column-actions/` and `features/documents/` (`collections/`, `actions/`, `resources/`,
 `views/web/`, `resources/web/`, `feature.ts`, `lib/`), and `pairz gen --package` writes its entry
-points into its folder (`features/boards/mod.ts` and `web.ts`), which the package's own entries
+points into its folder (`features/workflows/mod.ts` and `web.ts`), which the package's own entries
 re-export. After changing a declaration, run `deno run -A ../../cli/mod.ts gen --package` in this
 folder and commit what it writes; `--check` fails while an entry point is stale.

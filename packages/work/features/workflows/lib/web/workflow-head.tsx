@@ -1,14 +1,14 @@
 /**
- * A board's head, as its page and a space's tab show it: its name, renamed
+ * A workflow's head, as its page and a space's tab show it: its name, renamed
  * in place by editors; its description, written in place; its menu (rename,
  * describe, set its cards' own fields, add a column, archive or restore,
- * delete, after a question that says its cards go too). And a new board, in a
+ * delete, after a question that says its cards go too). And a new workflow, in a
  * small form: its name, what it's for, and any fields of its own.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
-import type { Board } from "../../contract.ts";
-import { boardPath, boardsTab } from "../../contract.ts";
+import type { Workflow } from "../../contract.ts";
+import { workflowPath, workflowsTab } from "../../contract.ts";
 import { MOD, Sheet, SheetHead } from "./card-sheet.tsx";
 import { complete, type FieldDraft, FieldsEditor, toCreate } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
@@ -16,10 +16,10 @@ import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** A board's name: a button that turns into a field, for editors. */
-export function BoardName(
-  { board, can, renaming, onRenaming, call }: {
-    board: Board;
+/** A workflow's name: a button that turns into a field, for editors. */
+export function WorkflowName(
+  { workflow, can, renaming, onRenaming, call }: {
+    workflow: Workflow;
     can: boolean;
     renaming: boolean;
     onRenaming(on: boolean): void;
@@ -29,15 +29,15 @@ export function BoardName(
   if (renaming) {
     return (
       <InlineEdit
-        label="The board's name"
-        value={board.name}
+        label="The workflow's name"
+        value={workflow.name}
         maxLength={80}
-        save={(name) => call("board.update", { board: board._id, name })}
+        save={(name) => call("workflow.update", { workflow: workflow._id, name })}
         done={() => onRenaming(false)}
       />
     );
   }
-  if (!can) return <>{board.name}</>;
+  if (!can) return <>{workflow.name}</>;
   return (
     <button
       type="button"
@@ -45,28 +45,28 @@ export function BoardName(
       title="Rename"
       onClick={() => onRenaming(true)}
     >
-      {board.name}
+      {workflow.name}
     </button>
   );
 }
 
-/** What a board is for: a line or two, written in place by editors. */
-export function BoardAbout(
-  { board, can, writing, onWriting, call }: {
-    board: Board;
+/** What a workflow is for: a line or two, written in place by editors. */
+export function WorkflowAbout(
+  { workflow, can, writing, onWriting, call }: {
+    workflow: Workflow;
     can: boolean;
     writing: boolean;
     onWriting(on: boolean): void;
     call: Call;
   },
 ): ReactNode {
-  const [text, setText] = useState(board.description ?? "");
+  const [text, setText] = useState(workflow.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (writing) {
-      setText(board.description ?? "");
+      setText(workflow.description ?? "");
       requestAnimationFrame(() => field.current?.focus());
     }
   }, [writing]);
@@ -75,7 +75,7 @@ export function BoardAbout(
       setBusy(true);
       setError(undefined);
       try {
-        await call("board.update", { board: board._id, description: text.trim() || null });
+        await call("workflow.update", { workflow: workflow._id, description: text.trim() || null });
         onWriting(false);
       } catch (e) {
         setError(message(e));
@@ -90,8 +90,8 @@ export function BoardAbout(
           autoGrow
           rows={2}
           maxLength={2000}
-          aria-label="What the board is for"
-          placeholder="What this board is for, and what done looks like"
+          aria-label="What the workflow is for"
+          placeholder="What this workflow is for, and what done looks like"
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -118,33 +118,44 @@ export function BoardAbout(
       </span>
     );
   }
-  if (!board.description && !can) return null;
-  if (!can) return <span className="board-about">{board.description}</span>;
+  if (!workflow.description && !can) return null;
+  if (!can) return <span className="board-about">{workflow.description}</span>;
   return (
     <button
       type="button"
       className="board-about"
-      data-empty={!board.description || undefined}
+      data-empty={!workflow.description || undefined}
       onClick={() => onWriting(true)}
     >
-      {board.description || "Add a description: what this board is for"}
+      {workflow.description || "Add a description: what this workflow is for"}
     </button>
   );
 }
 
-/** A board's menu: what an editor does with it, and opening its page from elsewhere. */
-export function boardMenu(
-  { board, can, inline, onRename, onDescribe, onFields, onAddColumn, onDelete, onNewBoard, call }: {
-    board: Board;
+/** A workflow's menu: what an editor does with it, and opening its page from elsewhere. */
+export function workflowMenu(
+  {
+    workflow,
+    can,
+    inline,
+    onRename,
+    onDescribe,
+    onFields,
+    onAddColumn,
+    onDelete,
+    onNewWorkflow,
+    call,
+  }: {
+    workflow: Workflow;
     can: boolean;
-    /** Shown in a space's tab or a side panel: it offers the board's page. */
+    /** Shown in a space's tab or a side panel: it offers the workflow's page. */
     inline?: { space: string };
     onRename(): void;
     onDescribe(): void;
     onFields(): void;
     onAddColumn(): void;
     onDelete(): void;
-    onNewBoard?(): void;
+    onNewWorkflow?(): void;
     call: Call;
   },
 ): (MenuItem | "separator")[] {
@@ -153,36 +164,38 @@ export function boardMenu(
       ? [{
         label: "Open its page",
         icon: "external" as const,
-        href: boardPath(board._id, inline.space),
+        href: workflowPath(workflow._id, inline.space),
       }]
       : []),
     ...(can
       ? [
         { label: "Rename", icon: "pencil" as const, onSelect: onRename },
         {
-          label: board.description ? "Edit the description" : "Add a description",
+          label: workflow.description ? "Edit the description" : "Add a description",
           icon: "note" as const,
           onSelect: onDescribe,
         },
         { label: say("fieldsMenu"), icon: "tags" as const, onSelect: onFields },
         { label: "Add a column", icon: "plus" as const, onSelect: onAddColumn },
-        ...(onNewBoard
-          ? [{ label: "New board…", icon: "plus" as const, onSelect: onNewBoard }]
+        ...(onNewWorkflow
+          ? [{ label: "New workflow…", icon: "plus" as const, onSelect: onNewWorkflow }]
           : []),
         "separator" as const,
-        board.archived
+        workflow.archived
           ? {
             label: "Restore",
             icon: "restore" as const,
-            onSelect: () => void call("board.update", { board: board._id, archived: false }),
+            onSelect: () =>
+              void call("workflow.update", { workflow: workflow._id, archived: false }),
           }
           : {
             label: "Archive",
             icon: "archive" as const,
-            onSelect: () => void call("board.update", { board: board._id, archived: true }),
+            onSelect: () =>
+              void call("workflow.update", { workflow: workflow._id, archived: true }),
           },
         {
-          label: "Delete board…",
+          label: "Delete workflow…",
           icon: "trash" as const,
           tone: "destructive" as const,
           onSelect: onDelete,
@@ -192,10 +205,10 @@ export function boardMenu(
   ];
 }
 
-/** Deleting a board, once its editor has read that its cards go too. */
-export function DeleteBoard(
-  { board, cards, onClose, call, after }: {
-    board: Board;
+/** Deleting a workflow, once its editor has read that its cards go too. */
+export function DeleteWorkflow(
+  { workflow, cards, onClose, call, after }: {
+    workflow: Workflow;
     /** How many cards it has: "12", or "50+" with older ones not shown. */
     cards: string;
     onClose(): void;
@@ -207,11 +220,11 @@ export function DeleteBoard(
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
-    <Sheet open onClose={onClose} label={`Delete ${board.name}`}>
+    <Sheet open onClose={onClose} label={`Delete ${workflow.name}`}>
       <div className="card-sheet">
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          Delete “{board.name}”?
+          Delete “{workflow.name}”?
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
@@ -235,7 +248,7 @@ export function DeleteBoard(
                 setBusy(true);
                 setError(undefined);
                 try {
-                  await call("board.delete", { board: board._id });
+                  await call("workflow.delete", { workflow: workflow._id });
                   onClose();
                   if (after) go(after);
                 } catch (e) {
@@ -244,7 +257,7 @@ export function DeleteBoard(
                 }
               }}
             >
-              Delete board
+              Delete workflow
             </Button>
           </span>
         </footer>
@@ -253,15 +266,15 @@ export function DeleteBoard(
   );
 }
 
-/** A new board in a space: its name, what it's for, and its cards' own fields; then it opens. */
-export function NewBoard(
+/** A new workflow in a space: its name, what it's for, and its cards' own fields; then it opens. */
+export function NewWorkflow(
   { space, where, onClose, call, open = true }: {
     space: string;
     /** The space's name, as it's shown. */
     where: string;
     onClose(): void;
     call: Call;
-    /** Whether it goes to the board once made (else it shows where it is). */
+    /** Whether it goes to the workflow once made (else it shows where it is). */
     open?: boolean;
   },
 ): ReactNode {
@@ -281,21 +294,21 @@ export function NewBoard(
     setError(undefined);
     const own = toCreate(fields);
     try {
-      const { board } = await call<{ board: string }>("board.create", {
+      const { workflow } = await call<{ workflow: string }>("workflow.create", {
         in: space,
         name: name.trim(),
         ...(about.trim() ? { description: about.trim() } : {}),
         ...(own.length ? { fields: own } : {}),
       });
       onClose();
-      if (open) go(boardPath(board, space));
+      if (open) go(workflowPath(workflow, space));
     } catch (e) {
       setError(message(e));
       setBusy(false);
     }
   };
   return (
-    <Sheet open onClose={onClose} label={`New board in ${where}`}>
+    <Sheet open onClose={onClose} label={`New workflow in ${where}`}>
       <form
         className="card-sheet"
         onSubmit={(event) => {
@@ -305,14 +318,14 @@ export function NewBoard(
       >
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          New board in {where}
+          New workflow in {where}
         </SheetHead>
         <div className="card-sheet-body">
           <Input
             ref={named}
             maxLength={80}
             placeholder="Launch plan"
-            aria-label="The board's name"
+            aria-label="The workflow's name"
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -321,7 +334,7 @@ export function NewBoard(
             rows={2}
             maxLength={2000}
             placeholder="What it's for, and what done looks like (optional)"
-            aria-label="What the board is for"
+            aria-label="What the workflow is for"
             value={about}
             onChange={(event) => setAbout(event.target.value)}
             onKeyDown={(event) => {
@@ -345,7 +358,7 @@ export function NewBoard(
           <span className="card-sheet-end">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
             <Button type="submit" variant="primary" loading={busy} disabled={!name.trim()}>
-              Make the board
+              Make the workflow
             </Button>
           </span>
         </footer>
@@ -354,4 +367,4 @@ export function NewBoard(
   );
 }
 
-export { boardsTab };
+export { workflowsTab };

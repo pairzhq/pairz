@@ -1,7 +1,7 @@
 /**
- * What boards' tests run on: the memory store and, given
+ * What workflows' tests run on: the memory store and, given
  * `PAIRZ_TEST_POSTGRES_URL`, PostgreSQL (each test its own temporary
- * schema); a runtime with chat, spaces and boards, two of the app's agents
+ * schema); a runtime with chat, spaces and workflows, two of the app's agents
  * in every new space (North, South) and one that isn't (West), on a
  * scripted model: "tool <name> <json>" calls that tool with that input,
  * then it says "done" and keeps what the tool answered. People join a space
@@ -25,8 +25,8 @@ import { spaces } from "pairz/features/spaces";
 import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { env, temporary } from "pairz/testing";
-import { boards } from "../../mod.ts";
-import { type Board, type Card, shownIn } from "../../features/boards/contract.ts";
+import { workflows } from "../../mod.ts";
+import { type Card, shownIn, type Workflow } from "../../features/workflows/contract.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
 
@@ -73,12 +73,12 @@ const script: LlmAdapter = {
   },
 };
 
-/** Reads boards and cards as an actor, under the rules: what they'd see. */
+/** Reads workflows and cards as an actor, under the rules: what they'd see. */
 const peek = defineAction({
   input: { type: "object", properties: { in: { type: "string" } } },
   allow: () => true,
   run: async (ctx, input) => ({
-    boards: await ctx.db.collection<Board>("board").find(input.in ? { in: input.in } : {}),
+    workflows: await ctx.db.collection<Workflow>("workflow").find(input.in ? { in: input.in } : {}),
     cards: await ctx.db.collection<Card>("card").find(input.in ? { in: input.in } : {}),
   }),
 });
@@ -105,7 +105,7 @@ export async function start(
       spaces,
       identity,
       contacts,
-      boards,
+      workflows,
       defineFeature({
         name: "app",
         actions: { "test.peek": peek },
@@ -145,9 +145,11 @@ export async function ask(
   return said[0];
 }
 
-/** What `actor` sees of boards and cards (in `space`, or everywhere). */
+/** What `actor` sees of workflows and cards (in `space`, or everywhere). */
 export const peekAs = (rt: Runtime, actor: Actor, space?: string) =>
-  rt.call<{ boards: Board[]; cards: Card[] }>("test.peek", space ? { in: space } : {}, { actor });
+  rt.call<{ workflows: Workflow[]; cards: Card[] }>("test.peek", space ? { in: space } : {}, {
+    actor,
+  });
 
 /** Lets `who` into `space` as people join: their email, an invitation from `by`, accepted. */
 export async function join(rt: Runtime, space: string, who: Actor, role: string, by: Actor) {
@@ -177,25 +179,26 @@ export async function failure(
   throw new Error("It didn't fail");
 }
 
-/** A column's cards as its board shows them, top to bottom. */
+/** A column's cards as its workflow shows them, top to bottom. */
 export async function inColumn(rt: Runtime, space: string, column: string): Promise<Card[]> {
-  const { boards, cards } = await peekAs(rt, ana, space);
-  const at = boards.flatMap((b) => b.columns).find((c) => c.id === column);
+  const { workflows, cards } = await peekAs(rt, ana, space);
+  const at = workflows.flatMap((b) => b.columns).find((c) => c.id === column);
   return at ? shownIn(at, cards.filter((c) => c.column === column)) : [];
 }
 
-/** A board whose finished column has `done` cards, made one after the other: "Done 1" first. */
+/** A workflow whose finished column has `done` cards, made one after the other: "Done 1" first. */
 export async function finished(rt: Runtime, done: number) {
   const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
     actor: ana,
   });
-  const { board } = await rt.call<{ board: string }>(
-    "board.create",
+  const { workflow } = await rt.call<{ workflow: string }>(
+    "workflow.create",
     { in: space, name: "Plan" },
     { actor: ana },
   );
   const add = async (title: string, column: string) =>
-    (await rt.call<{ card: string }>("card.create", { board, title, column }, { actor: ana })).card;
+    (await rt.call<{ card: string }>("card.create", { workflow, title, column }, { actor: ana }))
+      .card;
   const ids: string[] = [];
   for (let i = 1; i <= done; i++) {
     ids.push(await add(`Done ${i}`, "done"));
@@ -203,5 +206,5 @@ export async function finished(rt: Runtime, done: number) {
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
   await add("Under way", "doing");
-  return { space, board, ids, add };
+  return { space, workflow, ids, add };
 }

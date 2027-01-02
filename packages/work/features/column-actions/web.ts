@@ -3,7 +3,7 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
-import resourceBoardColumnItems from "./resources/web/boardColumnItems.ts";
+import resourceWorkflowColumnItems from "./resources/web/workflowColumnItems.ts";
 import viewColumnActions from "./views/web/column.actions.ts";
 import viewColumnRun from "./views/web/column.run.ts";
 
@@ -11,21 +11,21 @@ export * from "./contract.ts";
 
 /**
  * Column actions' web front end: "When a card enters", in each column's
- * menu (boards' `boardColumnItems`), and a mark on a column that has an
+ * menu (workflows' `workflowColumnItems`), and a mark on a column that has an
  * action, which opens the same. There, what the column does: each action
  * with whether it's on, how its last run went, its page with its runs, and
  * "Run now" about a card they pick; and a new one, set up in routines' own
- * form, which offers the card's parts and the board's fields to fill in.
+ * form, which offers the card's parts and the workflow's fields to fill in.
  *
  * ```ts
- * await web({ features: [webShell, chatWeb, spacesWeb, routinesWeb, boardsWeb, columnActionsWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, routinesWeb, workflowsWeb, columnActionsWeb], root });
  * ```
  */
 export const columnActionsWeb: Feature = defineFeature({
   name: "column-actions-web",
   ...feature,
   resources: {
-    "boardColumnItems": resourceBoardColumnItems,
+    "workflowColumnItems": resourceWorkflowColumnItems,
   },
   views: {
     "column.actions": viewColumnActions,

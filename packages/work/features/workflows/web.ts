@@ -6,44 +6,46 @@ import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
-import viewBoardCards from "./views/web/board.cards.ts";
-import viewBoardInline from "./views/web/board.inline.tsx";
-import viewBoardStep from "./views/web/board.step.tsx";
 import viewBoard from "./views/web/board.tsx";
-import viewBoardsPalette from "./views/web/boards.palette.tsx";
-import viewBoardsTab from "./views/web/boards.tab.tsx";
+import viewWorkflowCards from "./views/web/workflow.cards.ts";
+import viewWorkflowInline from "./views/web/workflow.inline.tsx";
+import viewWorkflowStep from "./views/web/workflow.step.tsx";
+import viewWorkflow from "./views/web/workflow.tsx";
+import viewWorkflowsPalette from "./views/web/workflows.palette.tsx";
+import viewWorkflowsTab from "./views/web/workflows.tab.tsx";
 
 export * from "./contract.ts";
 
 /**
- * Boards' web front end, for the browser:
+ * Workflows' web front end, for the browser:
  *
- * - **A space's Board tab** (spaces' `spaceTabs`): its boards; with one, the
- *   board itself; with none, what a board is for and one made in a click.
+ * - **A space's Workflows tab** (spaces' `spaceTabs`): its workflows; with one,
+ *   its board; with none, what a workflow is for and one made in a click.
  *   Beside a chat (the side panel), the same, compact: columns stacked.
- * - **A board's page** (`/board/<id>`, kind `board`; `?card=` opens a card):
+ * - **A workflow's page** (`/workflow/<id>`, kind `workflow`; `?card=` opens a card; an
+ *   address from before, `/board/<id>`, leads there):
  *   its name renamed in place, what it's for, its fields (set in a sheet,
  *   from its menu), filters (owner, label, field, words),
  *   "New card", and its columns side by side, cards dragged within and
  *   across them by pointer (touch too) or moved by keyboard, a quick add at
  *   each column's foot, columns added, renamed, moved and removed, each
- *   column's menu taking what other features add (`boardColumnItems`).
+ *   column's menu taking what other features add (`workflowColumnItems`).
  * - **A card's details:** a dialog (a sheet on a phone): its title, column,
- *   owner, labels, due date, the board's own fields and Markdown
+ *   owner, labels, due date, the workflow's own fields and Markdown
  *   description, deleting it.
- * - **The command palette** (the web shell's `palette`): a board to go to, a
- *   new card on the one open, a new board.
- * - **In a conversation** (chat's `toolViews`): an agent's call to a board's
- *   tool, as what it changed, linking to the board.
+ * - **The command palette** (the web shell's `palette`): a workflow to go to, a
+ *   new card on the one open, a new workflow.
+ * - **In a conversation** (chat's `toolViews`): an agent's call to a workflow's
+ *   tool, as what it changed, linking to the workflow.
  *
- * The empty tab's line about agents is the app's: `boardsText: { agentHint: "…" }` (a resource).
+ * The empty tab's line about agents is the app's: `workflowsText: { agentHint: "…" }` (a resource).
  *
  * ```ts
- * await web({ features: [webShell, chatWeb, spacesWeb, boardsWeb], root });
+ * await web({ features: [webShell, chatWeb, spacesWeb, workflowsWeb], root });
  * ```
  */
-export const boardsWeb: Feature = defineFeature({
-  name: "boards-web",
+export const workflowsWeb: Feature = defineFeature({
+  name: "workflows-web",
   ...feature,
   resources: {
     "palette": resourcePalette,
@@ -51,13 +53,14 @@ export const boardsWeb: Feature = defineFeature({
     "toolViews": resourceToolViews,
   },
   views: {
-    "board.cards": viewBoardCards,
-    "board.inline": viewBoardInline,
-    "board.step": viewBoardStep,
     "board": viewBoard,
-    "boards.palette": viewBoardsPalette,
-    "boards.tab": viewBoardsTab,
+    "workflow.cards": viewWorkflowCards,
+    "workflow.inline": viewWorkflowInline,
+    "workflow.step": viewWorkflowStep,
+    "workflow": viewWorkflow,
+    "workflows.palette": viewWorkflowsPalette,
+    "workflows.tab": viewWorkflowsTab,
   },
 });
 
-export default boardsWeb;
+export default workflowsWeb;

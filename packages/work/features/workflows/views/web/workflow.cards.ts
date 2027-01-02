@@ -1,1 +1,1 @@
-export { boardCardsView as default } from "../../lib/web/board-page.tsx";
+export { workflowCardsView as default } from "../../lib/web/workflow-page.tsx";

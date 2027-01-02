@@ -1,5 +1,5 @@
 /**
- * Changing a board from its page: `board.update`, which asks first when
+ * Changing a workflow from its page: `workflow.update`, which asks first when
  * something uses the column or the field that would go (`in_use`): what
  * uses it, by name, then "Take it off", or keep it.
  */
@@ -16,17 +16,17 @@ const usesIn = (error: unknown): string | undefined => {
 };
 
 /**
- * `dialog`, drawn once where it's used, and `update`: true once the board is
+ * `dialog`, drawn once where it's used, and `update`: true once the workflow is
  * changed, false when they kept what's in use. Any other refusal is thrown.
  */
-export function useBoardUpdate(
-  board: string,
+export function useWorkflowUpdate(
+  workflow: string,
   call: Call,
 ): [dialog: ReactNode, update: (change: Record<string, unknown>) => Promise<boolean>] {
   const [dialog, confirm] = useConfirm();
   const update = async (change: Record<string, unknown>) => {
     try {
-      await call("board.update", { board, ...change });
+      await call("workflow.update", { workflow, ...change });
       return true;
     } catch (error) {
       const uses = usesIn(error);
@@ -37,7 +37,7 @@ export function useBoardUpdate(
         danger: true,
         confirmLabel: say("inUseConfirm"),
         cancelLabel: say("inUseKeep"),
-        onConfirm: () => call("board.update", { board, ...change, confirm: true }),
+        onConfirm: () => call("workflow.update", { workflow, ...change, confirm: true }),
       });
     }
   };

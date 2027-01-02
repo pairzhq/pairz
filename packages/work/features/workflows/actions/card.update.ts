@@ -1,11 +1,11 @@
 /**
  * `card.update`: changes a card, by an editor of its space (the rules say):
  * any of its title, description, assignee (someone in the space), labels, due
- * date and the board's own fields, by their ids, each checked against what it
+ * date and the workflow's own fields, by their ids, each checked against what it
  * holds; `null` clears one. Moving it is `card.move`.
  */
 import { defineAction, type Infer, people, type TransactionScope } from "pairz";
-import { changeValues } from "../lib/board-fields.ts";
+import { changeValues } from "../lib/workflow-fields.ts";
 import { invalid, readOnly, said } from "../lib/errors.ts";
 import {
   type ASSIGNEE,
@@ -17,11 +17,11 @@ import {
   labelsOf,
   type TITLE,
 } from "../lib/fields.ts";
-import { boardOf, cardOf, inSpace } from "../lib/load.ts";
+import { cardOf, inSpace, workflowOf } from "../lib/load.ts";
 
 export default defineAction({
   description:
-    "Changes a card: its title, description, assignee, labels, due date or its board's " +
+    "Changes a card: its title, description, assignee, labels, due date or its workflow's " +
     "own fields (null clears)",
   allow: people,
   run: async (ctx, input: {
@@ -33,7 +33,7 @@ export default defineAction({
     assignee?: Infer<typeof ASSIGNEE> | null;
     labels?: Infer<typeof LABELS> | null;
     due?: Infer<typeof DUE> | null;
-    // The board's own fields, by their ids; the ones not given stay as they are.
+    // The workflow's own fields, by their ids; the ones not given stay as they are.
     fields?: Record<string, string | number | boolean | null>;
   }) => {
     const found = await cardOf(ctx, input.card);
@@ -66,12 +66,12 @@ export default defineAction({
         { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       );
     const fields = input.fields;
-    // The board is read in the same commit: a value never lands in a field that was just changed.
+    // The workflow is read in the same commit: a value never lands in a field that was just changed.
     const changed = await (fields
       ? ctx.transaction(async (tx) => {
         const card = await cardOf(tx, found._id);
         const { set: values, clear } = changeValues(
-          await boardOf(tx, card.board),
+          await workflowOf(tx, card.workflow),
           fields,
           card.fields,
         );
@@ -81,6 +81,6 @@ export default defineAction({
       })
       : save(ctx.db)).catch(said());
     if (!changed.matchedCount) throw readOnly();
-    return { card: found._id, board: found.board };
+    return { card: found._id, workflow: found.workflow };
   },
 });

@@ -1,3 +1,3 @@
-import { boardPageView } from "../../lib/web/board-page.tsx";
+import { workflowPageView } from "../../lib/web/workflow-page.tsx";
 
-export default boardPageView;
+export default workflowPageView;

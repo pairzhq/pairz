@@ -1,49 +1,50 @@
 /**
- * The boards feature's contract: what other code may import from it. The
- * shapes of its documents (a `board` and its `card`s, both living `in` a
- * space) and where a board is on the web. The rest is reached by name: its
- * collections (`board`, `card`), its Actions (`board.create`,
- * `board.update`, `board.delete`, `card.create`, `card.update`,
+ * The workflows feature's contract: what other code may import from it. A
+ * workflow is what's saved, and its board, how its cards are looked at. The
+ * shapes of its documents (a `workflow` and its `card`s, both living `in` a
+ * space) and where a workflow is on the web. The rest is reached by name: its
+ * collections (`workflow`, `card`), its Actions (`workflow.create`,
+ * `workflow.update`, `workflow.delete`, `card.create`, `card.update`,
  * `card.move`, `card.delete`) and the tools agents use them with
- * (`list_boards`, `read_board`, `create_board`, `update_board`,
+ * (`list_workflows`, `read_workflow`, `create_workflow`, `update_workflow`,
  * `create_card`, `update_card`, `move_card`).
  *
- * Two resource kinds are other features' to fill: `boardUses`, what of
- * theirs uses a board's columns or fields, so removing one asks first
- * (`BoardUses`), and `boardColumnItems`, what they add to a column's menu
- * (`BoardColumnItem`, for the web).
+ * Two resource kinds are other features' to fill: `workflowUses`, what of
+ * theirs uses a workflow's columns or fields, so removing one asks first
+ * (`WorkflowUses`), and `workflowColumnItems`, what they add to a column's menu
+ * (`WorkflowColumnItem`, for the web).
  */
 import type { Context, ViewContext } from "pairz";
 import type { IconName } from "pairz/web";
 
 export { shownIn } from "./lib/order.ts";
 
-/** The stages of work there are, first to last: what any board's columns stand for. */
+/** The stages of work there are, first to last: what any workflow's columns stand for. */
 export const STAGES = ["backlog", "todo", "doing", "blocked", "review", "done"] as const;
 
 /** A stage of work. */
 export type Stage = typeof STAGES[number];
 
 /**
- * A column of a board: its id (kept when it's renamed), its name, which is the board's own, and
+ * A column of a workflow: its id (kept when it's renamed), its name, which is the workflow's own, and
  * the stage of work it stands for (“Lab work” may be `doing`), kept when it's renamed too.
  */
 export type Column = { id: string; name: string; stage: Stage };
 
-/** What a board's own field holds. */
+/** What a workflow's own field holds. */
 export type FieldType = "text" | "number" | "date" | "choice" | "checkbox" | "link";
 
 /** One of a choice's options. `removed`: no longer offered; cards that have it keep it. */
 export type FieldOption = { id: string; name: string; removed?: true };
 
 /**
- * A field of a board's own, which its cards hold a value for: its id (made
+ * A field of a workflow's own, which its cards hold a value for: its id (made
  * from its name as a column's is, and kept when it's renamed), its name and
- * what it holds. `required`: a card needs it to leave the board's first
- * column. `removed`: off the board, kept so that adding it back shows the
+ * what it holds. `required`: a card needs it to leave the workflow's first
+ * column. `removed`: off the workflow, kept so that adding it back shows the
  * values its cards still have.
  */
-export type BoardField = {
+export type WorkflowField = {
   id: string;
   name: string;
   type: FieldType;
@@ -59,16 +60,16 @@ export type BoardField = {
  */
 export type FieldValue = string | number | boolean;
 
-/** A board in a space: its columns in order, left to right. */
-export type Board = {
+/** A workflow in a space: its columns in order, left to right. */
+export type Workflow = {
   _id: string;
   /** The space it's in. */
   in: string;
   name: string;
   description?: string;
   columns: Column[];
-  /** Its cards' own fields, in order, then the removed ones; a board from before has none. */
-  fields?: BoardField[];
+  /** Its cards' own fields, in order, then the removed ones; a workflow from before has none. */
+  fields?: WorkflowField[];
   /** When it was archived: listed apart until it's brought back. */
   archived?: string;
   /** Who made it (`person:ana`, `agent:north`), and when. */
@@ -79,12 +80,12 @@ export type Board = {
   updated?: string;
 };
 
-/** One real outcome on a board: in a column, at an order within it (`shownIn`). */
+/** One real outcome in a workflow: in a column, at an order within it (`shownIn`). */
 export type Card = {
   _id: string;
-  /** Its board's space. */
+  /** Its workflow's space. */
   in: string;
-  board: string;
+  workflow: string;
   /** Its column's id. */
   column: string;
   /**
@@ -100,7 +101,7 @@ export type Card = {
   labels?: string[];
   /** When it's due: `YYYY-MM-DD`. */
   due?: string;
-  /** Its board's own fields, by their ids. */
+  /** Its workflow's own fields, by their ids. */
   fields?: Record<string, FieldValue>;
   by?: string;
   at: string;
@@ -114,39 +115,42 @@ export type Place =
   | { after: string }
   | { at: "top" | "bottom" };
 
-/** Something that uses a board's column or field, by its id, named as a question about it says. */
-export type BoardUse = {
+/** Something that uses a workflow's column or field, by its id, named as a question about it says. */
+export type WorkflowUse = {
   /** What uses it, as a sentence names it: `the routine “Read the draft”`. */
   name: string;
   field?: string;
   column?: string;
-  /** A card entering that column starts it, now: `read_board` says so to agents. */
+  /** A card entering that column starts it, now: `read_workflow` says so to agents. */
   starts?: true;
 };
 
 /**
- * A `boardUses` resource: what of a feature's uses a board's columns and
- * fields (its routines, its prices…). `board.update` asks each before it
+ * A `workflowUses` resource: what of a feature's uses a workflow's columns and
+ * fields (its routines, its prices…). `workflow.update` asks each before it
  * removes one: when something uses it, it's refused as `in_use`, naming what
- * does, unless `confirm` says to go on. Asked as whoever changes the board:
+ * does, unless `confirm` says to go on. Asked as whoever changes the workflow:
  * read as the system (`ctx.as()`) what they may not see but should be told.
  *
  * ```ts
  * resources: {
- *   boardUses: {
- *     routines: { find: async (board, ctx) => [{ name: "the routine “Tidy up”", column: "done" }] },
+ *   workflowUses: {
+ *     routines: { find: async (workflow, ctx) => [{ name: "the routine “Tidy up”", column: "done" }] },
  *   },
  * }
  * ```
  */
-export type BoardUses = {
-  find(board: Pick<Board, "_id" | "in">, ctx: Context): BoardUse[] | Promise<BoardUse[]>;
+export type WorkflowUses = {
+  find(
+    workflow: Pick<Workflow, "_id" | "in">,
+    ctx: Context,
+  ): WorkflowUse[] | Promise<WorkflowUse[]>;
 };
 
 /**
- * A `boardColumnItems` resource, on the web: something a feature adds to a
- * column's menu, for those who may change the board (what happens when a card
- * enters it). Chosen, it opens its View: item `{ board, column }` (their
+ * A `workflowColumnItems` resource, on the web: something a feature adds to a
+ * column's menu, for those who may change the workflow (what happens when a card
+ * enters it). Chosen, it opens its View: item `{ workflow, column }` (their
  * ids), hints `{ in }`.
  *
  * A column that has something of it shows its `icon` by its name, which opens
@@ -154,23 +158,23 @@ export type BoardUses = {
  * by id, and in a few words what each has ("2 actions"). It's asked as the
  * board is drawn, with the page's live reads.
  */
-export type BoardColumnItem = {
+export type WorkflowColumnItem = {
   title: string;
   view: string;
   icon?: IconName;
   /** Among what's added: lowest first. */
   order?: number;
-  marks?(board: Board, ctx: ViewContext): Record<string, string>;
+  marks?(workflow: Workflow, ctx: ViewContext): Record<string, string>;
 };
 
-/** A board's page; `space`, where the person is working (the sidebar marks it). */
-export const boardPath = (board: string, space?: string, card?: string): string => {
+/** A workflow's page; `space`, where the person is working (the sidebar marks it). */
+export const workflowPath = (workflow: string, space?: string, card?: string): string => {
   const query = [
     ...(space ? [`in=${encodeURIComponent(space)}`] : []),
     ...(card ? [`card=${encodeURIComponent(card)}`] : []),
   ];
-  return `/board/${encodeURIComponent(board)}${query.length ? `?${query.join("&")}` : ""}`;
+  return `/workflow/${encodeURIComponent(workflow)}${query.length ? `?${query.join("&")}` : ""}`;
 };
 
-/** A space's Board tab. */
-export const boardsTab = (space: string) => `/space/${encodeURIComponent(space)}?tab=board`;
+/** A space's Workflows tab. */
+export const workflowsTab = (space: string) => `/space/${encodeURIComponent(space)}?tab=workflows`;

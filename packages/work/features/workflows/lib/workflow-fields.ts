@@ -1,11 +1,18 @@
 /**
- * A board's own fields: the ones it has (`onBoard`), what changing them does
+ * A workflow's own fields: the ones it has (`onWorkflow`), what changing them does
  * (added, renamed, reordered, retyped, removed, brought back), what fits
  * each type, and a card's values, checked against them and said in words.
  * Nothing here is ever lost: a field or an option taken off is kept as
  * `removed`, and cards keep their values. Pure.
  */
-import type { Board, BoardField, Card, FieldOption, FieldType, FieldValue } from "../contract.ts";
+import type {
+  Card,
+  FieldOption,
+  FieldType,
+  FieldValue,
+  Workflow,
+  WorkflowField,
+} from "../contract.ts";
 import { fold, idFrom, named } from "./columns.ts";
 import { isDay } from "./dates.ts";
 import { invalid } from "./errors.ts";
@@ -23,17 +30,20 @@ export const TYPES: Record<FieldType, string> = {
 /** The longest text or link a field holds. */
 export const LONGEST_VALUE = 2000;
 
-type Fielded = { fields?: BoardField[] };
+type Fielded = { fields?: WorkflowField[] };
 
-/** Those not taken off: a board's fields, a choice's options. */
+/** Those not taken off: a workflow's fields, a choice's options. */
 export const kept = <T extends { removed?: true }>(all: readonly T[] | undefined): T[] =>
   (all ?? []).filter((one) => !one.removed);
 
-/** The fields a board has, in order: none on one from before there were any. */
-export const onBoard = (board: Fielded): BoardField[] => kept(board.fields);
+/** The fields a workflow has, in order: none on one from before there were any. */
+export const onWorkflow = (workflow: Fielded): WorkflowField[] => kept(workflow.fields);
 
 /** The field `named` is: by its id, or its name in any case. */
-export const fieldOf = (fields: readonly BoardField[], named: string): BoardField | undefined =>
+export const fieldOf = (
+  fields: readonly WorkflowField[],
+  named: string,
+): WorkflowField | undefined =>
   fields.find((f) => f.id === named) ?? fields.find((f) => fold(f.name) === fold(named));
 
 /** A field as it's given: a known id keeps its field, and what's left out stays as it was. */
@@ -82,26 +92,26 @@ const takenOff = <T extends { id: string; removed?: true }>(was: readonly T[], n
   was.filter((w) => !now.some((n) => n.id === w.id))
     .map((w): T => ({ ...w, removed: true }));
 
-/** What changing a board's fields does. `retyped`: those that hold something else now. */
+/** What changing a workflow's fields does. `retyped`: those that hold something else now. */
 export type FieldsChange = {
-  /** As the board keeps them: those it has, in order, then the ones taken off. */
-  fields: BoardField[];
-  removed: BoardField[];
-  retyped: { was: BoardField; now: BoardField }[];
+  /** As the workflow keeps them: those it has, in order, then the ones taken off. */
+  fields: WorkflowField[];
+  removed: WorkflowField[];
+  retyped: { was: WorkflowField; now: WorkflowField }[];
 };
 
 /**
- * A board's fields as given, in their new order: known ids are kept
+ * A workflow's fields as given, in their new order: known ids are kept
  * (renamed, moved, retyped), those left out are taken off, and the rest are
  * new, each with an id from its name. One with no id is the field of that
  * name, one taken off included (it's back, with its cards' values), unless
  * that one held another type. Throws, in words, on what can't be.
  */
 export function changeFields(
-  was: readonly BoardField[],
+  was: readonly WorkflowField[],
   given: readonly GivenField[],
 ): FieldsChange {
-  const fields: BoardField[] = [];
+  const fields: WorkflowField[] = [];
   const retyped: FieldsChange["retyped"] = [];
   for (const one of given) {
     const name = named(one.name, fields, "field");
@@ -118,7 +128,7 @@ export function changeFields(
       throw invalid(`Say what “${name}” holds: ${Object.keys(TYPES).join(", ")}.`);
     }
     const required = one.required ?? before?.required;
-    const now: BoardField = {
+    const now: WorkflowField = {
       // `constructor` is on every object already: a filter's path there would find it.
       id: before?.id ??
         idFrom(name, ["constructor", ...[...was, ...fields].map((f) => f.id)], "field"),
@@ -150,7 +160,7 @@ export function isLink(text: string): boolean {
  * A value as a field keeps it, or a refusal that says what it holds. An
  * option taken off is still fine on a card that has it (`was`).
  */
-export function checked(field: BoardField, value: FieldValue, was?: FieldValue): FieldValue {
+export function checked(field: WorkflowField, value: FieldValue, was?: FieldValue): FieldValue {
   const no = (why: string) => invalid(`“${field.name}” holds ${why}.`);
   const shown = `“${String(value).slice(0, 80)}”`;
   if (typeof value === "string" && value.length > LONGEST_VALUE) {
@@ -199,20 +209,20 @@ export function fits({ was, now }: FieldsChange["retyped"][number], value: Field
 /** Whether a value counts as given: something, and for a checkbox, ticked. */
 const filled = (value: FieldValue | undefined) => value !== undefined && value !== false;
 
-/** The fields a card still needs to leave its board's first column. */
-export const missing = (board: Fielded, card: Pick<Card, "fields">): BoardField[] =>
-  onBoard(board).filter((f) => f.required && !filled(card.fields?.[f.id]));
+/** The fields a card still needs to leave its workflow's first column. */
+export const missing = (workflow: Fielded, card: Pick<Card, "fields">): WorkflowField[] =>
+  onWorkflow(workflow).filter((f) => f.required && !filled(card.fields?.[f.id]));
 
-/** Refuses a card that would leave its board's first column without what it requires, naming it. */
+/** Refuses a card that would leave its workflow's first column without what it requires, naming it. */
 export function leaves(
-  board: Pick<Board, "columns" | "fields">,
+  workflow: Pick<Workflow, "columns" | "fields">,
   card: Pick<Card, "title" | "fields">,
 ): void {
-  const needs = missing(board, card).map((f) => `“${f.name}”`);
+  const needs = missing(workflow, card).map((f) => `“${f.name}”`);
   if (!needs.length) return;
   throw invalid(
     `“${card.title}” needs ${needs.join(", ")} filled in before it leaves ${
-      board.columns[0].name
+      workflow.columns[0].name
     }.`,
   );
 }
@@ -222,15 +232,15 @@ export type GivenValues = Record<string, FieldValue | null>;
 
 /** Those values as they're saved: what's set and what's cleared, each checked against its field. */
 export function changeValues(
-  board: Fielded & { name: string },
+  workflow: Fielded & { name: string },
   given: GivenValues,
   was: Card["fields"] = {},
 ): { set: Record<string, FieldValue>; clear: string[] } {
   const set: Record<string, FieldValue> = {};
   const clear: string[] = [];
   for (const [id, value] of Object.entries(given)) {
-    const field = onBoard(board).find((f) => f.id === id);
-    if (!field) throw invalid(`“${board.name}” has no field “${id}”.`);
+    const field = onWorkflow(workflow).find((f) => f.id === id);
+    if (!field) throw invalid(`“${workflow.name}” has no field “${id}”.`);
     if (value === null || (typeof value === "string" && !value.trim())) clear.push(id);
     else set[id] = checked(field, value, was[id]);
   }
@@ -238,11 +248,11 @@ export function changeValues(
 }
 
 /** An option as a card shows it, with whether it's still offered. */
-export const optionOf = (field: BoardField, value: FieldValue): FieldOption =>
+export const optionOf = (field: WorkflowField, value: FieldValue): FieldOption =>
   field.options?.find((o) => o.id === value) ?? { id: String(value), name: String(value) };
 
 /** A card's value as an agent reads it. */
-export function valueSaid(field: BoardField, value: FieldValue): string {
+export function valueSaid(field: WorkflowField, value: FieldValue): string {
   if (field.type === "checkbox") return value ? "yes" : "no";
   if (field.type !== "choice") return String(value);
   const option = optionOf(field, value);
@@ -250,7 +260,7 @@ export function valueSaid(field: BoardField, value: FieldValue): string {
 }
 
 /** A field as an agent reads it: `Size (choice: Small, Medium; required)`. */
-export const fieldSaid = (field: BoardField): string =>
+export const fieldSaid = (field: WorkflowField): string =>
   `${field.name} (${field.type}${
     field.type === "choice" ? `: ${kept(field.options).map((o) => o.name).join(", ")}` : ""
   }${field.required ? "; required" : ""})`;

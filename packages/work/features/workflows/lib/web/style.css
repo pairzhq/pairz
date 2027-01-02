@@ -1,14 +1,14 @@
 /**
- * Boards' layout on the web, on the theme's variables: a board (its header,
+ * Workflows' layout on the web, on the theme's variables: a board (its header,
  * filters, and columns side by side, scrolling sideways; stacked in a side
  * panel), its cards (labels, title, fields, due date, a mark for a
  * description, who owns it), the slot a dragged card would land in and the
- * copy that follows the pointer, a board's own fields, a card's details (a dialog; a sheet on a phone), a space's
- * boards (none yet, one, several), and an agent's call to a board's tool in
- * a conversation. Only layout: the pieces are the toolkit's.
+ * copy that follows the pointer, a workflow's own fields, a card's details (a dialog; a sheet on a phone),
+ * a space's workflows (none yet, one, several), and an agent's call to a
+ * workflow's tool in a conversation. Only layout: the pieces are the toolkit's.
  */
 
-.board, .board-ghost, .card-sheet, .boards, .board-step {
+.board, .board-ghost, .card-sheet, .workflows, .board-step {
   --board-lane: color-mix(in oklab, var(--muted) 72%, var(--background));
   --board-hue-0: var(--chart-1);
   --board-hue-1: var(--chart-2);
@@ -20,7 +20,7 @@
   --board-hue-7: color-mix(in oklab, var(--chart-2) 50%, var(--chart-5));
 }
 @media (prefers-color-scheme: dark) {
-  .board, .board-ghost, .card-sheet, .boards, .board-step {
+  .board, .board-ghost, .card-sheet, .workflows, .board-step {
     --board-lane: color-mix(in oklab, var(--muted) 55%, var(--background));
   }
 }
@@ -345,55 +345,55 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-loading-columns { display: flex; gap: 12px; overflow: hidden; }
 .board-loading-columns > * { flex: 0 0 284px; }
 
-/* A space's boards */
-.boards { container: boards / inline-size; display: grid; gap: 18px; }
-.boards-empty { display: grid; justify-items: center; gap: 20px; padding: 28px 0 8px; }
-.boards-empty .pairz-empty-text { max-width: 50ch; }
-.boards-preview { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: min(100%, 720px);
+/* A space's workflows */
+.workflows { container: workflows / inline-size; display: grid; gap: 18px; }
+.workflows-empty { display: grid; justify-items: center; gap: 20px; padding: 28px 0 8px; }
+.workflows-empty .pairz-empty-text { max-width: 50ch; }
+.workflows-preview { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; width: min(100%, 720px);
   padding: 12px; border-radius: var(--radius-2xl); background: var(--board-lane); }
-.boards-preview-column { display: grid; align-content: start; gap: 6px; min-width: 0; }
-.boards-preview-column b { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 2px 2px 4px; overflow: hidden;
+.workflows-preview-column { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.workflows-preview-column b { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 2px 2px 4px; overflow: hidden;
   font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-.boards-preview-card { height: 30px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card);
+.workflows-preview-card { height: 30px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card);
   box-shadow: var(--shadow-sm); }
-.boards-preview-card:nth-child(3) { height: 22px; opacity: .7; }
-.boards-teach { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 720px); margin: 0;
+.workflows-preview-card:nth-child(3) { height: 22px; opacity: .7; }
+.workflows-teach { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 720px); margin: 0;
   padding: 0; list-style: none; }
-.boards-teach li { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg);
+.workflows-teach li { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-lg);
   background: var(--card); font-size: 13px; line-height: 1.45; }
-.boards-teach b { font-size: 13px; }
-.boards-teach span { color: var(--muted-foreground); }
-.boards-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.boards-head > .pairz-select { flex: 1; }
-.boards-intro { flex: 1 1 320px; margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
-.boards-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0;
+.workflows-teach b { font-size: 13px; }
+.workflows-teach span { color: var(--muted-foreground); }
+.workflows-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.workflows-head > .pairz-select { flex: 1; }
+.workflows-intro { flex: 1 1 320px; margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
+.workflows-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0;
   list-style: none; }
-.boards-item { display: grid; gap: 10px; height: 100%; padding: 14px 16px; border: 1px solid var(--border);
+.workflows-item { display: grid; gap: 10px; height: 100%; padding: 14px 16px; border: 1px solid var(--border);
   border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--shadow-sm); color: inherit; text-decoration: none;
   transition: border-color .15s, box-shadow .15s; }
-.boards-item:hover { border-color: var(--input); box-shadow: var(--shadow-md); }
-.boards-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.boards-item-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 650; }
-.boards-item-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.boards-item-about { display: -webkit-box; overflow: hidden; margin: 0; color: var(--muted-foreground); font-size: 13px;
+.workflows-item:hover { border-color: var(--input); box-shadow: var(--shadow-md); }
+.workflows-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.workflows-item-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 650; }
+.workflows-item-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workflows-item-about { display: -webkit-box; overflow: hidden; margin: 0; color: var(--muted-foreground); font-size: 13px;
   line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.boards-bar { display: flex; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--muted); gap: 2px; }
-.boards-bar > span { min-width: 4px; background: currentColor; }
-.boards-bar > [data-stage=backlog] { color: color-mix(in oklab, var(--muted-foreground) 45%, var(--muted)); }
-.boards-bar > [data-stage=todo] { color: color-mix(in oklab, var(--foreground) 35%, var(--muted)); }
-.boards-bar > [data-stage=doing] { color: var(--warning); }
-.boards-bar > [data-stage=review] { color: var(--info); }
-.boards-bar > [data-stage=blocked] { color: var(--destructive); }
-.boards-bar > [data-stage=done] { color: var(--success); }
-.boards-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted-foreground);
+.workflows-bar { display: flex; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--muted); gap: 2px; }
+.workflows-bar > span { min-width: 4px; background: currentColor; }
+.workflows-bar > [data-stage=backlog] { color: color-mix(in oklab, var(--muted-foreground) 45%, var(--muted)); }
+.workflows-bar > [data-stage=todo] { color: color-mix(in oklab, var(--foreground) 35%, var(--muted)); }
+.workflows-bar > [data-stage=doing] { color: var(--warning); }
+.workflows-bar > [data-stage=review] { color: var(--info); }
+.workflows-bar > [data-stage=blocked] { color: var(--destructive); }
+.workflows-bar > [data-stage=done] { color: var(--success); }
+.workflows-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted-foreground);
   font-size: 12.5px; }
-.boards-item-meta .pairz-time { font-size: 12.5px; }
-.boards-archived summary { cursor: pointer; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
-.boards-archived[open] summary { margin-bottom: 10px; }
-@container boards (max-width: 560px) {
-  .boards-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .boards-preview-column:nth-child(n + 4) { display: none; }
-  .boards-teach { grid-template-columns: 1fr; }
+.workflows-item-meta .pairz-time { font-size: 12.5px; }
+.workflows-archived summary { cursor: pointer; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
+.workflows-archived[open] summary { margin-bottom: 10px; }
+@container workflows (max-width: 560px) {
+  .workflows-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workflows-preview-column:nth-child(n + 4) { display: none; }
+  .workflows-teach { grid-template-columns: 1fr; }
 }
 
 /* A call to a board's tool, in a conversation */

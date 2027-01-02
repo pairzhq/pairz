@@ -3,7 +3,7 @@
   "version": "1.0.0-rc.134",
   "private": true,
   "type": "module",
-  "description": "Kanban boards, columns that start work and shared Markdown documents, in a space, for people and agents: Pairz features.",
+  "description": "Kanban workflows, columns that start work and shared Markdown documents, in a space, for people and agents: Pairz features.",
   "exports": {
     ".": "./mod.ts",
     "./web": "./web.tsx",

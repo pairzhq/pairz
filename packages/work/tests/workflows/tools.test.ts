@@ -1,16 +1,16 @@
 /**
- * Boards' tools, end to end: an agent in a space's conversation lists the
- * boards there, makes one, adds cards (in a column named loosely, owned by
+ * Workflows' tools, end to end: an agent in a space's conversation lists the
+ * workflows there, makes one, adds cards (in a column named loosely, owned by
  * itself, another agent or a person named by email), moves them (by id or
- * title, top or bottom), changes them (empty clears), and reads the board
+ * title, top or bottom), changes them (empty clears), and reads the workflow
  * back; names that match nobody, columns that don't exist, and other
- * spaces' boards and cards are said plainly. Each answer reads back as its
+ * spaces' workflows and cards are said plainly. Each answer reads back as its
  * View in the conversation shows it (`heard`).
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import type { Actor, Runtime } from "pairz";
-import { heard } from "../../features/boards/lib/said.ts";
+import { heard } from "../../features/workflows/lib/said.ts";
 import { ana, ask, bob, failure, join, outputs, peekAs, start, stores } from "./start.ts";
 
 /** Has the agent call `name`, which waits for ana's yes before it writes in `to`: her question. */
@@ -39,7 +39,7 @@ async function answers(rt: Runtime, approval: string, answer: string) {
 }
 
 for (const [name, make] of Object.entries(stores)) {
-  test(`${name}: an agent keeps its space's board: lists, makes, adds, moves, changes, reads`, async () => {
+  test(`${name}: an agent keeps its space's workflow: lists, makes, adds, moves, changes, reads`, async () => {
     const rt = await start(make);
     try {
       const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
@@ -48,20 +48,20 @@ for (const [name, make] of Object.entries(stores)) {
       await join(rt, space, bob, "editor", ana);
       const chat = { in: space } as { in?: string; thread?: string };
 
-      assert.match(await ask(rt, chat, "list_boards"), /No boards in this space yet/);
-      assert.match(await ask(rt, chat, "read_board"), /no board in this space yet/);
+      assert.match(await ask(rt, chat, "list_workflows"), /No workflows in this space yet/);
+      assert.match(await ask(rt, chat, "read_workflow"), /no workflow in this space yet/);
 
-      const made = await ask(rt, chat, "create_board", {
+      const made = await ask(rt, chat, "create_workflow", {
         name: "Launch plan",
         description: "Everything for the launch",
       });
-      const board = heard(made).boards[0];
-      assert.equal(board.name, "Launch plan");
+      const workflow = heard(made).workflows[0];
+      assert.equal(workflow.name, "Launch plan");
       assert.match(
         made,
-        /^Made the board “Launch plan” \(\/board\/\w+\), with columns Backlog, To do/,
+        /^Made the workflow “Launch plan” \(\/workflow\/\w+\), with columns Backlog, To do/,
       );
-      assert.equal((await peekAs(rt, ana, space)).boards[0].by, "agent:north");
+      assert.equal((await peekAs(rt, ana, space)).workflows[0].by, "agent:north");
 
       // Cards: a column named loosely; owned by the agent itself, another agent, a person.
       const pricing = await ask(rt, chat, "create_card", {
@@ -73,13 +73,13 @@ for (const [name, make] of Object.entries(stores)) {
       });
       assert.match(
         pricing,
-        /^Created “Ship pricing page” \[\w+\] in To do, for North — on “Launch plan” \(\/board\/\w+\)\.$/,
+        /^Created “Ship pricing page” \[\w+\] in To do, for North — on “Launch plan” \(\/workflow\/\w+\)\.$/,
       );
       const pricingId = heard(pricing).card!;
       assert.deepEqual(heard(pricing), {
         ok: true,
         head: "Created “Ship pricing page” in To do, for North",
-        boards: [board],
+        workflows: [workflow],
         card: pricingId,
       });
       const faq = await ask(rt, chat, "create_card", {
@@ -138,35 +138,35 @@ for (const [name, make] of Object.entries(stores)) {
       assert.deepEqual(card.labels, ["web", "launch"]);
       assert.equal(card.updatedBy, "agent:north");
 
-      const read = await ask(rt, chat, "read_board", { board: "launch plan" });
-      assert.match(read, /^Board “Launch plan” \(\/board\/\w+\): 6 columns, 4 cards\./);
+      const read = await ask(rt, chat, "read_workflow", { workflow: "launch plan" });
+      assert.match(read, /^Workflow “Launch plan” \(\/workflow\/\w+\): 6 columns, 4 cards\./);
       assert.match(read, /About: Everything for the launch/);
       assert.match(
         read,
         /## Doing \(2\)\n- \[\w+\] Write the FAQ · Bob \(bob@example\.com\)\n- \[\w+\] Ship pricing page · unassigned · labels: web, launch\n {2}Done when \/pricing is live/,
       );
       assert.match(read, /## Blocked \(0\)\n\(empty\)/);
-      const listed = await ask(rt, chat, "list_boards");
+      const listed = await ask(rt, chat, "list_workflows");
       assert.match(
         listed,
-        /1 board in this space:\n- “Launch plan” \(\/board\/\w+\): 4 cards \(Backlog 2, Doing 2\)/,
+        /1 workflow in this space:\n- “Launch plan” \(\/workflow\/\w+\): 4 cards \(Backlog 2, Doing 2\)/,
       );
 
-      // Another space's board and cards are nowhere to be found from here.
+      // Another space's workflow and cards are nowhere to be found from here.
       const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
         actor: ana,
       });
-      const { board: privateBoard } = await rt.call<{ board: string }>("board.create", {
+      const { workflow: privateWorkflow } = await rt.call<{ workflow: string }>("workflow.create", {
         in: personal,
         name: "Private",
       }, { actor: ana });
       const { card: secret } = await rt.call<{ card: string }>("card.create", {
-        board: privateBoard,
+        workflow: privateWorkflow,
         title: "Weekend plans",
       }, { actor: ana });
       assert.match(
-        await ask(rt, chat, "read_board", { board: "Private" }),
-        /^No board “Private” in this space\. Its boards: “Launch plan”/,
+        await ask(rt, chat, "read_workflow", { workflow: "Private" }),
+        /^No workflow “Private” in this space\. Its workflows: “Launch plan”/,
       );
       assert.match(
         await ask(rt, chat, "move_card", { card: secret, column: "Done" }),
@@ -201,18 +201,18 @@ for (const [name, make] of Object.entries(stores)) {
       await rt.call("invitation.accept", { invitation }, { actor: dee });
       await rt.idle();
       const chat = { in: space } as { in?: string; thread?: string };
-      await ask(rt, chat, "create_board", { name: "Launch plan" });
+      await ask(rt, chat, "create_workflow", { name: "Launch plan" });
       assert.match(
         await ask(rt, chat, "create_card", { title: "Write the FAQ", assignee: "Dee" }),
         /for Dee Ray \(dee@example\.com\)/,
       );
-      const read = await ask(rt, chat, "read_board");
+      const read = await ask(rt, chat, "read_workflow");
       assert.match(read, /Write the FAQ · Dee Ray \(dee@example\.com\)/);
       assert.doesNotMatch(read, /google:1139/);
 
       // Gone from the space, their cards still say who they were.
       await rt.call("member.remove", { space, member: dee }, { actor: ana });
-      const after = await ask(rt, chat, "read_board");
+      const after = await ask(rt, chat, "read_workflow");
       assert.match(after, /Write the FAQ · Dee Ray\n/);
       assert.doesNotMatch(after, /google:1139/);
       assert.match(
@@ -221,7 +221,7 @@ for (const [name, make] of Object.entries(stores)) {
       );
       const refused = await failure(
         rt.call("card.create", {
-          board: (await peekAs(rt, ana, space)).boards[0]._id,
+          workflow: (await peekAs(rt, ana, space)).workflows[0]._id,
           title: "Hire",
           assignee: `person:${dee.id}`,
         }, { actor: ana }),
@@ -233,7 +233,7 @@ for (const [name, make] of Object.entries(stores)) {
   });
 }
 
-test("from Personal, an agent keeps another space's board once its person says yes; from a shared one, it can't", async () => {
+test("from Personal, an agent keeps another space's workflow once its person says yes; from a shared one, it can't", async () => {
   const rt = await start(stores.memory);
   try {
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
@@ -245,19 +245,19 @@ test("from Personal, an agent keeps another space's board once its person says y
     await join(rt, launch, bob, "editor", ana);
     const mine = { in: personal } as { in?: string; thread?: string };
 
-    // From ana's Personal space, a board in Launch would show Launch's people what her work there
+    // From ana's Personal space, a workflow in Launch would show Launch's people what her work there
     // may draw on: the call waits for her yes.
-    const asked = await asks(rt, mine, "create_board", { in: launch, name: "Launch plan" });
-    assert.deepEqual((await peekAs(rt, bob, launch)).boards, []);
-    // Once she says yes, the same call runs, as itself: Launch's board, for Launch's people.
+    const asked = await asks(rt, mine, "create_workflow", { in: launch, name: "Launch plan" });
+    assert.deepEqual((await peekAs(rt, bob, launch)).workflows, []);
+    // Once she says yes, the same call runs, as itself: Launch's workflow, for Launch's people.
     const [made] = await answers(rt, asked, "once");
-    assert.match(made, /^Made the board “Launch plan”/);
+    assert.match(made, /^Made the workflow “Launch plan”/);
     const seen = await peekAs(rt, bob, launch);
-    assert.deepEqual(seen.boards.map((b) => [b.name, b.by]), [["Launch plan", "agent:north"]]);
+    assert.deepEqual(seen.workflows.map((b) => [b.name, b.by]), [["Launch plan", "agent:north"]]);
     // Reading it from there needs nothing; changing it, her yes again: a no changes nothing.
     assert.match(
-      await ask(rt, mine, "list_boards", { in: launch }),
-      /^1 board in that space:\n- “Launch plan” .*: no cards yet/,
+      await ask(rt, mine, "list_workflows", { in: launch }),
+      /^1 workflow in that space:\n- “Launch plan” .*: no cards yet/,
     );
     await answers(rt, await asks(rt, mine, "create_card", { in: launch, title: "Ship" }), "deny");
     assert.deepEqual((await peekAs(rt, bob, launch)).cards, []);
@@ -268,7 +268,7 @@ test("from Personal, an agent keeps another space's board once its person says y
     });
     await join(rt, team, bob, "editor", ana);
     assert.match(
-      await ask(rt, { in: team }, "list_boards", { in: launch }),
+      await ask(rt, { in: team }, "list_workflows", { in: launch }),
       /You can't read the space/,
     );
   } finally {

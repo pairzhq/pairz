@@ -23,7 +23,7 @@ export default defineAction({
     const plugin = pluginsOf(ctx, "org").find(({ manifest }) => manifest.name === org);
     if (!plugin) throw invalid("plugin.adopt is for an app's default plugin (pluginDefaults.org).");
     const { manifest } = plugin;
-    const more = (["skills", "agents", "integrations", "boards", "routines", "prices"] as const)
+    const more = (["skills", "agents", "integrations", "workflows", "routines", "prices"] as const)
       .filter((kind) => manifest[kind]?.length);
     if (more.length) {
       throw invalid(

@@ -1,9 +1,9 @@
 /**
- * `create_board`, for agents: a board in this space, with the usual columns or the ones named, and
+ * `create_workflow`, for agents: a workflow in this space, with the usual columns or the ones named, and
  * fields of its own.
  */
 import { tool, workIn } from "pairz/features/chat/contract";
-import type { BoardField, Column, FieldType, Stage } from "../../contract.ts";
+import type { Column, FieldType, Stage, WorkflowField } from "../../contract.ts";
 import { named } from "../../lib/said.ts";
 import { ELSEWHERE, fieldsSaid, type In, inSpace } from "../../lib/tools.ts";
 
@@ -34,8 +34,9 @@ type NewField = {
 export default tool({
   code: true,
   offer: inSpace,
-  description: "Make a board in this space, for work that takes more than one step. It starts " +
-    "with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give " +
+  description:
+    "Make a workflow in this space: columns that cards go through, shown as a board, for work " +
+    "that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give " +
     "it fields for what every card should say (a link, a number, a choice…)." + ELSEWHERE,
   run: async ({ name, description, columns, fields, in: there }: {
     in?: In;
@@ -55,9 +56,9 @@ export default tool({
     if (typeof where === "string") return where;
     const space = where.in;
     const made = await ctx.call<
-      { board: string; name: string; columns: Column[]; fields: BoardField[] }
+      { workflow: string; name: string; columns: Column[]; fields: WorkflowField[] }
     >(
-      "board.create",
+      "workflow.create",
       {
         in: space,
         name,
@@ -66,7 +67,7 @@ export default tool({
         ...(fields?.length ? { fields } : {}),
       },
     );
-    return `Made the board ${named({ _id: made.board, name: made.name })}, with columns ` +
+    return `Made the workflow ${named({ _id: made.workflow, name: made.name })}, with columns ` +
       `${made.columns.map((c) => c.name).join(", ")}${
         made.fields.length ? `, and fields ${fieldsSaid(made.fields)}` : ""
       }. Add cards with create_card.`;

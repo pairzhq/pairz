@@ -1,5 +1,5 @@
 /**
- * Who's in a space, as boards' tools name them: its people (by the name
+ * Who's in a space, as workflows' tools name them: its people (by the name
  * their profile shows, by the email they signed in with) and its agents (by the name they're
  * shown as, "North", or the one they're called by, `north`), each with the
  * key a card's assignee holds (`person:<id>`, `agent:<name>`). A name typed

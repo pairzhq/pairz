@@ -1,36 +1,36 @@
 /**
- * Boards' pure parts: where a card goes in a column (midpoints, the ends,
+ * Workflows' pure parts: where a card goes in a column (midpoints, the ends,
  * numbering again when there's no room), columns (ids from names, found as
  * people name them, their stage of work, changed as a whole list), due
  * dates against today, who a typed name is, and answers read back; and a
- * board's own fields as a list given whole (whose each one is), links that
+ * workflow's own fields as a list given whole (whose each one is), links that
  * are only the web's, and values as they're said.
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import {
-  type BoardField,
   type Column,
   type Stage,
   STAGES,
-} from "../../features/boards/contract.ts";
+  type WorkflowField,
+} from "../../features/workflows/contract.ts";
 import {
   changeFields,
   fieldSaid,
   isLink,
   valueSaid,
-} from "../../features/boards/lib/board-fields.ts";
+} from "../../features/workflows/lib/workflow-fields.ts";
 import {
   changeColumns,
   columnId,
   columnOf,
   DEFAULT_COLUMNS,
   stageFrom,
-} from "../../features/boards/lib/columns.ts";
-import { daysUntil, dueSaid } from "../../features/boards/lib/dates.ts";
-import { between, byOrder, indexOf, orderAt, STEP } from "../../features/boards/lib/order.ts";
-import { type Someone, whoIs } from "../../features/boards/lib/people.ts";
-import { heard, onBoard } from "../../features/boards/lib/said.ts";
+} from "../../features/workflows/lib/columns.ts";
+import { daysUntil, dueSaid } from "../../features/workflows/lib/dates.ts";
+import { between, byOrder, indexOf, orderAt, STEP } from "../../features/workflows/lib/order.ts";
+import { type Someone, whoIs } from "../../features/workflows/lib/people.ts";
+import { heard, onWorkflow } from "../../features/workflows/lib/said.ts";
 
 const cards = (...orders: number[]) => orders.map((order, i) => ({ _id: `c${i}`, order }));
 
@@ -177,25 +177,31 @@ test("who a typed name is, among a space's people and agents", () => {
   assert.ok("none" in whoIs("me", people.slice(0, 2), "north"));
 });
 
-test("answers read back: what happened, the boards named, the card", () => {
-  const board = { _id: "b1", name: "Launch — v2" };
-  assert.deepEqual(heard(onBoard("Moved “Pay — the bill” [c9] from To do to Doing", board)), {
+test("answers read back: what happened, the workflows named, the card", () => {
+  const workflow = { _id: "b1", name: "Launch — v2" };
+  assert.deepEqual(heard(onWorkflow("Moved “Pay — the bill” [c9] from To do to Doing", workflow)), {
     ok: true,
     head: "Moved “Pay — the bill” from To do to Doing",
-    boards: [{ name: "Launch — v2", id: "b1" }],
+    workflows: [{ name: "Launch — v2", id: "b1" }],
     card: "c9",
   });
-  assert.deepEqual(heard("No card “x” here."), { ok: false, head: "No card “x” here", boards: [] });
+  assert.deepEqual(heard("No card “x” here."), {
+    ok: false,
+    head: "No card “x” here",
+    workflows: [],
+  });
   assert.deepEqual(
-    heard("2 boards in this space:\n- “A” (/board/a): no cards yet\n- “B” (/board/b): 1 card")
-      .boards,
+    heard(
+      "2 workflows in this space:\n- “A” (/workflow/a): no cards yet\n- “B” (/workflow/b): 1 card",
+    )
+      .workflows,
     [{ name: "A", id: "a" }, { name: "B", id: "b" }],
   );
-  assert.deepEqual(heard(undefined), { ok: false, head: "", boards: [] });
+  assert.deepEqual(heard(undefined), { ok: false, head: "", workflows: [] });
 });
 
-test("a board's fields, given whole: whose each one is, by its id, then by its name", () => {
-  const was: BoardField[] = [
+test("a workflow's fields, given whole: whose each one is, by its id, then by its name", () => {
+  const was: WorkflowField[] = [
     { id: "a", name: "A", type: "text" },
     { id: "b", name: "B", type: "number", required: true },
     { id: "old", name: "Old", type: "date", removed: true },
@@ -247,7 +253,7 @@ test("a link is the web's: http or https, whole", () => {
 });
 
 test("fields and values, as an agent reads them", () => {
-  const size: BoardField = {
+  const size: WorkflowField = {
     id: "size",
     name: "Size",
     type: "choice",

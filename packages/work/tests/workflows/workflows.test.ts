@@ -1,18 +1,18 @@
 /**
- * Boards' Actions, as people use them: a board with the usual columns (or
+ * Workflows' Actions, as people use them: a workflow with the usual columns (or
  * its own), cards made, changed (null clears), moved within and across
  * columns (before or after a card, at the top or bottom, the column
  * numbered again when its gaps run out), columns added, renamed, reordered
- * and removed (only when empty, or with their cards moved), boards and
+ * and removed (only when empty, or with their cards moved), workflows and
  * cards deleted. And the rules: someone outside the space neither reads nor
  * changes anything there; a viewer reads and can't write; from outside (the
- * REST API, a browser's socket), boards are read directly but changed only
+ * REST API, a browser's socket), workflows are read directly but changed only
  * through their Actions.
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
 import type { Runtime } from "pairz";
-import type { Card, Column } from "../../features/boards/contract.ts";
+import type { Card, Column } from "../../features/workflows/contract.ts";
 import { ana, bob, cy, failure, inColumn, join, peekAs, start, stores } from "./start.ts";
 
 /** A column's card titles, top to bottom. */
@@ -21,23 +21,24 @@ const titles = async (rt: Runtime, space: string, column: string) =>
 
 const add = async (
   rt: Runtime,
-  board: string,
+  workflow: string,
   title: string,
   extra: Record<string, unknown> = {},
 ) =>
-  (await rt.call<{ card: string }>("card.create", { board, title, ...extra }, { actor: ana })).card;
+  (await rt.call<{ card: string }>("card.create", { workflow, title, ...extra }, { actor: ana }))
+    .card;
 
 const move = (rt: Runtime, card: string, to: Record<string, unknown>) =>
   rt.call<{ column: string; order: number }>("card.move", { card, ...to }, { actor: ana });
 
 for (const [name, make] of Object.entries(stores)) {
-  test(`${name}: a board starts with the usual columns, and its cards go where they're put`, async () => {
+  test(`${name}: a workflow starts with the usual columns, and its cards go where they're put`, async () => {
     const rt = await start(make);
     try {
       const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
         actor: ana,
       });
-      const made = await rt.call<{ board: string; columns: Column[] }>("board.create", {
+      const made = await rt.call<{ workflow: string; columns: Column[] }>("workflow.create", {
         in: space,
         name: "  Launch plan ",
         description: "Everything for the launch",
@@ -50,11 +51,11 @@ for (const [name, make] of Object.entries(stores)) {
         "In review",
         "Done",
       ]);
-      const { boards: [board] } = await peekAs(rt, ana, space);
-      assert.equal(board.name, "Launch plan");
-      assert.equal(board.by, "person:ana");
+      const { workflows: [workflow] } = await peekAs(rt, ana, space);
+      assert.equal(workflow.name, "Launch plan");
+      assert.equal(workflow.by, "person:ana");
       // Its own columns, each with an id from its name.
-      const own = await rt.call<{ columns: Column[] }>("board.create", {
+      const own = await rt.call<{ columns: Column[] }>("workflow.create", {
         in: space,
         name: "Hiring",
         columns: [{ name: "Sourced" }, { name: "Interview", stage: "doing" }, { name: "Offer" }],
@@ -66,18 +67,18 @@ for (const [name, make] of Object.entries(stores)) {
       ]);
 
       // New cards go to the first column, at its bottom, unless told otherwise.
-      const a = await add(rt, made.board, "Write the FAQ");
-      const b = await add(rt, made.board, "Ship pricing page");
-      const c = await add(rt, made.board, "Draft the announcement", { at: "top" });
+      const a = await add(rt, made.workflow, "Write the FAQ");
+      const b = await add(rt, made.workflow, "Ship pricing page");
+      const c = await add(rt, made.workflow, "Draft the announcement", { at: "top" });
       assert.deepEqual(await titles(rt, space, "backlog"), [
         "Draft the announcement",
         "Write the FAQ",
         "Ship pricing page",
       ]);
-      const d = await add(rt, made.board, "Book the venue", { column: "todo" });
+      const d = await add(rt, made.workflow, "Book the venue", { column: "todo" });
       assert.deepEqual(await titles(rt, space, "todo"), ["Book the venue"]);
       assert.equal(
-        (await failure(add(rt, made.board, "Nowhere", { column: "later" }))).code,
+        (await failure(add(rt, made.workflow, "Nowhere", { column: "later" }))).code,
         "invalid",
       );
 
@@ -110,7 +111,7 @@ for (const [name, make] of Object.entries(stores)) {
       assert.equal((await failure(move(rt, a, { column: "later" }))).code, "invalid");
 
       // Squeezed in after the same card again and again, until no midpoint fits: renumbered.
-      const e = await add(rt, made.board, "Order the swag", { column: "todo" });
+      const e = await add(rt, made.workflow, "Order the swag", { column: "todo" });
       assert.deepEqual(await titles(rt, space, "todo"), [
         "Write the FAQ",
         "Draft the announcement",
@@ -140,11 +141,11 @@ for (const [name, make] of Object.entries(stores)) {
       const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
         actor: ana,
       });
-      const { board } = await rt.call<{ board: string }>("board.create", {
+      const { workflow } = await rt.call<{ workflow: string }>("workflow.create", {
         in: space,
         name: "Plan",
       }, { actor: ana });
-      const card = await add(rt, board, "Ship pricing page", {
+      const card = await add(rt, workflow, "Ship pricing page", {
         description: "Live at /pricing.",
         assignee: "agent:north",
         labels: ["web", " launch ", "Web"],
@@ -214,8 +215,8 @@ for (const [name, make] of Object.entries(stores)) {
       const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
         actor: ana,
       });
-      const { board, columns } = await rt.call<{ board: string; columns: Column[] }>(
-        "board.create",
+      const { workflow, columns } = await rt.call<{ workflow: string; columns: Column[] }>(
+        "workflow.create",
         {
           in: space,
           name: "Plan",
@@ -224,18 +225,18 @@ for (const [name, make] of Object.entries(stores)) {
         { actor: ana },
       );
       const [todo, doing, done] = columns;
-      const first = await add(rt, board, "First", { column: doing.id });
-      const second = await add(rt, board, "Second", { column: doing.id });
-      await add(rt, board, "Shipped", { column: done.id });
+      const first = await add(rt, workflow, "First", { column: doing.id });
+      const second = await add(rt, workflow, "Second", { column: doing.id });
+      await add(rt, workflow, "Shipped", { column: done.id });
 
       // Renamed, reordered, one added; the description cleared.
-      await rt.call("board.update", {
-        board,
+      await rt.call("workflow.update", {
+        workflow,
         name: "Launch plan",
         description: "For the launch",
       }, { actor: ana });
-      const updated = await rt.call<{ columns: Column[] }>("board.update", {
-        board,
+      const updated = await rt.call<{ columns: Column[] }>("workflow.update", {
+        workflow,
         description: null,
         columns: [
           { id: doing.id, name: "Lab work" },
@@ -248,42 +249,42 @@ for (const [name, make] of Object.entries(stores)) {
       // A column keeps its stage when it's renamed, takes the one given, or starts with its name's.
       assert.deepEqual(updated.columns.map((c) => c.stage), ["doing", "backlog", "review", "done"]);
       assert.equal(updated.columns[2].id, "qa");
-      let seen = (await peekAs(rt, ana, space)).boards[0];
+      let seen = (await peekAs(rt, ana, space)).workflows[0];
       assert.equal(seen.name, "Launch plan");
       assert.equal(seen.description, undefined);
       assert.equal(seen.columns[0].id, doing.id);
 
       // An empty column goes; one with cards stays, unless its cards go elsewhere.
-      await rt.call("board.update", {
-        board,
+      await rt.call("workflow.update", {
+        workflow,
         columns: seen.columns.filter((c) => c.id !== "qa"),
       }, { actor: ana });
-      const kept = await failure(rt.call("board.update", {
-        board,
+      const kept = await failure(rt.call("workflow.update", {
+        workflow,
         columns: [{ id: todo.id, name: "To do" }, { id: done.id, name: "Done" }],
       }, { actor: ana }));
       assert.equal(kept.code, "not_empty");
       assert.match(kept.message, /“Lab work” still has cards/);
-      assert.equal((await peekAs(rt, ana, space)).boards[0].columns.length, 3);
-      const emptied = await rt.call<{ moved: number }>("board.update", {
-        board,
+      assert.equal((await peekAs(rt, ana, space)).workflows[0].columns.length, 3);
+      const emptied = await rt.call<{ moved: number }>("workflow.update", {
+        workflow,
         columns: [{ id: todo.id, name: "To do" }, { id: done.id, name: "Done" }],
         into: done.id,
       }, { actor: ana });
       assert.equal(emptied.moved, 2);
       assert.deepEqual(await titles(rt, space, done.id), ["First", "Second", "Shipped"]);
-      seen = (await peekAs(rt, ana, space)).boards[0];
+      seen = (await peekAs(rt, ana, space)).workflows[0];
       assert.deepEqual(seen.columns.map((c) => c.name), ["To do", "Done"]);
       assert.equal(
-        (await failure(rt.call("board.update", {
-          board,
+        (await failure(rt.call("workflow.update", {
+          workflow,
           columns: [{ name: "Done" }, { name: "done" }],
         }, { actor: ana }))).code,
         "invalid",
       );
       assert.equal(
-        (await failure(rt.call("board.update", {
-          board,
+        (await failure(rt.call("workflow.update", {
+          workflow,
           columns: [{ id: todo.id, name: "To do" }],
           into: done.id,
         }, { actor: ana }))).code,
@@ -293,13 +294,13 @@ for (const [name, make] of Object.entries(stores)) {
       void second;
 
       // Archived, brought back; then deleted with its cards.
-      await rt.call("board.update", { board, archived: true }, { actor: ana });
-      assert.ok((await peekAs(rt, ana, space)).boards[0].archived);
-      await rt.call("board.update", { board, archived: false }, { actor: ana });
-      assert.equal((await peekAs(rt, ana, space)).boards[0].archived, undefined);
-      await rt.call("board.delete", { board }, { actor: ana });
+      await rt.call("workflow.update", { workflow, archived: true }, { actor: ana });
+      assert.ok((await peekAs(rt, ana, space)).workflows[0].archived);
+      await rt.call("workflow.update", { workflow, archived: false }, { actor: ana });
+      assert.equal((await peekAs(rt, ana, space)).workflows[0].archived, undefined);
+      await rt.call("workflow.delete", { workflow }, { actor: ana });
       const after = await peekAs(rt, ana, space);
-      assert.equal(after.boards.length, 0);
+      assert.equal(after.workflows.length, 0);
       assert.equal(after.cards.length, 0);
     } finally {
       await rt.close();
@@ -312,20 +313,20 @@ for (const [name, make] of Object.entries(stores)) {
       const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
         actor: ana,
       });
-      const { board } = await rt.call<{ board: string }>("board.create", {
+      const { workflow } = await rt.call<{ workflow: string }>("workflow.create", {
         in: space,
         name: "Plan",
       }, { actor: ana });
-      const card = await add(rt, board, "Ship pricing page");
+      const card = await add(rt, workflow, "Ship pricing page");
 
       // Bob isn't in Launch: he sees nothing, and every change reads as nothing there.
-      assert.deepEqual(await peekAs(rt, bob), { boards: [], cards: [] });
-      assert.deepEqual(await peekAs(rt, bob, space), { boards: [], cards: [] });
+      assert.deepEqual(await peekAs(rt, bob), { workflows: [], cards: [] });
+      assert.deepEqual(await peekAs(rt, bob, space), { workflows: [], cards: [] });
       const outside = [
-        rt.call("board.create", { in: space, name: "Mine" }, { actor: bob }),
-        rt.call("board.update", { board, name: "Mine" }, { actor: bob }),
-        rt.call("board.delete", { board }, { actor: bob }),
-        rt.call("card.create", { board, title: "Mine" }, { actor: bob }),
+        rt.call("workflow.create", { in: space, name: "Mine" }, { actor: bob }),
+        rt.call("workflow.update", { workflow, name: "Mine" }, { actor: bob }),
+        rt.call("workflow.delete", { workflow }, { actor: bob }),
+        rt.call("card.create", { workflow, title: "Mine" }, { actor: bob }),
         rt.call("card.update", { card, title: "Mine" }, { actor: bob }),
         rt.call("card.move", { card, column: "done" }, { actor: bob }),
         rt.call("card.delete", { card }, { actor: bob }),
@@ -340,15 +341,15 @@ for (const [name, make] of Object.entries(stores)) {
         "not_found",
         "not_found",
       ]);
-      // Nor can he put a board of his own on Launch's, or move his card there.
+      // Nor can he put a workflow of his own on Launch's, or move his card there.
       const { space: his } = await rt.call<{ space: string }>("space.personal", {}, { actor: bob });
-      const { board: mine } = await rt.call<{ board: string }>("board.create", {
+      const { workflow: mine } = await rt.call<{ workflow: string }>("workflow.create", {
         in: his,
         name: "Mine",
       }, { actor: bob });
       const theirs = await rt.call<{ card: string }>(
         "card.create",
-        { board: mine, title: "Mine" },
+        { workflow: mine, title: "Mine" },
         {
           actor: bob,
         },
@@ -362,14 +363,14 @@ for (const [name, make] of Object.entries(stores)) {
       // A viewer reads all of it, and changes none of it.
       await join(rt, space, cy, "viewer", ana);
       const seen = await peekAs(rt, cy, space);
-      assert.equal(seen.boards.length, 1);
+      assert.equal(seen.workflows.length, 1);
       assert.equal(seen.cards.length, 1);
       const viewing = [
-        rt.call("board.create", { in: space, name: "Mine" }, { actor: cy }),
-        rt.call("board.update", { board, name: "Mine" }, { actor: cy }),
-        rt.call("board.update", { board, columns: [{ name: "One" }] }, { actor: cy }),
-        rt.call("board.delete", { board }, { actor: cy }),
-        rt.call("card.create", { board, title: "Mine" }, { actor: cy }),
+        rt.call("workflow.create", { in: space, name: "Mine" }, { actor: cy }),
+        rt.call("workflow.update", { workflow, name: "Mine" }, { actor: cy }),
+        rt.call("workflow.update", { workflow, columns: [{ name: "One" }] }, { actor: cy }),
+        rt.call("workflow.delete", { workflow }, { actor: cy }),
+        rt.call("card.create", { workflow, title: "Mine" }, { actor: cy }),
         rt.call("card.update", { card, title: "Mine" }, { actor: cy }),
         rt.call("card.move", { card, column: "done" }, { actor: cy }),
         rt.call("card.delete", { card }, { actor: cy }),
@@ -378,8 +379,8 @@ for (const [name, make] of Object.entries(stores)) {
         assert.equal(refused.code, "forbidden", refused.message);
       }
       const still = await peekAs(rt, ana, space);
-      assert.equal(still.boards[0].name, "Plan");
-      assert.equal(still.boards[0].columns.length, 6);
+      assert.equal(still.workflows[0].name, "Plan");
+      assert.equal(still.workflows[0].columns.length, 6);
       assert.equal(still.cards[0].title, "Ship pricing page");
       assert.equal(still.cards[0].column, "backlog");
 
@@ -392,17 +393,17 @@ for (const [name, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${name}: from outside, boards and cards are read directly, and changed only by their Actions`, async () => {
+  test(`${name}: from outside, workflows and cards are read directly, and changed only by their Actions`, async () => {
     const rt = await start(make);
     try {
       const { space } = await rt.call<{ space: string }>("space.create", { name: "Launch" }, {
         actor: ana,
       });
-      const { board } = await rt.call<{ board: string }>("board.create", {
+      const { workflow } = await rt.call<{ workflow: string }>("workflow.create", {
         in: space,
         name: "Plan",
       }, { actor: ana });
-      const card = await add(rt, board, "Ship pricing page");
+      const card = await add(rt, workflow, "Ship pricing page");
       // Ana's browser (her session's cookie), at the app's REST API.
       const { session } = await rt.call<{ session: string }>("session.start", { person: "ana" });
       const rest = (method: string, path: string, body?: unknown) =>
@@ -418,20 +419,20 @@ for (const [name, make] of Object.entries(stores)) {
       assert.equal((await read.json()).title, "Ship pricing page");
       const writes = [
         await rest("PATCH", `card/${card}`, { title: "Mine", column: "nowhere" }),
-        await rest("PATCH", `board/${board}`, { columns: [] }),
+        await rest("PATCH", `workflow/${workflow}`, { columns: [] }),
         await rest("POST", "card", {
-          board,
+          workflow,
           in: space,
           title: "Sneaked",
           column: "todo",
           order: 1,
         }),
-        await rest("DELETE", `board/${board}`),
+        await rest("DELETE", `workflow/${workflow}`),
       ];
       for (const answer of writes) {
         assert.equal(answer.status, 403, await answer.text());
       }
-      const { boards: [kept], cards } = await peekAs(rt, ana, space);
+      const { workflows: [kept], cards } = await peekAs(rt, ana, space);
       assert.equal(kept.columns.length, 6);
       assert.deepEqual(cards.map((c) => c.title), ["Ship pricing page"]);
     } finally {

@@ -1,7 +1,7 @@
 /**
  * Choosing on a board, in popovers: whom a card goes to (the space's people
- * and agents, found as you type), its labels (the board's, or a new one),
- * and what the board is filtered by (owners, labels: several at once). Each
+ * and agents, found as you type), its labels (the workflow's, or a new one),
+ * and what the workflow is filtered by (owners, labels: several at once). Each
  * list is a popover's items: arrows move, Enter chooses, Escape closes.
  */
 import { Fragment, type KeyboardEvent, type ReactNode, useState } from "react";
@@ -104,10 +104,10 @@ export function AssigneePicker(
   );
 }
 
-/** A card's labels: the board's to choose from, or a new one typed. */
+/** A card's labels: the workflow's to choose from, or a new one typed. */
 export function LabelPicker(
   { known, value, onChange, trigger }: {
-    /** The board's labels, most used first. */
+    /** The workflow's labels, most used first. */
     known: string[];
     value: string[];
     onChange(labels: string[]): void;
@@ -194,7 +194,7 @@ export function LabelPicker(
 
 /**
  * Several of a list at once (a filter's owners or labels), each with how many cards have it; under
- * their groups' names, when they have them (the options of each of the board's fields).
+ * their groups' names, when they have them (the options of each of the workflow's fields).
  */
 export function ManyPicker<T extends string>(
   { label, options, value, onChange, trigger, search }: {

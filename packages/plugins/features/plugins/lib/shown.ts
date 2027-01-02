@@ -140,7 +140,7 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
       ...rest,
       manage,
       offered: false,
-      adds: { skills: [], agents: [], boards: [], routines: [] },
+      adds: { skills: [], agents: [], workflows: [], routines: [] },
       reaches: { integrations: [], tools: [], agents: [] },
       charges: [],
       problems: [],
@@ -151,7 +151,10 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
   }
   const { manifest, agents, skills } = plugin;
   const there = { ...record?.parts, ...here?.org?.parts };
-  const id = (kind: "skills" | "agents" | "boards" | "routines" | "integrations", key: string) => {
+  const id = (
+    kind: "skills" | "agents" | "workflows" | "routines" | "integrations",
+    key: string,
+  ) => {
     const made = there[kind]?.[key];
     return made === undefined ? {} : { id: made };
   };
@@ -181,14 +184,14 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
         tools: agents[key].tools ?? [],
         ...id("agents", key),
       })),
-      boards: (manifest.boards ?? []).map(({ key, name, columns, fields = [] }) => {
+      workflows: (manifest.workflows ?? []).map(({ key, name, columns, fields = [] }) => {
         const names = fields.map((field) => field.name);
         const ids = idsOf(names, "field");
         return {
           name,
           columns,
           fields: names.map((name, i) => ({ id: ids[i], name })),
-          ...id("boards", key),
+          ...id("workflows", key),
         };
       }),
       routines: KINDS.find((kind) => kind.kind === "routines")!.parts(plugin)

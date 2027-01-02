@@ -1,5 +1,5 @@
 /**
- * A card on a board: its labels, its title, up to two of the board's own
+ * A card on the board: its labels, its title, up to two of the workflow's own
  * fields, when it's due (an overdue one says so, unless it's done), a mark
  * when it has a description, and who owns it (a person's initial, an
  * agent's emoji). It opens its details; it drags by pointer (a mouse at
@@ -8,7 +8,7 @@
  */
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { Avatar, Icon, Menu, type MenuItem, Tooltip } from "pairz/web";
-import type { BoardField, Card } from "../../contract.ts";
+import type { Card, WorkflowField } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
 import { dueShown, hueOf, onTile, says, type Someone, valueShown } from "./shown.ts";
 
@@ -29,8 +29,8 @@ export function CardTile(
     onKeys,
   }: {
     card: Card;
-    /** The board's own fields. */
-    fields: BoardField[];
+    /** The workflow's own fields. */
+    fields: WorkflowField[];
     /** In a column of finished work: a past due date isn't overdue there. */
     done: boolean;
     today: string;

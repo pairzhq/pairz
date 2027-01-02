@@ -10,7 +10,7 @@ import { type Context, grant, type PriceRule } from "pairz";
 import { CATEGORIES } from "pairz/features/usage/contract";
 import type { PriceSaid } from "../manifest.ts";
 import { filled } from "../names.ts";
-import { boardsHeld, heldTo, lookAt } from "../filters.ts";
+import { heldTo, lookAt, workflowsHeld } from "../filters.ts";
 import { fieldsOf, lookOver } from "../formula.ts";
 import type { Part, PartKind, Place } from "./kind.ts";
 
@@ -58,18 +58,18 @@ export const prices: PartKind<Its> = {
   source: ({ said, order }) => ({ said, order }),
   check({ said }, { plugin: { manifest }, names }, app, tell) {
     const { on, where, use, once, type, cost, price, max } = said;
-    const boards = manifest.boards ?? [];
+    const workflows = manifest.workflows ?? [];
     if (!on && !use) tell(".on", "say which events, or which usage (use), it prices");
     for (const type of [on ?? []].flat().filter((one) => !app.events.includes(one))) {
       tell(".on", `this app has no event "${type}"`);
     }
-    lookAt(where, boards, names, (at, message) => tell(`.where${at}`, message));
+    lookAt(where, workflows, names, (at, message) => tell(`.where${at}`, message));
     lookAt(use, [], names, (at, message) => tell(`.use${at}`, message));
-    if (!boardsHeld(where).length && !ownAgents(said, manifest.agents ?? [])) {
+    if (!workflowsHeld(where).length && !ownAgents(said, manifest.agents ?? [])) {
       tell(
         "",
-        'it isn\'t tied to the plugin: hold it to one of its boards ("doc.board": ' +
-          '"{{board.<key>}}" in where) or to its agents ("tags.agent": { "$in": "{{agents}}" } in use)',
+        'it isn\'t tied to the plugin: hold it to one of its workflows ("doc.workflow": ' +
+          '"{{workflow.<key>}}" in where) or to its agents ("tags.agent": { "$in": "{{agents}}" } in use)',
       );
     }
     if (use && (once ?? type) !== undefined) {
@@ -85,7 +85,7 @@ export const prices: PartKind<Its> = {
     if (cost === undefined && price === undefined) tell("", "it needs a price, or a cost");
     for (const [field, formula] of Object.entries({ cost, price })) {
       if (formula === undefined) continue;
-      lookOver(formula, said, boards, app, (at, message) => tell(`.${field}${at}`, message));
+      lookOver(formula, said, workflows, app, (at, message) => tell(`.${field}${at}`, message));
     }
     if (max === undefined && fieldsOf(price).some((field) => field.startsWith("$use."))) {
       tell(".max", "a price that follows what a tool reports needs the most it may be");

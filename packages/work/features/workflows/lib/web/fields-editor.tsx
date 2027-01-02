@@ -1,8 +1,8 @@
 /**
- * The fields a board's cards have, as its editors set them: each one's name,
+ * The fields a workflow's cards have, as its editors set them: each one's name,
  * what it holds, whether a card needs it to leave the first column, and a
  * choice's options; added, moved, taken off and brought back. A list of what
- * will be (`FieldsEditor`), part of making a board, and a sheet of its own
+ * will be (`FieldsEditor`), part of making a workflow, and a sheet of its own
  * for one there is (`FieldsSheet`), which changes nothing until it's saved.
  */
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
@@ -17,16 +17,16 @@ import {
   RowsEditor,
   Select,
 } from "pairz/web";
-import type { Board, BoardField, FieldType } from "../../contract.ts";
-import { kept, onBoard } from "../board-fields.ts";
+import type { FieldType, Workflow, WorkflowField } from "../../contract.ts";
+import { kept, onWorkflow } from "../workflow-fields.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { Glyph } from "./glyphs.tsx";
-import { useBoardUpdate } from "./update-board.tsx";
+import { useWorkflowUpdate } from "./update-workflow.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** A field, or a choice's option, while it's edited: with an id once the board has it. */
+/** A field, or a choice's option, while it's edited: with an id once the workflow has it. */
 type OptionDraft = { key: string; id?: string; name: string };
 export type FieldDraft = OptionDraft & {
   type: FieldType;
@@ -37,7 +37,7 @@ export type FieldDraft = OptionDraft & {
 const newKey = () => crypto.randomUUID();
 const newOption = (): OptionDraft => ({ key: newKey(), name: "" });
 
-const draftOf = (field: BoardField): FieldDraft => ({
+const draftOf = (field: WorkflowField): FieldDraft => ({
   key: field.id,
   id: field.id,
   name: field.name,
@@ -63,7 +63,7 @@ const lacks = (draft: FieldDraft) =>
 /** Whether what's written can be saved. */
 export const complete = (drafts: FieldDraft[]) => !written(drafts).some(lacks);
 
-/** The fields of a board that's being made, as `board.create` takes them. */
+/** The fields of a workflow that's being made, as `workflow.create` takes them. */
 export const toCreate = (drafts: FieldDraft[]) =>
   written(drafts).map(({ name, type, required, options }) => ({
     name,
@@ -72,7 +72,7 @@ export const toCreate = (drafts: FieldDraft[]) =>
     ...(type === "choice" ? { options: options.map((o) => o.name) } : {}),
   }));
 
-/** …and of one there is, as `board.update` does. */
+/** …and of one there is, as `workflow.update` does. */
 const toUpdate = (drafts: FieldDraft[]) =>
   written(drafts).map(({ id, name, type, required, options }) => ({
     ...(id ? { id } : {}),
@@ -91,7 +91,7 @@ export function FieldsEditor(
   { fields, onChange, column, tried }: {
     fields: FieldDraft[];
     onChange(fields: FieldDraft[]): void;
-    /** The board's first column, once it has one: what's required is needed to leave it. */
+    /** The workflow's first column, once it has one: what's required is needed to leave it. */
     column?: string;
     tried?: boolean;
   },
@@ -228,18 +228,18 @@ function Options(
   );
 }
 
-/** A board's fields, set in a sheet: saved together, or not at all. */
+/** A workflow's fields, set in a sheet: saved together, or not at all. */
 export function FieldsSheet(
-  { board, onClose, call }: { board: Board; onClose(): void; call: Call },
+  { workflow, onClose, call }: { workflow: Workflow; onClose(): void; call: Call },
 ): ReactNode {
   // As they were when it opened: what someone else adds meanwhile is kept.
-  const [before] = useState(() => new Set((board.fields ?? []).map((f) => f.id)));
-  const [fields, setFields] = useState(() => onBoard(board).map(draftOf));
+  const [before] = useState(() => new Set((workflow.fields ?? []).map((f) => f.id)));
+  const [fields, setFields] = useState(() => onWorkflow(workflow).map(draftOf));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [asking, update] = useBoardUpdate(board._id, call);
-  const off = (board.fields ?? []).filter((f) =>
+  const [asking, update] = useWorkflowUpdate(workflow._id, call);
+  const off = (workflow.fields ?? []).filter((f) =>
     before.has(f.id) && !fields.some((d) => d.id === f.id)
   );
   const save = async (event: FormEvent) => {
@@ -248,7 +248,7 @@ export function FieldsSheet(
     if (busy || !complete(fields)) return;
     setBusy(true);
     setError(undefined);
-    const since = onBoard(board).filter((f) => !before.has(f.id)).map(draftOf);
+    const since = onWorkflow(workflow).filter((f) => !before.has(f.id)).map(draftOf);
     try {
       if (await update({ fields: toUpdate([...fields, ...since]) })) return onClose();
     } catch (e) {
@@ -257,18 +257,18 @@ export function FieldsSheet(
     setBusy(false);
   };
   return (
-    <Sheet open onClose={onClose} label={say("fieldsOf", { board: board.name })}>
+    <Sheet open onClose={onClose} label={say("fieldsOf", { workflow: workflow.name })}>
       <form className="card-sheet" onSubmit={(event) => void save(event)}>
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          {say("fieldsOf", { board: board.name })}
+          {say("fieldsOf", { workflow: workflow.name })}
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">{say("fieldsAbout")}</p>
           <FieldsEditor
             fields={fields}
             onChange={setFields}
-            column={board.columns[0]?.name}
+            column={workflow.columns[0]?.name}
             tried={tried}
           />
           {off.length

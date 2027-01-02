@@ -1,15 +1,15 @@
 /**
- * Boards (`board.create`), with the columns and fields the plugin says. They
+ * Workflows (`workflow.create`), with the columns and fields the plugin says. They
  * hold people's work, so they outlast the plugin: another version adds the
  * columns, fields and options it brings and takes none away, and one left by
  * an install that was removed is used again by the next.
  */
 import type { Context } from "pairz";
-import type { BoardSaid } from "../manifest.ts";
+import type { WorkflowSaid } from "../manifest.ts";
 import { idsOf } from "../ids.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
-type Board = {
+type Workflow = {
   in: string;
   name: string;
   description?: string;
@@ -23,7 +23,7 @@ type Board = {
   }[];
   archived?: string;
 };
-type Its = Part & { said: BoardSaid };
+type Its = Part & { said: WorkflowSaid };
 
 const input = ({ said: { key: _, columns, fields, ...said } }: Its, { space }: Place) => ({
   ...said,
@@ -32,7 +32,7 @@ const input = ({ said: { key: _, columns, fields, ...said } }: Its, { space }: P
   ...(fields?.length ? { fields } : {}),
 });
 
-/** A column, a field: its id, and how `board.update` takes it. */
+/** A column, a field: its id, and how `workflow.update` takes it. */
 type Entry = { id: string; given: Record<string, unknown> };
 
 /** `there`, with each of `news` put after what the plugin says before it. */
@@ -49,26 +49,26 @@ function added(there: Entry[], said: string[], news: Entry[]): Entry[] {
 /** Those the plugin says by the ids their names make: `{ "to-do": "To do" }`. */
 const byId = <T>(ids: string[], all: readonly T[]) =>
   new Map(all.map((one, i) => [ids[i], one] as const));
-const columnsSaid = ({ columns }: BoardSaid) => byId(idsOf(columns, "column"), columns);
-const fieldsSaid = ({ fields = [] }: BoardSaid) =>
+const columnsSaid = ({ columns }: WorkflowSaid) => byId(idsOf(columns, "column"), columns);
+const fieldsSaid = ({ fields = [] }: WorkflowSaid) =>
   byId(idsOf(fields.map((f) => f.name), "field"), fields);
 
 /**
- * What a board takes to have what this version brings: the columns, fields
+ * What a workflow takes to have what this version brings: the columns, fields
  * and options the version before didn't have. One that did and isn't there
  * any more was taken off by its people, and stays off.
  */
-function brought(board: Board, said: BoardSaid, before: BoardSaid) {
+function brought(workflow: Workflow, said: WorkflowSaid, before: WorkflowSaid) {
   const news = <T>(now: Map<string, T>, was: Map<string, T>, there: Entry[]) =>
     [...now].filter(([id]) => !was.has(id) && !there.some((one) => one.id === id));
 
-  const columns = board.columns.map(({ id, name }) => ({ id, given: { id, name } }));
+  const columns = workflow.columns.map(({ id, name }) => ({ id, given: { id, name } }));
   const cols = columnsSaid(said);
   const newColumns = news(cols, columnsSaid(before), columns)
     .map(([id, name]) => ({ id, given: { name } }));
 
   const [now, was] = [fieldsSaid(said), fieldsSaid(before)];
-  const fields = (board.fields ?? []).filter((field) => !field.removed)
+  const fields = (workflow.fields ?? []).filter((field) => !field.removed)
     .map(({ id, name, options }) => {
       const [mine, past] = [now.get(id), was.get(id)];
       const kept = (options ?? []).filter((one) => !one.removed);
@@ -101,26 +101,26 @@ function brought(board: Board, said: BoardSaid, before: BoardSaid) {
   };
 }
 
-const boardOf = (ctx: Context, id: string) =>
-  ctx.db.collection<Board>("board").findOne({ _id: id }) as Promise<Board | null>;
+const workflowOf = (ctx: Context, id: string) =>
+  ctx.db.collection<Workflow>("workflow").findOne({ _id: id }) as Promise<Workflow | null>;
 
-/** A name given twice, as a board tells its columns and fields apart. */
+/** A name given twice, as a workflow tells its columns and fields apart. */
 const twice = (names: string[]): string | undefined => {
   const plain = names.map((name) => idsOf([name], "column")[0]);
   return names.find((_, i) => plain.indexOf(plain[i]) !== i);
 };
 
-export const boards: PartKind<Its> = {
-  kind: "boards",
-  on: (app) => !!app.actions["board.create"],
+export const workflows: PartKind<Its> = {
+  kind: "workflows",
+  on: (app) => !!app.actions["workflow.create"],
   parts: ({ manifest }) =>
-    (manifest.boards ?? []).map((said, i) => ({
+    (manifest.workflows ?? []).map((said, i) => ({
       key: said.key,
       title: said.name,
-      at: `plugin.json: boards[${i}]`,
+      at: `plugin.json: workflows[${i}]`,
       said,
     })),
-  action: "board.create",
+  action: "workflow.create",
   input,
   check({ said: { columns, fields = [] } }, _place, _app, tell) {
     const column = twice(columns);
@@ -135,23 +135,23 @@ export const boards: PartKind<Its> = {
   },
   lasting: {
     async add(ctx, id, { said }, before) {
-      const board = await boardOf(ctx, id);
-      const more = board ? brought(board, said, before as BoardSaid) : {};
-      if (Object.keys(more).length) await ctx.call("board.update", { board: id, ...more });
+      const workflow = await workflowOf(ctx, id);
+      const more = workflow ? brought(workflow, said, before as WorkflowSaid) : {};
+      if (Object.keys(more).length) await ctx.call("workflow.update", { workflow: id, ...more });
     },
     async again(ctx, id, space) {
-      const board = await boardOf(ctx, id);
-      if (board?.in !== space) return false;
-      if (board.archived) await ctx.call("board.update", { board: id, archived: false });
+      const workflow = await workflowOf(ctx, id);
+      if (workflow?.in !== space) return false;
+      if (workflow.archived) await ctx.call("workflow.update", { workflow: id, archived: false });
       return true;
     },
   },
   create: async (ctx, part, place) => ({
-    id: (await ctx.call<{ board: string }>("board.create", input(part, place))).board,
+    id: (await ctx.call<{ workflow: string }>("workflow.create", input(part, place))).workflow,
   }),
   read: async (ctx, id) =>
-    only(await boardOf(ctx, id), ["name", "description", "columns", "fields"]),
+    only(await workflowOf(ctx, id), ["name", "description", "columns", "fields"]),
   would: ({ said }) => ({ name: said.name, description: said.description ?? "" }),
   update: (ctx, id, { said: { name, description = null } }) =>
-    ctx.call("board.update", { board: id, name, description }),
+    ctx.call("workflow.update", { workflow: id, name, description }),
 };

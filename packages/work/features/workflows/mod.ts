@@ -3,47 +3,49 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.ts";
-import actionBoardCreate from "./actions/board.create.ts";
-import actionBoardDelete from "./actions/board.delete.ts";
-import actionBoardUpdate from "./actions/board.update.ts";
 import actionBoardUpgradeStages from "./actions/board.upgradeStages.ts";
 import actionCardCreate from "./actions/card.create.ts";
 import actionCardDelete from "./actions/card.delete.ts";
 import actionCardMove from "./actions/card.move.ts";
 import actionCardUpdate from "./actions/card.update.ts";
-import collectionBoard from "./collections/board.ts";
+import actionWorkflowCreate from "./actions/workflow.create.ts";
+import actionWorkflowDelete from "./actions/workflow.delete.ts";
+import actionWorkflowRenamed from "./actions/workflow.renamed.ts";
+import actionWorkflowUpdate from "./actions/workflow.update.ts";
 import collectionCard from "./collections/card.ts";
+import collectionWorkflow from "./collections/workflow.ts";
 import resourceContext from "./resources/context.ts";
 import resourceShared from "./resources/shared.ts";
-import resourceToolsCreateBoard from "./resources/tools/create_board.ts";
 import resourceToolsCreateCard from "./resources/tools/create_card.ts";
-import resourceToolsListBoards from "./resources/tools/list_boards.ts";
+import resourceToolsCreateWorkflow from "./resources/tools/create_workflow.ts";
+import resourceToolsListWorkflows from "./resources/tools/list_workflows.ts";
 import resourceToolsMoveCard from "./resources/tools/move_card.ts";
-import resourceToolsReadBoard from "./resources/tools/read_board.ts";
-import resourceToolsUpdateBoard from "./resources/tools/update_board.ts";
+import resourceToolsReadWorkflow from "./resources/tools/read_workflow.ts";
 import resourceToolsUpdateCard from "./resources/tools/update_card.ts";
-import viewContextBoards from "./views/context/boards.ts";
-import viewToolCreateBoard from "./views/tool/create_board.ts";
+import resourceToolsUpdateWorkflow from "./resources/tools/update_workflow.ts";
+import viewContextWorkflows from "./views/context/workflows.ts";
 import viewToolCreateCard from "./views/tool/create_card.ts";
-import viewToolListBoards from "./views/tool/list_boards.ts";
+import viewToolCreateWorkflow from "./views/tool/create_workflow.ts";
+import viewToolListWorkflows from "./views/tool/list_workflows.ts";
 import viewToolMoveCard from "./views/tool/move_card.ts";
-import viewToolReadBoard from "./views/tool/read_board.ts";
-import viewToolUpdateBoard from "./views/tool/update_board.ts";
+import viewToolReadWorkflow from "./views/tool/read_workflow.ts";
 import viewToolUpdateCard from "./views/tool/update_card.ts";
+import viewToolUpdateWorkflow from "./views/tool/update_workflow.ts";
 
 export * from "./contract.ts";
 
 /**
- * Boards: kanban boards in a space, for people and agents, the team's
- * operational source of truth: one real outcome per card, with its owner,
- * what done looks like, an honest column, and any blocker.
+ * Workflows: columns that cards go through, in a space, for people and
+ * agents, the team's operational source of truth: one real outcome per card,
+ * with its owner, what done looks like, an honest column, and any blocker.
+ * The workflow is what's saved; its board is how people look at its cards.
  *
- * - **Boards** (`board`) live in a space, with their columns in order (a new
+ * - **Workflows** (`workflow`) live in a space, with their columns in order (a new
  *   one starts with Backlog, To do, Doing, Blocked, In review and Done),
  *   each under a name of its own and standing for one of six stages of work
  *   (`STAGES`), so what's under way is known whatever a column is called;
- *   **cards** (`card`) are on a board, in a column, at an order there. A
- *   board may have fields of its own (text, a number, a date, a choice, a
+ *   **cards** (`card`) are in a workflow, in a column, at an order there. A
+ *   workflow may have fields of its own (text, a number, a date, a choice, a
  *   checkbox, a link), which its cards hold values for: a price, a page
  *   count, the site to look at. One marked required is needed to leave the
  *   first column. One taken off leaves its values on the cards, and shows
@@ -51,281 +53,37 @@ export * from "./contract.ts";
  *   are shared in spaces, so the spaces feature's rules keep every read and
  *   write to what the actor reaches: everyone there reads them, its editors
  *   change them.
- * - **People** use the Actions: `board.create`, `board.update` (its name,
+ * - **People** use the Actions: `workflow.create`, `workflow.update` (its name,
  *   description and columns: added, renamed, reordered, removed when empty
- *   or with their cards moved elsewhere; and its fields), `board.delete` (with its cards),
+ *   or with their cards moved elsewhere; and its fields), `workflow.delete` (with its cards),
  *   `card.create`, `card.update` (`null` clears a field), `card.move` (to a
  *   column, before or after a card, or at its top or bottom; unless given, the
  *   top of a finished column and the bottom of any other) and
  *   `card.delete`. What several documents must agree on commits together.
  *   Nothing outside writes either directly (the REST API, a browser's
- *   socket): only these Actions keep a board's columns and its cards' order
+ *   socket): only these Actions keep a workflow's columns and its cards' order
  *   agreeing.
  * - **Agents** get tools wherever their conversation is in a space:
- *   `list_boards`, `read_board`, `create_board`, `update_board`,
+ *   `list_workflows`, `read_workflow`, `create_workflow`, `update_workflow`,
  *   `create_card`, `update_card`, `move_card`, naming people, agents and
- *   fields as people do. Each turn they know that space's boards, what each
- *   is for, and its cards under way or blocked (the `boards` context), so
+ *   fields as people do. Each turn they know that space's workflows, what each
+ *   is for, and its cards under way or blocked (the `workflows` context), so
  *   long work keeps to its goal however much is said since.
- * - **Other features** may use a board's columns and fields (a routine that
- *   starts when a card enters one): each says so in `boardUses`, so taking
+ * - **Other features** may use a workflow's columns and fields (a routine that
+ *   starts when a card enters one): each says so in `workflowUses`, so taking
  *   one off asks first, and adds its settings to a column's menu on the web
- *   in `boardColumnItems` (both in the contract).
+ *   in `workflowColumnItems` (both in the contract).
  *
- * Its front end is `boardsWeb` (`@pairz/work/web`).
+ * Its front end is `workflowsWeb` (`@pairz/work/web`).
  *
  * ```ts
- * features: [models, chat, ...access, boards]
+ * features: [models, chat, ...access, workflows]
  * ```
  */
-export const boards: Feature = defineFeature({
-  name: "boards",
+export const workflows: Feature = defineFeature({
+  name: "workflows",
   ...feature,
   actions: {
-    "board.create": {
-      ...actionBoardCreate,
-      input: {
-        "type": "object",
-        "properties": {
-          "columns": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "maxLength": 40,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "stage": {
-                  "type": "string",
-                  "enum": [
-                    "backlog",
-                    "blocked",
-                    "doing",
-                    "done",
-                    "review",
-                    "todo"
-                  ],
-                  "description": "A stage of work."
-                }
-              },
-              "required": [
-                "name"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 20
-          },
-          "description": {
-            "maxLength": 20000,
-            "type": "string"
-          },
-          "fields": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "maxLength": 60,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "options": {
-                  "type": "array",
-                  "items": {
-                    "maxLength": 60,
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": {
-                  "type": "boolean"
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "checkbox",
-                    "choice",
-                    "date",
-                    "link",
-                    "number",
-                    "text"
-                  ],
-                  "description": "What a board's own field holds."
-                }
-              },
-              "required": [
-                "name",
-                "type"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "in": {
-            "type": "string",
-            "minLength": 1
-          },
-          "name": {
-            "maxLength": 80,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "in",
-          "name"
-        ],
-        "additionalProperties": false
-      },
-    },
-    "board.delete": {
-      ...actionBoardDelete,
-      input: {
-        "type": "object",
-        "properties": {
-          "board": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "board"
-        ],
-        "additionalProperties": false
-      },
-    },
-    "board.update": {
-      ...actionBoardUpdate,
-      input: {
-        "type": "object",
-        "properties": {
-          "archived": {
-            "type": "boolean"
-          },
-          "board": {
-            "type": "string",
-            "minLength": 1
-          },
-          "columns": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "maxLength": 40,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "stage": {
-                  "type": "string",
-                  "enum": [
-                    "backlog",
-                    "blocked",
-                    "doing",
-                    "done",
-                    "review",
-                    "todo"
-                  ],
-                  "description": "A stage of work."
-                }
-              },
-              "required": [
-                "name"
-              ],
-              "additionalProperties": false
-            },
-            "minItems": 1,
-            "maxItems": 20
-          },
-          "confirm": {
-            "type": "boolean"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "maxLength": 20000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "fields": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "maxLength": 60,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "options": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "name": {
-                        "maxLength": 60,
-                        "minLength": 1,
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "name"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "required": {
-                  "type": "boolean"
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "checkbox",
-                    "choice",
-                    "date",
-                    "link",
-                    "number",
-                    "text"
-                  ],
-                  "description": "What a board's own field holds."
-                }
-              },
-              "required": [
-                "name"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "into": {
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 80,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "board"
-        ],
-        "additionalProperties": false
-      },
-    },
     "board.upgradeStages": actionBoardUpgradeStages,
     "card.create": {
       ...actionCardCreate,
@@ -342,10 +100,6 @@ export const boards: Feature = defineFeature({
               "top",
               "bottom"
             ]
-          },
-          "board": {
-            "type": "string",
-            "minLength": 1
           },
           "column": {
             "type": "string"
@@ -382,11 +136,15 @@ export const boards: Feature = defineFeature({
             "maxLength": 300,
             "minLength": 1,
             "type": "string"
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
-          "board",
-          "title"
+          "title",
+          "workflow"
         ],
         "additionalProperties": false
       },
@@ -520,10 +278,344 @@ export const boards: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "workflow.create": {
+      ...actionWorkflowCreate,
+      input: {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "blocked",
+                    "doing",
+                    "done",
+                    "review",
+                    "todo"
+                  ],
+                  "description": "A stage of work."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "description": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "maxLength": 60,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "maxLength": 60,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "checkbox",
+                    "choice",
+                    "date",
+                    "link",
+                    "number",
+                    "text"
+                  ],
+                  "description": "What a workflow's own field holds."
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "in": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "in",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "workflow.delete": {
+      ...actionWorkflowDelete,
+      input: {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "workflow"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "workflow.renamed": {
+      ...actionWorkflowRenamed,
+      input: {
+        "type": "object",
+        "properties": {
+          "back": {
+            "type": "boolean"
+          },
+          "collection": {
+            "type": "string"
+          },
+          "doc": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "collection",
+          "doc"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "workflow.update": {
+      ...actionWorkflowUpdate,
+      input: {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "blocked",
+                    "doing",
+                    "done",
+                    "review",
+                    "todo"
+                  ],
+                  "description": "A stage of work."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "maxLength": 60,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "maxLength": 60,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "checkbox",
+                    "choice",
+                    "date",
+                    "link",
+                    "number",
+                    "text"
+                  ],
+                  "description": "What a workflow's own field holds."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "into": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "workflow"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
-    "board": {
-      ...collectionBoard,
+    "card": {
+      ...collectionCard,
+      schema: {
+        "type": "object",
+        "properties": {
+          "assignee": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "in": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "order": {
+            "type": "number"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string"
+          },
+          "updatedBy": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "column",
+          "in",
+          "order",
+          "title",
+          "workflow"
+        ]
+      },
+    },
+    "workflow": {
+      ...collectionWorkflow,
       schema: {
         "type": "object",
         "properties": {
@@ -613,81 +705,82 @@ export const boards: Feature = defineFeature({
         ]
       },
     },
-    "card": {
-      ...collectionCard,
-      schema: {
-        "type": "object",
-        "properties": {
-          "assignee": {
-            "type": "string"
-          },
-          "at": {
-            "type": "string"
-          },
-          "board": {
-            "type": "string"
-          },
-          "by": {
-            "type": "string"
-          },
-          "column": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "due": {
-            "type": "string"
-          },
-          "fields": {
-            "type": "object",
-            "additionalProperties": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
-              ]
-            }
-          },
-          "in": {
-            "type": "string"
-          },
-          "labels": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "order": {
-            "type": "number"
-          },
-          "title": {
-            "type": "string"
-          },
-          "updated": {
-            "type": "string"
-          },
-          "updatedBy": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "board",
-          "column",
-          "in",
-          "order",
-          "title"
-        ]
-      },
-    },
   },
   resources: {
     "context": resourceContext,
     "shared": resourceShared,
     "tools": {
-      "create_board": {
-        ...resourceToolsCreateBoard,
+      "create_card": {
+        ...resourceToolsCreateCard,
+        input: {
+          "type": "object",
+          "properties": {
+            "assignee": {
+              "type": "string",
+              "description": "Who owns it: me (you), an agent's name, or a person's name or email."
+            },
+            "at": {
+              "type": "string",
+              "enum": [
+                "bottom",
+                "top"
+              ],
+              "description": "Where in the column (by default the bottom, or a finished column's top)."
+            },
+            "column": {
+              "type": "string",
+              "description": "The column's name or id."
+            },
+            "description": {
+              "type": "string",
+              "description": "Markdown: the outcome, how we'll know it's done, any blocker."
+            },
+            "due": {
+              "type": "string",
+              "description": "YYYY-MM-DD"
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              },
+              "description": "The workflow's own fields, by name, a choice by its option's: {\"Pages\": 12, \"Size\": \"Small\"}."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              }
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "workflow": {
+              "type": "string",
+              "description": "The workflow's name or id."
+            }
+          },
+          "required": [
+            "title"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "create_workflow": {
+        ...resourceToolsCreateWorkflow,
         input: {
           "type": "object",
           "properties": {
@@ -784,77 +877,8 @@ export const boards: Feature = defineFeature({
           "additionalProperties": false
         },
       },
-      "create_card": {
-        ...resourceToolsCreateCard,
-        input: {
-          "type": "object",
-          "properties": {
-            "assignee": {
-              "type": "string",
-              "description": "Who owns it: me (you), an agent's name, or a person's name or email."
-            },
-            "at": {
-              "type": "string",
-              "enum": [
-                "bottom",
-                "top"
-              ],
-              "description": "Where in the column (by default the bottom, or a finished column's top)."
-            },
-            "board": {
-              "type": "string",
-              "description": "The board's name or id."
-            },
-            "column": {
-              "type": "string",
-              "description": "The column's name or id."
-            },
-            "description": {
-              "type": "string",
-              "description": "Markdown: the outcome, how we'll know it's done, any blocker."
-            },
-            "due": {
-              "type": "string",
-              "description": "YYYY-MM-DD"
-            },
-            "fields": {
-              "type": "object",
-              "additionalProperties": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "null"
-                ]
-              },
-              "description": "The board's own fields, by name, a choice by its option's: {\"Pages\": 12, \"Size\": \"Small\"}."
-            },
-            "in": {
-              "type": "string",
-              "description": "Another space, by its id (your context lists them)."
-            },
-            "labels": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 32
-              }
-            },
-            "title": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 300
-            }
-          },
-          "required": [
-            "title"
-          ],
-          "additionalProperties": false
-        },
-      },
-      "list_boards": {
-        ...resourceToolsListBoards,
+      "list_workflows": {
+        ...resourceToolsListWorkflows,
         input: {
           "type": "object",
           "properties": {
@@ -878,10 +902,6 @@ export const boards: Feature = defineFeature({
                 "top"
               ]
             },
-            "board": {
-              "type": "string",
-              "description": "The board's name or id, if the title is on several."
-            },
             "card": {
               "type": "string",
               "description": "Its id, or its title."
@@ -893,6 +913,10 @@ export const boards: Feature = defineFeature({
             "in": {
               "type": "string",
               "description": "Another space, by its id (your context lists them)."
+            },
+            "workflow": {
+              "type": "string",
+              "description": "The workflow's name or id, if the title is on several."
             }
           },
           "required": [
@@ -902,15 +926,11 @@ export const boards: Feature = defineFeature({
           "additionalProperties": false
         },
       },
-      "read_board": {
-        ...resourceToolsReadBoard,
+      "read_workflow": {
+        ...resourceToolsReadWorkflow,
         input: {
           "type": "object",
           "properties": {
-            "board": {
-              "type": "string",
-              "description": "Its name or id."
-            },
             "in": {
               "type": "string",
               "description": "Another space, by its id (your context lists them)."
@@ -919,20 +939,92 @@ export const boards: Feature = defineFeature({
               "type": "integer",
               "description": "How many of the latest cards of a finished column: 50, unless given.",
               "minimum": 1
+            },
+            "workflow": {
+              "type": "string",
+              "description": "Its name or id."
             }
           },
           "additionalProperties": false
         },
       },
-      "update_board": {
-        ...resourceToolsUpdateBoard,
+      "update_card": {
+        ...resourceToolsUpdateCard,
         input: {
           "type": "object",
           "properties": {
-            "board": {
-              "type": "string",
-              "description": "Its name or id."
+            "assignee": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "me, an agent's name, a person's name or email; empty to unassign."
             },
+            "card": {
+              "type": "string",
+              "description": "Its id, or its title."
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Markdown; replaces what it says."
+            },
+            "due": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "YYYY-MM-DD; empty to clear."
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean",
+                  "null"
+                ]
+              },
+              "description": "The workflow's own fields to change, by name: {\"Pages\": 12}. The others stay as they are."
+            },
+            "in": {
+              "type": "string",
+              "description": "Another space, by its id (your context lists them)."
+            },
+            "labels": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "maxLength": 32
+              }
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "workflow": {
+              "type": "string",
+              "description": "The workflow's name or id, if the title is on several."
+            }
+          },
+          "required": [
+            "card"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "update_workflow": {
+        ...resourceToolsUpdateWorkflow,
+        input: {
+          "type": "object",
+          "properties": {
             "description": {
               "type": [
                 "string",
@@ -964,7 +1056,7 @@ export const boards: Feature = defineFeature({
                   },
                   "remove": {
                     "type": "boolean",
-                    "description": "Take it off the board. Cards keep their values: name it again to bring it back."
+                    "description": "Take it off the workflow. Cards keep their values: name it again to bring it back."
                   },
                   "rename": {
                     "type": "string",
@@ -1005,95 +1097,27 @@ export const boards: Feature = defineFeature({
               "description": "Its new name.",
               "minLength": 1,
               "maxLength": 80
+            },
+            "workflow": {
+              "type": "string",
+              "description": "Its name or id."
             }
           },
-          "additionalProperties": false
-        },
-      },
-      "update_card": {
-        ...resourceToolsUpdateCard,
-        input: {
-          "type": "object",
-          "properties": {
-            "assignee": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "me, an agent's name, a person's name or email; empty to unassign."
-            },
-            "board": {
-              "type": "string",
-              "description": "The board's name or id, if the title is on several."
-            },
-            "card": {
-              "type": "string",
-              "description": "Its id, or its title."
-            },
-            "description": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Markdown; replaces what it says."
-            },
-            "due": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "YYYY-MM-DD; empty to clear."
-            },
-            "fields": {
-              "type": "object",
-              "additionalProperties": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "null"
-                ]
-              },
-              "description": "The board's own fields to change, by name: {\"Pages\": 12}. The others stay as they are."
-            },
-            "in": {
-              "type": "string",
-              "description": "Another space, by its id (your context lists them)."
-            },
-            "labels": {
-              "type": [
-                "array",
-                "null"
-              ],
-              "items": {
-                "type": "string",
-                "maxLength": 32
-              }
-            },
-            "title": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 300
-            }
-          },
-          "required": [
-            "card"
-          ],
           "additionalProperties": false
         },
       },
     },
   },
   views: {
-    "context:boards": viewContextBoards,
-    "tool:create_board": viewToolCreateBoard,
+    "context:workflows": viewContextWorkflows,
     "tool:create_card": viewToolCreateCard,
-    "tool:list_boards": viewToolListBoards,
+    "tool:create_workflow": viewToolCreateWorkflow,
+    "tool:list_workflows": viewToolListWorkflows,
     "tool:move_card": viewToolMoveCard,
-    "tool:read_board": viewToolReadBoard,
-    "tool:update_board": viewToolUpdateBoard,
+    "tool:read_workflow": viewToolReadWorkflow,
     "tool:update_card": viewToolUpdateCard,
+    "tool:update_workflow": viewToolUpdateWorkflow,
   },
 });
 
-export default boards;
+export default workflows;

@@ -1,3 +1,3 @@
-import { boardsTabView } from "../../lib/web/boards-tab.tsx";
+import { workflowsTabView } from "../../lib/web/workflows-tab.tsx";
 
-export default boardsTabView;
+export default workflowsTabView;

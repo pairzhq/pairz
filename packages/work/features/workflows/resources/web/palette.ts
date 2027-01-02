@@ -1,1 +1,1 @@
-export default { boards: { view: "boards.palette", order: 30 } };
+export default { workflows: { view: "workflows.palette", order: 30 } };

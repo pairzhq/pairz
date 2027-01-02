@@ -1,15 +1,15 @@
 /**
- * Boards as their web front end says them, pure (so tested): a label's hue
+ * Workflows as their web front end says them, pure (so tested): a label's hue
  * (the same label is the same colour everywhere), a due date against today
  * (overdue, today, soon), who someone is (people by their profiles' names,
  * agents by the name they're shown as, with their emoji), a value of the
- * board's own fields, what a filter keeps, and a board's cards by column,
+ * workflow's own fields, what a filter keeps, and a workflow's cards by column,
  * with moves still on their way shown where they're going.
  */
 import { nameOf } from "pairz/features/spaces/contract";
 import { formatNumber } from "pairz/web/words";
-import type { Board, BoardField, Card, Column, FieldValue } from "../../contract.ts";
-import { optionOf } from "../board-fields.ts";
+import type { Card, Column, FieldValue, Workflow, WorkflowField } from "../../contract.ts";
+import { optionOf } from "../workflow-fields.ts";
 import { countSaid } from "../cards.ts";
 import { fold } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
@@ -130,7 +130,7 @@ export function peopleOf(
 }
 
 /** A card's value for a field as it's read: a choice by its name, a link by its site. */
-export function valueShown(field: BoardField, value: FieldValue, today: string): string {
+export function valueShown(field: WorkflowField, value: FieldValue, today: string): string {
   switch (field.type) {
     case "number":
       return formatNumber(Number(value), { maximumFractionDigits: 20 });
@@ -149,11 +149,11 @@ export function valueShown(field: BoardField, value: FieldValue, today: string):
   }
 }
 
-/** How many of its own fields a card shows on its board. */
+/** How many of its own fields a card shows on the board. */
 const ON_TILE = 2;
 
-/** What a card shows of its board's fields: the first it has a value for (a box, once ticked). */
-export const onTile = (fields: BoardField[], card: Pick<Card, "fields">) =>
+/** What a card shows of its workflow's fields: the first it has a value for (a box, once ticked). */
+export const onTile = (fields: WorkflowField[], card: Pick<Card, "fields">) =>
   fields.flatMap((field) => {
     const value = card.fields?.[field.id];
     return value === undefined || value === false ? [] : [{ field, value }];
@@ -171,13 +171,13 @@ export const filtering = (f: Filters) =>
   !!f.search.trim() || f.assignees.length > 0 || f.labels.length > 0 || f.fields.length > 0;
 
 /** A choice or a checkbox of a card's, as filters name it: one not ticked is `no`. */
-const picked = (field: BoardField, card: Card) =>
+const picked = (field: WorkflowField, card: Card) =>
   `${field.id}:${
     field.type === "checkbox" ? card.fields?.[field.id] ? "yes" : "no" : card.fields?.[field.id]
   }`;
 
-/** What a board can be filtered by among its own fields, each with how many cards have it. */
-export function fieldFilters(fields: BoardField[], cards: Card[]) {
+/** What a workflow can be filtered by among its own fields, each with how many cards have it. */
+export function fieldFilters(fields: WorkflowField[], cards: Card[]) {
   return fields.flatMap((field) => {
     const has = (value: string) => cards.filter((c) => picked(field, c) === value).length;
     const options = field.type === "checkbox"
@@ -196,7 +196,7 @@ export function fieldFilters(fields: BoardField[], cards: Card[]) {
 }
 
 /** The filters that still mean something: not on a field, or an option, that's gone since. */
-export const standing = (f: Filters, fields: BoardField[], cards: Card[]): Filters => {
+export const standing = (f: Filters, fields: WorkflowField[], cards: Card[]): Filters => {
   const there = new Set(fieldFilters(fields, cards).map((o) => o.value));
   return f.fields.every((v) => there.has(v))
     ? f
@@ -212,7 +212,7 @@ export function kept(
   card: Card,
   f: Filters,
   names: (key: string) => string = (k) => k,
-  fields: BoardField[] = [],
+  fields: WorkflowField[] = [],
 ): boolean {
   if (f.assignees.length && !f.assignees.includes(card.assignee ?? "none")) return false;
   if (
@@ -242,7 +242,7 @@ export function kept(
   return words.every((w) => text.includes(w));
 }
 
-/** Every label on a board's cards, once each (as first written), most used first. */
+/** Every label on a workflow's cards, once each (as first written), most used first. */
 export function labelsOn(cards: Card[]): { label: string; count: number }[] {
   const counts = new Map<string, { label: string; count: number }>();
   for (const card of cards) {
@@ -256,17 +256,21 @@ export function labelsOn(cards: Card[]): { label: string; count: number }[] {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-/** A move on its way: where a card is going, until the board says it's there. */
+/** A move on its way: where a card is going, until the workflow says it's there. */
 export type Pending = Record<string, { column: string; order: number }>;
 
-/** A board's cards by column, as each shows them, with pending moves applied (cards of no column, last). */
-export function byColumn(board: Board, cards: Card[], pending: Pending = {}): Map<string, Card[]> {
+/** A workflow's cards by column, as each shows them, with pending moves applied (cards of no column, last). */
+export function byColumn(
+  workflow: Workflow,
+  cards: Card[],
+  pending: Pending = {},
+): Map<string, Card[]> {
   const placed = cards.map((c) => pending[c._id] ? { ...c, ...pending[c._id] } : c);
-  const columns = new Map<string, Card[]>(board.columns.map((c) => [c.id, []]));
+  const columns = new Map<string, Card[]>(workflow.columns.map((c) => [c.id, []]));
   for (const card of placed) {
-    (columns.get(card.column) ?? columns.get(board.columns[0]?.id ?? "") ?? []).push(card);
+    (columns.get(card.column) ?? columns.get(workflow.columns[0]?.id ?? "") ?? []).push(card);
   }
-  return new Map(board.columns.map((c) => [c.id, shownIn(c, columns.get(c.id) ?? [])]));
+  return new Map(workflow.columns.map((c) => [c.id, shownIn(c, columns.get(c.id) ?? [])]));
 }
 
 /** Whether a column's cards are done: there, a past due date isn't overdue. */
@@ -275,6 +279,6 @@ export const isDone = (column: Column) => column.stage === "done";
 /** A Markdown description, as a card's mark says it: whether it says anything. */
 export const says = (card: Pick<Card, "description">) => !!card.description?.trim();
 
-/** A board's card count, as words: "1 card", "12 cards", "50+ cards" with older ones not shown. */
+/** A workflow's card count, as words: "1 card", "12 cards", "50+ cards" with older ones not shown. */
 export const counted = (n: number, more = false) =>
   `${countSaid(n, more)} card${n === 1 && !more ? "" : "s"}`;

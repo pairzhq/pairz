@@ -1,5 +1,5 @@
 /**
- * What agents know of their space's boards each turn (the `boards` context): what each is for and
+ * What agents know of their space's workflows each turn (the `workflows` context): what each is for and
  * its cards under way or blocked, by their columns' stages, told when it changes, in a subthread
  * too, and again once history's summaries take what they were told.
  */
@@ -8,14 +8,14 @@ import { defineFeature, type Runtime } from "pairz";
 import type { Prompt } from "pairz/features/chat";
 import { history } from "pairz/features/history";
 import { test } from "pairz/testing";
-import type { Column } from "../../features/boards/contract.ts";
+import type { Column } from "../../features/workflows/contract.ts";
 import { ana, prompts, start, stores } from "./start.ts";
 
-/** What `agent` would be told of the boards next in `thread`: nothing when it knows it. */
+/** What `agent` would be told of the workflows next in `thread`: nothing when it knows it. */
 async function told(rt: Runtime, thread: string, agent = "north") {
   const prompt = await rt.query<Prompt>("thread.prompt", { thread, agent }, { actor: ana });
-  return prompt.turn.find((c) => c.name === "boards")?.text
-    .replace(/^<context name="boards">\n|\n<\/context>$/g, "");
+  return prompt.turn.find((c) => c.name === "workflows")?.text
+    .replace(/^<context name="workflows">\n|\n<\/context>$/g, "");
 }
 
 /** Whether what the agent is sent in `thread` says `words`, what it was told before included. */
@@ -35,32 +35,32 @@ const say = async (rt: Runtime, at: Record<string, unknown>, text: string) => {
 const spaceOf = async (rt: Runtime) =>
   (await rt.call<{ space: string }>("space.create", { name: "Lab" }, { actor: ana })).space;
 
-async function boardOf(rt: Runtime, space: string, input: Record<string, unknown>) {
-  const made = await rt.call<{ board: string; columns: Column[] }>("board.create", {
+async function workflowOf(rt: Runtime, space: string, input: Record<string, unknown>) {
+  const made = await rt.call<{ workflow: string; columns: Column[] }>("workflow.create", {
     in: space,
     ...input,
   }, { actor: ana });
   const card = async (title: string, column: string, more = {}) =>
     (await rt.call<{ card: string }>("card.create", {
-      board: made.board,
+      workflow: made.workflow,
       title,
       column,
       ...more,
     }, { actor: ana })).card;
-  return { board: made.board, card };
+  return { workflow: made.workflow, card };
 }
 
 for (const [name, make] of Object.entries(stores)) {
-  test(`${name}: an agent knows its space's boards: their goals, and what's doing or blocked`, async () => {
+  test(`${name}: an agent knows its space's workflows: their goals, and what's doing or blocked`, async () => {
     const rt = await start(make);
     try {
       const space = await spaceOf(rt);
       const thread = await say(rt, { in: space }, "hello");
-      assert.equal(await told(rt, thread), undefined, "no boards, nothing to tell");
+      assert.equal(await told(rt, thread), undefined, "no workflows, nothing to tell");
 
-      const ideas = await boardOf(rt, space, { name: "Ideas" });
+      const ideas = await workflowOf(rt, space, { name: "Ideas" });
       await ideas.card("Try glass", "backlog");
-      const lab = await boardOf(rt, space, {
+      const lab = await workflowOf(rt, space, {
         name: "Milestones",
         description: "Find what makes it stick.\nOne at a time.",
         columns: [
@@ -76,12 +76,12 @@ for (const [name, make] of Object.entries(stores)) {
       await lab.card("First result", "done");
       assert.equal(
         await told(rt, thread),
-        "This space's boards, with what each is for and its cards under way or blocked " +
-          "(read_board has the rest):\n" +
-          `- “Milestones” (/board/${lab.board}): Find what makes it stick. One at a time.\n` +
+        "This space's workflows, with what each is for and its cards under way or blocked " +
+          "(read_workflow has the rest):\n" +
+          `- “Milestones” (/workflow/${lab.workflow}): Find what makes it stick. One at a time.\n` +
           `  - Lab work: “Second result” [${second}], for north\n` +
           `  - Paused: “Third result” [${third}]\n` +
-          `- “Ideas” (/board/${ideas.board})`,
+          `- “Ideas” (/workflow/${ideas.workflow})`,
       );
 
       // Told as its next turn starts, then not again until it says something else.
@@ -96,8 +96,8 @@ for (const [name, make] of Object.entries(stores)) {
       // Another space's agents aren't told, nor is one archived.
       const elsewhere = await say(rt, { in: await spaceOf(rt) }, "hello");
       assert.equal(await told(rt, elsewhere), undefined);
-      for (const board of [ideas.board, lab.board]) {
-        await rt.call("board.update", { board, archived: true }, { actor: ana });
+      for (const workflow of [ideas.workflow, lab.workflow]) {
+        await rt.call("workflow.update", { workflow, archived: true }, { actor: ana });
       }
       assert.equal(await told(rt, thread), undefined);
     } finally {
@@ -105,13 +105,13 @@ for (const [name, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${name}: a board with many cards under way says how many more, and hides no other's`, async () => {
+  test(`${name}: a workflow with many cards under way says how many more, and hides no other's`, async () => {
     const rt = await start(make);
     try {
       const space = await spaceOf(rt);
-      const small = await boardOf(rt, space, { name: "Milestones" });
+      const small = await workflowOf(rt, space, { name: "Milestones" });
       await small.card("The one that matters", "blocked");
-      const big = await boardOf(rt, space, { name: "Tasks" });
+      const big = await workflowOf(rt, space, { name: "Tasks" });
       for (let n = 0; n < 30; n++) await big.card(`Task ${n} ${"x".repeat(250)}`, "doing");
       const thread = await say(rt, { in: space }, "hello");
       // One more among those it doesn't list says nothing new; another it does, all of it again.
@@ -132,7 +132,7 @@ for (const [name, make] of Object.entries(stores)) {
     const rt = await start(make);
     try {
       const space = await spaceOf(rt);
-      const { card } = await boardOf(rt, space, { name: "Milestones", description: "The goal" });
+      const { card } = await workflowOf(rt, space, { name: "Milestones", description: "The goal" });
       const [first, second] = [await card("First", "doing"), await card("Second", "blocked")];
       const thread = await say(rt, { in: space }, "hello");
       const move = (card: string, to: Record<string, unknown>) =>
@@ -177,7 +177,7 @@ for (const [name, make] of Object.entries(stores)) {
     const rt = await start(make, [history, summarized]);
     try {
       const space = await spaceOf(rt);
-      const { card } = await boardOf(rt, space, { name: "Milestones", description: "The goal" });
+      const { card } = await workflowOf(rt, space, { name: "Milestones", description: "The goal" });
       await card("The one that matters", "doing");
       const thread = await say(rt, { in: space }, "hello");
       assert.equal(await told(rt, thread), undefined, "told in its first turn");

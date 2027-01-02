@@ -1,10 +1,10 @@
 /**
  * Taking a plugin away: what it added goes, last made first, so its prices
  * go before anything else and nothing is charged meanwhile. What people did
- * with it stays (its boards and their cards, documents, chats), and so does
+ * with it stays (its workflows and their cards, documents, chats), and so does
  * an agent or a skill someone changed, unless they say otherwise. It needs
  * only the record, so a plugin the app doesn't offer any more goes too. The
- * record stays, saying which boards it left, for the next install to find.
+ * record stays, saying which workflows it left, for the next install to find.
  */
 import { type Context, failure } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
@@ -42,7 +42,7 @@ async function clear(ctx: Context, record: Install, discard: string[] = []): Pro
     } else await takeAway(ctx, kind, key, record);
     forget(record, kind.kind, key);
   }
-  // Nothing of it is left but its boards.
+  // Nothing of it is left but its workflows.
   delete record.team;
   await save(ctx, { ...record, state: "removed" });
   return kept;

@@ -5,7 +5,7 @@
  * installed.
  */
 import { agents } from "./kinds/agents.ts";
-import { boards } from "./kinds/boards.ts";
+import { workflows } from "./kinds/workflows.ts";
 import { integrations } from "./kinds/integrations.ts";
 import type { PartKind } from "./kinds/kind.ts";
 import { prices } from "./kinds/prices.ts";
@@ -15,7 +15,7 @@ import { uses } from "./kinds/uses.ts";
 
 export const KINDS: readonly PartKind[] = [
   integrations,
-  boards,
+  workflows,
   uses,
   skills,
   agents,

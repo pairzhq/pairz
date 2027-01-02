@@ -1,5 +1,5 @@
 /**
- * What boards and cards hold as the Actions take it (JSON Schema, which
+ * What workflows and cards hold as the Actions take it (JSON Schema, which
  * their input types embed: `Infer<typeof TITLE>`), and what's kept of what's
  * given: names and titles trimmed, labels trimmed and
  * once each, due dates real days. Who did something, as documents say it
@@ -56,5 +56,5 @@ export function dueOf(given: string): string {
 /** Who an actor is, as a document records it: `person:ana`, `agent:north`. */
 export const keyOf = (actor?: Actor) => actor ? `${actor.kind}:${actor.id}` : "system";
 
-/** A new board's or card's id: twelve hex digits. */
+/** A new workflow's or card's id: twelve hex digits. */
 export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);

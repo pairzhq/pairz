@@ -238,7 +238,7 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
           headers: { Authorization: "Bearer sk-live-1234" },
         },
       },
-      boards: [{ key: "jobs", name: "Jobs", columns: ["Done"] }],
+      workflows: [{ key: "jobs", name: "Jobs", columns: ["Done"] }],
       routines: [{ name: "r", schedule: {}, tool: { name: "terminal" } }],
       uses: ["assistant"],
     }),
@@ -278,7 +278,7 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
   assertEquals(plugin.skills.long.description.length, 1024);
   assertEquals(manifest.agents, ["a"]);
   assertEquals(plugin.agents.a.tools, undefined);
-  assertEquals([manifest.boards, manifest.routines, manifest.uses], [
+  assertEquals([manifest.workflows, manifest.routines, manifest.uses], [
     undefined,
     undefined,
     undefined,
@@ -294,7 +294,6 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
     "/etc/passwd: path",
     "agents/a.md: tools",
     "agents/empty.md: unfit",
-    "boards: nomatch",
     "commands: __proto__x: ../../secret.md: path",
     "inside: address",
     "meta: address",
@@ -312,6 +311,7 @@ test("what a folder says can't take it out of itself, nor be what it isn't", asy
     "user: address",
     "uses: nomatch",
     "vendor: path",
+    "workflows: nomatch",
   ]);
 });
 

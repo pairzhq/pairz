@@ -1,3 +1,3 @@
-import { boardStepView } from "../../lib/web/step.tsx";
+import { workflowStepView } from "../../lib/web/step.tsx";
 
-export default boardStepView;
+export default workflowStepView;

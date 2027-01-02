@@ -11,7 +11,7 @@ import { asksOf, termsOf } from "../features/plugins/lib/terms.ts";
 const done = {
   name: "done",
   on: "card.updated",
-  where: { "doc.board": "{{board.jobs}}" },
+  where: { "doc.workflow": "{{workflow.jobs}}" },
   once: "doc._id",
   price: 5,
 };
@@ -76,8 +76,8 @@ test("a routine that starts more often, or on more, asks; so does one account fo
     name: "Go",
     schedule: { kind: "event", on: "card.updated", where },
   });
-  const one = saying({ routines: [entering({ "doc.board": "b", "doc.column": "done" })] });
-  const any = await asks(saying({ routines: [entering({ "doc.board": "b" })] }), one);
+  const one = saying({ routines: [entering({ "doc.workflow": "b", "doc.column": "done" })] });
+  const any = await asks(saying({ routines: [entering({ "doc.workflow": "b" })] }), one);
   assertEquals([any!.events, any!.starts], [[], ["Go"]]);
 
   const reached = { name: "s", url: "https://s.example.com", tools: ["find"] };

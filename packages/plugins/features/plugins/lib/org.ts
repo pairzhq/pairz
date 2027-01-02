@@ -1,7 +1,7 @@
 /**
  * A plugin installed for the whole org. What's kept once is on its record:
  * its skills, its agents, its integrations, and the app's agents it uses.
- * What each space has of its own (a board, routines, prices) comes as someone
+ * What each space has of its own (a workflow, routines, prices) comes as someone
  * who manages the space turns the plugin on there, on a record of the
  * space's that hangs from the org's (`under`).
  *

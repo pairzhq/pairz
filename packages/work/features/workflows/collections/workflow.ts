@@ -1,15 +1,15 @@
 /**
- * Boards: kanban boards in a space (`in`), each with its columns in order.
- * Shared through the spaces feature (`shared: { board: {} }`), so everyone
+ * Workflows, in a space (`in`), each with the columns its cards go through, in order.
+ * Shared through the spaces feature (`shared: { workflow: {} }`), so everyone
  * there reads them and its editors change them; people change them with
- * `board.*`, agents with their tools.
+ * `workflow.*`, agents with their tools.
  */
 import { defineCollection } from "pairz";
 import type { Stage } from "../contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
-// reads a board as the contract's `Board`.
-interface BoardFields {
+// reads a workflow as the contract's `Workflow`.
+interface WorkflowFields {
   in: string;
   name: string;
   description?: string;
@@ -26,6 +26,6 @@ interface BoardFields {
   [field: string]: unknown;
 }
 
-export default defineCollection<BoardFields>({
+export default defineCollection<WorkflowFields>({
   indexes: [["in"]],
 });

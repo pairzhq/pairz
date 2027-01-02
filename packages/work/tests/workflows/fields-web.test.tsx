@@ -1,8 +1,8 @@
 /**
- * A board's own fields on the web, as people use them (rendered, on Deno and
+ * A workflow's own fields on the web, as people use them (rendered, on Deno and
  * Bun): a card's inputs, one per type, named, saying what's needed and what
- * doesn't fit; the form that sets a board's fields, and a new board's; the
- * question before one that's in use goes; the board's cards and its filters;
+ * doesn't fit; the form that sets a workflow's fields, and a new workflow's; the
+ * question before one that's in use goes; the workflow's cards and its filters;
  * and what another feature adds to a column's menu.
  */
 import assert from "node:assert/strict";
@@ -11,14 +11,14 @@ import { act, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
-import { type Board, type Card, STAGES } from "../../features/boards/contract.ts";
-import { NewBoard } from "../../features/boards/lib/web/board-head.tsx";
-import { BoardView } from "../../features/boards/lib/web/board-view.tsx";
-import { CardSheet } from "../../features/boards/lib/web/card-sheet.tsx";
-import { columnItems } from "../../features/boards/lib/web/column.tsx";
-import { FieldsSheet } from "../../features/boards/lib/web/fields-editor.tsx";
+import { type Card, STAGES, type Workflow } from "../../features/workflows/contract.ts";
+import { NewWorkflow } from "../../features/workflows/lib/web/workflow-head.tsx";
+import { BoardView } from "../../features/workflows/lib/web/board-view.tsx";
+import { CardSheet } from "../../features/workflows/lib/web/card-sheet.tsx";
+import { columnItems } from "../../features/workflows/lib/web/column.tsx";
+import { FieldsSheet } from "../../features/workflows/lib/web/fields-editor.tsx";
 
-const BOARD: Board = {
+const WORKFLOW: Workflow = {
   _id: "b1",
   in: "s1",
   name: "Jobs",
@@ -47,7 +47,7 @@ const BOARD: Board = {
 const CARD: Card = {
   _id: "c1",
   in: "s1",
-  board: "b1",
+  workflow: "b1",
   column: "todo",
   order: 1024,
   title: "A site",
@@ -55,7 +55,7 @@ const CARD: Card = {
   fields: { site: "https://example.com/a", pages: 12, size: "xl", was: 3 },
 };
 
-const OLD: Board = { ...BOARD, fields: undefined };
+const OLD: Workflow = { ...WORKFLOW, fields: undefined };
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -132,9 +132,9 @@ const leave = (element: HTMLElement) =>
 const submit = () =>
   act(async () => document.querySelector<HTMLFormElement>("form.card-sheet")!.requestSubmit());
 
-const sheet = (board: Board, card: Card | undefined, call: Call, can = true) => (
+const sheet = (workflow: Workflow, card: Card | undefined, call: Call, can = true) => (
   <CardSheet
-    board={board}
+    workflow={workflow}
     card={card}
     people={[]}
     labels={[]}
@@ -146,10 +146,10 @@ const sheet = (board: Board, card: Card | undefined, call: Call, can = true) => 
   />
 );
 
-test("a card's sheet has an input for each of the board's fields, saved as it's chosen or left", () =>
+test("a card's sheet has an input for each of the workflow's fields, saved as it's chosen or left", () =>
   page(async (render) => {
     const { made, call } = calls();
-    await render(sheet(BOARD, CARD, call));
+    await render(sheet(WORKFLOW, CARD, call));
     assert.equal(by("Site").value, "https://example.com/a");
     assert.equal(by("Site").type, "url");
     assert.equal(by("Pages").value, "12");
@@ -157,7 +157,7 @@ test("a card's sheet has an input for each of the board's fields, saved as it's 
     assert.equal(by("Day").type, "date");
     assert.equal(by("Agreed").checked, false);
     assert.equal(by("Notes").tagName, "TEXTAREA");
-    // Taken off the board: not here, though the card keeps it.
+    // Taken off the workflow: not here, though the card keeps it.
     assert.equal(by("Weight"), null);
     // A choice taken off shows on the card that has it.
     const size = by<HTMLSelectElement>("Size");
@@ -203,7 +203,7 @@ test("a value that doesn't fit stays, saying why, by its input", () =>
     const { made, call } = calls(() => {
       throw new Error("“Pages” holds a number.");
     });
-    await render(sheet(BOARD, CARD, call));
+    await render(sheet(WORKFLOW, CARD, call));
     await type(by("Site"), "javascript:alert(1)");
     await leave(by("Site"));
     assert.equal(made.length, 0);
@@ -214,7 +214,7 @@ test("a value that doesn't fit stays, saying why, by its input", () =>
       "A link starts with https:// or http://.",
     );
     assert.equal(site.value, "javascript:alert(1)");
-    // What the board refuses, in its words.
+    // What the workflow refuses, in its words.
     await type(by("Pages"), "3");
     await leave(by("Pages"));
     assert.equal(made.length, 1);
@@ -225,7 +225,7 @@ test("a value that doesn't fit stays, saying why, by its input", () =>
 test("a new card is made with its fields, never without one that doesn't fit", () =>
   page(async (render) => {
     const { made, call } = calls();
-    await render(sheet(BOARD, undefined, call));
+    await render(sheet(WORKFLOW, undefined, call));
     await type(by("The card's title", "textarea"), "Their site");
     await type(by("Site"), "nope nope");
     await leave(by("Site"));
@@ -241,17 +241,17 @@ test("a new card is made with its fields, never without one that doesn't fit", (
     await leave(by("Pages"));
     await click(button("Create card"));
     assert.deepEqual(made, [["card.create", {
-      board: "b1",
+      workflow: "b1",
       title: "Their site",
       column: "todo",
       fields: { site: "https://example.com", size: "s" },
     }]]);
   }));
 
-test("who can't change a card reads its values; a board from before shows none", () =>
+test("who can't change a card reads its values; a workflow from before shows none", () =>
   page(async (render) => {
     const { call } = calls();
-    await render(sheet(BOARD, CARD, call, false));
+    await render(sheet(WORKFLOW, CARD, call, false));
     const link = document.querySelector<HTMLAnchorElement>("a.card-field-link")!;
     assert.equal(link.getAttribute("href"), "https://example.com/a");
     assert.equal(link.textContent, "example.com/a");
@@ -260,17 +260,17 @@ test("who can't change a card reads its values; a board from before shows none",
     assert.equal(document.querySelector("input, select"), null);
     // A link that isn't the web's is never one to press.
     const odd = { ...CARD, fields: { site: "javascript:alert(1)" } };
-    await render(sheet(BOARD, odd, call, false));
+    await render(sheet(WORKFLOW, odd, call, false));
     assert.equal(document.querySelector("a.card-field-link"), null);
     await render(sheet(OLD, { ...CARD, fields: undefined }, call));
     assert.equal(document.querySelector(".card-field"), null);
   }));
 
-test("a board's fields: named, moved, given a type and options, taken off, brought back", () =>
+test("a workflow's fields: named, moved, given a type and options, taken off, brought back", () =>
   page(async (render) => {
     const { made, call } = calls();
     let closed = 0;
-    await render(<FieldsSheet board={BOARD} onClose={() => closed++} call={call} />);
+    await render(<FieldsSheet workflow={WORKFLOW} onClose={() => closed++} call={call} />);
     const names = () =>
       [...document.querySelectorAll<HTMLInputElement>('[aria-label="Its name"]')]
         .map((i) => i.value);
@@ -308,8 +308,8 @@ test("a board's fields: named, moved, given a type and options, taken off, broug
       "Kind",
     );
     await submit();
-    assert.deepEqual(made, [["board.update", {
-      board: "b1",
+    assert.deepEqual(made, [["workflow.update", {
+      workflow: "b1",
       fields: [
         { id: "pages", name: "Pages", type: "number", required: false },
         { id: "site", name: "Site", type: "link", required: true },
@@ -331,9 +331,9 @@ test("a board's fields: named, moved, given a type and options, taken off, broug
 test("a field someone adds while the form is open isn't taken off by saving it", () =>
   page(async (render) => {
     const { made, call } = calls();
-    await render(<FieldsSheet board={OLD} onClose={() => {}} call={call} />);
+    await render(<FieldsSheet workflow={OLD} onClose={() => {}} call={call} />);
     const theirs = { ...OLD, fields: [{ id: "new", name: "New", type: "text" as const }] };
-    await render(<FieldsSheet board={theirs} onClose={() => {}} call={call} />);
+    await render(<FieldsSheet workflow={theirs} onClose={() => {}} call={call} />);
     await submit();
     assert.deepEqual((made[0][1].fields as { id: string }[]).map((f) => f.id), ["new"]);
   }));
@@ -349,7 +349,7 @@ test("taking off a field in use asks first, saying what uses it", () =>
       });
     });
     let closed = 0;
-    await render(<FieldsSheet board={BOARD} onClose={() => closed++} call={call} />);
+    await render(<FieldsSheet workflow={WORKFLOW} onClose={() => closed++} call={call} />);
     await click(button("Take off Pages"));
     await submit();
     const asked = document.querySelector('[role="alertdialog"]')!.textContent!;
@@ -364,11 +364,13 @@ test("taking off a field in use asks first, saying what uses it", () =>
     assert.equal(closed, 1);
   }));
 
-test("a new board is made with its fields", () =>
+test("a new workflow is made with its fields", () =>
   page(async (render) => {
-    const { made, call } = calls(() => ({ board: "b2" }));
-    await render(<NewBoard space="s1" where="Work" onClose={() => {}} call={call} open={false} />);
-    await type(by("The board's name"), "Reviews");
+    const { made, call } = calls(() => ({ workflow: "b2" }));
+    await render(
+      <NewWorkflow space="s1" where="Work" onClose={() => {}} call={call} open={false} />,
+    );
+    await type(by("The workflow's name"), "Reviews");
     await click(button("Add a field"));
     await type(by("Its name"), "Score");
     await type(by<HTMLSelectElement>("What it holds"), "number");
@@ -376,7 +378,7 @@ test("a new board is made with its fields", () =>
     // One added and never written in is no field.
     await click(button("Add a field"));
     await submit();
-    assert.deepEqual(made, [["board.create", {
+    assert.deepEqual(made, [["workflow.create", {
       in: "s1",
       name: "Reviews",
       fields: [{ name: "Score", type: "number", required: true }],
@@ -387,7 +389,7 @@ test("a new board is made with its fields", () =>
 const SOON = `${new Date().getFullYear()}-11-02`;
 const view = (props: Partial<Parameters<typeof BoardView>[0]> = {}) => (
   <BoardView
-    board={BOARD}
+    workflow={WORKFLOW}
     cards={[
       { ...CARD, fields: { ...CARD.fields, ok: true } },
       { ...CARD, _id: "c2", title: "Another", fields: { size: "s", ok: true, day: SOON } },
@@ -401,7 +403,7 @@ const view = (props: Partial<Parameters<typeof BoardView>[0]> = {}) => (
   />
 );
 
-test("the board shows two of a card's values, and filters by a choice, a box and words", () =>
+test("the workflow shows two of a card's values, and filters by a choice, a box and words", () =>
   page(async (render) => {
     await render(view());
     const cards = () =>
@@ -426,8 +428,8 @@ test("the board shows two of a card's values, and filters by a choice, a box and
     assert.deepEqual(cards(), ["c3"]);
   }));
 
-test("a board from before shows as it did: no fields, no filter for them", () => {
-  const shown = renderToStaticMarkup(view({ board: OLD }));
+test("a workflow from before shows as it did: no fields, no filter for them", () => {
+  const shown = renderToStaticMarkup(view({ workflow: OLD }));
   assert.doesNotMatch(shown, /board-card-fields|>Fields</);
   assert.match(shown, /Another/);
 });
@@ -444,14 +446,14 @@ test("a column's menu takes what other features add, in their order, for who may
           view: "routine.column",
           icon: "play",
           order: 1,
-          marks: (board: Board) => ({ [board.columns[1].id]: "2 actions" }),
+          marks: (workflow: Workflow) => ({ [workflow.columns[1].id]: "2 actions" }),
         },
       },
-      BOARD,
+      WORKFLOW,
       ctx,
     );
     assert.deepEqual(items.map((i) => i.title), ["When a card enters", "Later"]);
-    assert.deepEqual(columnItems(undefined, BOARD, ctx), []);
+    assert.deepEqual(columnItems(undefined, WORKFLOW, ctx), []);
     await render(view({ columnItems: items }));
     await click(button("Done: more"));
     const added = [
@@ -492,8 +494,8 @@ test("taking off a column in use asks first, too", () =>
     assert.match(document.body.textContent!, /is used by the routine “Send it”/);
     await click(button("Take it off"));
     assert.deepEqual(made.map(([action, { columns, confirm }]) => [action, columns, confirm]), [
-      ["board.update", [BOARD.columns[0]], undefined],
-      ["board.update", [BOARD.columns[0]], true],
+      ["workflow.update", [WORKFLOW.columns[0]], undefined],
+      ["workflow.update", [WORKFLOW.columns[0]], true],
     ]);
   }));
 
@@ -510,8 +512,8 @@ test("a column's stage is chosen from its menu, whatever its name", () =>
     assert.deepEqual([...chosen.options].map((o) => o.value), [...STAGES]);
     await type(chosen, "doing");
     await submit();
-    assert.deepEqual(made, [["board.update", {
-      board: "b1",
-      columns: [{ ...BOARD.columns[0], stage: "doing" }, BOARD.columns[1]],
+    assert.deepEqual(made, [["workflow.update", {
+      workflow: "b1",
+      columns: [{ ...WORKFLOW.columns[0], stage: "doing" }, WORKFLOW.columns[1]],
     }]]);
   }));

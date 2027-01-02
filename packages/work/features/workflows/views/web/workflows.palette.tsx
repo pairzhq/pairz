@@ -1,3 +1,3 @@
-import { boardsPaletteView } from "../../lib/web/palette.tsx";
+import { workflowsPaletteView } from "../../lib/web/palette.tsx";
 
-export default boardsPaletteView;
+export default workflowsPaletteView;

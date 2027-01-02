@@ -1,5 +1,5 @@
 /**
- * A board's columns: the ones a new board starts with, the ids new ones
+ * A workflow's columns: the ones a new workflow starts with, the ids new ones
  * take (from their names: `qa`, `qa-2`), finding one as people and agents
  * name it ("in review", `review`), and the stage of work a new one starts
  * with when nobody says it, from its name. Pure.
@@ -7,7 +7,7 @@
 import type { Column, Stage } from "../contract.ts";
 import { invalid } from "./errors.ts";
 
-/** What a new board starts with: the team's usual flow. */
+/** What a new workflow starts with: the team's usual flow. */
 export const DEFAULT_COLUMNS: readonly Column[] = [
   { id: "backlog", name: "Backlog", stage: "backlog" },
   { id: "todo", name: "To do", stage: "todo" },
@@ -17,7 +17,7 @@ export const DEFAULT_COLUMNS: readonly Column[] = [
   { id: "done", name: "Done", stage: "done" },
 ];
 
-/** At most this many columns on a board. */
+/** At most this many columns in a workflow. */
 export const MOST_COLUMNS = 20;
 
 /** Text as it's matched: any case, any accents, spaces and dashes alike. */
@@ -80,12 +80,12 @@ export function named(name: string, others: { name: string }[], what: string): s
   return trimmed;
 }
 
-/** What changing a board's columns does: those it keeps, adds and removes. */
+/** What changing a workflow's columns does: those it keeps, adds and removes. */
 export type ColumnChange = { columns: Column[]; added: Column[]; removed: Column[] };
 
 /**
- * A board's columns as given (`[{ id?, name, stage? }]`, in their new order; a
- * new board had none): known ids are kept (renamed, moved), with the stage
+ * A workflow's columns as given (`[{ id?, name, stage? }]`, in their new order; a
+ * new workflow had none): known ids are kept (renamed, moved), with the stage
  * they have; the rest are new and get ids, and the stage their names suggest.
  * A stage that's given wins. Those left out are removed. Throws, in words, on
  * what can't be: no columns, too many, an empty name, or two with one name.
@@ -94,8 +94,8 @@ export function changeColumns(
   was: readonly Column[],
   given: { id?: string; name: string; stage?: Stage }[],
 ): ColumnChange {
-  if (!given.length) throw invalid("A board needs at least one column.");
-  if (given.length > MOST_COLUMNS) throw invalid(`A board has at most ${MOST_COLUMNS} columns.`);
+  if (!given.length) throw invalid("A workflow needs at least one column.");
+  if (given.length > MOST_COLUMNS) throw invalid(`A workflow has at most ${MOST_COLUMNS} columns.`);
   const known = new Map(was.map((c) => [c.id, c]));
   const columns: Column[] = [];
   const added: Column[] = [];

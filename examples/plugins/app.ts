@@ -1,7 +1,7 @@
 /**
  * An app that offers a plugin: `reviews/`, a folder with a skill, two
- * agents, a board and a routine, installed in a space with one Action. The
- * app says only what it has (team for agents, boards, skills, routines) and
+ * agents, a workflow and a routine, installed in a space with one Action. The
+ * app says only what it has (team for agents, workflows, skills, routines) and
  * which plugins it offers; nothing here is about this plugin in particular.
  */
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
@@ -15,7 +15,7 @@ import { spaces } from "../../features/spaces/mod.ts";
 import { plugins } from "../../packages/plugins/mod.ts";
 import { readPlugin } from "../../packages/plugins/folder.ts";
 import { team } from "../../packages/team/mod.ts";
-import { boards } from "../../packages/work/mod.ts";
+import { workflows } from "../../packages/work/mod.ts";
 
 export const reviews = await readPlugin(new URL("./reviews/", import.meta.url));
 
@@ -39,6 +39,6 @@ export const features: Feature[] = [
   skills,
   routines,
   team,
-  boards,
+  workflows,
   plugins,
 ];

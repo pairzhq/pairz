@@ -1,7 +1,7 @@
 /**
  * `plugin.json`: what a plugin installs and what it charges, as its JSON
  * Schema says it, the one place the format is written: the types here, what
- * `check` reports and what the guide lists all come from it. What a board,
+ * `check` reports and what the guide lists all come from it. What a workflow,
  * a routine or a skill may hold is its own Action's to say (`check` asks
  * each Action's input too), so the two never disagree.
  */
@@ -67,13 +67,13 @@ export const MANIFEST = {
         additionalProperties: false,
       },
     },
-    boards: {
+    workflows: {
       type: "array",
       maxItems: 20,
       items: {
         type: "object",
         properties: {
-          /** What the plugin calls it: `{{board.<key>}}` is its id. */
+          /** What the plugin calls it: `{{workflow.<key>}}` is its id. */
           key: NAME,
           name: TEXT,
           description: { type: "string" },
@@ -173,6 +173,6 @@ type Rule = NonNullable<Said["prices"]>[number];
 /** What `plugin.json` says. */
 export type Manifest = Omit<Said, "prices"> & { prices?: PriceSaid[] };
 export type PriceSaid = Omit<Rule, "cost" | "price"> & { cost?: Formula; price?: Formula };
-export type BoardSaid = NonNullable<Said["boards"]>[number];
+export type WorkflowSaid = NonNullable<Said["workflows"]>[number];
 export type RoutineSaid = NonNullable<Said["routines"]>[number];
 export type IntegrationSaid = NonNullable<Said["integrations"]>[number];

@@ -51,8 +51,8 @@ export const partsThere = async (
 
 /**
  * The names of what's made so far, as the plugin's text calls it. What the
- * whole org keeps is read in every space, and each has a board of its own: so
- * there a board, or a routine, goes by its name, which agents find it by.
+ * whole org keeps is read in every space, and each has a workflow of its own: so
+ * there a workflow, or a routine, goes by its name, which agents find it by.
  */
 export async function namesOf(
   ctx: Context,
@@ -73,11 +73,11 @@ export async function namesOf(
   };
   const own = (plugin.manifest.agents ?? []).map((key) => parts.agents?.[key]);
   const org = record.scope === "org";
-  const { boards = [], routines = [] } = plugin.manifest;
+  const { workflows = [], routines = [] } = plugin.manifest;
   return {
-    board: org
-      ? Object.fromEntries(boards.map(({ key, name }) => [key, name]))
-      : await called("boards"),
+    workflow: org
+      ? Object.fromEntries(workflows.map(({ key, name }) => [key, name]))
+      : await called("workflows"),
     skill: await called("skills"),
     routine: org
       ? Object.fromEntries(routines.map(({ key, name }) => [key ?? keyFrom(name), name]))

@@ -1,81 +1,12 @@
 # @pairz/work's words
 
-Every word work's web front ends show (boards', column actions', documents'), by key, with its English. An
+Every word work's web front ends show (workflows', column actions', documents'), by key, with its English. An
 app changes any of them with a `words` resource (see Pairz's README, "Words"). `{name}` is a
 blank; a phrase in braces `{one, other}` has plural forms, chosen by the `{count}` blank.
 Every one of them is said in Brazilian Portuguese by `workPtBr` (features/work-pt-br).
 
 Generated: `deno run -A packages/work/tests/words.ts`.
 
-
-## boards
-
-| Key | English |
-|---|---|
-| `boards.addField` | Add a field |
-| `boards.addingCard` | Adding a card… |
-| `boards.addOption` | Add an option |
-| `boards.bringBack` | Bring back {name} |
-| `boards.cancel` | Cancel |
-| `boards.changingBoard` | Changing the board… |
-| `boards.changingCard` | Changing a card… |
-| `boards.checkbox` | Checkbox |
-| `boards.choice` | Choice |
-| `boards.clearValue` | Clear {name} |
-| `boards.close` | Close |
-| `boards.date` | Date |
-| `boards.fieldHolds` | What it holds |
-| `boards.fieldName` | Its name |
-| `boards.fieldNamePlaceholder` | Pages |
-| `boards.fieldNumber` | Field {n} |
-| `boards.fieldRequired` | Needed before a card leaves {column} |
-| `boards.fieldRequiredFirst` | Needed before a card leaves the first column |
-| `boards.fields` | Fields |
-| `boards.fieldsAbout` | What each card here says, besides its title, owner, labels and due date. The first two a card has show on the board. |
-| `boards.fieldsMenu` | Fields… |
-| `boards.fieldsOf` | The fields of {board} |
-| `boards.inUse` | Take it off anyway? |
-| `boards.inUseConfirm` | Take it off |
-| `boards.inUseKeep` | Keep it |
-| `boards.link` | Link |
-| `boards.lookingAtBoards` | Looking at the boards… |
-| `boards.makingBoard` | Making a board… |
-| `boards.moveDown` | Move {name} down |
-| `boards.moveUp` | Move {name} up |
-| `boards.movingCard` | Moving a card… |
-| `boards.nameNeeded` | Give it a name. |
-| `boards.needed` | Needed before it leaves {column} |
-| `boards.no` | No |
-| `boards.notLink` | A link starts with https:// or http://. |
-| `boards.notNumber` | That isn't a number. |
-| `boards.noValue` | None |
-| `boards.number` | Number |
-| `boards.oldChoice` | {name} (an old choice) |
-| `boards.openLink` | Open {name} |
-| `boards.optionNeeded` | Give it an option. |
-| `boards.optionNumber` | Option {n} |
-| `boards.options` | Its options |
-| `boards.readingBoard` | Reading the board… |
-| `boards.save` | Save |
-| `boards.showOlder` | Show older |
-| `boards.stageAbout` | Its name is yours. Its stage says what its cards are to boards and agents: they see what's doing or blocked without opening the board. |
-| `boards.stageBacklog` | Backlog |
-| `boards.stageBlocked` | Blocked |
-| `boards.stageDoing` | Doing |
-| `boards.stageDone` | Done |
-| `boards.stageMenu` | Stage: {stage}… |
-| `boards.stageOf` | What {column} stands for |
-| `boards.stageReview` | In review |
-| `boards.stageTodo` | To do |
-| `boards.tab` | Board |
-| `boards.takenOff` | Taken off |
-| `boards.takenOffAbout` | Cards keep their values, which show again if you bring it back. |
-| `boards.takeOff` | Take off {name} |
-| `boards.text` | Text |
-| `boards.thisField` | this field |
-| `boards.thisOption` | this option |
-| `boards.workingOnBoard` | Working on a board… |
-| `boards.yes` | Yes |
 
 ## columnActions
 
@@ -100,9 +31,9 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `columnActions.itsRuns` | Its runs |
 | `columnActions.left` | {name} left this space, so it can't run: someone who manages it can take it over. |
 | `columnActions.neverRan` | It hasn't run yet. |
-| `columnActions.noCards` | There's no card on this board to run it about. |
+| `columnActions.noCards` | There's no card in this workflow to run it about. |
 | `columnActions.none` | Nothing yet. |
-| `columnActions.noneYours` | Nothing. Those who may change this board set it up. |
+| `columnActions.noneYours` | Nothing. Those who may change this workflow set it up. |
 | `columnActions.on` | On |
 | `columnActions.onFor` | Whether “{name}” is on |
 | `columnActions.openChat` | Open its chat |
@@ -124,3 +55,72 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | Key | English |
 |---|---|
 | `documents.tab` | Documents |
+
+## workflows
+
+| Key | English |
+|---|---|
+| `workflows.addField` | Add a field |
+| `workflows.addingCard` | Adding a card… |
+| `workflows.addOption` | Add an option |
+| `workflows.bringBack` | Bring back {name} |
+| `workflows.cancel` | Cancel |
+| `workflows.changingCard` | Changing a card… |
+| `workflows.changingWorkflow` | Changing the workflow… |
+| `workflows.checkbox` | Checkbox |
+| `workflows.choice` | Choice |
+| `workflows.clearValue` | Clear {name} |
+| `workflows.close` | Close |
+| `workflows.date` | Date |
+| `workflows.fieldHolds` | What it holds |
+| `workflows.fieldName` | Its name |
+| `workflows.fieldNamePlaceholder` | Pages |
+| `workflows.fieldNumber` | Field {n} |
+| `workflows.fieldRequired` | Needed before a card leaves {column} |
+| `workflows.fieldRequiredFirst` | Needed before a card leaves the first column |
+| `workflows.fields` | Fields |
+| `workflows.fieldsAbout` | What each card here says, besides its title, owner, labels and due date. The first two a card has show on the board. |
+| `workflows.fieldsMenu` | Fields… |
+| `workflows.fieldsOf` | The fields of {workflow} |
+| `workflows.inUse` | Take it off anyway? |
+| `workflows.inUseConfirm` | Take it off |
+| `workflows.inUseKeep` | Keep it |
+| `workflows.link` | Link |
+| `workflows.lookingAtWorkflows` | Looking at the workflows… |
+| `workflows.makingWorkflow` | Making a workflow… |
+| `workflows.moveDown` | Move {name} down |
+| `workflows.moveUp` | Move {name} up |
+| `workflows.movingCard` | Moving a card… |
+| `workflows.nameNeeded` | Give it a name. |
+| `workflows.needed` | Needed before it leaves {column} |
+| `workflows.no` | No |
+| `workflows.notLink` | A link starts with https:// or http://. |
+| `workflows.notNumber` | That isn't a number. |
+| `workflows.noValue` | None |
+| `workflows.number` | Number |
+| `workflows.oldChoice` | {name} (an old choice) |
+| `workflows.openLink` | Open {name} |
+| `workflows.optionNeeded` | Give it an option. |
+| `workflows.optionNumber` | Option {n} |
+| `workflows.options` | Its options |
+| `workflows.readingWorkflow` | Reading the workflow… |
+| `workflows.save` | Save |
+| `workflows.showOlder` | Show older |
+| `workflows.stageAbout` | Its name is yours. Its stage says what its cards are to workflows and agents: they see what's doing or blocked without opening the workflow. |
+| `workflows.stageBacklog` | Backlog |
+| `workflows.stageBlocked` | Blocked |
+| `workflows.stageDoing` | Doing |
+| `workflows.stageDone` | Done |
+| `workflows.stageMenu` | Stage: {stage}… |
+| `workflows.stageOf` | What {column} stands for |
+| `workflows.stageReview` | In review |
+| `workflows.stageTodo` | To do |
+| `workflows.tab` | Workflows |
+| `workflows.takenOff` | Taken off |
+| `workflows.takenOffAbout` | Cards keep their values, which show again if you bring it back. |
+| `workflows.takeOff` | Take off {name} |
+| `workflows.text` | Text |
+| `workflows.thisField` | this field |
+| `workflows.thisOption` | this option |
+| `workflows.workingOnWorkflow` | Working on a workflow… |
+| `workflows.yes` | Yes |

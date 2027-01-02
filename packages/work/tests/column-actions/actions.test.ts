@@ -1,10 +1,10 @@
 /**
- * What a card entering a column starts, end to end, on every store: boards,
+ * What a card entering a column starts, end to end, on every store: workflows,
  * routines and chat, with a scripted model. Which moves start it and which
  * don't; fifty at once; two columns whose agents move cards to each other;
  * a tool and another routine; one chat for each card; who may set one up;
  * that its work stays in its space; what taking off the column, or its
- * board, does to it; and what agents read of it.
+ * workflow, does to it; and what agents read of it.
  */
 import assert from "node:assert/strict";
 import { type Actor, defineFeature, type Store } from "pairz";
@@ -16,7 +16,7 @@ import { sqliteStore } from "pairz/stores/sqlite";
 import { tempFile, test } from "pairz/testing";
 import { columnActions } from "../../mod.ts";
 import { entering } from "../../contract.ts";
-import { ana, bob, cy, failure, join, peekAs, start, stores } from "../boards/start.ts";
+import { ana, bob, cy, failure, join, peekAs, start, stores } from "../workflows/start.ts";
 
 const everyStore = { ...stores, sqlite: () => sqliteStore({ path: tempFile(".sqlite") }) };
 
@@ -67,7 +67,7 @@ const app = defineFeature({
   adapters: { llm: { s: script } },
 });
 
-/** A space with a board of four columns, Ana's, where Bob edits. */
+/** A space with a workflow of four columns, Ana's, where Bob edits. */
 async function jobs(make: () => Store | Promise<Store>) {
   told = [];
   answers = [];
@@ -77,7 +77,7 @@ async function jobs(make: () => Store | Promise<Store>) {
     actor: ana,
   });
   await join(rt, space, bob, "editor", ana);
-  const { board } = await rt.call<{ board: string }>("board.create", {
+  const { workflow } = await rt.call<{ workflow: string }>("workflow.create", {
     in: space,
     name: "Jobs",
     columns: ["To do", "Checking", "Review", "Done"].map((name) => ({ name })),
@@ -92,27 +92,28 @@ async function jobs(make: () => Store | Promise<Store>) {
   return {
     rt,
     space,
-    board,
+    workflow,
     settle,
     /** An action of a column: what it does, over a message to North. */
     act: async (column: string, input: Record<string, unknown> = {}, actor: Actor = ana) =>
       (await rt.call<{ routine: string }>("routine.create", {
         in: space,
-        schedule: entering(board, column),
+        schedule: entering(workflow, column),
         name: `On ${column}`,
         ...(input.tool || input.routine ? {} : { text: "Look at {card.title}", agent: "north" }),
         post: "card",
         ...input,
       }, { actor })).routine,
     add: async (title: string, more: Record<string, unknown> = {}, actor: Actor = ana) =>
-      (await rt.call<{ card: string }>("card.create", { board, title, ...more }, { actor })).card,
+      (await rt.call<{ card: string }>("card.create", { workflow, title, ...more }, { actor }))
+        .card,
     move: (card: string, column: string, more: Record<string, unknown> = {}, actor = ana) =>
       rt.call("card.move", { card, column, ...more }, { actor }),
     update: (change: Record<string, unknown>, actor = ana) =>
-      rt.call("board.update", { board, ...change }, { actor }),
+      rt.call("workflow.update", { workflow, ...change }, { actor }),
     /** Its columns but these, as its people's form gives them back. */
     without: async (...ids: string[]) =>
-      (await peekAs(rt, ana, space)).boards.find((b) => b._id === board)!.columns
+      (await peekAs(rt, ana, space)).workflows.find((b) => b._id === workflow)!.columns
         .filter((c) => !ids.includes(c.id)),
     card: async (id: string) => (await peekAs(rt, ana, space)).cards.find((c) => c._id === id)!,
     runs: (routine: string) =>
@@ -302,7 +303,7 @@ for (const [name, make] of Object.entries(everyStore)) {
         member: { kind: "agent", id: "hired" },
         role: "editor",
       }, { actor: ana });
-      const wanted = { text: "Hi", schedule: entering(at.board, "done") };
+      const wanted = { text: "Hi", schedule: entering(at.workflow, "done") };
       await at.rt.call("chat.send", {
         in: at.space,
         to: ["hired"],
@@ -330,15 +331,15 @@ for (const [name, make] of Object.entries(everyStore)) {
     const { space: other } = await at.rt.call<{ space: string }>("space.create", { name: "Else" }, {
       actor: ana,
     });
-    const { board: theirs } = await at.rt.call<{ board: string }>("board.create", {
+    const { workflow: theirs } = await at.rt.call<{ workflow: string }>("workflow.create", {
       in: other,
       name: "Secret",
     }, { actor: ana });
     const secret = await at.rt.call<{ card: string }>("card.create", {
-      board: theirs,
+      workflow: theirs,
       title: "Merger",
     }, { actor: ana });
-    await at.act("checking", { text: `tool read_board {"in": "${other}"}` });
+    await at.act("checking", { text: `tool read_workflow {"in": "${other}"}` });
     await at.act("review", { text: `tool move_card {"card": "${secret.card}", "column": "Done"}` });
     const card = await at.add("Harbor");
     await at.move(card, "checking");
@@ -366,7 +367,7 @@ for (const [name, make] of Object.entries(everyStore)) {
           kind: "event",
           on: "card.updated",
           where: {
-            "doc.board": at.board,
+            "doc.workflow": at.workflow,
             "doc.column": { $in: ["checking", "done"] },
             "doc.fields.pages": { $gt: 3 },
           },
@@ -409,34 +410,34 @@ for (const [name, make] of Object.entries(everyStore)) {
       await at.settle();
       await at.rt.call("routine.update", {
         routine: checks,
-        schedule: entering(at.board, "review"),
+        schedule: entering(at.workflow, "review"),
       }, {
         actor: ana,
       });
       await resume(checks);
       assert.equal((await at.listed(checks)).pausedFor, undefined);
 
-      // Archived, its board's routines pause; one paused by hand keeps its own word.
+      // Archived, its workflow's routines pause; one paused by hand keeps its own word.
       await at.update({ archived: true });
       await at.settle();
-      assert.equal((await at.listed(checks)).pausedFor, "Its board, “Jobs”, is archived.");
+      assert.equal((await at.listed(checks)).pausedFor, "Its workflow, “Jobs”, is archived.");
       assert.ok((await at.listed(both)).pausedFor);
       assert.equal((await at.listed(reviews)).pausedFor, undefined);
       await refused(resume(reviews), /is archived/, "invalid");
       await at.update({ archived: false });
       await resume(checks);
-      await at.rt.call("board.delete", { board: at.board }, { actor: ana });
+      await at.rt.call("workflow.delete", { workflow: at.workflow }, { actor: ana });
       await at.settle();
-      assert.equal((await at.listed(checks)).pausedFor, "Its board was deleted.");
-      await refused(resume(checks), /Its board was deleted/, "invalid");
+      assert.equal((await at.listed(checks)).pausedFor, "Its workflow was deleted.");
+      await refused(resume(checks), /Its workflow was deleted/, "invalid");
     },
   );
 
-  each("an agent that reads the board is told which columns start work", async (at) => {
+  each("an agent that reads the workflow is told which columns start work", async (at) => {
     await at.act("checking", { name: "Check" });
     await at.act("checking", { name: "Stamp", tool: { name: "stamp" } });
     await at.act("review", { name: "Review", paused: true });
-    await at.rt.call("chat.send", { in: at.space, to: ["north"], text: "tool read_board {}" }, {
+    await at.rt.call("chat.send", { in: at.space, to: ["north"], text: "tool read_workflow {}" }, {
       actor: ana,
     });
     await at.settle();

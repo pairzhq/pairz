@@ -1,5 +1,5 @@
 /**
- * Glyphs boards draw that the toolkit's icons don't have yet: a board, a
+ * Glyphs workflows draw that the toolkit's icons don't have yet: a workflow, a
  * calendar, a label, a description's lines, a grip, and each stage of work
  * (Backlog's dashed ring, To do's ring, Doing half full, In review nearly
  * full, Blocked crossed, Done checked). Line glyphs on the toolkit's 24-pixel

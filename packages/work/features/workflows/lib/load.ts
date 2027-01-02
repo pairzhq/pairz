@@ -1,10 +1,10 @@
 /**
- * What boards' Actions read first, as whoever calls them: a board, a card,
+ * What workflows' Actions read first, as whoever calls them: a workflow, a card,
  * and whether someone is in a space (a card's assignee has to be). What the
  * caller doesn't reach, the rules keep out of sight, so it reads as missing.
  */
 import { nameOf, namesFor } from "pairz/features/spaces/contract";
-import type { Board, Card } from "../contract.ts";
+import type { Card, Workflow } from "../contract.ts";
 import { invalid, notFound } from "./errors.ts";
 
 type Reads = {
@@ -15,11 +15,11 @@ type Reads = {
   };
 };
 
-export async function boardOf(ctx: Reads, id: string): Promise<Board> {
-  const found = await ctx.db.collection<Board>("board").findOne({ _id: id });
+export async function workflowOf(ctx: Reads, id: string): Promise<Workflow> {
+  const found = await ctx.db.collection<Workflow>("workflow").findOne({ _id: id });
   if (!found) {
     throw notFound(
-      "No such board here: it may have been deleted, or it's in a space you're not in.",
+      "No such workflow here: it may have been deleted, or it's in a space you're not in.",
     );
   }
   return found;

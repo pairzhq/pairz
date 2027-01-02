@@ -1,8 +1,8 @@
 /**
- * Cards: one real outcome each, on a board (`board`), in one of its columns
+ * Cards: one real outcome each, in a workflow (`workflow`), in one of its columns
  * (`column`), at an `order` there (lowest first). A card lives in its
- * board's space (`in`), so the spaces feature's rules keep it to those who
- * reach that space, as they do the board (`shared: { card: {} }`).
+ * workflow's space (`in`), so the spaces feature's rules keep it to those who
+ * reach that space, as they do the workflow (`shared: { card: {} }`).
  */
 import { defineCollection } from "pairz";
 
@@ -10,7 +10,7 @@ import { defineCollection } from "pairz";
 // reads a card as the contract's `Card`.
 interface CardFields {
   in: string;
-  board: string;
+  workflow: string;
   column: string;
   order: number;
   title: string;
@@ -18,7 +18,7 @@ interface CardFields {
   assignee?: string;
   labels?: string[];
   due?: string;
-  // Its board's own fields, by their ids.
+  // Its workflow's own fields, by their ids.
   fields?: Record<string, string | number | boolean>;
   by?: string;
   at: string;
@@ -30,5 +30,5 @@ interface CardFields {
 
 export default defineCollection<CardFields>({
   // By place, for its column in order, a finished one's first cards, and a card's neighbours.
-  indexes: [["board", "column", "order"], ["in"]],
+  indexes: [["workflow", "column", "order"], ["in"]],
 });

@@ -1,6 +1,6 @@
 /**
  * A plugin the whole org has, on every store: its skills kept once and read
- * in every space, its agents working in each and in new ones, and a board,
+ * in every space, its agents working in each and in new ones, and a workflow,
  * routines and prices of its own in each space that turns it on; another
  * version, and taking it away, for all of them at once; one put away in the
  * meantime; and either one, stopped anywhere, leaves no space half changed.
@@ -74,7 +74,7 @@ const installs = async (rt: Runtime) =>
 const TEAM = ["assistant", "checker", "helper", "reader"];
 
 for (const [store, make] of Object.entries(stores)) {
-  test(`${store}: the whole org's: one skill, agents in every space, a board where it's turned on`, async () => {
+  test(`${store}: the whole org's: one skill, agents in every space, a workflow where it's turned on`, async () => {
     const rt = await at(make(), one1, "last", all);
     try {
       const { launch, shop } = await org(rt);
@@ -82,7 +82,7 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals((await failed(install(rt, ORG, {}, cy))).code, "forbidden");
       const { parts, state } = await install(rt, ORG);
       assertEquals([state, Object.keys(parts).sort()], ["installed", ["agents", "skills", "uses"]]);
-      const once = { agents: 2, skills: 1, boards: 0, routines: 0, installs: 1 };
+      const once = { agents: 2, skills: 1, workflows: 0, routines: 0, installs: 1 };
       assertEquals(await counts(rt), once);
       assertEquals(await everything(rt, "priceRule"), []);
       const later = await spaceOf(rt, bob, "Later");
@@ -98,9 +98,9 @@ for (const [store, make] of Object.entries(stores)) {
       for (const actor of [contact, { ...agent, for: contact, in: shop }, cy]) {
         assertEquals(await skills(actor), []);
       }
-      // Each space has a board of its own, which they find by its name.
+      // Each space has a workflow of its own, which they find by its name.
       const reader = String((await one(rt, "agent", "reader"))!.instructions);
-      assertStringIncludes(reader, "board\nReviews for each");
+      assertStringIncludes(reader, "workflow\nReviews for each");
 
       // In a space it waits to be turned on, by those who manage it.
       const listed = async (space: string, actor = bob) =>
@@ -111,10 +111,14 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals([offered.manage, offered.problems], [true, []]);
       assertEquals(offered.adds.agents.map(({ id }) => id), ["reader", "checker"]);
       const on = await install(rt, shop, {}, bob);
-      assertEquals(Object.keys(on.parts).sort(), ["boards", "prices", "routines"]);
-      assertEquals(await counts(rt), { ...once, boards: 1, routines: 1, installs: 2 });
-      const [board] = await everything(rt, "board");
-      assertEquals([board._id, board.in, board.by], [on.parts.boards!.jobs, shop, "person:bob"]);
+      assertEquals(Object.keys(on.parts).sort(), ["prices", "routines", "workflows"]);
+      assertEquals(await counts(rt), { ...once, workflows: 1, routines: 1, installs: 2 });
+      const [workflow] = await everything(rt, "workflow");
+      assertEquals([workflow._id, workflow.in, workflow.by], [
+        on.parts.workflows!.jobs,
+        shop,
+        "person:bob",
+      ]);
       const rules = await everything(rt, "priceRule");
       assertEquals(rules.map(({ _id }) => _id).sort(), [
         `reviews@${shop}/ai`,
@@ -138,15 +142,15 @@ for (const [store, make] of Object.entries(stores)) {
 
       // Turned off there, the rest of the org keeps it.
       const kept = await rt.call<{ card: string }>("card.create", {
-        board: board._id,
+        workflow: workflow._id,
         title: "A review",
       }, { actor: bob });
       await remove(rt, shop, {}, bob);
-      assertEquals(await counts(rt), { ...once, boards: 1, installs: 2 });
+      assertEquals(await counts(rt), { ...once, workflows: 1, installs: 2 });
       assertEquals(await everything(rt, "priceRule"), []);
       assertEquals(await here(rt, shop), TEAM);
-      assertEquals((await one(rt, "card", kept.card))!.board, board._id);
-      assertEquals((await install(rt, shop, {}, bob)).parts.boards!.jobs, board._id);
+      assertEquals((await one(rt, "card", kept.card))!.workflow, workflow._id);
+      assertEquals((await install(rt, shop, {}, bob)).parts.workflows!.jobs, workflow._id);
     } finally {
       await rt.close();
     }
@@ -164,11 +168,11 @@ for (const [store, make] of Object.entries(stores)) {
       role: "editor",
     }, { actor: ana });
     const { parts } = await install(old, ORG);
-    const boards: string[] = [];
+    const workflows: string[] = [];
     for (const [space, by] of [[launch, ana], [shop, bob], [attic, bob]] as const) {
-      boards.push((await install(old, space, {}, by)).parts.boards!.jobs);
+      workflows.push((await install(old, space, {}, by)).parts.workflows!.jobs);
     }
-    const kept = await card(old, boards[0]);
+    const kept = await card(old, workflows[0]);
     const [routine] = (await everything(old, "routine")).filter((r) => r.in === shop);
     await old.call("routine.update", { routine: routine._id, text: "My way." }, { actor: bob });
     await old.call("space.archive", { space: attic, archived: true }, { actor: bob });
@@ -182,9 +186,9 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(names(more!.adds), ["agents/writer"]);
       assertEquals(names(more!.changes), [
         "agents/reader",
-        "boards/jobs",
         "routines/weekly-summary",
         "skills/triage",
+        "workflows/jobs",
       ]);
       assertEquals([names(more!.drops), names(more!.keeps)], [
         ["agents/checker"],
@@ -198,11 +202,12 @@ for (const [store, make] of Object.entries(stores)) {
       await update(rt, ORG);
       assertEquals(await here(rt, shop), ["assistant", "helper", "reader", "writer"]);
       assertStringIncludes(await textOf(rt, parts.skills!.triage), "Sort by date.");
-      const columns = async (board: string) => columnsOf(await one(rt, "board", board)).length;
-      assertEquals(await Promise.all(boards.map(columns)), [6, 6, 4]);
+      const columns = async (workflow: string) =>
+        columnsOf(await one(rt, "workflow", workflow)).length;
+      assertEquals(await Promise.all(workflows.map(columns)), [6, 6, 4]);
       const texts = async () =>
         Object.fromEntries((await everything(rt, "routine")).map((r) => [String(r.in), r.text]));
-      assertEquals((await texts())[launch], `Say what changed, from ${boards[0]}.`);
+      assertEquals((await texts())[launch], `Say what changed, from ${workflows[0]}.`);
       assertEquals((await texts())[shop], "My way.");
       assertEquals((await get(rt, shop, bob)).offers.map(({ part }) => part), [
         "routines/weekly-summary",
@@ -211,7 +216,7 @@ for (const [store, make] of Object.entries(stores)) {
       await rt.call("space.archive", { space: attic, archived: false }, { actor: bob });
       assertEquals((await get(rt, attic, bob)).update!.version, "1.1.0");
       assertEquals((await update(rt, attic, {}, bob)).version, "1.1.0");
-      assertEquals(await columns(boards[2]), 6);
+      assertEquals(await columns(workflows[2]), 6);
 
       await rt.call("space.archive", { space: attic, archived: true }, { actor: bob });
       assertEquals((await failed(remove(rt, ORG, {}, bob))).code, "forbidden");
@@ -219,8 +224,8 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals(await everything(rt, "priceRule"), [], "nowhere, the one put away neither");
       assertEquals(await everything(rt, "agent"), []);
       assertEquals(await everything(rt, "skill"), []);
-      assertEquals((await everything(rt, "board")).length, 3);
-      assertEquals((await one(rt, "card", kept))!.board, boards[0]);
+      assertEquals((await everything(rt, "workflow")).length, 3);
+      assertEquals((await one(rt, "card", kept))!.workflow, workflows[0]);
       assertEquals(await here(rt, launch), ["assistant", "helper"]);
       assertEquals(await here(rt, shop), ["assistant"]);
       assertEquals(await here(rt, await spaceOf(rt, bob, "Latest")), ["assistant"]);
@@ -236,8 +241,8 @@ for (const [store, make] of Object.entries(stores)) {
       await rt.call("space.archive", { space: attic, archived: false }, { actor: bob });
       await remove(rt, attic, {}, bob);
       assertEquals(await everything(rt, "routine"), []);
-      // Again, by itself this time: it finds the board.
-      assertEquals((await install(rt, shop, {}, bob)).parts.boards!.jobs, boards[1]);
+      // Again, by itself this time: it finds the workflow.
+      assertEquals((await install(rt, shop, {}, bob)).parts.workflows!.jobs, workflows[1]);
       const refused = await failed(install(rt, ORG));
       assertStringIncludes(
         refused.message,
@@ -288,11 +293,11 @@ async function noneHalfMade(rt: Runtime, said: string) {
 }
 
 test("the whole org's, stopped anywhere, leaves no space half changed, and goes on when asked again", async () => {
-  const whole = { agents: 2, skills: 1, boards: 2, routines: 2, installs: 3 };
+  const whole = { agents: 2, skills: 1, workflows: 2, routines: 2, installs: 3 };
   const work = {
     install: {
       run: (rt: Runtime) => install(rt, ORG),
-      left: { ...whole, boards: 0, routines: 0, installs: 1 },
+      left: { ...whole, workflows: 0, routines: 0, installs: 1 },
       team: TEAM,
     },
     update: {
@@ -342,7 +347,7 @@ test("the whole org's, stopped anywhere, leaves no space half changed, and goes 
   }
 });
 
-test("a new org starts with one of its own agents, and its board in the first space there is", async () => {
+test("a new org starts with one of its own agents, and its workflow in the first space there is", async () => {
   const starts = defineFeature({
     name: "starts",
     resources: { pluginDefaults: { org: "reviews" } },
@@ -355,12 +360,18 @@ test("a new org starts with one of its own agents, and its board in the first sp
   };
   try {
     await until(async () => (await installs(rt)).includes("reviews@org installed"));
-    assertEquals(await counts(rt), { agents: 2, skills: 1, boards: 0, routines: 0, installs: 1 });
+    assertEquals(await counts(rt), {
+      agents: 2,
+      skills: 1,
+      workflows: 0,
+      routines: 0,
+      installs: 1,
+    });
     const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
     assertEquals(await here(rt, space), TEAM);
     await until(async () => (await installs(rt)).includes(`reviews@${space} installed`));
-    const [board] = await everything(rt, "board");
-    assertEquals([board.in, board.by], [space, "person:ana"]);
+    const [workflow] = await everything(rt, "workflow");
+    assertEquals([workflow.in, workflow.by], [space, "person:ana"]);
   } finally {
     await rt.close();
   }
@@ -374,19 +385,19 @@ test("a Personal space is one like any other: turned on there, it changes and go
   const { space } = await old.call<{ space: string }>("space.personal", {}, { actor: bob });
   await install(old, ORG);
   assertEquals(await here(old, space), TEAM);
-  assertEquals(await everything(old, "board"), [], "nothing until it's turned on");
+  assertEquals(await everything(old, "workflow"), [], "nothing until it's turned on");
   assertEquals((await failed(install(old, space, {}, cy))).code, "not_found");
   await install(old, space, {}, bob);
   await old.close();
   const rt = await at(open, two2, "last", all);
   try {
     await update(rt, ORG);
-    const [board] = await everything(rt, "board");
-    assertEquals([board.in, columnsOf(board).length], [space, 6]);
+    const [workflow] = await everything(rt, "workflow");
+    assertEquals([workflow.in, columnsOf(workflow).length], [space, 6]);
     await remove(rt, ORG);
     assertEquals(await everything(rt, "priceRule"), []);
     assertEquals(await everything(rt, "routine"), []);
-    assertEquals((await everything(rt, "board")).length, 1);
+    assertEquals((await everything(rt, "workflow")).length, 1);
     assertEquals(await here(rt, space), ["assistant"]);
   } finally {
     await rt.close();

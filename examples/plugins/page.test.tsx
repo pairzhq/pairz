@@ -20,7 +20,7 @@ const listed: Listed = {
   title: "Reviews",
   version: "1.0.0",
   state: "offered",
-  adds: { agents: 2, boards: 1, routines: 1 },
+  adds: { agents: 2, workflows: 1, routines: 1 },
   charges: true,
 };
 
@@ -34,7 +34,7 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   adds: {
     skills: [],
     agents: [{ name: "Reader", tools: [] }, { name: "Checker", tools: [] }],
-    boards: [{ name: "Jobs", columns: ["To do", "Done"], fields: [] }],
+    workflows: [{ name: "Jobs", columns: ["To do", "Done"], fields: [] }],
     routines: [{ name: "Weekly summary" }],
   },
   reaches: {
@@ -126,7 +126,7 @@ test("installing one: its row, its screen, its dialog, and what it says once it'
   page(async (render) => {
     const { calls, at, drawn } = served({ shown: shown() });
     await render(drawn());
-    assertStringIncludes(reads(), "2 agents, 1 board, and 1 routine");
+    assertStringIncludes(reads(), "2 agents, 1 workflow, and 1 routine");
     await press("Open Reviews");
     assertEquals(at.item, "reviews");
     await render(drawn());
@@ -227,7 +227,7 @@ test("a part someone changed is taken with one press, and removing asks what of 
       take: ["agents/reader"],
     });
     await press("Remove");
-    assertStringIncludes(reads(), "Boards, cards, documents and chats stay.");
+    assertStringIncludes(reads(), "Workflows, cards, documents and chats stay.");
     await press("Keep Reader (Agent)");
     await press("Remove");
     assertEquals(calls.find(([action]) => action === "plugin.remove")?.[1], {
@@ -268,7 +268,7 @@ test("the whole org's: installed from its page, and turned on and off by a space
     await press("Install");
     assertStringIncludes(reads(), "Install Reviews for the whole org?");
     assertStringIncludes(reads(), "It adds 2 agents and 1 integration, for every space");
-    assertStringIncludes(reads(), "also gets 1 board and 1 routine of its own");
+    assertStringIncludes(reads(), "also gets 1 workflow and 1 routine of its own");
     assertFalse(reads().includes("Turn its routines on"), "they're made in each space");
     await press("Install");
     assertEquals(org.calls.find(([action]) => action === "plugin.install")?.[1], {
@@ -284,7 +284,7 @@ test("the whole org's: installed from its page, and turned on and off by a space
     await render(drawn());
     await press("Turn on here");
     assertStringIncludes(reads(), "Turn Reviews on in this space?");
-    assertStringIncludes(reads(), "It adds 1 board and 1 routine to this space.");
+    assertStringIncludes(reads(), "It adds 1 workflow and 1 routine to this space.");
     assertStringIncludes(reads(), "A finished review$5.00 for each one");
     now.shown = shown({ everywhere: true, state: "installed" });
     await press("Turn on here");

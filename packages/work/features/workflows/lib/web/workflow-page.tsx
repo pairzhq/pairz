@@ -1,12 +1,12 @@
 /**
- * A board's page (kind `board`, at `/board/<id>`; `?card=<id>` opens a
+ * A workflow's page (kind `workflow`, at `/workflow/<id>`; `?card=<id>` opens a
  * card): its name (renamed in place), its space, what it's for, its menu,
- * then the board itself, filling the page and scrolling sideways. And a
- * board shown inside something else (kind `board.inline`, item `{ _id }`,
- * hints `{ in, mode }`): a space's tab with one board (`inline`), or the
+ * then its board, filling the page and scrolling sideways. And a
+ * workflow shown inside something else (kind `workflow.inline`, item `{ _id }`,
+ * hints `{ in, mode }`): a space's tab with one workflow (`inline`), or the
  * side panel beside a chat (`panel`, compact), its name a link to its page.
  * A finished column shows its latest cards. Its older ones are read on demand
- * (kind `board.cards`): more of them with "Show older", and all of them once
+ * (kind `workflow.cards`): more of them with "Show older", and all of them once
  * someone searches or filters, so what they look for is found however old.
  * Live: what others and agents change shows at once.
  */
@@ -24,37 +24,47 @@ import {
   Title,
   useOutputs,
 } from "pairz/web";
-import type { Board } from "../../contract.ts";
-import { boardPath, boardsTab } from "../../contract.ts";
+import type { Workflow } from "../../contract.ts";
+import { workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";
-import { BoardAbout, boardMenu, BoardName, DeleteBoard, NewBoard } from "./board-head.tsx";
+import {
+  DeleteWorkflow,
+  NewWorkflow,
+  WorkflowAbout,
+  workflowMenu,
+  WorkflowName,
+} from "./workflow-head.tsx";
 import { BoardView } from "./board-view.tsx";
 import { type ColumnItem, columnItems } from "./column.tsx";
 import { FieldsSheet } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
-import { boardData, type Loaded, type Place, placeName, placesOf } from "./load.ts";
+import { type Loaded, type Place, placeName, placesOf, workflowData } from "./load.ts";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-const style = <style href="boards-web" precedence="pairz">{STYLE}</style>;
+const style = <style href="workflows-web" precedence="pairz">{STYLE}</style>;
 
-export const boardPageView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
+export const workflowPageView = (
+  item: { _id?: string },
+  ctx: ViewContext<ReactNode>,
+): ReactNode => {
   const id = item._id ?? "";
-  const board = ctx.db.collection<Board>("board").findOne({ _id: id }).value;
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
   const places = placesOf(ctx);
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
-  const data = boardData(ctx, board, { opened: query.card });
-  if (board === undefined || !places) return <Loading page />;
-  if (!board) {
+  const data = workflowData(ctx, workflow, { opened: query.card });
+  if (workflow === undefined || !places) return <Loading page />;
+  if (!workflow) {
     return (
       <div className="board-missing">
         {style}
-        <Title text="No such board" />
+        <Title text="No such workflow" />
         <EmptyState
           icon="search"
           heading="h1"
-          title="No board here"
+          title="No workflow here"
           action={<Button variant="primary" icon="home" href="/">Go home</Button>}
         >
           It may have been deleted, or it's in a space you're not in.
@@ -62,56 +72,59 @@ export const boardPageView = (item: { _id?: string }, ctx: ViewContext<ReactNode
       </div>
     );
   }
-  const space = typeof ctx.hints.in === "string" ? ctx.hints.in : board.in;
+  const space = typeof ctx.hints.in === "string" ? ctx.hints.in : workflow.in;
   return (
     <>
       {style}
-      <BoardScreen
-        key={board._id}
-        board={board}
+      <WorkflowScreen
+        key={workflow._id}
+        workflow={workflow}
         data={data}
-        place={places.find((p) => p._id === board.in)}
+        place={places.find((p) => p._id === workflow.in)}
         me={ctx.viewer?.name}
         mode="page"
         space={space}
         opened={query.card}
-        columnItems={columnItems(ctx.resources.boardColumnItems, board, ctx)}
+        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx)}
         call={ctx.call}
       />
     </>
   );
 };
 
-export const boardInlineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const board = ctx.db.collection<Board>("board").findOne({ _id: item._id ?? "" }).value;
+export const workflowInlineView = (
+  item: { _id?: string },
+  ctx: ViewContext<ReactNode>,
+): ReactNode => {
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
   const places = placesOf(ctx);
-  const data = boardData(ctx, board);
+  const data = workflowData(ctx, workflow);
   const mode = ctx.hints.mode === "panel" ? "panel" : "inline";
-  if (board === undefined || !places) return <Loading />;
-  if (!board) return null;
+  if (workflow === undefined || !places) return <Loading />;
+  if (!workflow) return null;
   return (
     <>
       {style}
-      <BoardScreen
-        key={board._id}
-        board={board}
+      <WorkflowScreen
+        key={workflow._id}
+        workflow={workflow}
         data={data}
-        place={places.find((p) => p._id === board.in)}
+        place={places.find((p) => p._id === workflow.in)}
         me={ctx.viewer?.name}
         mode={mode}
-        space={typeof ctx.hints.in === "string" ? ctx.hints.in : board.in}
-        columnItems={columnItems(ctx.resources.boardColumnItems, board, ctx)}
+        space={typeof ctx.hints.in === "string" ? ctx.hints.in : workflow.in}
+        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx)}
         call={ctx.call}
       />
     </>
   );
 };
 
-/** A board's data with more of its finished cards: the latest `latest` of a column, or all. */
-export const boardCardsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Loaded => {
+/** A workflow's data with more of its finished cards: the latest `latest` of a column, or all. */
+export const workflowCardsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Loaded => {
   const { latest, opened } = ctx.hints as { latest?: number; opened?: string };
-  const board = ctx.db.collection<Board>("board").findOne({ _id: item._id ?? "" }).value;
-  return boardData(ctx, board, { latest: latest ?? Infinity, opened });
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
+  return workflowData(ctx, workflow, { latest: latest ?? Infinity, opened });
 };
 
 /** While a board loads: its shape, quietly. */
@@ -133,9 +146,9 @@ function Loading({ page }: { page?: boolean }): ReactNode {
   );
 }
 
-function BoardScreen(
-  { board, data: first, place, me, mode, space, opened, columnItems, call }: {
-    board: Board;
+function WorkflowScreen(
+  { workflow, data: first, place, me, mode, space, opened, columnItems, call }: {
+    workflow: Workflow;
     data: Loaded;
     place?: Place;
     me?: string;
@@ -160,13 +173,13 @@ function BoardScreen(
   const { values: [more] } = useOutputs(
     latest === LATEST
       ? []
-      : [{ kind: "board.cards", item: { _id: board._id }, hints: { latest, opened } }],
+      : [{ kind: "workflow.cards", item: { _id: workflow._id }, hints: { latest, opened } }],
   ) as { values: (Loaded | undefined)[] };
   const data = more?.cards ? more : first;
   const can = !!place?.can?.includes("write") && !place.archived;
   const where = placeName(place);
-  const menu = boardMenu({
-    board,
+  const menu = workflowMenu({
+    workflow,
     can,
     ...(mode === "page" ? {} : { inline: { space } }),
     onRename: () => setRenaming(true),
@@ -174,35 +187,35 @@ function BoardScreen(
     onFields: () => setFielding(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
-    ...(mode === "page" ? {} : { onNewBoard: () => setMaking(true) }),
+    ...(mode === "page" ? {} : { onNewWorkflow: () => setMaking(true) }),
     call: <R,>(action: string, input?: unknown) =>
       call<R>(action, input).catch((e): never => {
         setError(message(e));
         throw e;
       }),
   });
-  const archived = board.archived
+  const archived = workflow.archived
     ? (
       <Notice
         tone="neutral"
         icon="archive"
-        title="This board is archived"
+        title="This workflow is archived"
         action={can
           ? (
             <Button
               size="sm"
               icon="restore"
               onClick={() =>
-                void call("board.update", { board: board._id, archived: false }).catch((e) =>
-                  setError(message(e))
-                )}
+                void call("workflow.update", { workflow: workflow._id, archived: false }).catch((
+                  e,
+                ) => setError(message(e)))}
             >
               Restore
             </Button>
           )
           : undefined}
       >
-        It's kept apart from the space's boards in use; its cards still change.
+        It's kept apart from the space's workflows in use; its cards still change.
       </Notice>
     )
     : null;
@@ -210,7 +223,7 @@ function BoardScreen(
   const board$ = data.cards && data.people
     ? (
       <BoardView
-        board={board}
+        workflow={workflow}
         cards={data.cards}
         older={data.older}
         onOlder={() => setMany(many + LATEST)}
@@ -234,25 +247,25 @@ function BoardScreen(
                 <Glyph name="board" size={18} />
                 {renaming
                   ? (
-                    <BoardName
-                      board={board}
+                    <WorkflowName
+                      workflow={workflow}
                       can={can}
                       renaming
                       onRenaming={setRenaming}
                       call={call}
                     />
                   )
-                  : <a href={boardPath(board._id, space)}>{board.name}</a>}
-                {board.archived ? <Badge>Archived</Badge> : null}
+                  : <a href={workflowPath(workflow._id, space)}>{workflow.name}</a>}
+                {workflow.archived ? <Badge>Archived</Badge> : null}
               </h2>
               <div className="board-head-actions">
-                <Menu label={`${board.name}: more`} align="end" size="sm" items={menu} />
+                <Menu label={`${workflow.name}: more`} align="end" size="sm" items={menu} />
               </div>
             </div>
             {mode === "inline" || describing
               ? (
-                <BoardAbout
-                  board={board}
+                <WorkflowAbout
+                  workflow={workflow}
                   can={can}
                   writing={describing}
                   onWriting={setDescribing}
@@ -276,21 +289,28 @@ function BoardScreen(
   const extras = (
     <>
       {fielding
-        ? <FieldsSheet board={board} onClose={() => setFielding(false)} call={call} />
+        ? <FieldsSheet workflow={workflow} onClose={() => setFielding(false)} call={call} />
         : null}
       {deleting
         ? (
-          <DeleteBoard
-            board={board}
+          <DeleteWorkflow
+            workflow={workflow}
             cards={countSaid(data.cards?.length ?? 0, !!data.older?.length)}
             onClose={() => setDeleting(false)}
             call={call}
-            after={mode === "page" ? boardsTab(board.in) : undefined}
+            after={mode === "page" ? workflowsTab(workflow.in) : undefined}
           />
         )
         : null}
       {making
-        ? <NewBoard space={board.in} where={where} onClose={() => setMaking(false)} call={call} />
+        ? (
+          <NewWorkflow
+            space={workflow.in}
+            where={where}
+            onClose={() => setMaking(false)}
+            call={call}
+          />
+        )
         : null}
     </>
   );
@@ -305,8 +325,8 @@ function BoardScreen(
   return (
     <Page
       title={
-        <BoardName
-          board={board}
+        <WorkflowName
+          workflow={workflow}
           can={can}
           renaming={renaming}
           onRenaming={setRenaming}
@@ -318,22 +338,24 @@ function BoardScreen(
           <Glyph name="board" size={20} />
         </span>
       }
-      back={{ href: boardsTab(board.in), label: `${where} · Board` }}
-      badges={board.archived ? <Badge>Archived</Badge> : null}
+      back={{ href: workflowsTab(workflow.in), label: `${where} · ${say("tab")}` }}
+      badges={workflow.archived ? <Badge>Archived</Badge> : null}
       description={
-        <BoardAbout
-          board={board}
+        <WorkflowAbout
+          workflow={workflow}
           can={can}
           writing={describing}
           onWriting={setDescribing}
           call={call}
         />
       }
-      actions={menu.length ? <Menu label={`${board.name}: more`} align="end" items={menu} /> : null}
+      actions={menu.length
+        ? <Menu label={`${workflow.name}: more`} align="end" items={menu} />
+        : null}
       width="full"
       className="board-page"
     >
-      <Title text={board.name} />
+      <Title text={workflow.name} />
       {archived}
       {failed}
       {board$}

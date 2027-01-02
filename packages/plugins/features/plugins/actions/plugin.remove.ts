@@ -1,7 +1,7 @@
 /**
  * `plugin.remove`: a plugin taken out of a space, by someone who manages it:
  * its prices first, then its routines, agents, skills and integrations.
- * What was there before it stays, and what people did with it (boards,
+ * What was there before it stays, and what people did with it (workflows,
  * cards, documents, chats). An agent or a skill someone changed stays too,
  * as the space's own, unless `discard` names it (`agents/checker`). All of it
  * is done, or nothing; the whole org's, a space at a time.
@@ -18,7 +18,7 @@ type PartName = string;
 
 export default defineAction({
   description:
-    "Takes a plugin out of a space: what it added goes; boards, cards, documents and chats stay",
+    "Takes a plugin out of a space: what it added goes; workflows, cards, documents and chats stay",
   allow: inPerson,
   run: async (ctx, input: {
     /** @minLength 1 */

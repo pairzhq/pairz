@@ -1,5 +1,5 @@
 /**
- * `card.delete`: removes a card from its board, by an editor of its space
+ * `card.delete`: removes a card from its workflow, by an editor of its space
  * (the rules say).
  */
 import { defineAction, people } from "pairz";
@@ -16,6 +16,6 @@ export default defineAction({
     const found = await cardOf(ctx, input.card);
     const gone = await ctx.db.collection("card").deleteOne({ _id: found._id }).catch(said());
     if (!gone.deletedCount) throw readOnly();
-    return { deleted: found._id, board: found.board, title: found.title };
+    return { deleted: found._id, workflow: found.workflow, title: found.title };
   },
 });

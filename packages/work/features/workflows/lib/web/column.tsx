@@ -1,11 +1,11 @@
 /**
- * A board's column: its stage mark, its name (renamed in place by editors),
+ * A workflow's column: its stage mark, its name (renamed in place by editors),
  * how many cards it has (and how many show, when filtered), its menu (add a
  * card, rename, move it left or right, what other features add to it
- * (`boardColumnItems`, each opening its View in a sheet, and marked by its
+ * (`workflowColumnItems`, each opening its View in a sheet, and marked by its
  * name where it has something of it), remove it: at once
  * when it's empty, or saying where its cards go), its cards, and a quick add at its foot. In
- * a side panel it folds. And the board's last column: one to add.
+ * a side panel it folds. And the workflow's last column: one to add.
  */
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
@@ -24,11 +24,11 @@ import {
   Textarea,
 } from "pairz/web";
 import {
-  type Board,
-  type BoardColumnItem,
   type Column,
   type Stage,
   STAGES,
+  type Workflow,
+  type WorkflowColumnItem,
 } from "../../contract.ts";
 import { countSaid } from "../cards.ts";
 import { usual } from "../order.ts";
@@ -37,26 +37,26 @@ import { StageMark } from "./glyphs.tsx";
 import { say } from "./words.ts";
 
 /** What another feature adds to a column's menu, and what each column has of it (`marks`), by id. */
-export type ColumnItem = Omit<BoardColumnItem, "marks"> & { marks: Record<string, string> };
+export type ColumnItem = Omit<WorkflowColumnItem, "marks"> & { marks: Record<string, string> };
 
 /** What other features add to a column's menu, lowest `order` first, without those taken away. */
 export const columnItems = (
   given: unknown,
-  board: Board,
+  workflow: Workflow,
   ctx: ViewContext<ReactNode>,
 ): ColumnItem[] =>
-  Object.values((given ?? {}) as Record<string, BoardColumnItem | null>)
+  Object.values((given ?? {}) as Record<string, WorkflowColumnItem | null>)
     .filter((item) => !!item)
     .map((item): ColumnItem => ({
       // Its title read here: a resource's may be a getter, for its words.
       ...item,
-      marks: item.marks?.(board, ctx) ?? {},
+      marks: item.marks?.(workflow, ctx) ?? {},
     }))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
 
 export function ColumnView(
   {
-    board,
+    workflow,
     space,
     more,
     column,
@@ -77,8 +77,8 @@ export function ColumnView(
     onRemove,
     children,
   }: {
-    /** Its board, and where the person works: for what `more` opens. */
-    board: string;
+    /** Its workflow, and where the person works: for what `more` opens. */
+    workflow: string;
     space: string;
     /** What other features add to its menu. */
     more: ColumnItem[];
@@ -100,7 +100,7 @@ export function ColumnView(
     adding: boolean;
     onAdding(open: boolean): void;
     onAdd(title: string): Promise<void>;
-    /** The board's columns, changed: renamed or moved. */
+    /** The workflow's columns, changed: renamed or moved. */
     onChange(columns: Column[]): Promise<unknown>;
     /** Removes it, its cards going `into` another column. */
     onRemove(into?: string): Promise<unknown>;
@@ -292,7 +292,7 @@ export function ColumnView(
               <div className="card-sheet-body">
                 <LazyView
                   kind={opened.view}
-                  item={{ board, column: column.id }}
+                  item={{ workflow, column: column.id }}
                   hints={{ in: space }}
                 />
               </div>
@@ -518,7 +518,7 @@ function RemoveColumn(
   );
 }
 
-/** The board's last column: a new one, named and added. */
+/** The workflow's last column: a new one, named and added. */
 export function NewColumn(
   { open, onOpen, onAdd }: {
     open: boolean;

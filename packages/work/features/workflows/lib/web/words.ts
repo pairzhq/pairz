@@ -1,27 +1,27 @@
 /**
- * Boards' words: what its front end says, by key (`boards.<key>`), each the app's to change
+ * Workflows' words: what its front end says, by key (`workflows.<key>`), each the app's to change
  * with a `words` resource; listed with their English in the package's WORDS.md.
  */
 import { defineWords } from "pairz/web/words";
 
 export const PHRASES = {
   // Its tab, on a space's page
-  tab: "Board",
+  tab: "Workflows",
 
-  // An agent's call to a board's tool, while it runs
-  lookingAtBoards: "Looking at the boards…",
-  readingBoard: "Reading the board…",
-  makingBoard: "Making a board…",
-  changingBoard: "Changing the board…",
+  // An agent's call to a workflow's tool, while it runs
+  lookingAtWorkflows: "Looking at the workflows…",
+  readingWorkflow: "Reading the workflow…",
+  makingWorkflow: "Making a workflow…",
+  changingWorkflow: "Changing the workflow…",
   addingCard: "Adding a card…",
   changingCard: "Changing a card…",
   movingCard: "Moving a card…",
-  workingOnBoard: "Working on a board…",
+  workingOnWorkflow: "Working on a workflow…",
 
-  // A board's own fields: the form that sets them
+  // A workflow's own fields: the form that sets them
   fields: "Fields",
   fieldsMenu: "Fields…",
-  fieldsOf: "The fields of {board}",
+  fieldsOf: "The fields of {workflow}",
   fieldsAbout: "What each card here says, besides its title, owner, labels and due date. " +
     "The first two a card has show on the board.",
   addField: "Add a field",
@@ -57,8 +57,9 @@ export const PHRASES = {
   // The stage of work a column stands for
   stageMenu: "Stage: {stage}…",
   stageOf: "What {column} stands for",
-  stageAbout: "Its name is yours. Its stage says what its cards are to boards and agents: they " +
-    "see what's doing or blocked without opening the board.",
+  stageAbout:
+    "Its name is yours. Its stage says what its cards are to workflows and agents: they " +
+    "see what's doing or blocked without opening the workflow.",
   stageBacklog: "Backlog",
   stageTodo: "To do",
   stageDoing: "Doing",
@@ -86,4 +87,4 @@ export const PHRASES = {
   notLink: "A link starts with https:// or http://.",
 };
 
-export const say = defineWords("boards", PHRASES);
+export const say = defineWords("workflows", PHRASES);

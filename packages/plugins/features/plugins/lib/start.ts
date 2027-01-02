@@ -10,7 +10,7 @@
  * timer, and again each time the org opens until it's done.
  *
  * **For the whole org, or in a space.** One that can be the whole org's is,
- * and it's turned on in the first space too, when it has a board or routines.
+ * and it's turned on in the first space too, when it has a workflow or routines.
  * One that's only a space's goes in the first space someone makes (their
  * Personal one, as their page opens), when it's made (the Processor
  * `plugin.start`), as that person: its routines run as somebody. Its agents

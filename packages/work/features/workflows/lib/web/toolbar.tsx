@@ -1,14 +1,14 @@
 /**
- * What a board shows, chosen above its columns: a search (words in a card's
+ * What a workflow shows, chosen above its columns: a search (words in a card's
  * title, description, labels, owner or fields), owners, labels and the
- * board's own choices and checkboxes (several at once; "Nobody yet" for cards
+ * workflow's own choices and checkboxes (several at once; "Nobody yet" for cards
  * without an owner), how many cards show, and "New card". Filters are the
  * viewer's own: they change nothing for anyone else. They go through every
  * card: older ones not shown yet are read once someone comes to the filters.
  */
 import type { ReactNode } from "react";
 import { Badge, Button, IconButton, Input } from "pairz/web";
-import type { BoardField, Card } from "../../contract.ts";
+import type { Card, WorkflowField } from "../../contract.ts";
 import { countSaid } from "../cards.ts";
 import { Glyph } from "./glyphs.tsx";
 import { Face, ManyPicker } from "./pickers.tsx";
@@ -26,10 +26,10 @@ import { say } from "./words.ts";
 export function Toolbar(
   { cards, older, fields, people, filters, onFilters, onLook, shown, can, compact, onNew }: {
     cards: Card[];
-    /** Whether the board has older cards than those. */
+    /** Whether the workflow has older cards than those. */
     older: boolean;
-    /** The board's own fields: its choices and checkboxes are filters too. */
-    fields: BoardField[];
+    /** The workflow's own fields: its choices and checkboxes are filters too. */
+    fields: WorkflowField[];
     /** Who cards can go to, and who they already have. */
     people: Someone[];
     filters: Filters;

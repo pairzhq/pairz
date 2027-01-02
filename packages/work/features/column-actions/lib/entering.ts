@@ -1,7 +1,7 @@
 /**
- * Routines that start at a board's columns, read from their schedules' own
+ * Routines that start at a workflow's columns, read from their schedules' own
  * filters, whoever made them (this feature's form, a plugin, `routine.create`):
- * which boards and columns each is held to, and which of a board's fields it
+ * which workflows and columns each is held to, and which of a workflow's fields it
  * names. Pure.
  */
 import type { Routine, Schedule } from "pairz/features/routines/contract";
@@ -11,12 +11,12 @@ type Filter = Record<string, unknown>;
 /** When a card enters a column, as `routine.create` takes it. */
 export type Entering = Extract<Schedule, { kind: "event" }>;
 
-/** A card made in a column of a board, or moved there; not one that only changes in it. */
-export const entering = (board: string, column: string): Entering => ({
+/** A card made in a column of a workflow, or moved there; not one that only changes in it. */
+export const entering = (workflow: string, column: string): Entering => ({
   kind: "event",
   on: ["card.created", "card.updated"],
   where: {
-    "doc.board": board,
+    "doc.workflow": workflow,
     "doc.column": column,
     $or: [{ changed: { $exists: false } }, { changed: "column" }],
   },
@@ -42,30 +42,30 @@ function heldTo(where: Filter | undefined, path: string): string[] | undefined {
   return undefined;
 }
 
-/** What starts a routine, if it's a card: the boards and columns it's held to; none, any. */
+/** What starts a routine, if it's a card: the workflows and columns it's held to; none, any. */
 export function cardsOf(
   { schedule }: Pick<Routine, "schedule">,
-): { boards?: string[]; columns?: string[] } | undefined {
+): { workflows?: string[]; columns?: string[] } | undefined {
   if (schedule.kind !== "event" || !schedule.on.some((type) => type.startsWith("card."))) {
     return undefined;
   }
   return {
-    boards: heldTo(schedule.where, "doc.board"),
+    workflows: heldTo(schedule.where, "doc.workflow"),
     columns: heldTo(schedule.where, "doc.column"),
   };
 }
 
-/** Whether a routine starts on cards of this board. */
-export const onBoard = (routine: Pick<Routine, "schedule">, board: string): boolean => {
+/** Whether a routine starts on cards of this workflow. */
+export const onWorkflow = (routine: Pick<Routine, "schedule">, workflow: string): boolean => {
   const cards = cardsOf(routine);
-  return !!cards && (cards.boards?.includes(board) ?? true);
+  return !!cards && (cards.workflows?.includes(workflow) ?? true);
 };
 
 /** The columns a routine starts at, by id: none, for one that's not about a column. */
 export const columnsOf = (routine: Pick<Routine, "schedule">): string[] =>
   cardsOf(routine)?.columns ?? [];
 
-/** The board's fields a routine names, by id: in its filter, and in what's filled in. */
+/** The workflow's fields a routine names, by id: in its filter, and in what's filled in. */
 export function fieldsOf(routine: Routine): string[] {
   const where = routine.schedule.kind === "event" ? routine.schedule.where : undefined;
   const said = JSON.stringify([routine.text, routine.tool, routine.chatName]);

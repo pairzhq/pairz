@@ -1,14 +1,14 @@
 /**
- * Boards on the web, their logic: a label's hue (the same everywhere), a due
+ * Workflows on the web, their logic: a label's hue (the same everywhere), a due
  * date as a card shows it (overdue says so, unless it's done), who someone
  * is (people by their email's name, you marked; agents as chat shows them),
- * the space's people in order, what a filter keeps, the board's labels by
+ * the space's people in order, what a filter keeps, the workflow's labels by
  * use, and cards by column with moves on their way shown where they go; and
- * the board's own fields: what a card shows of them, and filtering by them.
+ * the workflow's own fields: what a card shows of them, and filtering by them.
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
-import type { Board, BoardField, Card } from "../../features/boards/contract.ts";
+import type { Card, Workflow, WorkflowField } from "../../features/workflows/contract.ts";
 import {
   byColumn,
   dueShown,
@@ -25,12 +25,12 @@ import {
   standing,
   type Team,
   valueShown,
-} from "../../features/boards/lib/web/shown.ts";
+} from "../../features/workflows/lib/web/shown.ts";
 
 const card = (over: Partial<Card>): Card => ({
   _id: "c",
   in: "s",
-  board: "b",
+  workflow: "b",
   column: "todo",
   order: 1024,
   title: "A card",
@@ -150,7 +150,7 @@ test("filters keep cards with every word, one of the owners, one of the labels",
 });
 
 test("cards by column, in order, with a move on its way shown where it goes", () => {
-  const board: Board = {
+  const workflow: Workflow = {
     _id: "b",
     in: "s",
     name: "Plan",
@@ -169,15 +169,15 @@ test("cards by column, in order, with a move on its way shown where it goes", ()
   ];
   const ids = (m: Map<string, Card[]>) =>
     Object.fromEntries([...m].map(([k, v]) => [k, v.map((c) => c._id)]));
-  // A card of a column the board no longer has shows in its first, by its order.
-  assert.deepEqual(ids(byColumn(board, cards)), { todo: ["b", "d", "a"], done: ["c"] });
-  assert.deepEqual(ids(byColumn(board, cards, { a: { column: "done", order: 2048 } })), {
+  // A card of a column the workflow no longer has shows in its first, by its order.
+  assert.deepEqual(ids(byColumn(workflow, cards)), { todo: ["b", "d", "a"], done: ["c"] });
+  assert.deepEqual(ids(byColumn(workflow, cards, { a: { column: "done", order: 2048 } })), {
     todo: ["b", "d"],
     done: ["a", "c"],
   });
 });
 
-const FIELDS: BoardField[] = [
+const FIELDS: WorkflowField[] = [
   { id: "site", name: "Site", type: "link" },
   { id: "ok", name: "Agreed", type: "checkbox" },
   { id: "pages", name: "Pages", type: "number" },
@@ -189,7 +189,7 @@ const FIELDS: BoardField[] = [
   },
 ];
 
-test("a card shows the first two of its board's fields it has a value for", () => {
+test("a card shows the first two of its workflow's fields it has a value for", () => {
   const shown = (fields: Card["fields"]) =>
     onTile(FIELDS, card({ fields })).map(({ field, value }) =>
       `${field.name} ${valueShown(field, value, "2026-10-29")}`
@@ -211,7 +211,7 @@ test("a card shows the first two of its board's fields it has a value for", () =
   );
 });
 
-test("filters by the board's choices and checkboxes, and by the words in its fields", () => {
+test("filters by the workflow's choices and checkboxes, and by the words in its fields", () => {
   const cards = [
     card({ _id: "1", fields: { size: "s", ok: true, site: "https://example.com/shop" } }),
     card({ _id: "2", fields: { size: "xl", pages: 40 } }),

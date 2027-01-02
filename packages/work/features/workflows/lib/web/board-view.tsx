@@ -1,12 +1,12 @@
 /**
- * A board, drawn: its filters, then its columns side by side (stacked in a
+ * A workflow's board: its filters, then its columns side by side (stacked in a
  * side panel), each with its cards in order. Cards drag within and across
  * columns (drag.ts): the others glide aside, a slot shows where it lands,
  * and the move shows at once while it's on its way. With the keyboard, the
  * arrows go from card to card; Space picks one up, the arrows carry it,
  * Space puts it down and Escape puts it back, each step said aloud. A card
  * opens its details; "New card" makes one in full; a column's foot adds one
- * by its title. Everything follows the board live, as others change it.
+ * by its title. Everything follows the workflow live, as others change it.
  */
 import {
   type KeyboardEvent,
@@ -17,8 +17,8 @@ import {
   useState,
 } from "react";
 import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep } from "pairz/web";
-import type { Board, Card, Column, Place } from "../../contract.ts";
-import { onBoard } from "../board-fields.ts";
+import type { Card, Column, Place, Workflow } from "../../contract.ts";
+import { onWorkflow } from "../workflow-fields.ts";
 import { todayOf } from "../dates.ts";
 import { byOrder, indexOf, orderAt, placeIn, usual } from "../order.ts";
 import { CardSheet, Sheet } from "./card-sheet.tsx";
@@ -40,16 +40,16 @@ import {
   type Team,
 } from "./shown.ts";
 import { Toolbar } from "./toolbar.tsx";
-import { useBoardUpdate } from "./update-board.tsx";
+import { useWorkflowUpdate } from "./update-workflow.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** How long a move may show where it's going before the board must say it's there. */
+/** How long a move may show where it's going before the workflow must say it's there. */
 const PENDING_MS = 6000;
 
 export type BoardProps = {
-  board: Board;
+  workflow: Workflow;
   cards: Card[];
   /** The columns with older cards than those. */
   older?: string[];
@@ -72,23 +72,23 @@ export type BoardProps = {
   call: Call;
   /** A card the address asks to open (`?card=`). */
   opened?: string;
-  /** The board's own column to add (its menu's "Add a column"). */
+  /** The workflow's own column to add (its menu's "Add a column"). */
   addingColumn?: boolean;
   onAddingColumn?(open: boolean): void;
-  /** What other features add to its columns' menus (`boardColumnItems`). */
+  /** What other features add to its columns' menus (`workflowColumnItems`). */
   columnItems?: ColumnItem[];
-  /** What goes over the filters: the board's name, inline. */
+  /** What goes over the filters: the workflow's name, inline. */
   head?: ReactNode;
 };
 
 export function BoardView(props: BoardProps): ReactNode {
-  const { board, cards, older = [], people, team, names, me, can, mode, space, call } = props;
+  const { workflow, cards, older = [], people, team, names, me, can, mode, space, call } = props;
   const compact = mode === "panel";
   const root = useRef<HTMLDivElement>(null);
-  const fields = onBoard(board);
+  const fields = onWorkflow(workflow);
   const [chosen, setFilters] = useState<Filters>(NO_FILTERS);
   const filters = standing(chosen, fields, cards);
-  const [asking, update] = useBoardUpdate(board._id, call);
+  const [asking, update] = useWorkflowUpdate(workflow._id, call);
   const [pending, setPending] = useState<Pending & Record<string, { since?: number }>>({});
   const [held, setHeld] = useState<Preview>();
   const [open, setOpen] = useState<string | undefined>(props.opened);
@@ -96,7 +96,7 @@ export function BoardView(props: BoardProps): ReactNode {
   const [adding, setAdding] = useState<string>();
   const [ownColumn, setOwnColumn] = useState(false);
   const [folded, setFolded] = useState<Record<string, boolean>>(() =>
-    compact ? Object.fromEntries(board.columns.filter(isDone).map((c) => [c.id, true])) : {}
+    compact ? Object.fromEntries(workflow.columns.filter(isDone).map((c) => [c.id, true])) : {}
   );
   const [said, setSaid] = useState("");
   const [error, setError] = useState<string>();
@@ -113,7 +113,7 @@ export function BoardView(props: BoardProps): ReactNode {
     if (open && !openCard && cards.length) setOpen(undefined);
   }, [open, !!openCard]);
 
-  // Moves on their way end once the board says the card is there (or after a while).
+  // Moves on their way end once the workflow says the card is there (or after a while).
   const latest = useRef(cards);
   latest.current = cards;
   const settle = (id: string, at?: { column: string; order: number }) =>
@@ -144,10 +144,10 @@ export function BoardView(props: BoardProps): ReactNode {
   }, [cards]);
 
   const who = (key: string) => people.find((p) => p.key === key) ?? someoneOf(key, team, me, names);
-  const columns = byColumn(board, cards, pending);
+  const columns = byColumn(workflow, cards, pending);
   const visible = (column: string) =>
     (columns.get(column) ?? []).filter((c) => kept(c, filters, (k) => who(k).name, fields));
-  const shownCount = board.columns.reduce((n, c) => n + visible(c.id).length, 0);
+  const shownCount = workflow.columns.reduce((n, c) => n + visible(c.id).length, 0);
 
   /** Where a card dropped at `index` among a column's shown cards goes: next to its neighbours. */
   const placeOf = (card: string, column: string, index: number): Place => {
@@ -158,12 +158,12 @@ export function BoardView(props: BoardProps): ReactNode {
 
   /**
    * Moves a card (to the column's usual place, unless one's given): shown there at once, then the
-   * board's move; said aloud.
+   * workflow's move; said aloud.
    */
   const move = async (cardId: string, column: string, given?: Place) => {
     const card = cards.find((c) => c._id === cardId);
     if (!card || !can) return;
-    const to = board.columns.find((c) => c.id === column);
+    const to = workflow.columns.find((c) => c.id === column);
     if (!to) return;
     const place = given ?? { at: usual(to) };
     const others = byOrder((columns.get(column) ?? []).filter((c) => c._id !== cardId));
@@ -197,7 +197,7 @@ export function BoardView(props: BoardProps): ReactNode {
   const drag = useCardDrag({ root, enabled: can, onDrop: drop });
   const preview = drag.preview ?? held;
 
-  // Cards glide to where they now are, when a slot opens or the board changes under them.
+  // Cards glide to where they now are, when a slot opens or the workflow changes under them.
   const was = useRef(new Map<string, { list: string; top: number }>());
   useLayoutEffect(() => {
     const box = root.current;
@@ -231,7 +231,7 @@ export function BoardView(props: BoardProps): ReactNode {
     if (held) document.getElementById(`card-${held.card}`)?.focus();
   }, [held?.column, held?.index]);
 
-  const columnOf = (id: string) => board.columns.findIndex((c) => c.id === id);
+  const columnOf = (id: string) => workflow.columns.findIndex((c) => c.id === id);
 
   const keys = (event: KeyboardEvent<HTMLElement>, card: Card, column: string) => {
     const list = visible(column);
@@ -240,13 +240,13 @@ export function BoardView(props: BoardProps): ReactNode {
     if (held?.card === card._id) {
       const others = (c: string) => visible(c).filter((x) => x._id !== card._id).length;
       const go = (to: string, index: number) => {
-        const name = board.columns.find((c) => c.id === to)?.name ?? to;
+        const name = workflow.columns.find((c) => c.id === to)?.name ?? to;
         setHeld({ ...held, column: to, index });
         setSaid(`${name}, position ${index + 1} of ${others(to) + 1}.`);
       };
       const ci = columnOf(held.column);
       const sideways = (by: number) => {
-        const next = board.columns[ci + by];
+        const next = workflow.columns[ci + by];
         if (next) go(next.id, Math.min(held.index, others(next.id)));
       };
       const moves: Record<string, () => void> = {
@@ -290,8 +290,8 @@ export function BoardView(props: BoardProps): ReactNode {
     }
     const ci = columnOf(column);
     const sideways = (by: number) => {
-      for (let i = ci + by; i >= 0 && i < board.columns.length; i += by) {
-        const there = visible(board.columns[i].id);
+      for (let i = ci + by; i >= 0 && i < workflow.columns.length; i += by) {
+        const there = visible(workflow.columns[i].id);
         if (there.length) return step(there[Math.min(Math.max(at, 0), there.length - 1)]._id);
       }
     };
@@ -307,14 +307,14 @@ export function BoardView(props: BoardProps): ReactNode {
     }
   };
 
-  /** "Move to…": the board's columns, in the command palette. */
+  /** "Move to…": the workflow's columns, in the command palette. */
   const moveStep = (card: Card): PaletteStep => ({
     title: `Move “${card.title.length > 40 ? `${card.title.slice(0, 39)}…` : card.title}” to…`,
     placeholder: "Find a column",
     items: () => [{
       title: "",
-      items: board.columns.map((c) => ({
-        key: `board:move:${c.id}`,
+      items: workflow.columns.map((c) => ({
+        key: `workflow:move:${c.id}`,
         label: c.name,
         icon: c.id === card.column ? "check" as const : "chevron" as const,
         description: c.id === card.column ? "Where it is" : undefined,
@@ -364,7 +364,7 @@ export function BoardView(props: BoardProps): ReactNode {
   const changeColumns = (next: { id?: string; name: string }[], into?: string) =>
     update({ columns: next, ...(into ? { into } : {}) });
 
-  const help = `board-help-${board._id}`;
+  const help = `board-help-${workflow._id}`;
 
   const list = (column: Column) => {
     const shown = visible(column.id);
@@ -450,7 +450,7 @@ export function BoardView(props: BoardProps): ReactNode {
         shown={shownCount}
         can={can}
         compact={compact}
-        onNew={() => setMaking(board.columns[0]?.id)}
+        onNew={() => setMaking(workflow.columns[0]?.id)}
       />
       {error
         ? (
@@ -467,17 +467,17 @@ export function BoardView(props: BoardProps): ReactNode {
         )
         : null}
       <div className="board-scroller" data-scroller>
-        {board.columns.map((column, i) => {
+        {workflow.columns.map((column, i) => {
           const total = (columns.get(column.id) ?? []).length;
           return (
             <ColumnView
               key={column.id}
-              board={board._id}
-              space={space ?? board.in}
+              workflow={workflow._id}
+              space={space ?? workflow.in}
               more={props.columnItems ?? []}
               column={column}
               index={i}
-              columns={board.columns}
+              columns={workflow.columns}
               total={total}
               older={older.includes(column.id)}
               shown={visible(column.id).length}
@@ -492,12 +492,12 @@ export function BoardView(props: BoardProps): ReactNode {
                 if (on) setFolded((f) => ({ ...f, [column.id]: false }));
               }}
               onAdd={async (title) => {
-                await call("card.create", { board: board._id, title, column: column.id });
+                await call("card.create", { workflow: workflow._id, title, column: column.id });
                 setSaid(`Added “${title}” to ${column.name}.`);
               }}
               onChange={(next) => changeColumns(next)}
               onRemove={(into) =>
-                changeColumns(board.columns.filter((c) => c.id !== column.id), into)}
+                changeColumns(workflow.columns.filter((c) => c.id !== column.id), into)}
             >
               {list(column)}
             </ColumnView>
@@ -509,7 +509,7 @@ export function BoardView(props: BoardProps): ReactNode {
               open={addingColumn}
               onOpen={setAddingColumn}
               onAdd={async (name) => {
-                await changeColumns([...board.columns, { name }]);
+                await changeColumns([...workflow.columns, { name }]);
                 setSaid(`Added the column ${name}.`);
               }}
             />
@@ -526,7 +526,7 @@ export function BoardView(props: BoardProps): ReactNode {
           <Sheet open onClose={() => setOpen(undefined)} label={openCard.title}>
             <CardSheet
               key={openCard._id}
-              board={board}
+              workflow={workflow}
               card={openCard}
               people={people}
               team={team}
@@ -545,9 +545,9 @@ export function BoardView(props: BoardProps): ReactNode {
         : null}
       {making
         ? (
-          <Sheet open onClose={() => setMaking(undefined)} label={`New card on ${board.name}`}>
+          <Sheet open onClose={() => setMaking(undefined)} label={`New card in ${workflow.name}`}>
             <CardSheet
-              board={board}
+              workflow={workflow}
               column={making}
               people={people}
               team={team}

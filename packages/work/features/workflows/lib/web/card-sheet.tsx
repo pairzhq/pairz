@@ -1,7 +1,7 @@
 /**
  * A card's details, over the board: a dialog, or a sheet from the bottom on
  * a phone. Its title (changed in place), its column, owner (the space's
- * people and agents), labels, due date and the board's own fields
+ * people and agents), labels, due date and the workflow's own fields
  * (field-values.tsx), each saved as it's chosen; its description, Markdown,
  * written and previewed; who made it and who changed it last; deleting it,
  * after a question. Live: what others change shows at once, and what you're
@@ -26,9 +26,9 @@ import {
   Textarea,
   Time,
 } from "pairz/web";
-import type { Board, Card, Column, FieldValue } from "../../contract.ts";
-import { boardPath } from "../../contract.ts";
-import { onBoard } from "../board-fields.ts";
+import type { Card, Column, FieldValue, Workflow } from "../../contract.ts";
+import { workflowPath } from "../../contract.ts";
+import { onWorkflow } from "../workflow-fields.ts";
 import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
@@ -112,7 +112,7 @@ const draftOf = (card: Card): Draft => ({
 
 export function CardSheet(
   {
-    board,
+    workflow,
     card,
     column: startIn,
     people,
@@ -127,7 +127,7 @@ export function CardSheet(
     onClose,
     onMove,
   }: {
-    board: Board;
+    workflow: Workflow;
     /** The card, live; none to make one. */
     card?: Card;
     /** Where a new card starts. */
@@ -137,14 +137,14 @@ export function CardSheet(
     /** People's names by id (their profiles'): who made and changed it, too. */
     names?: Names;
     me?: string;
-    /** The board's labels, to choose from. */
+    /** The workflow's labels, to choose from. */
     labels: string[];
     today: string;
     can: boolean;
     space?: string;
     call: Call;
     onClose(): void;
-    /** Moves the card to a column, the way the board does it (where its cards go, unless given). */
+    /** Moves the card to a column, the way the workflow does it (where its cards go, unless given). */
     onMove(card: Card, column: string, at?: "top" | "bottom"): Promise<void>;
   },
 ): ReactNode {
@@ -152,7 +152,7 @@ export function CardSheet(
   const [draft, setDraft] = useState<Draft>(() =>
     card ? draftOf(card) : {
       title: "",
-      column: startIn ?? board.columns[0]?.id ?? "",
+      column: startIn ?? workflow.columns[0]?.id ?? "",
       description: "",
       labels: [],
       fields: {},
@@ -193,7 +193,7 @@ export function CardSheet(
     });
   }, []);
 
-  const column = board.columns.find((c) => c.id === shown.column) ?? board.columns[0];
+  const column = workflow.columns.find((c) => c.id === shown.column) ?? workflow.columns[0];
   const owner = shown.assignee
     ? people.find((p) => p.key === shown.assignee) ??
       someoneOf(shown.assignee, team, me, names)
@@ -212,7 +212,7 @@ export function CardSheet(
   };
   const set = (change: Partial<Record<keyof Draft, unknown>>) => void save(change).catch(() => {});
 
-  /** A value of the board's own fields: refused, it says why by its control. */
+  /** A value of the workflow's own fields: refused, it says why by its control. */
   const saveField = async (field: string, value: FieldValue | null) => {
     if (card) return void await call("card.update", { card: card._id, fields: { [field]: value } });
     setDraft(({ fields: { [field]: _, ...others }, ...d }) => ({
@@ -245,7 +245,7 @@ export function CardSheet(
     setError(undefined);
     try {
       await call("card.create", {
-        board: board._id,
+        workflow: workflow._id,
         title,
         column: draft.column,
         ...(draft.description.trim() ? { description: draft.description } : {}),
@@ -292,7 +292,7 @@ export function CardSheet(
     void onMove(card!, to.id).catch((e) => setError(message(e)));
   };
 
-  const columnItems: (MenuItem | "separator")[] = board.columns.map((c) => ({
+  const columnItems: (MenuItem | "separator")[] = workflow.columns.map((c) => ({
     label: c.name,
     ...(c.id === shown.column ? { icon: "check" as const } : {}),
     onSelect: () => moveTo(c),
@@ -304,7 +304,7 @@ export function CardSheet(
         icon: "copy",
         onSelect: () =>
           void navigator.clipboard?.writeText(
-            new URL(boardPath(board._id, space, card._id), location.href).href,
+            new URL(workflowPath(workflow._id, space, card._id), location.href).href,
           ),
       },
       ...(can
@@ -341,7 +341,7 @@ export function CardSheet(
         more={card ? <Menu label="This card: more" align="end" size="sm" items={more} /> : null}
       >
         <Glyph name="board" size={15} />
-        <a href={boardPath(board._id, space)}>{board.name}</a>
+        <a href={workflowPath(workflow._id, space)}>{workflow.name}</a>
         {making ? <span>· New card</span> : null}
       </SheetHead>
       <div className="card-sheet-body">
@@ -515,11 +515,11 @@ export function CardSheet(
             {due ? <span className="card-due-said" data-tone={due.tone}>{due.title}</span> : null}
           </dd>
           <FieldValues
-            fields={onBoard(board)}
+            fields={onWorkflow(workflow)}
             values={shown.fields}
             today={today}
             editable={editable}
-            first={board.columns[0]?.name ?? ""}
+            first={workflow.columns[0]?.name ?? ""}
             onChange={saveField}
           />
         </dl>

@@ -1,3 +1,3 @@
-import { boardInlineView } from "../../lib/web/board-page.tsx";
+import { workflowInlineView } from "../../lib/web/workflow-page.tsx";
 
-export default boardInlineView;
+export default workflowInlineView;

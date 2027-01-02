@@ -1,19 +1,19 @@
 /**
- * A space's boards (kind `boards.tab`: spaces' Board tab, item `{ _id }`,
- * hints `{ in, mode }`). With none, what a board is for, and one made in a
- * click; with one, the board itself, inline; with several, each with how
+ * A space's workflows (kind `workflows.tab`: spaces' Workflows tab, item `{ _id }`,
+ * hints `{ in, mode }`). With none, what a workflow is for, and one made in a
+ * click; with one, its board, inline; with several, each with how
  * its work stands (a bar of its columns), opening its page, and those
- * archived apart. Beside a chat (`mode: "panel"`), compact: the board, or a
- * choice of boards and the one chosen.
+ * archived apart. Beside a chat (`mode: "panel"`), compact: the workflow, or a
+ * choice of workflows and the one chosen.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import type { Board } from "../../contract.ts";
-import { boardPath } from "../../contract.ts";
+import type { Workflow } from "../../contract.ts";
+import { workflowPath } from "../../contract.ts";
 import { type Cards, countSaid } from "../cards.ts";
 import { DEFAULT_COLUMNS } from "../columns.ts";
-import { NewBoard } from "./board-head.tsx";
+import { NewWorkflow } from "./workflow-head.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { cardsOn, type Place, placeName, placesOf } from "./load.ts";
 import { counted } from "./shown.ts";
@@ -21,23 +21,26 @@ import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-const style = <style href="boards-web" precedence="pairz">{STYLE}</style>;
+const style = <style href="workflows-web" precedence="pairz">{STYLE}</style>;
 
-const byMade = (boards: Board[]) => [...boards].sort((a, b) => a.at.localeCompare(b.at));
+const byMade = (workflows: Workflow[]) => [...workflows].sort((a, b) => a.at.localeCompare(b.at));
 
-/** What the empty tab says about agents: the app's `boardsText.agentHint`, else this. */
+/** What the empty tab says about agents: the app's `workflowsText.agentHint`, else this. */
 const hintOf = (ctx: ViewContext<ReactNode>): string =>
-  (ctx.resources.boardsText as { agentHint?: string } | undefined)?.agentHint ??
-    "Agents read boards too: ask one to set it up, or to move a card for you.";
+  (ctx.resources.workflowsText as { agentHint?: string } | undefined)?.agentHint ??
+    "Agents read workflows too: ask one to set it up, or to move a card for you.";
 
-export const boardsTabView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
+export const workflowsTabView = (
+  item: { _id?: string },
+  ctx: ViewContext<ReactNode>,
+): ReactNode => {
   const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   const compact = ctx.hints.mode === "panel";
-  const boards = ctx.db.collection<Board>("board").find({ in: space }).value;
+  const workflows = ctx.db.collection<Workflow>("workflow").find({ in: space }).value;
   const places = placesOf(ctx);
-  if (!boards || !places) {
+  if (!workflows || !places) {
     return (
-      <div className="boards" aria-busy="true">
+      <div className="workflows" aria-busy="true">
         {style}
         <Skeleton height={compact ? 40 : 34} width="50%" />
         <div className="board-loading-columns">
@@ -48,31 +51,31 @@ export const boardsTabView = (item: { _id?: string }, ctx: ViewContext<ReactNode
   }
   const place = places.find((p) => p._id === space);
   const can = !!place?.can?.includes("write") && !place.archived;
-  const active = byMade(boards.filter((b) => !b.archived));
-  const archived = byMade(boards.filter((b) => b.archived));
+  const active = byMade(workflows.filter((b) => !b.archived));
+  const archived = byMade(workflows.filter((b) => b.archived));
   if (active.length === 1) {
-    const board = ctx.show("board.inline", { _id: active[0]._id }, {
+    const workflow = ctx.show("workflow.inline", { _id: active[0]._id }, {
       in: space,
       mode: compact ? "panel" : "inline",
     });
-    if (!archived.length || compact) return board;
-    // Its archived boards stay within reach, folded under it.
+    if (!archived.length || compact) return workflow;
+    // Its archived workflows stay within reach, folded under it.
     return (
-      <div className="boards">
+      <div className="workflows">
         {style}
-        {board}
-        <Archived boards={archived} space={space} />
+        {workflow}
+        <Archived workflows={archived} space={space} />
       </div>
     );
   }
-  // The cards of several boards, for how each stands (only when there are several to list).
+  // The cards of several workflows, for how each stands (only when there are several to list).
   const cards = active.length > 1 && !compact
     ? Object.fromEntries(active.map((b) => [b._id, cardsOn(ctx, b)]))
     : {};
   return (
-    <div className={`boards${compact ? " boards-compact" : ""}`}>
+    <div className={`workflows${compact ? " workflows-compact" : ""}`}>
       {style}
-      <Boards
+      <Workflows
         space={space}
         place={place}
         can={can}
@@ -87,14 +90,14 @@ export const boardsTabView = (item: { _id?: string }, ctx: ViewContext<ReactNode
   );
 };
 
-function Boards(
+function Workflows(
   { space, place, can, active, archived, cards, compact, call, hint }: {
     hint: string;
     space: string;
     place?: Place;
     can: boolean;
-    active: Board[];
-    archived: Board[];
+    active: Workflow[];
+    archived: Workflow[];
     /** What's read of each one's cards, by its id. */
     cards: Record<string, Cards | undefined>;
     compact: boolean;
@@ -106,7 +109,7 @@ function Boards(
   const where = placeName(place);
   const form = making
     ? (
-      <NewBoard
+      <NewWorkflow
         space={space}
         where={where}
         onClose={() => setMaking(false)}
@@ -126,7 +129,7 @@ function Boards(
           call={call}
           hint={hint}
         />
-        {archived.length ? <Archived boards={archived} space={space} /> : null}
+        {archived.length ? <Archived workflows={archived} space={space} /> : null}
         {form}
       </>
     );
@@ -137,10 +140,10 @@ function Boards(
       <>
         {active.length > 1
           ? (
-            <div className="boards-head">
+            <div className="workflows-head">
               <Select
                 size="sm"
-                aria-label="Which board"
+                aria-label="Which workflow"
                 value={shown._id}
                 onChange={(event) => setChosen(event.target.value)}
               >
@@ -150,7 +153,7 @@ function Boards(
           )
           : null}
         <LazyView
-          kind="board.inline"
+          kind="workflow.inline"
           item={{ _id: shown._id }}
           hints={{ in: space, mode: "panel" }}
           fallback={<Skeleton height={160} radius="xl" />}
@@ -161,32 +164,45 @@ function Boards(
   }
   return (
     <>
-      <div className="boards-head">
-        <p className="boards-intro">
+      <div className="workflows-head">
+        <p className="workflows-intro">
           Where the work in {where}{" "}
           stands: one real outcome per card, with its owner and an honest column. Agents here read
           and keep these too.
         </p>
         {can
-          ? <Button variant="primary" icon="plus" onClick={() => setMaking(true)}>New board</Button>
+          ? (
+            <Button variant="primary" icon="plus" onClick={() => setMaking(true)}>
+              New workflow
+            </Button>
+          )
           : null}
       </div>
-      <ul className="boards-list">
-        {active.map((b) => <BoardItem key={b._id} board={b} space={space} on={cards[b._id]} />)}
+      <ul className="workflows-list">
+        {active.map((b) => (
+          <WorkflowItem
+            key={b._id}
+            workflow={b}
+            space={space}
+            on={cards[b._id]}
+          />
+        ))}
       </ul>
-      {archived.length ? <Archived boards={archived} space={space} /> : null}
+      {archived.length ? <Archived workflows={archived} space={space} /> : null}
       {form}
     </>
   );
 }
 
-/** A board in a space's list: its name, what it's for, how its work stands, when it last changed. */
-function BoardItem(
-  { board, space, on }: { board: Board; space: string; on?: Cards },
+/** A workflow in a space's list: its name, what it's for, how its work stands, when it last changed. */
+function WorkflowItem(
+  { workflow, space, on }: { workflow: Workflow; space: string; on?: Cards },
 ): ReactNode {
   const { cards: mine, older } = on ?? { cards: [], older: [] };
-  const latest = [board.updated ?? board.at, ...mine.map((c) => c.updated ?? c.at)].sort().at(-1)!;
-  const stages = board.columns.map((c) => ({
+  const latest = [workflow.updated ?? workflow.at, ...mine.map((c) => c.updated ?? c.at)].sort().at(
+    -1,
+  )!;
+  const stages = workflow.columns.map((c) => ({
     column: c,
     n: mine.filter((card) => card.column === c.id).length,
     older: older.includes(c.id),
@@ -194,16 +210,18 @@ function BoardItem(
   const done = stages.filter((s) => s.column.stage === "done").reduce((n, s) => n + s.n, 0);
   return (
     <li>
-      <a className="boards-item" href={boardPath(board._id, space)}>
-        <span className="boards-item-name">
+      <a className="workflows-item" href={workflowPath(workflow._id, space)}>
+        <span className="workflows-item-name">
           <Glyph name="board" size={17} />
-          <span>{board.name}</span>
+          <span>{workflow.name}</span>
         </span>
-        {board.description ? <p className="boards-item-about">{board.description}</p> : null}
+        {workflow.description
+          ? <p className="workflows-item-about">{workflow.description}</p>
+          : null}
         {mine.length
           ? (
             <span
-              className="boards-bar"
+              className="workflows-bar"
               role="img"
               aria-label={stages.map((s) => `${s.column.name} ${countSaid(s.n, s.older)}`).join(
                 ", ",
@@ -215,7 +233,7 @@ function BoardItem(
             </span>
           )
           : null}
-        <span className="boards-item-meta">
+        <span className="workflows-item-meta">
           <span>{mine.length ? counted(mine.length, older.length > 0) : "No cards yet"}</span>
           {mine.length ? <span>· {countSaid(done, older.length > 0)} done</span> : null}
           <span>
@@ -227,18 +245,18 @@ function BoardItem(
   );
 }
 
-function Archived({ boards, space }: { boards: Board[]; space: string }): ReactNode {
+function Archived({ workflows, space }: { workflows: Workflow[]; space: string }): ReactNode {
   return (
-    <details className="boards-archived">
-      <summary>Archived ({boards.length})</summary>
-      <ul className="boards-list">
-        {boards.map((b) => <BoardItem key={b._id} board={b} space={space} />)}
+    <details className="workflows-archived">
+      <summary>Archived ({workflows.length})</summary>
+      <ul className="workflows-list">
+        {workflows.map((b) => <WorkflowItem key={b._id} workflow={b} space={space} />)}
       </ul>
     </details>
   );
 }
 
-/** No board yet: what one is for, and one made in a click (renamed in place after). */
+/** No workflow yet: what one is for, and one made in a click (renamed in place after). */
 function Empty(
   { space, where, can, compact, call, hint }: {
     hint: string;
@@ -255,9 +273,9 @@ function Empty(
     setBusy(true);
     setError(undefined);
     try {
-      await call("board.create", {
+      await call("workflow.create", {
         in: space,
-        name: where === "Personal" ? "My board" : `${where} board`,
+        name: where === "Personal" ? "My workflow" : `${where} workflow`,
       });
     } catch (e) {
       setError(message(e));
@@ -265,41 +283,41 @@ function Empty(
     }
   };
   return (
-    <div className="boards-empty">
+    <div className="workflows-empty">
       <EmptyState
         icon="check-circle"
         tone="primary"
-        title="Keep the work on a board"
+        title="Keep the work in a workflow"
         action={can
           ? (
             <Button variant="primary" icon="plus" loading={busy} onClick={() => void make()}>
-              Make a board
+              Make a workflow
             </Button>
           )
           : null}
       >
-        One real outcome per card, with its owner, an honest column, and any blocker. Agents here
-        read it before they act and move cards as the work moves.{" "}
-        {can ? "" : `Editors of ${where} make boards here.`}
+        Columns that cards go through: one real outcome per card, with its owner, an honest column,
+        and any blocker. Agents here read it before they act and move cards as the work moves.{" "}
+        {can ? "" : `Editors of ${where} make workflows here.`}
       </EmptyState>
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
       {compact ? null : (
         <>
-          <div className="boards-preview" aria-hidden="true">
+          <div className="workflows-preview" aria-hidden="true">
             {DEFAULT_COLUMNS.map((c, i) => (
-              <div key={c.id} className="boards-preview-column">
+              <div key={c.id} className="workflows-preview-column">
                 <b>
                   <StageMark stage={c.stage} size={12} />
                   {c.name}
                 </b>
                 {Array.from(
                   { length: [2, 3, 2, 1, 1, 2][i] },
-                  (_, n) => <span key={n} className="boards-preview-card" />,
+                  (_, n) => <span key={n} className="workflows-preview-card" />,
                 )}
               </div>
             ))}
           </div>
-          <ol className="boards-teach" aria-label="How a board works">
+          <ol className="workflows-teach" aria-label="How a workflow works">
             <li>
               <b>One outcome per card</b>
               <span>Something real that will be done, not a process step.</span>

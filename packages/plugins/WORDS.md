@@ -32,9 +32,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.atCommit` | Commit {commit} of {repo} |
 | `plugins.atMost` | at most {max} |
 | `plugins.atVersion` | Version {version} of {name}, from the MCP registry |
-| `plugins.boardFields` | Fields: {fields} |
-| `plugins.boardHas` | Columns: {columns} |
-| `plugins.boards` | one: {count} board / other: {count} boards |
 | `plugins.bring` | Bring it |
 | `plugins.bringBack` | Bring it back |
 | `plugins.bringNamed` | Bring {name} |
@@ -87,20 +84,20 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.installed` | Installed |
 | `plugins.integrations` | one: {count} integration / other: {count} integrations |
 | `plugins.integrationTools` | Its agents may use: {tools} |
-| `plugins.intro` | Agents, skills and boards that go together, added to this space in one step. |
-| `plugins.introOrg` | Agents, skills and boards that go together, added for every space in one step. |
+| `plugins.intro` | Agents, skills and workflows that go together, added to this space in one step. |
+| `plugins.introOrg` | Agents, skills and workflows that go together, added for every space in one step. |
 | `plugins.isChanged` | {path} (changed) |
 | `plugins.isGone` | {path} (gone) |
 | `plugins.isNew` | {path} (new) |
 | `plugins.keep` | Keep {name} ({kind}) |
 | `plugins.keyIn` | Each person gives a key of their own, sent as {header}. |
 | `plugins.kindAgent` | Agent |
-| `plugins.kindBoard` | Board |
 | `plugins.kindIntegration` | Outside service |
 | `plugins.kindRoutine` | Routine |
 | `plugins.kindSkill` | Skill |
 | `plugins.kindTools` | Tools of this app |
 | `plugins.kindUses` | Agents of this app |
+| `plugins.kindWorkflow` | Workflow |
 | `plugins.leaves` | Stays as you have it |
 | `plugins.leftAddress` | its address isn't one on the open web, over https |
 | `plugins.leftGuard` | code that could stop its own app |
@@ -158,9 +155,9 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.refuseTitle` | Refuse {name}? |
 | `plugins.remove` | Remove |
 | `plugins.removeEdited` | Someone changed these. Keep them as your own: |
-| `plugins.removeNote` | Its agents, skills, routines, prices and integrations go. Boards, cards, documents and chats stay. |
-| `plugins.removeNoteOn` | Its routines and prices go from this space. Boards, cards, documents and chats stay, and so do its agents and skills: they're the whole org's. |
-| `plugins.removeNoteOrg` | Its agents, skills, routines, prices and integrations go from every space. Boards, cards, documents and chats stay. |
+| `plugins.removeNote` | Its agents, skills, routines, prices and integrations go. Workflows, cards, documents and chats stay. |
+| `plugins.removeNoteOn` | Its routines and prices go from this space. Workflows, cards, documents and chats stay, and so do its agents and skills: they're the whole org's. |
+| `plugins.removeNoteOrg` | Its agents, skills, routines, prices and integrations go from every space. Workflows, cards, documents and chats stay. |
 | `plugins.removeTitle` | Remove {name} from this space? |
 | `plugins.removeTitleOn` | Turn {name} off in this space? |
 | `plugins.removeTitleOrg` | Remove {name} from the whole org? |
@@ -171,7 +168,7 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.search` | Search plugins |
 | `plugins.skills` | one: {count} skill / other: {count} skills |
 | `plugins.startedNone` | Nothing is installed yet. Add a plugin when you need one. |
-| `plugins.startNote` | Agents, skills and boards that go together, ready in this space. You can add one later, too. |
+| `plugins.startNote` | Agents, skills and workflows that go together, ready in this space. You can add one later, too. |
 | `plugins.startTitle` | Start with a plugin |
 | `plugins.startWith` | Start with {name} |
 | `plugins.startWithout` | Start without one |
@@ -205,4 +202,7 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.welcomeAbout` | Who's here to work with you, and what to do first. |
 | `plugins.welcomeTitle` | What you start with |
 | `plugins.whoCame` | Who came with it |
+| `plugins.workflowFields` | Fields: {fields} |
+| `plugins.workflowHas` | Columns: {columns} |
+| `plugins.workflows` | one: {count} workflow / other: {count} workflows |
 | `plugins.yours` | yours |

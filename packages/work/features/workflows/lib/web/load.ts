@@ -1,5 +1,5 @@
 /**
- * What a board's Views read, as the person: the board, its cards (the latest
+ * What a workflow's Views read, as the person: the workflow, its cards (the latest
  * of a finished column's: lib/cards.ts), its space's members, what chat says
  * of the agents among them and on its cards
  * (their names and emojis), the people's names (their profiles', on its
@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { namesIn } from "pairz/features/spaces/contract";
-import type { Board, Card } from "../../contract.ts";
+import type { Card, Workflow } from "../../contract.ts";
 import { cardReads, type Cards, cardsRead } from "../cards.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
 
@@ -40,44 +40,45 @@ export type Loaded = {
   names?: Names;
 };
 
-/** A board's cards once they're all there, with the latest `latest` of each finished column. */
+/** A workflow's cards once they're all there, with the latest `latest` of each finished column. */
 export function cardsOn(
   ctx: ViewContext<ReactNode>,
-  board: Board,
+  workflow: Workflow,
   latest?: number,
 ): Cards | undefined {
   const cards = ctx.db.collection<Card>("card");
-  const found = cardReads(board, latest).map((r) => cards.find(r.filter, r.options).value);
+  const found = cardReads(workflow, latest).map((r) => cards.find(r.filter, r.options).value);
   return found.every((c) => c !== undefined) ? cardsRead(found, latest) : undefined;
 }
 
 /**
- * A board's cards, and who's in its space (people, then agents, shown as chat shows them): the
+ * A workflow's cards, and who's in its space (people, then agents, shown as chat shows them): the
  * latest `latest` of each finished column, and the card `opened`, however old.
  */
-export function boardData(
+export function workflowData(
   ctx: ViewContext<ReactNode>,
-  board?: Board | null,
+  workflow?: Workflow | null,
   { latest, opened }: { latest?: number; opened?: string } = {},
 ): Loaded {
-  if (!board) return {};
-  const on = cardsOn(ctx, board, latest);
+  if (!workflow) return {};
+  const on = cardsOn(ctx, workflow, latest);
   const one = opened
-    ? ctx.db.collection<Card>("card").findOne({ _id: opened, board: board._id }).value
+    ? ctx.db.collection<Card>("card").findOne({ _id: opened, workflow: workflow._id }).value
     : null;
   const cards = !on || one === undefined
     ? undefined
     : one && !on.cards.some((c) => c._id === one._id)
     ? [...on.cards, one]
     : on.cards;
-  const members = ctx.db.collection<{ member: string }>("member").find({ space: board.in }).value;
+  const members =
+    ctx.db.collection<{ member: string }>("member").find({ space: workflow.in }).value;
   const held = (cards ?? []).flatMap((c) => c.assignee ? [c.assignee] : []);
   const agents = members
     ? [...new Set([...members.map((m) => m.member), ...held])]
       .filter((k) => k.startsWith("agent:")).map((k) => k.slice(6)).sort()
     : undefined;
   const team = agents
-    ? ctx.db.collection("thread").query<Team>("agents", { in: board.in, names: agents }).value
+    ? ctx.db.collection("thread").query<Team>("agents", { in: workflow.in, names: agents }).value
     : undefined;
   const names = namesIn(
     ctx,

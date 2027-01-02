@@ -1,5 +1,5 @@
 /**
- * What boards' Actions refuse with, in words for whoever called, a model
+ * What workflows' Actions refuse with, in words for whoever called, a model
  * included (public failures): something asked that can't be (`invalid`),
  * something that isn't there or isn't reached (`not_found`: the rules keep
  * what someone can't read out of sight, so the two are one), and a change
@@ -13,8 +13,8 @@ export const notFound = (message: string) => failure("not_found", message, { pub
 
 export const forbidden = (message: string) => failure("forbidden", message, { public: true });
 
-/** A change to a board or its cards that the rules turned down. */
-export const READ_ONLY = "You can read this board, but only its space's editors change it.";
+/** A change to a workflow or its cards that the rules turned down. */
+export const READ_ONLY = "You can read this workflow, but only its space's editors change it.";
 
 /** A change the rules turned down, said in words. */
 export const readOnly = (message = READ_ONLY) => forbidden(message);

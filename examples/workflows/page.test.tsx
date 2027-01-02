@@ -1,5 +1,5 @@
 /**
- * A board's page shows a finished column's latest cards, more with "Show
+ * A workflow's page shows a finished column's latest cards, more with "Show
  * older", all of them once someone goes to the filters, and the card its
  * address asks for, however old; a card moved there lands where it's put
  * (rendered, on Deno and Bun, on the page's own reads).
@@ -11,14 +11,20 @@ import { defineFeature, type Runtime } from "../../runtime/mod.ts";
 import { LazyView } from "../../hosts/web/mod.ts";
 import { session } from "../../hosts/web/session.ts";
 import { test } from "../../testing/mod.ts";
-import { LATEST } from "../../packages/work/features/boards/lib/cards.ts";
-import { ana, finished, inColumn, start, stores } from "../../packages/work/tests/boards/start.ts";
-import { boardsWeb } from "../../packages/work/web.tsx";
+import { LATEST } from "../../packages/work/features/workflows/lib/cards.ts";
+import {
+  ana,
+  finished,
+  inColumn,
+  start,
+  stores,
+} from "../../packages/work/tests/workflows/start.ts";
+import { workflowsWeb } from "../../packages/work/web.tsx";
 
-/** The board's page on a connection of Ana's own, used as it is in a browser. */
+/** The workflow's page on a connection of Ana's own, used as it is in a browser. */
 async function onPage(
   rt: Runtime,
-  board: string,
+  workflow: string,
   query: Record<string, string>,
   run: () => Promise<void>,
 ) {
@@ -49,7 +55,9 @@ async function onPage(
     document.body.appendChild(document.createElement("main")) as unknown as Element,
   );
   try {
-    await act(() => root.render(<LazyView kind="board" item={{ _id: board }} hints={{ query }} />));
+    await act(() =>
+      root.render(<LazyView kind="workflow" item={{ _id: workflow }} hints={{ query }} />)
+    );
     await run();
   } finally {
     await act(() => root.unmount());
@@ -81,13 +89,13 @@ const older = () =>
   [...document.querySelectorAll<HTMLButtonElement>("button")]
     .find((b) => b.textContent === "Show older");
 
-const web = defineFeature({ name: "boards-on-the-web", views: boardsWeb.views });
+const web = defineFeature({ name: "workflows-on-the-web", views: workflowsWeb.views });
 
-test("a board's page shows a finished column's latest cards, and older ones when asked", async () => {
+test("a workflow's page shows a finished column's latest cards, and older ones when asked", async () => {
   const rt = await start(stores.memory, [web]);
   try {
-    const { board, ids, add } = await finished(rt, 2 * LATEST + 5);
-    await onPage(rt, board, {}, async () => {
+    const { workflow, ids, add } = await finished(rt, 2 * LATEST + 5);
+    await onPage(rt, workflow, {}, async () => {
       await until(counts, "0 0 1 0 0 50+");
       const latest = ids.toReversed();
       assert.deepEqual(shown(), latest.slice(0, LATEST), "the latest finished is on top");
@@ -111,7 +119,7 @@ test("a board's page shows a finished column's latest cards, and older ones when
       assert.deepEqual(shown(), [fresh, ...latest]);
       assert.equal(older(), undefined);
     });
-    await onPage(rt, board, {}, async () => {
+    await onPage(rt, workflow, {}, async () => {
       await until(counts, "0 0 1 0 0 50+");
       // The filters go through every card.
       const search = document.querySelector<HTMLInputElement>('[type="search"]')!;
@@ -121,7 +129,7 @@ test("a board's page shows a finished column's latest cards, and older ones when
       await until(counts, "0 0 1 0 0 106");
     });
     // A link to an old card opens it.
-    await onPage(rt, board, { card: ids[0] }, async () => {
+    await onPage(rt, workflow, { card: ids[0] }, async () => {
       await until(counts, "0 0 1 0 0 51+");
       assert.ok(
         [...document.querySelectorAll("textarea, input, h2")].some((e) =>
@@ -134,11 +142,11 @@ test("a board's page shows a finished column's latest cards, and older ones when
   }
 });
 
-test("a board with few finished cards shows them all, and nothing to ask for", async () => {
+test("a workflow with few finished cards shows them all, and nothing to ask for", async () => {
   const rt = await start(stores.memory, [web]);
   try {
-    const { board } = await finished(rt, LATEST);
-    await onPage(rt, board, {}, async () => {
+    const { workflow } = await finished(rt, LATEST);
+    await onPage(rt, workflow, {}, async () => {
       await until(counts, `0 0 1 0 0 ${LATEST}`);
       assert.equal(older(), undefined);
     });
@@ -150,7 +158,7 @@ test("a board with few finished cards shows them all, and nothing to ask for", a
 test("a finished card carried to a place, or sent to the top or bottom, lands where people see it", async () => {
   const rt = await start(stores.memory, [web]);
   try {
-    const { space, board, ids: [one, two, three, four] } = await finished(rt, 4);
+    const { space, workflow, ids: [one, two, three, four] } = await finished(rt, 4);
     const kept = async () => (await inColumn(rt, space, "done")).map((c) => c._id);
     const press = async (card: string, ...keys: string[]) => {
       for (const key of keys) {
@@ -167,11 +175,11 @@ test("a finished card carried to a place, or sent to the top or bottom, lands wh
         .find((e) => e.textContent === item)!;
       await act(() => chosen.click());
     };
-    await onPage(rt, board, {}, async () => {
+    await onPage(rt, workflow, {}, async () => {
       await until(shown, [four, three, two, one]);
       const lands = async (wanted: string[]) => {
         await until(shown, wanted);
-        // There it stays, once the board has said so too.
+        // There it stays, once the workflow has said so too.
         await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
         assert.deepEqual(shown(), wanted);
         assert.deepEqual(await kept(), wanted);

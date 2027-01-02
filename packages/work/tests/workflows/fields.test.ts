@@ -1,17 +1,17 @@
 /**
- * A board's own fields, by hand and through agents, on every store: made
- * with the board and changed after it (added, renamed, moved, given another
+ * A workflow's own fields, by hand and through agents, on every store: made
+ * with the workflow and changed after it (added, renamed, moved, given another
  * type, taken off, brought back, a choice's options), cards' values checked
  * against them, what's required to leave the first column (whichever way a
  * card leaves it), what other features say uses one (it asks first), and
- * what the record holds, for a Processor to filter on. A board from before
+ * what the record holds, for a Processor to filter on. A workflow from before
  * there were fields works as it was.
  */
 import assert from "node:assert/strict";
 import { type Actor, defineCollection, defineFeature, type Runtime } from "pairz";
 import { sqliteStore } from "pairz/stores/sqlite";
 import { tempFile, test } from "pairz/testing";
-import type { BoardField, BoardUses, Card } from "../../features/boards/contract.ts";
+import type { Card, WorkflowField, WorkflowUses } from "../../features/workflows/contract.ts";
 import { ana, ask, bob, cy, failure, join, outputs, peekAs, start, stores } from "./start.ts";
 
 const everyStore = { ...stores, sqlite: () => sqliteStore({ path: tempFile(".sqlite") }) };
@@ -30,27 +30,33 @@ const JOBS = {
   ],
 };
 
-/** A space with a board of its own fields, and how a test reads and changes it. */
+/** A space with a workflow of its own fields, and how a test reads and changes it. */
 async function jobs(rt: Runtime, input: Record<string, unknown> = JOBS) {
   const { space } = await rt.call<{ space: string }>("space.create", { name: "Work" }, {
     actor: ana,
   });
-  const { board } = await rt.call<{ board: string }>("board.create", { in: space, ...input }, {
+  const { workflow } = await rt.call<{ workflow: string }>("workflow.create", {
+    in: space,
+    ...input,
+  }, {
     actor: ana,
   });
-  const read = async () => (await peekAs(rt, ana, space)).boards.find((b) => b._id === board)!;
+  const read = async () =>
+    (await peekAs(rt, ana, space)).workflows.find((b) => b._id === workflow)!;
   return {
     space,
-    board,
+    workflow,
     read,
     /** Its fields, as a person's form gives them back: each by its id. */
     fields: async () =>
       ((await read()).fields ?? []).filter((f) => !f.removed)
-        .map(({ id, name }): Pick<BoardField, "id" | "name"> => ({ id, name })),
+        .map(({ id, name }): Pick<WorkflowField, "id" | "name"> => ({ id, name })),
     update: (change: Record<string, unknown>, actor: Actor = ana) =>
-      rt.call<{ fields: BoardField[] }>("board.update", { board, ...change }, { actor }),
+      rt.call<{ fields: WorkflowField[] }>("workflow.update", { workflow, ...change }, { actor }),
     add: async (title: string, extra: Record<string, unknown> = {}) =>
-      (await rt.call<{ card: string }>("card.create", { board, title, ...extra }, { actor: ana }))
+      (await rt.call<{ card: string }>("card.create", { workflow, title, ...extra }, {
+        actor: ana,
+      }))
         .card,
     set: (card: string, fields: Record<string, unknown>, actor: Actor = ana) =>
       rt.call("card.update", { card, fields }, { actor }),
@@ -68,7 +74,7 @@ const refused = async (promise: Promise<unknown>, says: RegExp, code = "invalid"
 };
 
 for (const [name, make] of Object.entries(everyStore)) {
-  test(`${name}: a board has fields of its own, and its cards hold values that fit them`, async () => {
+  test(`${name}: a workflow has fields of its own, and its cards hold values that fit them`, async () => {
     const rt = await start(make);
     try {
       const at = await jobs(rt);
@@ -236,7 +242,7 @@ for (const [name, make] of Object.entries(everyStore)) {
       await refused(retype("pages", "choice"), /is a choice: give its options/);
       await refused(retype("pages", "text", { options: [{ name: "One" }] }), /only a choice has/);
 
-      // Taken off: it's gone from the board, its values stay, and adding it back shows them.
+      // Taken off: it's gone from the workflow, its values stay, and adding it back shows them.
       await at.update({ fields: (await at.fields()).filter((f) => f.id !== "size") });
       const off = (await at.read()).fields!.find((f) => f.id === "size")!;
       assert.equal(off.removed, true);
@@ -290,8 +296,8 @@ for (const [name, make] of Object.entries(everyStore)) {
       const chat = { in: space } as { in?: string; thread?: string };
       const tell = (tool: string, input = {}) => ask(rt, chat, tool, input);
       assert.match(
-        await tell("create_board", JOBS),
-        /^Made the board “Jobs” \(\/board\/\w+\), with columns To do, Doing, Done, and fields Site \(link; required\), Pages \(number\), Size \(choice: Small, Large\)\./,
+        await tell("create_workflow", JOBS),
+        /^Made the workflow “Jobs” \(\/workflow\/\w+\), with columns To do, Doing, Done, and fields Site \(link; required\), Pages \(number\), Size \(choice: Small, Large\)\./,
       );
       const made = await tell("create_card", {
         title: "A site",
@@ -310,7 +316,7 @@ for (const [name, make] of Object.entries(everyStore)) {
         await tell("update_card", { card: "A site", fields: { Pages: "a dozen" } }),
         /“Pages” holds a number, and “a dozen” isn't one/,
       );
-      const read = await tell("read_board");
+      const read = await tell("read_workflow");
       assert.match(
         read,
         /\nFields: Site \(link; required\), Pages \(number\), Size \(choice: Small, Large\)\n/,
@@ -321,7 +327,7 @@ for (const [name, make] of Object.entries(everyStore)) {
       );
 
       // Renamed, moved first, one added; the ones it doesn't name stay.
-      const changed = await tell("update_board", {
+      const changed = await tell("update_workflow", {
         fields: [
           { name: "pages", rename: "Page count", place: 1 },
           { name: "Approved", type: "checkbox" },
@@ -329,52 +335,55 @@ for (const [name, make] of Object.entries(everyStore)) {
       });
       assert.match(
         changed,
-        /^Changed a board: renamed Pages to Page count, added Approved — on “Jobs” \(\/board\/\w+\)\.\nIts fields: Page count \(number\), Site \(link; required\), Size \(choice: Small, Large\), Approved \(checkbox\)\.$/,
+        /^Changed a workflow: renamed Pages to Page count, added Approved — on “Jobs” \(\/workflow\/\w+\)\.\nIts fields: Page count \(number\), Site \(link; required\), Size \(choice: Small, Large\), Approved \(checkbox\)\.$/,
       );
-      assert.match(await tell("read_board"), /Page count: 14 · Site: https/);
+      assert.match(await tell("read_workflow"), /Page count: 14 · Site: https/);
       assert.match(
-        await tell("update_board", { fields: [{ name: "Page count", type: "date" }] }),
+        await tell("update_workflow", { fields: [{ name: "Page count", type: "date" }] }),
         /“Page count” can't become a date yet: a card holds a value that doesn't fit/,
       );
       // A choice's options: those that go stay on the cards that have them.
-      await tell("update_board", { fields: [{ name: "Size", options: ["Small", "Medium"] }] });
-      assert.match(await tell("read_board"), /Size: Large \(an old choice\)/);
+      await tell("update_workflow", { fields: [{ name: "Size", options: ["Small", "Medium"] }] });
+      assert.match(await tell("read_workflow"), /Size: Large \(an old choice\)/);
       assert.match(
         await tell("create_card", { title: "Another", fields: { Size: "Large" } }),
         /“Size” holds one of Small, Medium, not “large”/,
       );
       // Taken off, then brought back by its name, its values with it.
       assert.match(
-        await tell("update_board", { fields: [{ name: "Size", remove: true }] }),
+        await tell("update_workflow", { fields: [{ name: "Size", remove: true }] }),
         /took off Size — on/,
       );
-      assert.doesNotMatch(await tell("read_board"), /Size/);
-      assert.match(await tell("update_board", { fields: [{ name: "size" }] }), /brought back Size/);
-      assert.match(await tell("read_board"), /Size: Large \(an old choice\)/);
+      assert.doesNotMatch(await tell("read_workflow"), /Size/);
       assert.match(
-        await tell("update_board", { fields: [{ name: "Weight" }] }),
+        await tell("update_workflow", { fields: [{ name: "size" }] }),
+        /brought back Size/,
+      );
+      assert.match(await tell("read_workflow"), /Size: Large \(an old choice\)/);
+      assert.match(
+        await tell("update_workflow", { fields: [{ name: "Weight" }] }),
         /has no field “Weight”\. To add it, say its type/,
       );
       assert.match(
-        await tell("update_board", { fields: [{ name: "Weight", remove: true }] }),
+        await tell("update_workflow", { fields: [{ name: "Weight", remove: true }] }),
         /has no field “Weight” to take off/,
       );
       assert.match(
-        await tell("update_board", { name: "Sites", description: "Every site" }),
-        /^Changed a board: named it “Sites”, wrote what it's for — on “Sites”/,
+        await tell("update_workflow", { name: "Sites", description: "Every site" }),
+        /^Changed a workflow: named it “Sites”, wrote what it's for — on “Sites”/,
       );
-      assert.match(await tell("update_board"), /^Nothing to change on “Sites”/);
+      assert.match(await tell("update_workflow"), /^Nothing to change on “Sites”/);
     } finally {
       await rt.close();
     }
   });
 
   test(`${name}: taking off what another feature uses asks first, naming it`, async () => {
-    // A feature with something on the board's Pages field and its Done column.
-    const uses: BoardUses = {
-      find: async (board, ctx) => {
-        const all = await ctx.as().db.collection<{ board: string; name: string }>("bill").find({
-          board: board._id,
+    // A feature with something on the workflow's Pages field and its Done column.
+    const uses: WorkflowUses = {
+      find: async (workflow, ctx) => {
+        const all = await ctx.as().db.collection<{ workflow: string; name: string }>("bill").find({
+          workflow: workflow._id,
         });
         return all.flatMap(({ name }) => [{ name, field: "pages" }, { name, column: "done" }]);
       },
@@ -385,7 +394,7 @@ for (const [name, make] of Object.entries(everyStore)) {
         bill: defineCollection({
           schema: {
             type: "object",
-            properties: { board: { type: "string" }, name: { type: "string" } },
+            properties: { workflow: { type: "string" }, name: { type: "string" } },
           },
         }),
       },
@@ -398,7 +407,7 @@ for (const [name, make] of Object.entries(everyStore)) {
             }),
         },
       },
-      resources: { boardUses: { bills: uses, gone: null } },
+      resources: { workflowUses: { bills: uses, gone: null } },
     });
     const rt = await start(make, [bills]);
     try {
@@ -407,7 +416,7 @@ for (const [name, make] of Object.entries(everyStore)) {
         fields: (await at.fields()).filter((f) => f.id !== id),
       });
       const pages = async () => (await at.read()).fields!.find((f) => f.id === "pages")!;
-      await rt.call("bill.create", { board: at.board, name: "the price “Per page”" });
+      await rt.call("bill.create", { workflow: at.workflow, name: "the price “Per page”" });
 
       // Renaming one, or taking off another, asks nothing.
       await at.update({
@@ -417,7 +426,7 @@ for (const [name, make] of Object.entries(everyStore)) {
       const says = /^“How many” is used by the price “Per page”\. Confirm to take it off anyway\.$/;
       await refused(at.update(await less("pages")), says, "in_use");
       assert.equal((await pages()).removed, undefined);
-      // Who can't change the board isn't told what uses it.
+      // Who can't change the workflow isn't told what uses it.
       await join(rt, at.space, cy, "viewer", ana);
       await refused(at.update(await less("pages"), cy), /only its space's editors/, "forbidden");
       await at.update({ ...await less("pages"), confirm: true });
@@ -428,7 +437,10 @@ for (const [name, make] of Object.entries(everyStore)) {
       const columns = [{ id: "to-do", name: "To do" }, { id: "doing", name: "Doing" }];
       await at.update({ columns: [...columns, { id: "done", name: "Shipped" }] });
       await refused(at.update({ columns }), /^“Shipped” is used by the price “Per page”/, "in_use");
-      await refused(at.update({ columns, confirm: true, into: "gone" }), /column the board keeps/);
+      await refused(
+        at.update({ columns, confirm: true, into: "gone" }),
+        /column the workflow keeps/,
+      );
       await at.update({ columns, confirm: true });
       assert.equal((await at.read()).columns.length, 2);
 
@@ -438,7 +450,7 @@ for (const [name, make] of Object.entries(everyStore)) {
       for (const answer of ["deny", "once"]) {
         const sent = await rt.call<{ thread: string }>("chat.send", {
           ...chat,
-          text: `tool update_board ${JSON.stringify(off)}`,
+          text: `tool update_workflow ${JSON.stringify(off)}`,
         }, { actor: ana });
         await rt.idle();
         chat.thread = sent.thread;
@@ -511,10 +523,10 @@ for (const [name, make] of Object.entries(everyStore)) {
       await rt.call("card.update", { card: big, title: "Bigger" }, { actor: ana });
       await rt.idle();
       assert.deepEqual(heard, ["Big is large"]);
-      // What each event says: the board, the column and every field as they are now, and that
+      // What each event says: the workflow, the column and every field as they are now, and that
       // `fields` changed.
       const last = updates.at(-2)!;
-      assert.equal(last.doc.board, at.board);
+      assert.equal(last.doc.workflow, at.workflow);
       assert.equal(last.doc.column, "done");
       assert.deepEqual(last.doc.fields, { site, pages: 40 });
       assert.deepEqual(last.changed.filter((c) => c !== "updated"), ["fields"]);
@@ -524,7 +536,7 @@ for (const [name, make] of Object.entries(everyStore)) {
     }
   });
 
-  test(`${name}: only the space's editors change fields and values, and a board from before has none`, async () => {
+  test(`${name}: only the space's editors change fields and values, and a workflow from before has none`, async () => {
     const rt = await start(make);
     try {
       const at = await jobs(rt, { name: "Old", columns: [{ name: "To do" }, { name: "Done" }] });
@@ -533,13 +545,13 @@ for (const [name, make] of Object.entries(everyStore)) {
       assert.equal("fields" in await at.read(), false);
       assert.equal("fields" in await at.card(card), false);
       const chat = { in: at.space } as { in?: string; thread?: string };
-      assert.doesNotMatch(await ask(rt, chat, "read_board"), /Fields/);
+      assert.doesNotMatch(await ask(rt, chat, "read_workflow"), /Fields/);
       await refused(at.set(card, { pages: 2 }), /has no field “pages”/);
 
       await join(rt, at.space, cy, "viewer", ana);
       const field = { fields: [{ name: "Pages", type: "number" }] };
       await refused(at.update(field, cy), /only its space's editors change it/, "forbidden");
-      await refused(at.update(field, bob), /No such board/, "not_found");
+      await refused(at.update(field, bob), /No such workflow/, "not_found");
       await at.update(field);
       await refused(at.set(card, { pages: 2 }, cy), /only its space's editors/, "forbidden");
       await refused(at.set(card, { pages: 2 }, bob), /No such card/, "not_found");

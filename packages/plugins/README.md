@@ -1,8 +1,8 @@
 # @pairz/plugins
 
-Things that go together (a skill, agents, a board, routines, what using them costs), installed in a
-space in one step, for [Pairz](https://github.com/pairzhq/pairz): one feature beside its `chat` and
-`spaces`.
+Things that go together (a skill, agents, a workflow, routines, what using them costs), installed in
+a space in one step, for [Pairz](https://github.com/pairzhq/pairz): one feature beside its `chat`
+and `spaces`.
 
 ```sh
 npm install @pairz/plugins pairz          # Node 24+, Bun
@@ -21,7 +21,7 @@ const reviews = await readPlugin(new URL("./plugins/reviews/", import.meta.url))
 const app = defineFeature({ name: "app", resources: { plugins: { reviews } } });
 const runtime = await createRuntime({
   store,
-  features: [models, chat, ...access, skills, routines, team, boards, plugins, app],
+  features: [models, chat, ...access, skills, routines, team, workflows, plugins, app],
 });
 ```
 
@@ -42,7 +42,7 @@ them. [Plugins](https://github.com/pairzhq/pairz/blob/main/docs/guides/plugins.m
 [examples/plugins](https://github.com/pairzhq/pairz/tree/main/examples/plugins) has a whole one, and
 an app that offers it.
 
-- **What a plugin may bring follows what the app has:** agents with `@pairz/team`, boards with
+- **What a plugin may bring follows what the app has:** agents with `@pairz/team`, workflows with
   `@pairz/work`, skills, routines and integrations with Pairz's features. One that needs what isn't
   there says so, and isn't installed.
 - **`plugin.install`** `{ plugin, space, running? }`, for those who manage the space. It makes each
@@ -52,12 +52,12 @@ an app that offers it.
 - **`plugin.update`** `{ plugin, space, confirm?, take? }` brings one to the version the app offers
   now. What nobody changed is replaced; what someone did stays, and `take` swaps it for the plugin's
   own. A version that reaches or charges more is refused (`needs_confirm`) until `confirm` names it.
-- **`plugin.remove`** `{ plugin, space, discard? }` takes away what it added, prices first. Boards,
-  cards, documents and chats stay, and so does an agent or a skill someone changed, unless `discard`
-  names it. Installed again, it finds its boards.
+- **`plugin.remove`** `{ plugin, space, discard? }` takes away what it added, prices first.
+  Workflows, cards, documents and chats stay, and so does an agent or a skill someone changed,
+  unless `discard` names it. Installed again, it finds its workflows.
 - **In `*`, for the whole org,** by its owners and admins: its skills and integrations are kept
   once, and its agents, with the app's it `uses`, work in every space and join new ones. Each space
-  then turns it on for a board, routines and prices of its own, and `plugin.update` and
+  then turns it on for a workflow, routines and prices of its own, and `plugin.update` and
   `plugin.remove` in `*` cover them all.
 - **What a new org starts with:** `pluginDefaults: { org: "reviews" }` names it, a partner's link
   says another, and it's installed by itself as the org first opens. `plugin.adopt`, in an app's
@@ -73,8 +73,8 @@ an app that offers it.
 - **Prices** are rules the usage feature keeps (`priceRule`) and the runtime applies as each event
   is saved: a card finished takes $5, an agent's AI is free. Only an install writes them. A plugin
   the app doesn't offer itself may have them only when the platform approved that exact version
-  (`resources.directory.pluginApproved`). A board's column or field that a price reads isn't taken
-  off without asking, where the app has boards.
+  (`resources.directory.pluginApproved`). A workflow's column or field that a price reads isn't
+  taken off without asking, where the app has workflows.
 - **The record,** in the collection `pluginInstall`: the version, a hash of its files, who installed
   it, what they said yes to, and each part's id and hash. It's read where its space is read, and
   only these Actions write it.

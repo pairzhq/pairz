@@ -1,5 +1,5 @@
 /**
- * Boards as rc.125 kept them, whose columns had no stage of their own: the deploy
+ * Workflows as rc.125 kept them, whose columns had no stage of their own: the deploy
  * (`board.upgradeStages`) says each one's, from its name or what it was made as, and runs once.
  */
 import assert from "node:assert/strict";
@@ -12,12 +12,14 @@ import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
 import { tempFile, test } from "pairz/testing";
 import { defineFeature } from "pairz";
-import { boards } from "../../mod.ts";
-import type { Board, Stage } from "../../features/boards/contract.ts";
+import { workflows } from "../../mod.ts";
+import type { Stage, Workflow } from "../../features/workflows/contract.ts";
 
 const app = defineFeature({
   name: "app",
-  actions: { "test.boards": { run: (ctx) => ctx.as().db.collection<Board>("board").find({}) } },
+  actions: {
+    "test.workflows": { run: (ctx) => ctx.as().db.collection<Workflow>("workflow").find({}) },
+  },
 });
 
 const stores: Record<string, () => () => Store | Promise<Store>> = {
@@ -46,11 +48,14 @@ for (const [kind, place] of Object.entries(stores)) {
     const open = place();
     const store = await open();
     const base = [models, chat, spaces, identity];
-    const old = { ...boards, upgrades: [] };
-    await (await createRuntime({ store, features: [...base, old, app] })).call("test.boards", {});
+    const old = { ...workflows, upgrades: [] };
+    await (await createRuntime({ store, features: [...base, old, app] })).call(
+      "test.workflows",
+      {},
+    );
     const { epoch } = await store.open();
     await store.transaction(epoch, async (tx) => {
-      await tx.insert("board", [{
+      await tx.insert("workflow", [{
         _id: "plan",
         in: "lab",
         name: "Plan",
@@ -62,23 +67,23 @@ for (const [kind, place] of Object.entries(stores)) {
     const said: string[] = [];
     console.log = (line: string) => void said.push(line);
     const start = async (change?: Stage) => {
-      const rt = await createRuntime({ store: await open(), features: [...base, boards, app] });
-      const [board] = await rt.call<Board[]>("test.boards", {});
+      const rt = await createRuntime({ store: await open(), features: [...base, workflows, app] });
+      const [workflow] = await rt.call<Workflow[]>("test.workflows", {});
       if (change) {
-        await rt.call("board.update", {
-          board: "plan",
-          columns: board.columns.map((c) => c.id === "paused" ? { ...c, stage: change } : c),
+        await rt.call("workflow.update", {
+          workflow: "plan",
+          columns: workflow.columns.map((c) => c.id === "paused" ? { ...c, stage: change } : c),
         });
       }
       await rt.close();
-      return board.columns.map((c) => [c.id, c.name, c.stage]);
+      return workflow.columns.map((c) => [c.id, c.name, c.stage]);
     };
     try {
       assert.deepEqual(await start("review"), columns);
       assert.equal((await start())[2][2], "review", "what people choose since is theirs");
       const lines = said.filter((l) => String(l).includes("board.upgradeStages"));
       assert.equal(lines.length, 1);
-      assert.equal(JSON.parse(lines[0]).boards, 1);
+      assert.equal(JSON.parse(lines[0]).workflows, 1);
     } finally {
       console.log = log;
     }
