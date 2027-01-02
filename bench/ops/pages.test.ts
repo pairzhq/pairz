@@ -50,6 +50,18 @@
  *   a space's latest 50                           679 / 888
  *   the org's, for someone in three spaces        825 / 1,081
  *   the org's, for who runs it                    37 / 47
+ *
+ * Measured 2027-01-02, in pages (PostgreSQL 16), what people and agents read most in one space, with
+ * 1,000 / 20,000 of each (messages, finished cards, chats, documents). A list costs about three
+ * pages more for each document shown, and no more as the rest grow:
+ *
+ *                                                 1.0.0-rc.134    since
+ *   a turn                                        104 / 104       129 / 132
+ *   a turn beside a workflow                      85 / 91         103 / 103
+ *   a workflow's cards, on its page               24 / 24         377 / 355
+ *   finishing one more                            56 / 57         73 / 73
+ *   the latest 20 chats                           34 / 4          140 / 141
+ *   its documents (rc.134 read them all)          251 / too many  333 / 334
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Outline } from "../../features/history/mod.ts";
