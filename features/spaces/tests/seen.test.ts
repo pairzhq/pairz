@@ -391,6 +391,20 @@ test("seen.set: who may say who sees something, and what it keeps", async () => 
   await assertRejects(() => runtime.call("seen.set", { on: "note", id: "n-alpha", in: ["beta"] }));
   // An agent shows nothing further without its person's yes.
   assertEquals(await set(north("dee", "alpha"), "orgAlpha", ["alpha"]), "forbidden");
+  // With it, it does what they could, from where it works; and nothing they couldn't.
+  const yes = (who: string, to: string) => ({ ...north(who, "alpha"), approved: [to] });
+  await runtime.call("t.put", { docs: things() });
+  assertEquals(await set(north("dee", "alpha"), "alpha", ["alpha", "beta"]), "needs_approval");
+  assertEquals(await set(yes("dee", "alpha beta"), "alpha", ["alpha", "beta"]), ["alpha", "beta"]);
+  await runtime.call("t.put", { docs: things() });
+  assertEquals(await set(yes("bob", "alpha beta"), "alpha", ["alpha", "beta"]), "forbidden");
+  assertEquals(await set(yes("dee", "*"), "alpha", ["*"]), "forbidden");
+  assertEquals(await set(yes("own", "*"), "alpha", ["*"]), ["*"]);
+  await runtime.call("t.put", { docs: things() });
+  assertEquals(
+    await set(yes("dee", "alpha beta"), "alpha", ["alpha", "beta"], "gear"),
+    "forbidden",
+  );
   await runtime.close();
 });
 

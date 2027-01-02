@@ -2,7 +2,8 @@ import { defineAction, failure, forbidden, invalid, people } from "../../../runt
 import { appsAgent, mustFit } from "../lib/agents.ts";
 import { within } from "../lib/audience.ts";
 import { listGiven, mustCover } from "../lib/can.ts";
-import { reachOf } from "../lib/reach.ts";
+import { outsideOf } from "../lib/outside.ts";
+import { reachBehind, reachOf } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
 import { ALL, type Seen } from "../lib/seen.ts";
 import { mayAll, onlyTheirs } from "../lib/standing.ts";
@@ -49,10 +50,13 @@ export default defineAction({
     // Whose it is, when others only watch it: who watches isn't said here.
     const before = entry.own ? thing[entry.own] as Seen : thing.in;
     if (before.join() === list.join()) return { in: before };
-    const reach = ctx.actor && ctx.actor.kind !== "system"
-      ? await reachOf(ctx.actor, system)
-      : undefined;
     const verb = entry.write ?? "write";
+    // An agent at work shows what its person could: where it works is what it may read, and
+    // what it opens to more people waits for their yes (`mustCover`).
+    const theirs = ctx.actor?.kind === "agent" && verb !== "manage" && !outsideOf(ctx.actor);
+    const reach = ctx.actor && ctx.actor.kind !== "system"
+      ? await (theirs ? reachBehind : reachOf)(ctx.actor, system)
+      : undefined;
     const joins = !!entry.works && (!!app || before.includes(ALL));
     if (
       reach && !onlyTheirs(reach, before, list, joins) &&
