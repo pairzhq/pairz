@@ -23,6 +23,7 @@ import {
   Spinner,
   Textarea,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Entry, FilesRead, Written } from "../workloads.ts";
 import { listOf } from "./calls.ts";
@@ -61,8 +62,7 @@ export function FileView(
   );
   const [draft, setDraft] = useState<string | undefined>(entry ? undefined : "");
   const [source, setSource] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const [changed, setChanged] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [reload, setReload] = useState(0);
@@ -106,9 +106,7 @@ export function FileView(
   /** Writes the draft, unless the file changed on the computer since it opened (`anyway`: even so). */
   const write = async (anyway = false) => {
     if (draft === undefined) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       const folder = path.slice(0, -1).join("/");
       const listed = async () =>
         listOf<Entry>(await work("files.list", folder ? { path: folder } : {}), "entries")
@@ -126,11 +124,7 @@ export function FileView(
       setShown({ kind: "text", content: draft, truncated: false, size: now?.size ?? draft.length });
       setDraft(undefined);
       if (now) await saved(now);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   const leave = () => dirty ? setLeaving(true) : close();

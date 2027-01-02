@@ -1,55 +1,36 @@
 /**
- * What an actor reaches: the spaces they're a member of, and the spaces those
- * draw on, each with what the roles along the path allow (`read`, `write`,
- * `manage`; an agent, the spaces its list says it works in, as an editor), and the documents shared with them on their own (a contact's
- * chat), each with the space it lives in (`home`). An agent acting for
- * someone reaches what both reach: a space, or a document one of them reaches
- * on its own and the other through its space. A key of a person's
- * (`actor.key`) is a member of its space, `key:<id>`, and works for its
- * person the same way: it reaches what its membership and its person both
- * reach, and has no org role, so even an admin's key reaches only its space,
- * at its role. Everything that asks what someone may do asks here, so those
- * limits hold everywhere.
+ * What an actor reaches: each space, with what may be done there (`read`, `write`, `manage`), and
+ * each document shared with them on its own (a contact's chat), with the space it lives in
+ * (`home`). Everything that asks what someone may do asks here, so its limits hold everywhere.
  *
- * **What the public reads, anyone reads.** A space with the public as a
- * viewer is read by every actor too, whoever and wherever they are (marked
- * `open`, when that's all that lets them): a person, a contact, an agent, a
- * key. Nothing there is anyone's to hide, so no narrowing takes it away.
+ * - **Anyone** reaches the spaces they're a member of, and what those draw on, each as the roles
+ *   along the path allow. A membership whose `until` is past is none (a timer removes it:
+ *   `member.expire`).
+ * - **An agent** reaches the spaces its list says it works in, as an editor; working for someone,
+ *   what both reach.
+ * - **A key** of a person's (`actor.key`) is a member of its space, and works for its person the
+ *   same way. It has no org role: even an admin's reaches only its space.
+ * - **What the public reads**, everyone reads, wherever they are (`open`, where that's all that
+ *   lets them): nothing there is anyone's to hide.
  *
- * **Until.** A membership with an `until` past is no membership: reach
- * ignores it as it reads, and a timer removes it then (`member.expire`).
+ * **Where the work is.** Work for someone that is somewhere (`actor.in`) reaches only there, and
+ * what that place draws on: North working for Ana in Launch reaches Launch and its sources, never
+ * Ana's other spaces, whose words would end up before Launch's members. That's an agent's work, a
+ * key's, and what's done as a person for them (`onBehalf`: a tool, a routine); never what a person
+ * does themselves. Of its person's own Personal space:
+ * - work there reaches all they do, as only they see it; but for work an event started
+ *   (`byEvent`), narrowed there as anywhere, since what starts it is anyone's to write;
+ * - work anywhere else reads it: what's theirs, they may ask for where they are (never a key, nor
+ *   work an event started: `ownPersonalOf`);
+ * - work an agent from outside is behind (outside.ts) reaches nobody's.
  *
- * **Where the work is.** Work for someone (an agent's, a key's) that is
- * somewhere (`actor.in`, a space) reaches only there, and what that space
- * draws on, at most with the role it draws on it with: the person's reach ∩
- * where the agent works ∩ where this work is. So North working for Ana in
- * Launch reaches Launch and its sources, never Ana's other spaces, whose
- * words would otherwise end up before Launch's members. Ana's own Personal
- * space is the one exception: only she sees it, so her agents there reach
- * all she does; and work for her anywhere also reads it (read only): what's
- * hers she may ask for where she is, and what it says of it is hers to answer
- * for (`ownPersonalOf`; never a key's). Work in a conversation shared on its own with someone
- * outside its space (`thread`: a contact's chat) reaches only that
- * conversation, and what its space lets its contacts read (a space it
- * draws on with `contacts: "read"`): what everyone it's shown to reaches,
- * never more. Work done as a person for them (`onBehalf`: a tool acting
- * as its agent's person, a routine as its maker) is narrowed the same way.
- * Work that something which happened started (the runtime's `byEvent`: a card
- * moved, and a routine ran as its maker) reads no Personal space from
- * elsewhere, and in its person's own it's narrowed as in any space: what
- * starts it is anyone's to write there, and what it says is read there, so
- * nothing written there gets a person's own notes said. A
- * person acting themselves isn't (they reach what they reach from any page),
- * nor is code acting as them for themselves, nor work that's nowhere in
- * particular. Work an agent from outside is behind (outside.ts) reaches no
- * Personal space at all, its person's nor anyone's.
+ * Work in a conversation shared on its own with someone outside its space (`thread`: a contact's
+ * chat) reaches only what everyone it's shown to does: that conversation, and what its space lets
+ * its contacts read (`contacts: "read"`).
  *
- * **Kept.** Reach is asked on every op an actor's work makes. It's kept in
- * the owner by everything it depends on (who, for whom, where: `reachKey`)
- * until a commit changes a membership or a space it read (the runtime's
- * `kept`), and an agent's keeps its person's and its own places apart,
- * so they're worked out once for every place it works. What's kept is
- * shared: callers never change a `Reach` they're given.
+ * **Kept.** It's asked on every op, so it's kept by all it depends on (`reachKey`) until a commit
+ * changes what it read (the runtime's `kept`), an agent's places and its person's apart, so they're
+ * worked out once. It's shared: callers never change a `Reach` they're given.
  */
 import { type Actor, byEvent, onBehalf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
@@ -76,8 +57,8 @@ export type Verb = "read" | "write" | "manage";
  */
 export type Reach = Map<string, Reached>;
 /**
- * `own`: its person's own Personal space. `open`: reached only because the public reads it (see the module's header). `things`: of the
- * org (`"*"`), what all its spaces see, not who's in it.
+ * `own`: its person's own Personal space. `open`: reached only because the public reads it.
+ * `things`: of the org (`"*"`), what all its spaces see, not who's in it.
  */
 type Reached = {
   can: Set<Verb>;
@@ -385,10 +366,9 @@ async function theirs(outside: string[], ctx: ReadContext): Promise<Reach> {
 }
 
 /**
- * `reach`, for work in a conversation (`key`) shared on
- * its own with someone outside its space: only what they all reach too (the
- * conversation, a contact's own record, what its space lets contacts read),
- * at most as `reach` allows it. A conversation nobody outside shares stays as
+ * `reach`, for work in a conversation (`key`) shared on its own with someone outside its space:
+ * only what they all reach too (the conversation, a contact's own record, what its space lets
+ * contacts read), at most as `reach` allows it. A conversation nobody outside shares stays as
  * its space has it.
  */
 async function conversed(reach: Reach, key: string, ctx: ReadContext) {

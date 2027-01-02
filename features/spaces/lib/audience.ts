@@ -1,21 +1,14 @@
 /**
- * Who sees what's written somewhere, and whether they all reach what a
- * work may read (its bound, reach.ts). Labels ask it of every write an
- * agent's work makes (a write beyond its bound is a share: `needs_approval`),
- * and so does code handing work's answer somewhere itself (chat, an answer
- * going back where work was handed over from: `beyond`, in the contract).
+ * Who sees what's written somewhere, and whether they all reach what a work may read (its bound,
+ * reach.ts). Labels ask it of every write an agent's work makes, and so does code handing work's
+ * answer somewhere itself (`beyond`, in the contract).
  *
- * - **Where it shows.** A conversation shared on its own with someone
- *   outside its space (a contact's chat, `thread:<id>`) shows to them;
- *   anything else, to its space.
- * - **Covered.** Everyone there reaches all the work may read: each space
- *   the work reaches is that place, one it draws on, or (its own Personal
- *   space) one its person reaches; a conversation's, one everyone it's shared
- *   with reaches. The Personal space of the person the work is for is never
- *   asked about: what's theirs, said where they asked, is theirs to answer for.
- * - **Who'd see it.** A space's people: its members and those of the spaces
- *   drawing on it; a Personal space, its person; a conversation shared with
- *   contacts, its contacts, by name.
+ * - **Where it shows.** A conversation shared on its own with someone outside its space
+ *   (`thread:<id>`), to them; anything else, to its space.
+ * - **Covered.** Everyone there reaches all the work may read. What's in the Personal space of the
+ *   person it's for isn't asked about: said where they asked, it's theirs to answer for.
+ * - **Who'd see it.** A space's people: its members, and those of the spaces drawing on it; a
+ *   Personal space, its person; a conversation shared with contacts, they, by name.
  */
 import { type Actor, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";

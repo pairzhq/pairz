@@ -146,7 +146,7 @@ function SeenDialog(
 ): ReactNode {
   const [draft, setDraft] = useState<Draft>(() => draftOf(value, known));
   const [gone, setGone] = useState<string>();
-  const { busy, error, act } = useAct();
+  const { busy, error, act, clear } = useAct();
   const after = whole ? listOfDraft(draft) : gone ? leaving(value, gone) : value;
   const changed = !!after && after.join() !== value.join();
   const save = () =>
@@ -185,7 +185,7 @@ function SeenDialog(
               draft={draft}
               onChange={(next) => {
                 setDraft(next);
-                setError(undefined);
+                clear();
               }}
               before={value}
               {...(guests === undefined ? {} : { guests })}

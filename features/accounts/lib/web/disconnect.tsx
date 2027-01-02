@@ -3,8 +3,8 @@
  * working for them stop using it (and use the app's models, where there
  * are some), and the provider is asked to end the sign-in.
  */
-import { type ReactNode, useState } from "react";
-import { Button, Dialog, message, Notice } from "../../../../hosts/web/mod.ts";
+import type { ReactNode } from "react";
+import { Button, Dialog, Notice, useAct } from "../../../../hosts/web/mod.ts";
 import type { Account, ProviderShown } from "../../contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -18,19 +18,12 @@ export function DisconnectDialog(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const disconnect = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("account.disconnect", { provider: provider.name });
       onClose();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   const what = provider.models?.length ? "plan" : "account";
   const said = `Agents working for you stop using your ${provider.title} ${what} ` +
