@@ -1,5 +1,5 @@
 /**
- * `mcp.upgradePersonal`: until 1.0.0-rc.135 one person's own integrations were in no space. They're
+ * `mcp.upgradePersonal`: until 1.0.0-rc.136 one person's own integrations were in no space. They're
  * in their Personal space now (lib/seen.ts), so whoever has one and never opened the app's own has
  * it made, as opening it would. It runs once per store, as the owner first starts with it, before
  * anything else runs (one of mcpClient's `upgrades`: a deploy), and logs how many. Safe to run again.

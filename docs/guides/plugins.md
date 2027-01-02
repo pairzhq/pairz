@@ -331,7 +331,7 @@ installing one asks who it's for, and the list shows who has each.
 An agent of the app's that it `uses` works in its spaces besides those where it did, and only there
 once the plugin is gone.
 
-**From before 1.0.0-rc.135,** when each space turned on what the whole org had: what a space had
+**From before 1.0.0-rc.136,** when each space turned on what the whole org had: what a space had
 turned on is that space's own install, with its workflow, cards, routines and prices as they were,
 and the org's is for the others. Its page says what it hasn't added yet ("Add the rest"): press it,
 and the other spaces have the workflow and the routines too.

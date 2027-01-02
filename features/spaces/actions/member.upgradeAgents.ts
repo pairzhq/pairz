@@ -1,5 +1,5 @@
 /**
- * `member.upgradeAgents`: until 1.0.0-rc.135 an agent was a member of each space it worked in, and
+ * `member.upgradeAgents`: until 1.0.0-rc.136 an agent was a member of each space it worked in, and
  * every new space was given the org's. Each says where it works in its own list now
  * (lib/agents-upgrade.ts): the lists are made from those memberships, which go. It runs once per
  * store, as the owner first starts with it, before anything else runs (one of spaces' `upgrades`: a

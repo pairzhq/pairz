@@ -13,7 +13,7 @@ status: stable
 > [workflows](../../reference/features/workflows.md),
 > [workflows on the web](../../reference/features/workflows-web.md)
 >
-> Since rc.135 Pairz calls what's saved a **workflow**, and the board is its view: the feature is
+> Since rc.136 Pairz calls what's saved a **workflow**, and the board is its view: the feature is
 > `workflows`, its collection `workflow`, its tools `list_workflows` and so on. This chapter is
 > written for the release before, where they were named as Compass's board is, and its code pins
 > that release. On a later one, name Compass's board the same way to swap it.

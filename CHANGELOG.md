@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.136 — 2027-01-02
 
 ### Changed
 
@@ -158,31 +158,12 @@
     restarting, is waited out and asked again, and the page keeps the orgs it had meanwhile.
 - **Google's button has no white box behind it on a dark page,** and on a phone it's as wide as the
   form, no longer past its edges.
-
-### Added
-
-- **`session.renew`, in identity:** a session in use lasts another 30 days. It's the system's: a
-  route calls it with its request's cookie, and sets the cookie again when it answers `renewed`. An
-  app that serves one org doesn't call it, and its sign-ins last 30 days as before.
-- **`untilAnswered`, in `pairz`:** sends a page's request again until it's answered, as the page
-  does for its ticket.
-
-**Upgrading.** Nothing to do. Someone whose sign-in ended before the upgrade signs in once. Going
-back to rc.134 needs nothing put back.
-
-### Fixed
-
 - **On PostgreSQL, two upserts that make one new document at the same moment both succeed.** One
   makes it and the other updates it, as on the other stores. The later one failed as the first's
   duplicate (`duplicate_key`), which showed as an error on someone's first page in an org: as they
   came in, two steps kept their new profile at once. The store now asks a second time, and finds the
   document. An upsert whose filter misses the document that has its `_id` is still refused as its
   duplicate.
-
-**Upgrading.** Nothing to do. Going back to rc.134 needs nothing put back.
-
-### Fixed
-
 - **A conversation whose summaries stop still gets its answers.** When an org's credits ran out and
   its agents went on working on people's own plans, messages waited for their summaries (rc.120).
   After some hours they were more than one read may carry (16 MiB): summaries failed from then on,
@@ -202,9 +183,18 @@ back to rc.134 needs nothing put back.
   up to 64 MiB (it was Oxian's 16).
 - **Memory notes that wait for credit are read 40 at a time,** not all at once first.
 
-**Upgrading.** Nothing to do: a conversation already stuck answers the next message, and has its
-summaries written meanwhile, which the org's credit pays for. Going back to rc.134 needs nothing put
-back, but messages still waiting for a summary then never get one.
+### Added
+
+- **`session.renew`, in identity:** a session in use lasts another 30 days. It's the system's: a
+  route calls it with its request's cookie, and sets the cookie again when it answers `renewed`. An
+  app that serves one org doesn't call it, and its sign-ins last 30 days as before.
+- **`untilAnswered`, in `pairz`:** sends a page's request again until it's answered, as the page
+  does for its ticket.
+
+**Upgrading.** Nothing to do. Someone whose sign-in ended before the upgrade signs in once. A
+conversation already stuck answers the next message, and has its summaries written meanwhile, which
+the org's credit pays for. Going back to rc.134 needs nothing put back, but messages still waiting
+for a summary then never get one.
 
 ## 1.0.0-rc.134 — 2027-01-01
 
