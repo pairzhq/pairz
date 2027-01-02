@@ -47,8 +47,9 @@ export const spaceAt = (place?: string): string | undefined =>
   place && place !== ALL && place !== GUESTS && !place.startsWith("thread:") ? place : undefined;
 
 /** The space a thread is in, when only that one sees it. */
-export const spaceIn = (thread: Pick<Thread, "_id" | "in"> | null | undefined) =>
-  spaceAt(placeIn(thread));
+export const spaceIn = (
+  thread: Pick<Thread, "_id" | "in"> | null | undefined,
+): string | undefined => spaceAt(placeIn(thread));
 
 /**
  * Who sees a thread, inside a View: its list; of one in a channel several spaces see, the
