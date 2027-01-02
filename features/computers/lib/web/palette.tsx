@@ -8,7 +8,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { PaletteGroup, PaletteItem } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../spaces/contract.ts";
+import { placeName, type Reached } from "../../../spaces/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { moveStep } from "./move.ts";
 import { nameOf } from "./names.ts";
@@ -30,7 +30,7 @@ export const computerPaletteView = (
   if (!desks || !spaces) return null;
   const called = (id: string) => {
     const space = spaces.find((s) => s._id === id);
-    return space?.kind === "personal" ? "Personal" : space?.name ?? "its space";
+    return space ? placeName(space) : "its space";
   };
   const items: PaletteItem[] = desks.filter((d) => d.owner === me).map((d) => {
     const name = nameOf(d);

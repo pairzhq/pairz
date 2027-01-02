@@ -167,7 +167,6 @@ export default `
 .computer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 13.5px; }
 .computer-facts > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .computer-facts code { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.computer-rename { display: block; max-width: 420px; }
 .computer-forget-text { margin: 0 0 12px; line-height: 1.55; }
 .computer-forget-text code { font-size: .92em; }
 

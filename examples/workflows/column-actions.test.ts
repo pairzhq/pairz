@@ -7,17 +7,26 @@
  * workflow, does to it; and what agents read of it.
  */
 import assert from "node:assert/strict";
-import { type Actor, defineFeature, type Store } from "pairz";
-import type { LlmAdapter, LlmMessage } from "pairz/features/models";
-import { tool } from "pairz/features/chat/contract";
-import type { ListedRoutine, RoutineRun } from "pairz/features/routines/contract";
-import { routines } from "pairz/features/routines";
-import { sqliteStore } from "pairz/stores/sqlite";
-import { tempFile, test } from "pairz/testing";
-import { columnActions } from "../../mod.ts";
-import { entering } from "../../contract.ts";
-import { ana, bob, cy, failure, join, peekAs, start, stores } from "../workflows/start.ts";
-import { placed, works } from "../../../../features/spaces/tests/placed.ts";
+import { type Actor, defineFeature, type Store } from "../../runtime/mod.ts";
+import type { LlmAdapter, LlmMessage } from "../../features/models/mod.ts";
+import { tool } from "../../features/chat/contract.ts";
+import type { ListedRoutine, RoutineRun } from "../../features/routines/contract.ts";
+import { routines } from "../../features/routines/mod.ts";
+import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
+import { tempFile, test } from "../../testing/mod.ts";
+import { columnActions } from "../../packages/work/mod.ts";
+import { entering } from "../../packages/work/contract.ts";
+import {
+  ana,
+  bob,
+  cy,
+  failure,
+  join,
+  peekAs,
+  start,
+  stores,
+} from "../../packages/work/tests/workflows/start.ts";
+import { placed, works } from "../../features/spaces/tests/placed.ts";
 
 const everyStore = { ...stores, sqlite: () => sqliteStore({ path: tempFile(".sqlite") }) };
 

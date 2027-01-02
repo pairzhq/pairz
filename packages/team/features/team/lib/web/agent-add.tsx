@@ -15,37 +15,22 @@ import type { Agent } from "pairz/features/chat/contract";
 import { KnownAgents } from "./agent-known.tsx";
 import { NewAgent } from "./agent-new.tsx";
 import type { Options } from "./agents.ts";
-import {
-  type Everywhere,
-  everywhere,
-  joins,
-  manages,
-  type Place,
-  placeName,
-  worksIn,
-} from "./places.ts";
+import { mayPlace } from "../for-person.ts";
+import { around, everywhere, manages, type Place, placeName, theirsIn, worksIn } from "./places.ts";
 import { ORG } from "pairz/features/spaces/contract";
 import STYLE from "./style.css.ts";
-import type { KindOption } from "./agent-describe.tsx";
+import { type KindOption, kindsOf } from "./agent-describe.tsx";
 
-/** A kind of work as the tiers' `modelChoice.offered` answers it. */
-type KindShown = { kind: string; title: string; agents: { name: string }[] };
-import { sayText } from "pairz/web/words";
 import { say } from "./words.ts";
 
 export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const its = around(ctx);
   const known = ctx.db.collection("agent").query<Record<string, Agent>>("known", {}).value;
-  const seeing = ctx.db.collection("space").query<Everywhere>("seeing", {}).value;
   const options = ctx.db.collection("agent").query<Options>("options", {}).value;
-  // Kinds of work, where tiers give agents their models (their front end says so: `agentKinds`).
-  const kindsAsked = !!(ctx.resources.agentKinds as { query?: string } | undefined)?.query;
-  const tiers = kindsAsked
-    ? ctx.db.collection("modelChoice").query<{ kinds: KindShown[] }>("offered", {}).value
-    : undefined;
+  const work = kindsOf(ctx);
   const style = <style href="team-web" precedence="pairz">{STYLE}</style>;
-  if (!places || !known || !seeing || !options || (kindsAsked && !tiers)) {
+  if (!its || !known || !options || !work) {
     return (
       <div className="agent-add" aria-busy="true">
         {style}
@@ -54,7 +39,7 @@ export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
       </div>
     );
   }
-  const space = id === ORG ? everywhere(seeing) : places.find((p) => p._id === id);
+  const space = id === ORG ? everywhere(its) : its.places.find((p) => p._id === id);
   if (!space || !manages(space) || space.archived) {
     return (
       <Notice tone="neutral" icon="lock">
@@ -70,7 +55,7 @@ export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   // works in spaces it's given, never in all.
   const others = Object.entries(known)
     .filter(([, agent]) =>
-      !worksIn(agent, space) && joins(agent, places, seeing.all) &&
+      !worksIn(agent, space) && mayPlace(theirsIn(its), agent, id) &&
       !(agent.outside && (id === ORG || space.kind === "personal"))
     )
     .sort(([a, x], [b, y]) =>
@@ -88,11 +73,7 @@ export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         options={options}
         first={ctx.hints.mode === "new" || from || !others.length ? "new" : "known"}
         from={from}
-        kinds={tiers?.kinds.map((k) => ({
-          kind: k.kind,
-          title: sayText(k.title),
-          agents: k.agents.map((a) => a.name),
-        }))}
+        kinds={work.kinds}
         ctx={ctx}
       />
     </>

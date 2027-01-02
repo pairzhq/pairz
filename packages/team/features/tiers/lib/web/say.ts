@@ -124,7 +124,6 @@ export const tiers = {
     "Tried after any agent's models, on members' subscriptions only, never on credits, while subscriptions are used whenever possible. One model per maker covers every subscription.",
   noPlanFallback: "None: the agent's own models on credits.",
   addPlanFallback: "Add a model",
-  // The team
   // A new org's choice
   recommended: "Recommended",
   ownersChoose: "Your org's owners and admins choose this.",

@@ -53,7 +53,6 @@ export const archivedView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
           thread={t}
           compact={compact}
           {...(item._id ? { here: item._id } : {})}
-          ctx={ctx}
           call={ctx.call}
         />
       ))}

@@ -9,6 +9,7 @@ import { endKey } from "../lib/end.ts";
 
 const leftProcessor: ProcessorDef = {
   on: "member.deleted",
+  where: { _id: { $regex: "\\|(key|person):[^|]*$" } },
   run: async (ctx, event) => {
     const id = String(event.data._id);
     const at = id.lastIndexOf("|");
@@ -16,13 +17,11 @@ const leftProcessor: ProcessorDef = {
     const keys = ctx.as().db.collection<ApiKey>("api_key");
     const ending = member.startsWith("key:")
       ? await keys.find({ _id: member.slice("key:".length) })
-      : member.startsWith("person:")
-      ? await keys.find(
+      : await keys.find(
         space === "*"
           ? { person: member.slice("person:".length) }
           : { person: member.slice("person:".length), in: space },
-      )
-      : [];
+      );
     for (const key of ending) await endKey(ctx, key);
   },
 };

@@ -13,6 +13,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Avatar,
   Badge,
   Button,
@@ -46,9 +47,6 @@ import {
   draftOf,
   eventSaid,
   picking,
-  type Place,
-  placeFor,
-  placeName,
   ranIn,
   routinePath,
   routinesTab,
@@ -60,7 +58,15 @@ import {
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { ALL, allSee, nameOf, namesIn } from "../../../spaces/contract.ts";
+import {
+  ALL,
+  allSee,
+  backTo,
+  nameOf,
+  namesIn,
+  type Place,
+  placeName,
+} from "../../../spaces/contract.ts";
 import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import { placeIn } from "../places.ts";
 
@@ -71,7 +77,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   const editing = query.edit === "1";
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const at = found && places
-    ? placeFor(found.in, query.in ?? ctx.hints.in, places) ?? ALL
+    ? backTo(found.in, query.in ?? ctx.hints.in, places) ?? ALL
     : undefined;
   const listed = at
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: at, routine: id }).value
@@ -162,7 +168,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
         me={ctx.viewer?.name}
         editing={editing && routine.editable}
         names={names}
-        panels={panelsOf(ctx.resources.routinePanels)}
+        panels={addedOf<RoutinePanel>(ctx.resources.routinePanels)}
       />
     </>
   );
@@ -202,12 +208,6 @@ function wentSaid(run: RoutineRun, title?: string): string {
 /** Data as it is: a tool's input, a filter. */
 const Json = ({ value }: { value?: Record<string, unknown> }): ReactNode =>
   value && Object.keys(value).length ? <pre className="routine-data">{typed(value)}</pre> : null;
-
-/** The Views a `routinePanels` resource draws on a routine's page, in order. */
-const panelsOf = (given: unknown) =>
-  Object.entries((given ?? {}) as Record<string, RoutinePanel | null>)
-    .flatMap(([key, panel]) => panel?.view ? [{ ...panel, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
 
 function RoutinePage(
   {
@@ -615,7 +615,7 @@ function RoutinePage(
                     <>
                       <dt>{say("where")}</dt>
                       <dd>
-                        <SeenTag ctx={ctx} value={r.in} />
+                        <SeenTag value={r.in} />
                         <span className="routine-note">
                           {say(byEvent ? "whereEvent" : shared ? "whereShared" : "whereEach")}
                         </span>

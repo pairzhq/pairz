@@ -142,7 +142,6 @@ function Chats(
                   latest={rowLatest(t, shown)}
                   compact={compact}
                   here={space}
-                  ctx={ctx}
                   call={ctx.call}
                 />
               ))}
@@ -272,7 +271,6 @@ function Named(
                       thread={t}
                       compact={compact}
                       here={space}
-                      ctx={ctx}
                       call={call}
                       named
                     />
@@ -363,7 +361,6 @@ export const othersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
           latest={rowLatest(t, shown)}
           compact={compact}
           here={space}
-          ctx={ctx}
           call={ctx.call}
           named
         />

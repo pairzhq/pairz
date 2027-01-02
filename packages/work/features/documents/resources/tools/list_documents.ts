@@ -3,7 +3,7 @@ import { namesFor, seenIn } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import type { Document } from "../../collections/document.ts";
 import { excerptOf, kb } from "../../lib/text.ts";
-import { ELSEWHERE, type In, inSpace, link, when } from "../../lib/tools.ts";
+import { type In, inSpace, link, when } from "../../lib/tools.ts";
 import { agentNamer, nameOf, peopleOf } from "../../lib/who.ts";
 
 /** How many it lists, unless asked for more. */
@@ -15,7 +15,7 @@ export default tool({
   offer: inSpace,
   description: "List this space's documents, latest saved first: each one's title (a link to " +
     "it), version, size, who saved it last and when, and how it opens. Read one with " +
-    "read_document before you change it. Only the latest 50, unless you say how many." + ELSEWHERE,
+    "read_document before you change it. Only the latest 50, unless you say how many.",
   run: async ({ latest = LATEST, in: there }: {
     /**
      * How many of them, the latest (50).

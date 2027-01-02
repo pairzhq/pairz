@@ -85,7 +85,6 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
 
 const charge = (price: number) => ({ name: "d", title: "Dd", price, per: "event" as const });
 const nothing = () => {};
-const ctx = {} as ViewContext<ReactNode>;
 const never = () => new Promise<never>(() => {});
 const html = (node: ReactNode) =>
   renderToStaticMarkup(<>{node}</>).replace(/<svg[\s\S]*?<\/svg>/g, "")
@@ -303,7 +302,7 @@ test("one from outside is read whole before a yes, as text, with what nobody see
 
 test("one from outside says so to everyone, whatever it calls itself", () => {
   assertStringIncludes(screen({ outside: "zz@s1", manage: false }), "From outside");
-  const list = (one: Listed) => html(<PluginList ctx={ctx} plugins={[one]} page="s1" />);
+  const list = (one: Listed) => html(<PluginList plugins={[one]} page="s1" />);
   assertStringIncludes(list({ ...listed, outside: "zz@s1" }), "From outside");
   assertFalse(list(listed).includes("From outside"));
 });
@@ -330,7 +329,7 @@ test("what a plugin says of itself shows in the app's words, where it gives them
     };
     for (
       const [drawn, words, times] of [
-        [html(<PluginList ctx={ctx} plugins={[listed]} page="s1" />), "Descreve", 1],
+        [html(<PluginList plugins={[listed]} page="s1" />), "Descreve", 1],
         [html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />), "Descreve", 1],
         // Its own, its agent's and its skill's.
         [screen(THERE), "Descreve", 3],
@@ -354,8 +353,8 @@ test("with every word replaced, plugins show no English of their own", () => {
   const restore = setWords(pseudoWords("plugins"));
   try {
     const all = [
-      html(<PluginList ctx={ctx} plugins={[listed]} page="*" />),
-      html(<PluginList ctx={ctx} plugins={[]} page="s1" />),
+      html(<PluginList plugins={[listed]} page="*" />),
+      html(<PluginList plugins={[]} page="s1" />),
       screen(),
       screen({ manage: false }),
       screen({ problems: ["X"] }),
@@ -367,7 +366,6 @@ test("with every word replaced, plugins show no English of their own", () => {
       screen({ ...THERE, offers: OFFERS }, "X"),
       html(
         <PluginList
-          ctx={ctx}
           plugins={[{ ...listed, state: "installed", in: ["s1"], newer: true }, {
             ...listed,
             plugin: "b",

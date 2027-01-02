@@ -12,7 +12,7 @@
  *   once, the computer off and nothing to wake it (a person's own machine:
  *   "offline").
  */
-import type { Runtime } from "../../../runtime/mod.ts";
+import { type Runtime, waitingPage } from "../../../runtime/mod.ts";
 import type { Domain } from "../collections/domain.ts";
 import type { Preview } from "../collections/preview.ts";
 import { LABEL, labelUnder, plainHost } from "./hosts.ts";
@@ -51,12 +51,6 @@ export type Waiting = "waking" | "starting" | "offline" | "failed";
 /** How long until a page waiting for it reloads, and a client asks again (seconds). */
 const AGAIN: Record<Waiting, number> = { waking: 5, starting: 3, offline: 30, failed: 30 };
 
-const escape = (text: string) =>
-  text.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
-  );
-
 /** What each says: its title, and a line under it. */
 const said = (why: Waiting, name: string, detail?: string): [string, string] =>
   ({
@@ -79,24 +73,13 @@ export const navigating = (request: Request): boolean =>
 export function waiting(request: Request, why: Waiting, name: string, detail?: string): Response {
   const seconds = AGAIN[why];
   const [title, line] = said(why, name, detail);
-  const headers = { "cache-control": "no-store", "retry-after": String(seconds) };
-  if (!navigating(request)) {
-    return new Response(`${title} ${line}`, {
-      status: 503,
-      headers: { ...headers, "content-type": "text/plain; charset=utf-8" },
-    });
-  }
-  const page = `<!doctype html><html lang="en"><meta charset="utf-8">` +
-    `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<meta http-equiv="refresh" content="${seconds}"><title>${escape(title)}</title>` +
-    // The browser's own colours, light or dark: it's on the preview's host, with no theme there.
-    `<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;` +
-    `place-items:center;font:16px/1.5 system-ui,sans-serif}main{max-width:28rem;` +
-    `padding:24px;text-align:center}h1{font-size:20px;margin:0 0 8px}p{margin:0;` +
-    `opacity:.7}</style>` +
-    `<main><h1>${escape(title)}</h1><p>${escape(line)}</p></main></html>`;
-  return new Response(request.method === "HEAD" ? null : page, {
+  if (navigating(request)) return waitingPage(request, { title, line, seconds });
+  return new Response(`${title} ${line}`, {
     status: 503,
-    headers: { ...headers, "content-type": "text/html; charset=utf-8" },
+    headers: {
+      "cache-control": "no-store",
+      "retry-after": String(seconds),
+      "content-type": "text/plain; charset=utf-8",
+    },
   });
 }

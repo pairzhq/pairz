@@ -16,35 +16,24 @@ import {
   type Everyone,
   namesIn,
   only,
+  type Place,
+  placeName,
   type Seen,
   seenIn,
   sees,
 } from "pairz/features/spaces/contract";
-import type { Card, Pointing, Workflow } from "../../contract.ts";
+import type { Card, NamedSpace, Pointing, Workflow } from "../../contract.ts";
 import { among } from "../among.ts";
 import { cardReads, type Cards, cardsRead } from "../cards.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
 
-/** A space as `space.reached` answers: with what the person may do there. */
-export type Place = {
-  _id: string;
-  name: string;
-  kind: string;
-  owner?: string;
-  archived?: string;
-  can?: string[];
-};
-
-/** What a place is called where it shows: yours is "Personal", `*` the org. */
-export const placeName = (p?: Pick<Place, "name" | "kind">, place?: string) =>
-  place === ALL ? "the org" : !p ? "this space" : p.kind === "personal" ? "Personal" : p.name;
+/** What a place is called in a sentence: `*` is the org. */
+export const placeSaid = (place: Place | undefined, id?: string): string =>
+  id === ALL ? "the org" : place ? placeName(place) : "this space";
 
 export const placesOf = (ctx: ViewContext<ReactNode>) =>
   ctx.db.collection("space").query<Place[]>("reached", {}).value;
-
-/** Whether the person may add to a space. */
-export const writes = (place?: Place) => !!place?.can?.includes("write") && !place.archived;
 
 /**
  * Where a workflow is looked at from: the space its address says, when it sees it; else its only
@@ -77,6 +66,8 @@ export type Loaded = {
   pointing?: Pointing;
   /** What they may do with the workflow, and with each card. */
   rights?: AllRights;
+  /** The spaces that see the workflow, by name, for who sees its every card. */
+  told?: NamedSpace[];
 };
 
 /** A workflow's cards seen at `place` once they're all there, with the latest `latest` of each finished column. */
@@ -100,6 +91,19 @@ export const rightsTo = (ctx: ViewContext<ReactNode>, lists: Seen[]): AllRights 
   }).value;
   return found && Object.fromEntries(each.map(([key], i) => [key, found[i]]));
 };
+
+/** The spaces that see these workflows, by name, of each whose every card they see. */
+export function toldOf(
+  ctx: ViewContext<ReactNode>,
+  workflows: Workflow[],
+): Record<string, NamedSpace[]> {
+  const ids = workflows.filter((w) => w.watch?.length).map((w) => w._id).sort();
+  return ids.length
+    ? ctx.db.collection("workflow").query<Record<string, NamedSpace[]>>("spaces", {
+      workflows: ids,
+    }).value ?? {}
+    : {};
+}
 
 /**
  * A workflow's cards seen at `place`, and who's in the spaces that see them (people, then agents,
@@ -150,7 +154,9 @@ export function workflowData(
     ? ctx.db.collection("card").query<Pointing>("pointing", { cards: cards.map((c) => c._id) })
       .value
     : undefined;
+  const told = toldOf(ctx, [workflow])[workflow._id];
   return {
+    ...(told ? { told } : {}),
     cards: rights ? cards : undefined,
     older: on?.older,
     ...(rights ? { rights } : {}),

@@ -11,8 +11,8 @@
  * refuse the cookie there too.) A name that can't be a partner's never
  * reaches the store.
  */
-import type { Route } from "pairz";
-import { json, navigating } from "../http.ts";
+import { navigating, type Route } from "pairz";
+import { json } from "../http.ts";
 import { partnerName, remember } from "../partners.ts";
 
 export const joinRoute: Route = async (request, { runtime, params, cookies }) => {

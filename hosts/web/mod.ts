@@ -52,6 +52,7 @@ export {
   useRefresh,
 } from "./surface.ts";
 export { LazyView } from "./lazy.tsx";
+export { addedOf } from "./added.ts";
 export { useOutputs, useSharedOutput } from "./outputs.ts";
 export {
   addressQuery,
@@ -69,6 +70,7 @@ export {
 export { Palette } from "./palette/palette.tsx";
 export {
   closePalette,
+  confirmStep,
   openPalette,
   type PaletteControl,
   type PaletteDialog,

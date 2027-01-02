@@ -91,30 +91,28 @@ export const detailsView = (t: { _id?: string }, ctx: ViewContext<ReactNode>): R
             label: say("seenLabel"),
             value: (
               <>
-                {fixed
-                  ? <Fixed ctx={ctx} thread={thread} list={list} outside={!!outside.length} />
-                  : (
-                    <SeenBy
-                      ctx={ctx}
-                      on="thread"
-                      id={thread._id}
-                      name={threadTitle(thread) ?? say("thisChat")}
-                      value={list}
-                      about={(to) =>
-                        Promise.resolve(
-                          thread.messages
-                            ? (
-                              <LazyView
-                                kind="chat.moving"
-                                item={{ _id: thread._id }}
-                                hints={{ in: to }}
-                                fallback={null}
-                              />
-                            )
-                            : null,
-                        )}
-                    />
-                  )}
+                {fixed ? <Fixed thread={thread} list={list} outside={!!outside.length} /> : (
+                  <SeenBy
+                    ctx={ctx}
+                    on="thread"
+                    id={thread._id}
+                    name={threadTitle(thread) ?? say("thisChat")}
+                    value={list}
+                    about={(to) =>
+                      Promise.resolve(
+                        thread.messages
+                          ? (
+                            <LazyView
+                              kind="chat.moving"
+                              item={{ _id: thread._id }}
+                              hints={{ in: to }}
+                              fallback={null}
+                            />
+                          )
+                          : null,
+                      )}
+                  />
+                )}
                 {showing
                   ? (
                     <p className="chat-details-note" role="status">
@@ -148,8 +146,7 @@ export const detailsView = (t: { _id?: string }, ctx: ViewContext<ReactNode>): R
 
 /** Who sees one that stays where it is, and why it does. */
 function Fixed(
-  { ctx, thread, list, outside }: {
-    ctx: ViewContext<ReactNode>;
+  { thread, list, outside }: {
     thread: Thread;
     list: Seen;
     outside: boolean;
@@ -157,7 +154,7 @@ function Fixed(
 ): ReactNode {
   return (
     <>
-      <SeenTag ctx={ctx} value={list} />
+      <SeenTag value={list} />
       <p className="chat-details-note">
         {say(
           outside

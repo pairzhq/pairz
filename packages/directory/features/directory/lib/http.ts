@@ -45,17 +45,6 @@ export const json = (value: unknown, status = 200): Response =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-/**
- * Whether a GET is a browser navigating (`Sec-Fetch-Mode: navigate`), or,
- * from one that doesn't say, one asking for a page (`Accept` with HTML).
- */
-export function navigating(request: Request): boolean {
-  if (request.method !== "GET") return false;
-  const mode = request.headers.get("sec-fetch-mode");
-  if (mode !== null) return mode === "navigate";
-  return /text\/html/.test(request.headers.get("accept") ?? "");
-}
-
 /** The orgs' runtimes the app gave the directory, by its resources. */
 export function orgsIn(resources: Resources): Runtimes {
   const orgs = settingsOf({ resources }).orgs;

@@ -10,15 +10,15 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import { ALL, seenIn } from "pairz/features/spaces/contract";
+import { aroundOf, makesAt, type Place, seenIn, tabOf } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
-import type { Workflow } from "../../contract.ts";
+import type { NamedSpace, Workflow } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
 import { type Cards, countSaid } from "../cards.ts";
 import { DEFAULT_COLUMNS } from "../columns.ts";
 import { NewWorkflow } from "./workflow-head.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
-import { cardsOn, type Place, placeName, placesOf, writes } from "./load.ts";
+import { cardsOn, placeSaid, toldOf } from "./load.ts";
 import { counted } from "./shown.ts";
 import STYLE from "./style.css.ts";
 
@@ -37,14 +37,11 @@ export const workflowsTabView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const page = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  // The org's page, filtered by a space: what that space sees, as it sees it.
-  const space = page === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : page;
+  const { place: page, from: space } = tabOf(item, ctx);
   const compact = ctx.hints.mode === "panel";
   const workflows = ctx.db.collection<Workflow>("workflow").find({ in: seenIn(space) }).value;
-  const places = placesOf(ctx);
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  if (!workflows || !places || !seeing) {
+  const around = aroundOf(ctx);
+  if (!workflows || !around) {
     return (
       <div className="workflows" aria-busy="true">
         {style}
@@ -55,9 +52,10 @@ export const workflowsTabView = (
       </div>
     );
   }
-  const place = places.find((p) => p._id === space);
+  const place = around.places.find((p) => p._id === space);
   // In the org, one is made for all spaces.
-  const can = page === ALL ? seeing.all : writes(place);
+  const can = makesAt(around, page);
+  const told = toldOf(ctx, workflows);
   const active = byMade(workflows.filter((w) => !w.archived));
   const archived = byMade(workflows.filter((w) => w.archived));
   if (active.length === 1) {
@@ -71,7 +69,7 @@ export const workflowsTabView = (
       <div className="workflows">
         {style}
         {workflow}
-        <Archived ctx={ctx} workflows={archived} space={space} />
+        <Archived workflows={archived} space={space} told={told} />
       </div>
     );
   }
@@ -92,6 +90,7 @@ export const workflowsTabView = (
         archived={archived}
         cards={cards}
         compact={compact}
+        told={told}
         hint={hintOf(ctx)}
       />
     </div>
@@ -99,7 +98,7 @@ export const workflowsTabView = (
 };
 
 function Workflows(
-  { ctx, page, space, place, can, active, archived, cards, compact, hint }: {
+  { ctx, page, space, place, can, active, archived, cards, told, compact, hint }: {
     ctx: ViewContext<ReactNode>;
     hint: string;
     /** The page it's on: a space's, or the org's (`*`), where one is made for all spaces. */
@@ -112,18 +111,21 @@ function Workflows(
     archived: Workflow[];
     /** What's read of each one's cards, by its id. */
     cards: Record<string, Cards | undefined>;
+    /** The spaces that see each, by name, of those whose every card they see. */
+    told: Record<string, NamedSpace[]>;
     compact: boolean;
   },
 ): ReactNode {
   const call: Call = ctx.call;
   const [making, setMaking] = useState(false);
   const [chosen, setChosen] = useState<string>();
-  const where = placeName(place, space);
+  const where = placeSaid(place, space);
+  const old = archived.length ? <Archived workflows={archived} space={space} told={told} /> : null;
   const form = making
     ? (
       <NewWorkflow
         space={page}
-        where={placeName(place, page)}
+        where={placeSaid(place, page)}
         onClose={() => setMaking(false)}
         call={call}
         open={!compact && active.length > 0}
@@ -141,7 +143,7 @@ function Workflows(
           call={call}
           hint={hint}
         />
-        {archived.length ? <Archived ctx={ctx} workflows={archived} space={space} /> : null}
+        {old}
         {form}
       </>
     );
@@ -194,14 +196,14 @@ function Workflows(
         {active.map((w) => (
           <WorkflowItem
             key={w._id}
-            ctx={ctx}
             workflow={w}
             space={space}
             on={cards[w._id]}
+            told={told[w._id]}
           />
         ))}
       </ul>
-      {archived.length ? <Archived ctx={ctx} workflows={archived} space={space} /> : null}
+      {old}
       {form}
     </>
   );
@@ -209,11 +211,11 @@ function Workflows(
 
 /** A workflow in a space's list: its name, what it's for, how its work stands, when it last changed. */
 function WorkflowItem(
-  { ctx, workflow, space, on }: {
-    ctx: ViewContext<ReactNode>;
+  { workflow, space, on, told }: {
     workflow: Workflow;
     space: string;
     on?: Cards;
+    told?: NamedSpace[];
   },
 ): ReactNode {
   const { cards: mine, older } = on ?? { cards: [], older: [] };
@@ -257,7 +259,7 @@ function WorkflowItem(
           <span>
             · <Time at={latest} />
           </span>
-          <SeenTag ctx={ctx} value={workflow.in} here={space} />
+          <SeenTag value={workflow.in} here={space} told={told} />
         </span>
       </a>
     </li>
@@ -265,17 +267,19 @@ function WorkflowItem(
 }
 
 function Archived(
-  { ctx, workflows, space }: {
-    ctx: ViewContext<ReactNode>;
+  { workflows, space, told }: {
     workflows: Workflow[];
     space: string;
+    told: Record<string, NamedSpace[]>;
   },
 ): ReactNode {
   return (
     <details className="workflows-archived">
       <summary>Archived ({workflows.length})</summary>
       <ul className="workflows-list">
-        {workflows.map((w) => <WorkflowItem key={w._id} ctx={ctx} workflow={w} space={space} />)}
+        {workflows.map((w) => (
+          <WorkflowItem key={w._id} workflow={w} space={space} told={told[w._id]} />
+        ))}
       </ul>
     </details>
   );

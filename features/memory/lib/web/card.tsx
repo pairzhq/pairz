@@ -76,7 +76,7 @@ export function MemoryCard(
             )
             : <Badge>{say("updated")}</Badge>
           : null}
-        {m.in ? <SeenTag ctx={ctx} value={m.in} {...(here ? { here } : {})} /> : null}
+        {m.in ? <SeenTag value={m.in} {...(here ? { here } : {})} /> : null}
         {from
           ? (
             <Button

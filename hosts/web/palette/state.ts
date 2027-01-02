@@ -106,6 +106,31 @@ export type PaletteDialog = {
   size?: "sm" | "md" | "lg";
 };
 
+/**
+ * A question before something's done: what it means (`note`), then doing it (`yes`), or going back
+ * (`keep`, in words): "Delete “Plan”?", with "Delete it" and "Keep it".
+ */
+export const confirmStep = (
+  { key, yes, keep = "Keep it", ...asked }: {
+    /** What it's about, by its kind: `document`. */
+    key: string;
+    title: string;
+    note: string;
+    yes: Omit<PaletteItem, "key">;
+    keep?: string;
+  },
+): PaletteStep => ({
+  ...asked,
+  confirm: true,
+  items: () => [{
+    title: "",
+    items: [
+      { ...yes, key: `${key}:yes` },
+      { key: `${key}:keep`, label: keep, icon: "close", run: (palette) => palette.back() },
+    ],
+  }],
+});
+
 type State = { open: boolean; steps: PaletteStep[] };
 
 let state: State = { open: false, steps: [] };

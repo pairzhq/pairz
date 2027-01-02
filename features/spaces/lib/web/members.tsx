@@ -537,7 +537,7 @@ function Row(
           {about ? <span className="space-row-what">{about}</span> : null}
           {one.seen
             ? one.seen.length
-              ? <SeenTag ctx={where.ctx} value={one.seen} {...(space ? { here: space._id } : {})} />
+              ? <SeenTag value={one.seen} {...(space ? { here: space._id } : {})} />
               : <span className="space-row-what">{say("agentNowhere")}</span>
             : null}
         </span>

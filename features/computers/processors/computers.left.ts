@@ -11,11 +11,11 @@ import { removeDesk } from "../lib/desks.ts";
 
 export default {
   on: "member.deleted",
+  where: { _id: { $regex: "\\|person:[^|]*$" } },
   run: async (ctx, event) => {
     const id = String(event.data._id);
     const at = id.lastIndexOf("|");
     const [space, member] = [id.slice(0, at), id.slice(at + 1)];
-    if (!member.startsWith("person:")) return;
     const person = member.slice("person:".length);
     const { db } = ctx.as();
     if (space === ORG) {

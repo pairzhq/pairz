@@ -386,7 +386,7 @@ export function talk(
   const list = within && !alone
     ? thread ? seenOf(ctx, thread) : seenOf(ctx, { in: [within] })
     : undefined;
-  const seen = list ? <SeenTag ctx={ctx} value={list} /> : undefined;
+  const seen = list ? <SeenTag value={list} /> : undefined;
   // Who answers in its space, and here by default, and what each is; and its people, for `@`.
   const team = ctx.db.collection("thread").query<Team>("agents", {
     ...(within ? { in: within } : {}),
