@@ -18,12 +18,13 @@ import { mcpClient } from "pairz/features/mcpClient";
 
 ## How it works
 
-Installed for the whole org (its owners and admins), for a space (its managers, under the org's
-policy) or for one person, each is used one way (`mode`): each person signs in with their own
-account, a space's manager signs in once for everyone there, or nobody signs in. Where one stands
-for each person (ready, as whom; needs them; needs its setup; waits on a manager or an admin) is one
-rule, `mcp.here`'s. The app is the client: tokens stay here, never on a computer, and every engine
-gets the tools through chat's one tool path.
+Each has a list of the spaces that see it (`in`): all of them (by the org's owners and admins), some
+(by who manages them, under the org's policy), or one person's Personal space, which goes with them
+wherever they work. Each is used one way (`mode`): each person signs in with their own account, a
+space's manager signs in once for everyone there, or nobody signs in. Where one stands for each
+person (ready, as whom; needs them; needs its setup; waits on a manager or an admin) is one rule,
+`mcp.here`'s. The app is the client: tokens stay here, never on a computer, and every engine gets
+the tools through chat's one tool path.
 
 A tool its server doesn't say only reads asks its person first. An agent uses the integrations its
 settings list (`integrations`; all, when absent; none, for one from outside that lists none),
@@ -59,10 +60,13 @@ It keeps 5 collections.
 | `mcpRegistration` | documents                  | `clientId`, `issuer`; private: `secret`                                                                                                                                                                                                                                                                                        |
 | `mcpServer`       | documents                  | `approved`, `asked`, `by`, `clientId`, `header`, `in`, `mode`, `name`, `setup`, `status`, `tools`, `url`, `usage`; private: `secret`                                                                                                                                                                                           |
 
+The access rules cover `mcpServer`: each document is in a space, and only those who reach the space
+reach it.
+
 ## What it lets callers do
 
-Of its 16 Actions, people may call all 16; agents may call 1; contacts and someone signed out may
-call none.
+Of its 18 Actions, people may call 16; agents may call 1; contacts and someone signed out may call
+none.
 
 | Action           | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                              |
 | ---------------- | ------ | ----- | ------- | ------ | --- | ------- | --------------------------------------------------------------------------------------------------------- |
@@ -86,26 +90,36 @@ call none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
+Only the app's own code calls `mcp.seen` and `mcp.upgradePersonal`: its features, its schedules and
+the system.
+
+| Action the app calls  | What it does                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `mcp.seen`            | Changes which spaces see an integration.                                           |
+| `mcp.upgradePersonal` | Makes the Personal space of who has integrations of their own, where there's none. |
+
 What each Action takes (`features.json` has each whole schema):
 
-| Action           | Required                        | Optional                                                                                 |
-| ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `mcp.add`        | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `header`, `later`, `mode`, `usage`                           |
-| `mcp.approve`    | `yes`                           | `connection`, `server`, `tools`                                                          |
-| `mcp.authorize`  | `connection`                    |                                                                                          |
-| `mcp.callback`   |                                 | `code`, `error`, `iss`, `state`                                                          |
-| `mcp.connect`    |                                 | `clientId`, `clientSecret`, `name`, `server`, `shared`, `space`, `token`, `tools`, `url` |
-| `mcp.disconnect` | `connection`                    |                                                                                          |
-| `mcp.edit`       | `server`                        | `clientId`, `clientSecret`, `url`                                                        |
-| `mcp.here`       |                                 | `space`                                                                                  |
-| `mcp.look`       |                                 | `server`, `url`                                                                          |
-| `mcp.pending`    | nothing                         |                                                                                          |
-| `mcp.policy`     |                                 | `spaces`                                                                                 |
-| `mcp.refresh`    |                                 | `connection`, `server`                                                                   |
-| `mcp.remove`     | `server`                        |                                                                                          |
-| `mcp.servers`    | nothing                         |                                                                                          |
-| `mcp.set`        | `connection`                    | `off`, `shared`, `toolsOff`                                                              |
-| `mcp.use`        | `tool`                          | `arguments`, `connection`, `server`                                                      |
+| Action                | Required                        | Optional                                                                                 |
+| --------------------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `mcp.add`             | `name`, `space`, `tools`, `url` | `clientId`, `clientSecret`, `header`, `later`, `mode`, `usage`                           |
+| `mcp.approve`         | `yes`                           | `connection`, `server`, `tools`                                                          |
+| `mcp.authorize`       | `connection`                    |                                                                                          |
+| `mcp.callback`        |                                 | `code`, `error`, `iss`, `state`                                                          |
+| `mcp.connect`         |                                 | `clientId`, `clientSecret`, `name`, `server`, `shared`, `space`, `token`, `tools`, `url` |
+| `mcp.disconnect`      | `connection`                    |                                                                                          |
+| `mcp.edit`            | `server`                        | `clientId`, `clientSecret`, `url`                                                        |
+| `mcp.here`            |                                 | `space`                                                                                  |
+| `mcp.look`            |                                 | `server`, `url`                                                                          |
+| `mcp.pending`         | nothing                         |                                                                                          |
+| `mcp.policy`          |                                 | `spaces`                                                                                 |
+| `mcp.refresh`         |                                 | `connection`, `server`                                                                   |
+| `mcp.remove`          | `server`                        |                                                                                          |
+| `mcp.seen`            | `id`, `in`                      |                                                                                          |
+| `mcp.servers`         | nothing                         |                                                                                          |
+| `mcp.set`             | `connection`                    | `off`, `shared`, `toolsOff`                                                              |
+| `mcp.upgradePersonal` | nothing                         |                                                                                          |
+| `mcp.use`             | `tool`                          | `arguments`, `connection`, `server`                                                      |
 
 It answers 2 routes over HTTP:
 

@@ -30,10 +30,12 @@ import { documents } from "@pairz/work";
 - **Agents' tools,** wherever a conversation is in a space: `list_documents`, `read_document`,
   `write_document`, `append_document`, `edit_document`. Each change reads and writes in one
   transaction, so agents never conflict, and it's a version like any.
-- **Shared in spaces** (spaces' `shared` resource): the access feature's rules keep every read and
-  write to what the actor reaches; a viewer reads, an editor writes, and anyone who reads a document
-  may say they're there. Nothing outside writes them directly (the REST API, a browser's socket):
-  only the Actions keep every save a version, by whom it was.
+- **Seen by** a space, several, or all of them (`in`, a list; spaces' `shared` resource): the access
+  feature's rules keep every read and write to what the actor reaches; a viewer reads, an editor of
+  a space that sees one writes, and anyone who reads it may say they're there. Who may in every
+  space on its list deletes it and says who sees it (`seen.set`), its history with it. In the org's
+  page, and by who runs the org, one is made for all spaces. Nothing outside writes them directly
+  (the REST API, a browser's socket): only the Actions keep every save a version, by whom it was.
 
 Its front end is `documentsWeb` (`@pairz/work/web`); what other code may import,
 `@pairz/work/contract`.
@@ -61,11 +63,12 @@ Its named queries read for callers, as the rules let them:
 | ------------------------- | ---------------------------------------------- |
 | `document.list`           | people, agents for a person, keys and routines |
 | `document.recent`         | people, agents for a person, keys and routines |
+| `document.rights`         | people, agents for a person, keys and routines |
 | `documentVersion.history` | people, agents for a person, keys and routines |
 
 ## What it lets callers do
 
-Of its 6 Actions, people and agents may call all 6; contacts and someone signed out may call none.
+Of its 7 Actions, people and agents may call 6; contacts and someone signed out may call none.
 
 | Action              | Person | Agent | Contact | Anyone | Key | What it does                                                                                                                   |
 | ------------------- | ------ | ----- | ------- | ------ | --- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -78,6 +81,12 @@ Of its 6 Actions, people and agents may call all 6; contacts and someone signed 
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
+Only the app's own code calls `document.seen`: its features, its schedules and the system.
+
+| Action the app calls | What it does                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `document.seen`      | Shows a document to other spaces, its history with it (spaces' seen.set calls it). |
+
 What each Action takes (`features.json` has each whole schema):
 
 | Action              | Required                    | Optional        |
@@ -88,6 +97,7 @@ What each Action takes (`features.json` has each whole schema):
 | `document.rename`   | `document`, `title`         |                 |
 | `document.restore`  | `document`, `version`       |                 |
 | `document.save`     | `base`, `document`, `text`  | `title`         |
+| `document.seen`     | `id`                        | `in`            |
 
 Agents act through its 5 tools, as whoever they work for:
 

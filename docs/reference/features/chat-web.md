@@ -21,12 +21,12 @@ import { chatWeb } from "pairz/features/chat/web";
 
 With spaces' front end, a space's chats: its Chats tab (`chats`, searchable; the archived ones apart
 at its end, folded, `chats.archived`) and, under it in the sidebar, its latest (`chats.recent`),
-through spaces' `spaceTabs` and `spaceSidebar` resources (named here; chat imports nothing of
-spaces'). A chat's header, a list's row and the palette rename, move, archive and restore it
-(`chat.archive`); archived, its page says so, with Restore. In the command palette (the web shell's
-`palette`): chats to go to, a new one, and moving the one open to another space, through spaces'
-picker (`space.pick`, by name), as each chat's menu does; before it moves, who'll see it there and
-what it drew on (`chat.moving`, from `thread.moving`).
+through spaces' `tabs` and `spaceSidebar` resources (named here; chat imports nothing of spaces'). A
+chat's header, a list's row and the palette rename, move, archive and restore it (`chat.archive`);
+archived, its page says so, with Restore. In the command palette (the web shell's `palette`): chats
+to go to, a new one, and moving the one open to another space, through spaces' picker (`space.pick`,
+by name), as each chat's menu does; before it moves, who'll see it there and what it drew on
+(`chat.moving`, from `thread.moving`).
 
 A chat shared with someone outside its space (a contact) has staff notes beside it (`chat.notes`:
 its team's alone, in a lane opened from its header, or a switch on a phone), where agents look
@@ -91,13 +91,14 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `channels`, `chat.asks`, `chat.files`, `chat.moving`, `chat.notes`,
-  `chat.palette`, `chat.replies`, `chat.responder`, `chat.thread-menu`, `chat.threads`,
-  `chat.waiting`, `chat.waiting.rail`, `chats`, `chats.archived`, `chats.others`, `chats.recent`,
-  `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`, `web.message`, `web.thread`.
+- **On the web:** `channels`, `chat.asks`, `chat.details`, `chat.files`, `chat.moving`,
+  `chat.notes`, `chat.palette`, `chat.replies`, `chat.responder`, `chat.thread-menu`,
+  `chat.threads`, `chat.waiting`, `chat.waiting.rail`, `chats`, `chats.archived`, `chats.others`,
+  `chats.recent`, `file`, `home`, `new-thread`, `new-thread.rail`, `web.live`, `web.message`,
+  `web.thread`.
 - **What it adds to resources:** `conversation` (`asks`), `palette` (`chats`), `sidebar` (`asks`,
-  `start`), `spaceSidebar` (`chats`), `spaceTabs` (`chats`, `files`), `suggestions` (`draft`,
-  `explain`, `names`, `week`), `threads` (`create`, `landing`, `named`, `replies`).
+  `start`), `spaceSidebar` (`chats`), `suggestions` (`draft`, `explain`, `names`, `week`), `tabs`
+  (`chats`, `files`), `threads` (`create`, `landing`, `named`, `replies`).
 
 ## What it needs
 

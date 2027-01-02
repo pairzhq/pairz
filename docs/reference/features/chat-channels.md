@@ -51,17 +51,18 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `spaceSidebar` (`chats`), `spaceTabs` (`chats`), `threads`
-  (`create`, `landing`, `named`, `replies`, `starter`), `words` (`chat.addNamed`,
-  `chat.addNamedNote`, `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`,
-  `chat.addNamedTitle`, `chat.addNamedTo`, `chat.allChats`, `chat.archiveThisChat`,
+- **What it adds to resources:** `spaceSidebar` (`chats`), `tabs` (`chats`), `threads` (`create`,
+  `landing`, `named`, `replies`, `starter`), `words` (`chat.addNamed`, `chat.addNamedNote`,
+  `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`, `chat.addNamedTitle`,
+  `chat.addNamedTitleAll`, `chat.addNamedTo`, `chat.allChats`, `chat.archiveThisChat`,
   `chat.archivedNone`, `chat.archivedTitle`, `chat.chatMore`, `chat.chats`, `chat.inThisChat`,
   `chat.keptNamed`, `chat.landing`, `chat.latestChats`, `chat.missingTitle`, `chat.moreChats`,
   `chat.moveThisChat`, `chat.namedList`, `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`,
   `chat.noChatsTitle`, `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`,
   `chat.otherThreadsNote`, `chat.renamePlaceholder`, `chat.renameThisChat`,
   `chat.responderThisChat`, `chat.restoreThisChat`, `chat.searchChats`, `chat.searchChatsLabel`,
-  `chat.thisChat`, `chat.thisChatGroup`, `spaces.addNamed`, `spaces.answersAbout`).
+  `chat.seenAsAbove`, `chat.thisChat`, `chat.thisChatGroup`, `spaces.addNamed`,
+  `spaces.answersAbout`).
 
 ## What it needs
 

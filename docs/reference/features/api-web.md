@@ -17,7 +17,7 @@ import { apiWeb } from "pairz/features/api/web";
 
 ## How it works
 
-The developer API's web front end, for the browser: a space's API tab (spaces' `spaceTabs`), where a
+The developer API's web front end, for the browser: a space's API tab (spaces' `tabs`), where a
 person makes keys for their code there, picking what each may use from presets (the `apiPresets`
 resource) or one by one, sees its secret once, follows when each was last used, reads each one's
 reference and revokes it; with what to paste in a terminal to try it; the space's keys among its
@@ -42,7 +42,7 @@ Its Views show on the web.
 
 - **On the web:** `api.keys`, `api.members`, `api.palette`.
 - **What it adds to resources:** `apiPresets` (`chat`, `read`), `palette` (`api`), `spaceMembers`
-  (`api`), `spaceTabs` (`api`).
+  (`api`), `tabs` (`api`).
 
 ## What it needs
 

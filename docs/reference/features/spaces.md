@@ -18,16 +18,18 @@ import { spaces } from "pairz/features/spaces";
 ## How it works
 
 - **Spaces** hold documents (a document of a shared collection is `in` one) and have members:
-  people, agents, or other spaces, each with a role. A space that's a member of another draws on it.
+  people, or other spaces, each with a role. A space that's a member of another draws on it.
   Everyone has a Personal space (`space.personal`); shared spaces are for working with others, and
   those who manage one rename it (`space.rename`).
 - **Invitations:** people join a shared space by accepting an invitation to the email they sign in
   with (`invitation.send`, `invitation.accept`, `invitation.decline`); sending one never says if the
   address has an account. A request someone makes to join is granted (`request.grant`).
-- **Agents are members:** each one on its own (`agent:maya`), a viewer or an editor. A new space
-  starts with the app's default agents, the first its default responder (`space.agent` changes
-  which); a manager adds any agent they've met. Chat asks who works in a space through its `roster`
-  resource (`space.roster`): only they answer there.
+- **Agents work where their list says** (`in`: lib/agents.ts): one space, several, or all of them
+  and new ones. Who manages every space on it changes it (`seen.set`); who manages one takes out, or
+  brings in, an agent the app declares or all spaces have. The app's default agents work everywhere
+  until someone says otherwise. Chat asks who works at a place through its `roster` resource
+  (`space.roster`): only they answer there, the space's default responder, or the org's, first
+  (`space.agent`).
 - **Reach:** an actor reaches the spaces they're a member of, and the spaces those draw on, with
   what the roles along the path allow. An agent acting for someone (`actor.for`) reaches what both
   reach. A space with the public as a viewer is read by everyone: the public, and every person,
@@ -76,7 +78,7 @@ resources: {
 } // documents say where: `in`
 resources: {
   shared: {
-    board: {
+    workflow: {
       field: "space";
     }
   }
@@ -90,12 +92,13 @@ resources: {
 
 ## What it keeps
 
-It keeps 5 collections, each on the record: every change to one is an event.
+It keeps 6 collections, each on the record: every change to one is an event.
 
 | Collection   | Kept as   | Fields                                                   |
 | ------------ | --------- | -------------------------------------------------------- |
 | `invitation` | documents | `at`, `by`, `email`, `name`, `role`, `space`             |
 | `member`     | documents | `contacts`, `member`, `on`, `role`, `space`, `until`     |
+| `org`        | documents | `agent`                                                  |
 | `profile`    | documents | `at`, `name`, `picture`                                  |
 | `request`    | documents | `at`, `by`, `member`, `reason`, `space`                  |
 | `space`      | documents | `agent`, `archived`, `declared`, `kind`, `name`, `owner` |
@@ -105,15 +108,18 @@ Its named queries read for callers, as the rules let them:
 | Query              | Who outside runs it                            |
 | ------------------ | ---------------------------------------------- |
 | `invitation.mine`  | people, agents for a person, keys and routines |
+| `member.counts`    | people, agents for a person, keys and routines |
+| `member.who`       | people, agents for a person, keys and routines |
 | `profile.names`    | people, agents for a person, keys and routines |
 | `profile.pictures` | people, agents for a person, keys and routines |
 | `request.open`     | people, agents for a person, keys and routines |
 | `space.handoffs`   | people, agents for a person, keys and routines |
 | `space.reached`    | people, agents for a person, keys and routines |
+| `space.seeing`     | people, agents for a person, keys and routines |
 
 ## What it lets callers do
 
-Of its 28 Actions, people may call 22; agents may call 8; contacts and someone signed out may call
+Of its 32 Actions, people may call 24; agents may call 10; contacts and someone signed out may call
 none.
 
 | Action               | Person | Agent | Contact | Anyone | Key | Routine | What it does                                                                                                               |
@@ -133,7 +139,9 @@ none.
 | `org.uninvite`       | yes    | no    | no      | no     | no  | no      | Takes back an invitation to the org.                                                                                       |
 | `request.deny`       | yes    | no    | no      | no     | no  | no      | Turns a request down.                                                                                                      |
 | `request.grant`      | yes    | no    | no      | no     | no  | no      | Lets in whoever a request is for, with a role (viewer by default).                                                         |
-| `space.agent`        | yes    | yes   | no      | no     | yes | yes     | Sets a space's default responder: an agent working there, or none.                                                         |
+| `seen.count`         | yes    | yes   | no      | no     | yes | yes     | How many people would see something seen by these spaces, and how many are guests.                                         |
+| `seen.set`           | yes    | yes   | no      | no     | yes | yes     | Say which spaces see something: a list of spaces, or all of them.                                                          |
+| `space.agent`        | yes    | yes   | no      | no     | yes | yes     | Sets the default responder of a space, or the org's (`*`): an agent, or none.                                              |
 | `space.archive`      | yes    | yes   | no      | no     | yes | yes     | Archives a space you manage, or brings it back.                                                                            |
 | `space.can`          | yes    | yes   | no      | no     | yes | yes     | Whether you may read, write in or manage a space.                                                                          |
 | `space.create`       | yes    | no    | no      | no     | no  | no      | Makes a space (a shared one, an org…); its maker manages it.                                                               |
@@ -144,50 +152,57 @@ none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `member.expire`, `org.join`, `org.seats`, `org.summary`, `space.keep`
-and `space.roster`: its features, its schedules and the system.
+Only the app's own code calls `member.expire`, `member.upgradeAgents`, `org.join`, `org.seats`,
+`org.summary`, `space.agents`, `space.keep` and `space.roster`: its features, its schedules and the
+system.
 
-| Action the app calls | What it does                                                                           |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `member.expire`      | Ends a membership whose time is up.                                                    |
-| `org.join`           | Lets someone into the org, with a role the first time (member by default): the host's. |
-| `org.seats`          | How many people count as the org's seats: everyone but its guests.                     |
-| `org.summary`        | How big the org is: its people and spaces, for the platform console.                   |
-| `space.keep`         | Makes or keeps a space the app declares, as declared.                                  |
-| `space.roster`       | Who's in a space: its agents, its default responder, and its people.                   |
+| Action the app calls   | What it does                                                                           |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `member.expire`        | Ends a membership whose time is up.                                                    |
+| `member.upgradeAgents` | Makes each agent's list of where it works from its memberships, which go.              |
+| `org.join`             | Lets someone into the org, with a role the first time (member by default): the host's. |
+| `org.seats`            | How many people count as the org's seats: everyone but its guests.                     |
+| `org.summary`          | How big the org is: its people and spaces, for the platform console.                   |
+| `space.agents`         | Where every agent works, and in which of these spaces.                                 |
+| `space.keep`           | Makes or keeps a space the app declares, as declared.                                  |
+| `space.roster`         | Who's in a space: its agents, its default responder, and its people.                   |
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action               | Required                   | Optional                  |
-| -------------------- | -------------------------- | ------------------------- |
-| `invitation.accept`  | `invitation`               |                           |
-| `invitation.decline` | `invitation`               |                           |
-| `invitation.send`    | `email`, `space`           | `role`                    |
-| `member.expire`      | `member`, `space`, `until` |                           |
-| `member.remove`      | `member`, `space`          | `on`                      |
-| `member.set`         | `member`, `role`, `space`  | `contacts`, `on`, `until` |
-| `org.invite`         | `email`                    | `role`                    |
-| `org.invites`        | nothing                    |                           |
-| `org.join`           | `person`                   | `role`                    |
-| `org.me`             | nothing                    |                           |
-| `org.people`         | nothing                    |                           |
-| `org.remove`         | `person`                   | `to`                      |
-| `org.rename`         | `name`                     |                           |
-| `org.role`           | `person`, `role`           |                           |
-| `org.seats`          | nothing                    |                           |
-| `org.summary`        | nothing                    |                           |
-| `org.uninvite`       | `email`                    |                           |
-| `request.deny`       | `id`                       |                           |
-| `request.grant`      | `id`                       | `role`                    |
-| `space.agent`        | `agent`, `space`           |                           |
-| `space.archive`      | `archived`, `space`        |                           |
-| `space.can`          | `space`, `verb`            |                           |
-| `space.create`       | `name`                     | `id`, `kind`              |
-| `space.keep`         | `id`                       |                           |
-| `space.leave`        | `space`                    |                           |
-| `space.personal`     | nothing                    |                           |
-| `space.rename`       | `name`, `space`            |                           |
-| `space.roster`       | `space`                    |                           |
+| Action                 | Required                   | Optional                  |
+| ---------------------- | -------------------------- | ------------------------- |
+| `invitation.accept`    | `invitation`               |                           |
+| `invitation.decline`   | `invitation`               |                           |
+| `invitation.send`      | `email`, `space`           | `role`                    |
+| `member.expire`        | `member`, `space`, `until` |                           |
+| `member.remove`        | `member`, `space`          | `on`                      |
+| `member.set`           | `member`, `role`, `space`  | `contacts`, `on`, `until` |
+| `member.upgradeAgents` | nothing                    |                           |
+| `org.invite`           | `email`                    | `role`                    |
+| `org.invites`          | nothing                    |                           |
+| `org.join`             | `person`                   | `role`                    |
+| `org.me`               | nothing                    |                           |
+| `org.people`           | nothing                    |                           |
+| `org.remove`           | `person`                   | `to`                      |
+| `org.rename`           | `name`                     |                           |
+| `org.role`             | `person`, `role`           |                           |
+| `org.seats`            | nothing                    |                           |
+| `org.summary`          | nothing                    |                           |
+| `org.uninvite`         | `email`                    |                           |
+| `request.deny`         | `id`                       |                           |
+| `request.grant`        | `id`                       | `role`                    |
+| `seen.count`           | `in`                       |                           |
+| `seen.set`             | `on`, `id`, `in`           |                           |
+| `space.agent`          | `space`                    | `agent`                   |
+| `space.agents`         | `spaces`                   |                           |
+| `space.archive`        | `archived`, `space`        |                           |
+| `space.can`            | `space`, `verb`            |                           |
+| `space.create`         | `name`                     | `id`, `kind`              |
+| `space.keep`           | `id`                       |                           |
+| `space.leave`          | `space`                    |                           |
+| `space.personal`       | nothing                    |                           |
+| `space.rename`         | `name`, `space`            |                           |
+| `space.roster`         | `space`                    |                           |
 
 Agents act through its tool, as whoever they work for:
 
@@ -212,8 +227,8 @@ Its Views show to the model.
 
 ## What it needs
 
-Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `orgTeams`, `roles`,
-`shared` and `spaces`, resource kinds the app and other features fill.
+Nothing to set. It reads `agents`, `directory`, `names`, `org`, `orgPeople`, `roles`, `shared` and
+`spaces`, resource kinds the app and other features fill.
 
 ## What it requires
 
@@ -225,7 +240,6 @@ It ships with `pairz@1.0.0-rc.134`.
 
 Some of its work starts without a caller: an event, or the time.
 
-- `spaces.agentGone` runs on `agent.deleted`.
 - `spaces.orgPeople` runs on `credential.created` or `person.created`.
 - `spaces.profile` runs on `person.created` or `person.updated`.
 

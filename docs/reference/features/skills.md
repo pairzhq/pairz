@@ -23,16 +23,16 @@ besides (references, templates, scripts).
 - **From code**, the `skills` resource, plain objects:
   `skills: { planning: { description, instructions, files?: { "templates.md": "…" } } }`. The
   feature ships one, opt-in: `planning` (`resources: { skills: { planning } }`).
-- **Made by people:** a space's skills (`skill`), which its managers make, change and delete
-  (`skill.create`, `skill.update`, `skill.delete`) and everyone there, and their agents, use.
-  Without the access feature, every skill is everyone's.
-- **The org's own** (`in: "*"`), made by its owners and admins: kept once, and used in every space,
-  by its people and the agents working for them. Someone from outside never reads one, nor does an
-  agent answering them.
+- **Made by people** (`skill`), each kept once, with a list of the spaces that see it: one, several,
+  or all of them (`skill.create` takes the place it's for, and `seen.set` changes the list). Who
+  manages those spaces makes, changes and deletes it (`skill.update`, `skill.delete`): for one all
+  spaces see, the org's owners and admins. Everyone there, and their agents, use it; guests, one all
+  spaces see only when it's marked for them. Someone from outside never reads one, nor does an agent
+  answering them. A name is used once in a space.
 - **What agents see:** each turn's system text lists the name and purpose of each skill the agent
-  has in that conversation (the app's, the org's and its space's, by name, so the prompt cache holds
-  until one changes), and `read_skill { name, file? }` reads one when a task calls for it. An agent
-  definition may name the skills it gets (`skills: ["planning"]`); without it, all of them.
+  has in that conversation (the app's, and those everyone there sees, by name, so the prompt cache
+  holds until one changes), and `read_skill { name, file? }` reads one when a task calls for it. An
+  agent definition may name the skills it gets (`skills: ["planning"]`); without it, all of them.
 
 Built on chat's extension points (a `context` and a tool it offers), so chat pays nothing without
 it.
@@ -63,7 +63,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 3 Actions, people and agents may call all 3; contacts and someone signed out may call none.
+Of its 4 Actions, people and agents may call 3; contacts and someone signed out may call none.
 
 | Action         | Person | Agent | Contact | Anyone | Key | What it does                                                             |
 | -------------- | ------ | ----- | ------- | ------ | --- | ------------------------------------------------------------------------ |
@@ -73,12 +73,19 @@ Of its 3 Actions, people and agents may call all 3; contacts and someone signed 
 
 An agent works for a person, and calls what both may. A key calls only what its scope names.
 
+Only the app's own code calls `skill.seen`: its features, its schedules and the system.
+
+| Action the app calls | What it does                                             |
+| -------------------- | -------------------------------------------------------- |
+| `skill.seen`         | Changes which spaces see a skill, and its files with it. |
+
 What each Action takes (`features.json` has each whole schema):
 
 | Action         | Required                                    | Optional                                       |
 | -------------- | ------------------------------------------- | ---------------------------------------------- |
 | `skill.create` | `description`, `in`, `instructions`, `name` | `files`                                        |
 | `skill.delete` | `skill`                                     |                                                |
+| `skill.seen`   | `id`, `in`                                  |                                                |
 | `skill.update` | `skill`                                     | `description`, `files`, `instructions`, `name` |
 
 Agents act through its tool, as whoever they work for:

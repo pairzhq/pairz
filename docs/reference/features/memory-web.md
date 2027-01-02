@@ -18,7 +18,7 @@ import { memoryWeb } from "pairz/features/memory/web";
 
 ## How it works
 
-With spaces' front end, it's a space's Memories tab: what was learned there (spaces' `spaceTabs`
+With spaces' front end, it's a space's Memories tab: what was learned there (spaces' `tabs`
 resource, named here); at `/memories`, everything. Each memory moves to another space, from its menu
 or the command palette (the web shell's `palette`), through spaces' picker (`space.pick`, by name).
 Add it beside the web shell.
@@ -36,7 +36,7 @@ Nobody calls it: it has no Actions, tools or routes.
 Its Views show on the web.
 
 - **On the web:** `memories`, `memory.palette`, `memory.pick`.
-- **What it adds to resources:** `palette` (`memory`), `spaceTabs` (`memories`).
+- **What it adds to resources:** `palette` (`memory`), `tabs` (`memories`).
 
 ## What it needs
 

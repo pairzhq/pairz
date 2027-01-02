@@ -1,3 +1,112 @@
+## Unreleased
+
+### Changed
+
+- **Everything belongs to the org, and says which spaces see it.** A document, a channel, a
+  workflow, a card, a routine, a skill, an integration, an agent, a plugin, a variable and a memory
+  each keep one list, `in`: one space, several, or all of them and new ones (`"*"`), less those left
+  out (`["*", "-", "-hr"]`), and guests too when marked (`["*", "*guests"]`). One rule reads it
+  (`list: true` in `shared`), and one control, "Seen by", changes it (`SeenBy`, the Action
+  `seen.set`):
+  - **Who reads:** whoever is in a space that sees it, and everyone in the org for what all spaces
+    see. Guests read what names their space, and what's marked for them.
+  - **Who works on it:** whoever may write in one of those spaces. For all spaces, everyone in the
+    org but guests.
+  - **Who makes, deletes, manages or shows it to others:** whoever may in every space on its list.
+    For all spaces, the org's owners and admins. A space's managers may also take their own space
+    off something others see.
+  - **An agent at work reads what everyone where it works sees,** and its person's own Personal
+    space. In a channel of Alpha and Beta, only what both see. Where guests read, it doesn't bring
+    up what all spaces see unless that's marked for guests. It asks its person before it shows
+    anything to more people, saying how many.
+  - **What's part of something follows it.** A chat's messages and a document's versions say where
+    they are (`placeOf`), and nothing on them changes while one space sees the whole.
+- **Boards are workflows, and the board is how you look at their cards.** The names are below.
+- **A workflow may be seen by several spaces, each with its own cards.** The org's page shows all
+  that its reader may see, each card with its spaces. A card may name several spaces, or all. Spaces
+  on `watch` see every card.
+- **A workflow is set up in one place, Setup:** its columns with their stages and what each starts,
+  its fields, who sees it and who sees every card. The dialogs for Fields, Stage (rc.126) and "When
+  a card enters" are gone. "Run now" lists the latest 20 cards and finds the rest by title.
+- **The org opens like a space, at `/org`:** an Overview, the same tabs over all its spaces, and
+  Settings (About, Models, Billing, Usage, Partner). A tab can be shown as one space sees it. The
+  separate org page is gone, and every address still opens its tab. An app of one org has the page
+  too. Guests don't.
+- **A channel may be seen by several spaces or by all.** Its header says who reads what's written
+  there. Opening it to more first says how many people and guests would read how many messages and
+  files. A long chat moves in the background, in pages.
+- **An agent says where it works, in its list.** It was a member of each space, copied into every
+  new one. The app's default agents work everywhere until someone says otherwise. The org has a
+  default responder too, for channels several spaces see and spaces that chose nobody.
+- **A plugin is installed once, for the spaces on its list,** with one workflow and routines that
+  run in each. A space no longer turns on what the whole org has (rc.120).
+- **A routine runs once in each space on its list,** two seconds apart. Something that happens
+  starts it once.
+- **Variables say which spaces have them.** A name is there once in each space. Those of all spaces
+  never go to guests or Personal spaces.
+- **Members is one screen,** for the org and its spaces, people and agents, and a tab of its own.
+- **Your computers and your connected apps are tabs of your Personal space.** `/computers` and
+  `/connected-tools` open them.
+
+### Added
+
+- **Cards point to cards:** a field of type `card`, one or several. The other card says "Linked
+  from". Who can't see a card reads "A card you can't see", and never its title.
+- **`reshapes` on a feature:** how what an older release stored becomes what this one reads, a page
+  at a time, as an org opens and before anything runs, with a way back (`unshape`).
+- **An index may hold a list,** with an entry for each of its values, in every store: what names one
+  of some spaces is found as fast among 100,000 documents as among 1,000. `"in.1"` is a path, and
+  `$elemMatch` takes several conditions on one element, `$regex` among them.
+- **Agents have `list_agents` and `change_agent`,** and `update_workflow` does what Setup does, each
+  for its person and on their yes where a person would be asked.
+- `tabs`, `overview` with `Glance`, `placePath`, `useOrg`, `SeenBy`, `SeenTag`, `SeenPick`,
+  `seen.set`, `seen.count`, `member.who`, `member.counts`, the shell's `moved`, `undoUpgrade`, and
+  `PriceRule.spaceIn`.
+
+### Fixed
+
+- **Someone in a space with no role in the org no longer reads who's in the org.**
+- **A contact a document is shared with reads it as it is, not what it said before.**
+
+### Upgrading
+
+- **Stored data moves by itself, once, as each org opens.** Nobody uses an org while it does, and a
+  page says so. Let the old release finish what it's doing before you switch: an event it recorded
+  and hadn't delivered keeps its old names.
+- **Going back to rc.134** takes two calls with the app stopped, before the older release starts:
+  `seated` (`pairz/features/spaces`), then `unshape`. What several spaces see goes back to the first
+  on its list.
+- **`in` is a list** on `document`, `thread`, `workflow` (was `board`), `card`, `routine`, `skill`,
+  `agent`, `memory`, `mcpServer`, `envVar` (was `space`) and `pluginInstall` (was `space`). Read it
+  with `spaceIn`, `placeIn`, `sees` or `seenIn`. `ctx.in` may be `"*"`, `"*guests"` or
+  `thread:<id>`.
+- **Boards' names:** the features `boards`, `boardsWeb` are `workflows`, `workflowsWeb`. The
+  collection `board` is `workflow`, and so is a card's field. The Actions, events and scopes
+  `board.*`, `board:*` are `workflow.*`, `workflow:*`. The tools `list_boards`, `read_board`,
+  `create_board`, `update_board` are `list_workflows`, `read_workflow`, `create_workflow`,
+  `update_workflow`; card tools keep their names, and their `board` is `workflow`. `boardUses`,
+  `boardColumnItems`, `boardsText` are `workflowUses`, `workflowColumnItems`, `workflowsText`. The
+  Views `board`, `board.*`, `boards.*` are `workflow`, `workflow.*`, `workflows.*`. The types and
+  helpers `Board…`, `boardPath`, `boardsTab` are `Workflow…`, `workflowPath`, `workflowsTab`, and
+  the words `boards.*` are `workflows.*`. `/board/<id>` leads to `/workflow/<id>`. Saved agents,
+  routines, prices, keys and installed plugins are changed for you; words people wrote aren't.
+- **A plugin made before says `boards`,** and is refused with what to write: `workflows`,
+  `{{workflow.x}}`, `doc.workflow`. Those installed go on working.
+- **`spaceTabs` and `orgSettings` are `tabs`** (`PageTab`). Give what was a space's tab
+  `for: "space"`, and an org's section `for: "org", under: "settings"`, unless it serves both. On
+  the org's page a View's item is `{ _id: "*" }`.
+- **Agents are no longer members:** `member.set` with an agent, their viewer role, `orgTeams`,
+  `agent.restore`, `agent.brought`, `joinEverywhere`, `leaveEverywhere`, `joinSpace`, `seatsOf` and
+  `broughtTo` are gone. Call `seen.set { on: "agent", id, in }`. An agent that only read a space is
+  taken off it.
+- **`memory.move` is gone** (`seen.set`), `chat.move` answers `{ to }`, and a routine's `last` isn't
+  stored.
+- **The Views** `computers`, `computer.yours`, `connected-tools`, `space.members`, `org.members`,
+  `plugins.space`, `plugins.org`, `mcp.space` and `mcp.org` are gone: `members`, `plugins.place`,
+  `mcp.place`, and a Personal space's tabs. Signing in to an app returns with
+  `?mcp=connected|failed`.
+- Each conversation's first prompt is read whole by the provider once, as tools' names changed.
+
 ## 1.0.0-rc.134 — 2027-01-01
 
 ### Fixed

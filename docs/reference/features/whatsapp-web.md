@@ -17,7 +17,7 @@ import { whatsappWeb } from "pairz/features/whatsapp/web";
 
 ## How it works
 
-WhatsApp's web front end, for the browser: a space's WhatsApp tab (spaces' `spaceTabs`): its number
+WhatsApp's web front end, for the browser: a space's WhatsApp tab (spaces' `tabs`): its number
 (connecting one, by those who manage the space; its webhook; replacing its token; disconnecting it),
 and your phone: linking it with a code you send from WhatsApp, and where your messages go; and, in
 the command palette, getting there from a space. Add it beside the web shell and spaces' front end:
@@ -39,7 +39,7 @@ Nobody calls it: it has no Actions, tools or routes.
 Its Views show on the web.
 
 - **On the web:** `whatsapp.palette`, `whatsapp.space`.
-- **What it adds to resources:** `palette` (`whatsapp`), `spaceTabs` (`whatsapp`).
+- **What it adds to resources:** `palette` (`whatsapp`), `tabs` (`whatsapp`).
 
 ## What it needs
 

@@ -1,6 +1,6 @@
 ---
 title: "work-pt-br"
-description: "Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`."
+description: "Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`, `columnActions.*` and `documents.*`."
 section: "Reference"
 order: 3
 ---
@@ -9,7 +9,7 @@ order: 3
 
 # work-pt-br
 
-Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`,
+Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`,
 `columnActions.*` and `documents.*`.
 
 ```ts
@@ -18,14 +18,14 @@ import { workPtBr } from "@pairz/work/web";
 
 ## How it works
 
-Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`,
+Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`,
 `columnActions.*` and `documents.*`: the package's WORDS.md): a feature of the page's, after
-`boardsWeb` and `documentsWeb` and after Pairz's `ptBR`, so an app's own feature after it still has
-the last word.
+`workflowsWeb` and `documentsWeb` and after Pairz's `ptBR`, so an app's own feature after it still
+has the last word.
 
 ```ts
-import { boardsWeb, documentsWeb, workPtBr } from "@pairz/work/web";
-await web({ root, features: [ptBR, webShell, spacesWeb, boardsWeb, documentsWeb, workPtBr] });
+import { documentsWeb, workflowsWeb, workPtBr } from "@pairz/work/web";
+await web({ root, features: [ptBR, webShell, spacesWeb, workflowsWeb, documentsWeb, workPtBr] });
 ```
 
 ## What it keeps
@@ -40,32 +40,44 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `words` (`boards.addField`, `boards.addOption`,
-  `boards.addingCard`, `boards.bringBack`, `boards.cancel`, `boards.changingBoard`,
-  `boards.changingCard`, `boards.checkbox`, `boards.choice`, `boards.clearValue`, `boards.close`,
-  `boards.date`, `boards.fieldHolds`, `boards.fieldName`, `boards.fieldNamePlaceholder`,
-  `boards.fieldNumber`, `boards.fieldRequired`, `boards.fieldRequiredFirst`, `boards.fields`,
-  `boards.fieldsAbout`, `boards.fieldsMenu`, `boards.fieldsOf`, `boards.inUse`,
-  `boards.inUseConfirm`, `boards.inUseKeep`, `boards.link`, `boards.lookingAtBoards`,
-  `boards.makingBoard`, `boards.moveDown`, `boards.moveUp`, `boards.movingCard`,
-  `boards.nameNeeded`, `boards.needed`, `boards.no`, `boards.noValue`, `boards.notLink`,
-  `boards.notNumber`, `boards.number`, `boards.oldChoice`, `boards.openLink`, `boards.optionNeeded`,
-  `boards.optionNumber`, `boards.options`, `boards.readingBoard`, `boards.save`, `boards.showOlder`,
-  `boards.stageAbout`, `boards.stageBacklog`, `boards.stageBlocked`, `boards.stageDoing`,
-  `boards.stageDone`, `boards.stageMenu`, `boards.stageOf`, `boards.stageReview`,
-  `boards.stageTodo`, `boards.tab`, `boards.takeOff`, `boards.takenOff`, `boards.takenOffAbout`,
-  `boards.text`, `boards.thisField`, `boards.thisOption`, `boards.workingOnBoard`, `boards.yes`,
-  `columnActions.about`, `columnActions.add`, `columnActions.another`, `columnActions.as`,
-  `columnActions.asks`, `columnActions.card`, `columnActions.cardAssignee`,
+- **What it adds to resources:** `words` (`columnActions.add`, `columnActions.another`,
+  `columnActions.as`, `columnActions.asks`, `columnActions.card`, `columnActions.cardAssignee`,
   `columnActions.cardDescription`, `columnActions.cardDue`, `columnActions.cardIn`,
   `columnActions.cardLabels`, `columnActions.cardTitle`, `columnActions.change`,
-  `columnActions.count`, `columnActions.done`, `columnActions.failed`, `columnActions.itsRuns`,
-  `columnActions.left`, `columnActions.neverRan`, `columnActions.noCards`, `columnActions.none`,
-  `columnActions.noneYours`, `columnActions.on`, `columnActions.onFor`, `columnActions.openChat`,
-  `columnActions.paused`, `columnActions.pausedFor`, `columnActions.ran`, `columnActions.runNow`,
-  `columnActions.running`, `columnActions.runs`, `columnActions.runsGone`, `columnActions.sent`,
-  `columnActions.started`, `columnActions.title`, `columnActions.uses`, `columnActions.waiting`,
-  `documents.tab`).
+  `columnActions.count`, `columnActions.done`, `columnActions.failed`, `columnActions.findCard`,
+  `columnActions.itsRuns`, `columnActions.left`, `columnActions.neverRan`, `columnActions.noCards`,
+  `columnActions.none`, `columnActions.noneFound`, `columnActions.on`, `columnActions.onFor`,
+  `columnActions.openChat`, `columnActions.paused`, `columnActions.pausedFor`, `columnActions.ran`,
+  `columnActions.runNow`, `columnActions.running`, `columnActions.runs`, `columnActions.runsGone`,
+  `columnActions.sent`, `columnActions.started`, `columnActions.title`, `columnActions.uses`,
+  `columnActions.waiting`, `documents.tab`, `workflows.addField`, `workflows.addOption`,
+  `workflows.addingCard`, `workflows.asTheir`, `workflows.board`, `workflows.bringBack`,
+  `workflows.cancel`, `workflows.card`, `workflows.cards`, `workflows.cardsOf`,
+  `workflows.cardsOfAny`, `workflows.changingCard`, `workflows.changingWorkflow`,
+  `workflows.checkbox`, `workflows.choice`, `workflows.clearValue`, `workflows.close`,
+  `workflows.columnName`, `workflows.date`, `workflows.fieldHolds`, `workflows.fieldMany`,
+  `workflows.fieldName`, `workflows.fieldNamePlaceholder`, `workflows.fieldNumber`,
+  `workflows.fieldRequired`, `workflows.fieldRequiredFirst`, `workflows.fields`,
+  `workflows.fieldsAbout`, `workflows.findCard`, `workflows.findCardFor`, `workflows.findSpace`,
+  `workflows.foundNone`, `workflows.inUse`, `workflows.inUseConfirm`, `workflows.inUseKeep`,
+  `workflows.link`, `workflows.linkedFrom`, `workflows.lookingAtWorkflows`,
+  `workflows.makingWorkflow`, `workflows.moreSpaces`, `workflows.moveDown`, `workflows.moveUp`,
+  `workflows.movingCard`, `workflows.nameNeeded`, `workflows.needed`, `workflows.no`,
+  `workflows.noCards`, `workflows.noFields`, `workflows.noValue`, `workflows.notLink`,
+  `workflows.notNumber`, `workflows.number`, `workflows.oldChoice`, `workflows.openLink`,
+  `workflows.optionNeeded`, `workflows.optionNumber`, `workflows.options`, `workflows.ownerLeft`,
+  `workflows.readingWorkflow`, `workflows.rename`, `workflows.save`, `workflows.seenBy`,
+  `workflows.setup`, `workflows.setupColumns`, `workflows.setupColumnsAbout`,
+  `workflows.setupDelete`, `workflows.setupDeleteAbout`, `workflows.setupDeleteButton`,
+  `workflows.setupOthers`, `workflows.setupRead`, `workflows.setupSeen`, `workflows.setupSeenAbout`,
+  `workflows.showOlder`, `workflows.space`, `workflows.spaces`, `workflows.stageBacklog`,
+  `workflows.stageBlocked`, `workflows.stageDoing`, `workflows.stageDone`, `workflows.stageOf`,
+  `workflows.stageReview`, `workflows.stageTodo`, `workflows.tab`, `workflows.takeOff`,
+  `workflows.takenOff`, `workflows.takenOffAbout`, `workflows.text`, `workflows.thisField`,
+  `workflows.thisOption`, `workflows.unseenCard`, `workflows.unseenCards`,
+  `workflows.unseenWorkflow`, `workflows.watch`, `workflows.watchAbout`, `workflows.watchNone`,
+  `workflows.watching`, `workflows.whose`, `workflows.whoseAll`, `workflows.whoseFirst`,
+  `workflows.whoseNone`, `workflows.workingOnWorkflow`, `workflows.yes`).
 
 ## What it needs
 
