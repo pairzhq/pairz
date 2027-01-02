@@ -23,14 +23,20 @@ export async function keepProfile(ctx: Pick<Context, "as">, person: Known): Prom
   const shown = shownOf(person);
   const had = await profiles.findOne({ _id: person._id });
   if (had && had.name === shown.name && had.picture === shown.picture) return;
-  await profiles.updateOne(
-    { _id: person._id },
-    {
-      $set: { ...shown, at: new Date().toISOString() },
-      ...(!shown.name && had?.name ? { $unset: { name: "" } } : {}),
-    },
-    { upsert: true },
-  );
+  const keep = (upsert: boolean) =>
+    profiles.updateOne(
+      { _id: person._id },
+      {
+        $set: { ...shown, at: new Date().toISOString() },
+        ...(!shown.name && had?.name ? { $unset: { name: "" } } : {}),
+      },
+      { upsert },
+    );
+  await keep(true).catch((error: { code?: string }) => {
+    // As they arrive, several things keep it at once: another made it first.
+    if (error.code !== "duplicate_key") throw error;
+    return keep(false);
+  });
 }
 
 /** A person's profile kept from their `person` record, if there is one. */
