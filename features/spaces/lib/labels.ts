@@ -35,7 +35,7 @@ const entryOf = (shared: Shared, collection: string) =>
  * Where a document that says `says` is shown: the conversation it's part of (a message's chat) or
  * is, when that's shared on its own with someone outside its space; else where it says.
  */
-async function shownTo(
+async function showsAt(
   collection: string,
   doc: Record<string, unknown>,
   says: string | Seen,
@@ -102,7 +102,7 @@ export const labels: Labels = {
     const says = doc[shared.own ?? shared.field ?? "in"] as string | Seen | undefined;
     if (!says) return doc;
     const narrow = narrows(actor) && whereOf(actor) !== undefined;
-    const to = narrow ? await shownTo(collection, doc, says, shared.part, ctx) : says;
+    const to = narrow ? await showsAt(collection, doc, says, shared.part, ctx) : says;
     const wider = narrow ? await beyond(actor, to, ctx) : undefined;
     if (wider && !approved(actor, wider.to, says)) {
       throw needsApproval(wider.to, wider.named, previewOf(doc));

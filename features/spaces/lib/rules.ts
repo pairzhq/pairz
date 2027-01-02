@@ -27,7 +27,6 @@ import {
   type Filter,
   type Guard,
   matches,
-  principalOf,
   type ReadContext,
   whereOf,
 } from "../../../runtime/mod.ts";
@@ -42,6 +41,7 @@ import {
   narrows,
   ORG,
   type Reach,
+  reachBehind,
   reachOf,
   type Verb,
 } from "./reach.ts";
@@ -128,13 +128,6 @@ async function readAt(one: string, of: Seen, used: boolean, ctx: ReadContext): P
     ...(others === "public" ? [] : [GUESTS]),
   ];
 }
-
-/** What whoever `actor` works for reaches themselves, wherever the work is. */
-const reachBehind = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
-  reachOf(
-    { ...(principalOf(actor) ?? actor), in: undefined, outside: outsideOf(actor) } as Actor,
-    ctx,
-  );
 
 /** What an actor reads, or works on: things, by their list, and the places of what's part of them. */
 type Sight = { things: Filter; places: string[] };

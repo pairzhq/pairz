@@ -10,7 +10,7 @@
  * - **Who'd see it.** A space's people: its members, and those of the spaces drawing on it; a
  *   Personal space, its person; a conversation shared with contacts, they, by name.
  */
-import { type Actor, principalOf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
+import { type Actor, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { nameOf, namesFor, namesOf, PROFILE } from "./names.ts";
 import { PERSONAL } from "./personal.ts";
@@ -36,6 +36,7 @@ import {
   ORG,
   ownPersonalOf,
   PUBLIC,
+  reachBehind,
   reachOf,
   runsOrg,
   sharedWith,
@@ -154,8 +155,7 @@ const listed = (names: string[]) =>
 
 /** Whether a space is one that whoever's asked (whom `actor`'s work is for) may know of. */
 const known = async (actor: Actor | undefined, space: string, ctx: ReadContext) =>
-  !actor || actor.kind === "system" ||
-  (await reachOf({ ...(principalOf(actor) ?? actor), in: undefined } as Actor, ctx)).has(space);
+  !actor || actor.kind === "system" || (await reachBehind(actor, ctx)).has(space);
 
 /** A space, as people say it: "Launch", "Bob's Personal space". Undefined: not theirs to know of. */
 async function calledOf(

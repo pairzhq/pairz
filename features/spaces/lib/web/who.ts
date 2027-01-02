@@ -12,7 +12,7 @@ import type { Seen } from "../seen.ts";
 import { say } from "./words.ts";
 
 /** Someone, as a space's name says them: their name, else an email's name part. */
-const short = (person: string, names: Record<string, string>) => {
+const short = (person: string, names: Record<string, string>): string => {
   const name = nameOf(person, names);
   return name.includes("@") ? name.split("@")[0] : name;
 };
@@ -26,7 +26,7 @@ export const spaceName = (
   space: Pick<Space, "name" | "kind" | "owner">,
   viewer?: string,
   names: Record<string, string> = {},
-) =>
+): string =>
   space.kind !== "personal"
     ? space.name
     : viewer && space.owner && space.owner !== viewer

@@ -32,7 +32,14 @@
  * changes what it read (the runtime's `kept`), an agent's places and its person's apart, so they're
  * worked out once. It's shared: callers never change a `Reach` they're given.
  */
-import { type Actor, byEvent, onBehalf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
+import {
+  type Actor,
+  byEvent,
+  onBehalf,
+  principalOf,
+  type ReadContext,
+  whereOf,
+} from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { placesOf, worksIn } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
@@ -236,6 +243,13 @@ export function reachOf(actor: Actor, ctx: ReadContext): Promise<Reach> {
     return outsideOf(actor) ? await sharedOnly(reach, ctx) : reach;
   });
 }
+
+/** What whoever `actor` works for reaches themselves, wherever the work is (themselves, when it's nobody's). */
+export const reachBehind = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
+  reachOf(
+    { ...(principalOf(actor) ?? actor), in: undefined, outside: outsideOf(actor) } as Actor,
+    ctx,
+  );
 
 /** `reach` without any Personal space, nor a document that lives in one: an outside agent's. */
 async function sharedOnly(reach: Reach, ctx: ReadContext): Promise<Reach> {
