@@ -4,7 +4,7 @@
  */
 import { either, ORG, placesOf, sees, spacesOn } from "pairz/features/spaces/contract";
 import { agentsOf } from "pairz/features/chat/contract";
-import { allHave } from "../record.ts";
+import { allHave, installsIn } from "../record.ts";
 import type { Part, PartKind } from "./kind.ts";
 
 export const uses: PartKind<Part> = {
@@ -32,7 +32,11 @@ export const uses: PartKind<Part> = {
       id: key,
       in: before.length ? either(before, list) : list,
     });
-    return { id: key, ...(before.length ? { found: before } : {}) };
+    // Where it was before any plugin: one that brought it knows.
+    const other = (await installsIn(ctx.as(), {}))
+      .find(({ parts, found }) => parts.uses?.[key] === key && found.uses?.[key] !== true);
+    const found = other ? other.found.uses?.[key] : before.length ? before : undefined;
+    return { id: key, ...(found ? { found } : {}) };
   },
   seen: (ctx, id) => placesOf(ctx.as(), id),
   // What it is is the app's to change, not theirs: here, or not. Whether all spaces have it is said

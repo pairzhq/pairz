@@ -20,8 +20,8 @@ import type { Its, KindName, Part, PartKind, Place } from "./kinds/kind.ts";
 import { keyFrom } from "./ids.ts";
 import { filled, type Names, NONE } from "./names.ts";
 import type { Plugin } from "./plugin.ts";
-import { follow } from "./seen.ts";
-import { forget, hashOf, installsIn, plain, put, save } from "./record.ts";
+import { follow, usersOf } from "./seen.ts";
+import { forget, hashOf, plain, put, save } from "./record.ts";
 
 /** What people and Actions call a part: `agents/checker`. */
 export const nameOf = (kind: KindName, key: string): string => `${kind}/${key}`;
@@ -240,17 +240,18 @@ export async function takeAway(ctx: Context, kind: PartKind, key: string, record
   const found = record.found[name]?.[key];
   if (found === true || kind.lasting || !kind.remove) return;
   const id = record.parts[name]![key];
-  const users = (await installsIn(ctx.as(), { _id: { $ne: record._id } }))
-    .filter((one) => Object.values(one.parts[name] ?? {}).includes(id));
+  const users = await usersOf(ctx, kind, id, record._id);
   if (!users.length) {
     if (await kind.read(ctx, id, record.in) !== undefined) await kind.remove(ctx, id, found);
     return;
   }
   const [heir] = users;
   const [theirs] = Object.entries(heir.parts[name]!).find(([, one]) => one === id)!;
-  if (found) put(heir.found, name, theirs, found);
-  else delete heir.found[name]?.[theirs];
-  await save(ctx.as(), heir);
+  if (heir.found[name]?.[theirs] === true) {
+    if (found) put(heir.found, name, theirs, found);
+    else delete heir.found[name]![theirs];
+    await save(ctx.as(), heir);
+  }
   const now = users.map((one) => one.in).reduce(either, found ?? heir.in);
   await follow(ctx, kind, id, either(now, record.in), now);
 }

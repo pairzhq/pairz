@@ -174,8 +174,8 @@ const roster = async (rt: Runtime, space: string) => {
 };
 const record = async (rt: Runtime) =>
   (await all(rt, "pluginInstall") as unknown as Install[]).map((
-    { _id, state, team, space, by },
-  ) => ({ _id, state, team, space, by }));
+    { _id, state, in: list, by },
+  ) => ({ _id, state, in: list, by }));
 const until = async (done: () => Promise<boolean>) => {
   for (let i = 0; i < 200 && !await done(); i++) await new Promise((r) => setTimeout(r, 25));
   assert(await done(), "it never came");
@@ -184,7 +184,6 @@ const started = (rt: Runtime, by: Actor, place?: string) =>
   rt.query<Started>("pluginStart.mine", place ? { in: place } : {}, { actor: by });
 
 const EVERYONE = { agents: ["abe", "kit", "zoe"], default: "zoe" };
-const TEAM = ["zoe", "abe", "kit"];
 
 /** These features, where a space nobody works in is there before the plugin's record. */
 const early = (features: Feature[]) =>
@@ -215,7 +214,7 @@ for (const [name, make] of Object.entries(stores)) {
     try {
       await until(async () => (await record(rt))[0]?.state === "installed");
       assertEquals(await record(rt), [
-        { _id: "crew@org", state: "installed", team: TEAM, space: "*", by: "system" },
+        { _id: "crew@org", state: "installed", in: ["*", "*guests"], by: "system" },
       ]);
       await rt.call("org.join", { person: "ana", role: "owner" });
       await rt.call("org.join", { person: "bob" });
@@ -242,21 +241,21 @@ for (const [name, make] of Object.entries(stores)) {
         space: launch,
       }, { actor: bob });
       assertEquals(
-        list.map((one) => [one.plugin, one.state, one.everywhere]),
-        [["crew", "installed", true], ["garden", "offered", undefined]],
+        list.map((one) => [one.plugin, one.state, one.in]),
+        [["crew", "installed", ["*", "*guests"]], ["garden", "offered", undefined]],
       );
       const shown = await rt.call<Shown>("plugin.get", { plugin: "crew", space: launch }, {
         actor: bob,
       });
-      assertEquals([shown.state, shown.everywhere, shown.answers], [
+      assertEquals([shown.state, shown.in, shown.answers], [
         "installed",
-        true,
+        ["*", "*guests"],
         { id: "zoe", name: "Zoe" },
       ]);
       const twice = await rt.call("plugin.install", { plugin: "crew", space: launch }, {
         actor: bob,
       }).catch((error) => error as Error);
-      assertStringIncludes((twice as Error).message, "installed for the whole org already");
+      assertStringIncludes((twice as Error).message, "is installed for all spaces already");
     } finally {
       await rt.close();
     }
@@ -345,7 +344,7 @@ for (const [name, make] of Object.entries(stores)) {
     try {
       await rt.idle();
       assertEquals(await record(rt), [
-        { _id: "crew@org", state: "installed", team: TEAM, space: "*", by: "system" },
+        { _id: "crew@org", state: "installed", in: ["*", "*guests"], by: "system" },
       ]);
       assertEquals(await seen(), was, "not a space, a member, a chat or a message changed");
       const kept = await all(rt, "agent");
@@ -377,7 +376,7 @@ for (const [name, make] of Object.entries(stores)) {
     // The upgrade ran once.
     rt = await open(store(true), AFTER);
     try {
-      assertEquals((await record(rt))[0].team, TEAM);
+      assertEquals((await record(rt)).length, 1);
     } finally {
       await rt.close();
     }

@@ -77,20 +77,19 @@ export async function onceEach(
   list: Seen,
   self?: string,
 ): Promise<void> {
-  const both = await clashing(ctx, plugin, list, self);
-  if (!both.length) return;
+  const others = await clashing(ctx, plugin, list, self);
+  if (!others.length) return;
+  const all = others.some((one) => one.in.includes(ALL));
   const spaces = await ctx.db.collection<{ name: string }>("space").find(
-    { _id: { $in: both } },
+    { _id: { $in: others.flatMap(({ both }) => both) } },
     { sort: { name: 1 } },
   );
-  const where = both.includes(ALL)
-    ? "for all spaces"
-    : spaces.length
-    ? `in ${spaces.map((space) => space.name).join(", ")}`
-    : "in a space you can't see";
+  const where = spaces.map((space) => space.name).join(", ") || "a space you can't see";
   throw failure(
     "invalid",
-    `“${title}” is installed ${where} already: choose other spaces, or remove it there first.`,
+    all
+      ? `“${title}” is installed for all spaces already: leave out there those that want their own.`
+      : `“${title}” is installed in ${where} already: choose other spaces, or remove it there first.`,
     { public: true },
   );
 }

@@ -46,6 +46,13 @@ export default defineAction({
       said: { uses: await hashes((agent) => agent) },
       agreed: await termsOf(plugin),
     };
+    // Agents every space had by themselves are the plugin's to bring from now on: each works where
+    // it did, and where somebody said otherwise, as they said.
+    const said = (await system.db.collection("agent").find({ _id: { $in: uses } }))
+      .map(({ _id }) => _id);
+    for (const id of uses.filter((one) => !said.includes(one))) {
+      await system.call("seen.set", { on: "agent", id, in: list });
+    }
     const digest = await digestOf(plugin);
     const at = new Date().toISOString();
     const installs = installsOf(system);
