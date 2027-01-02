@@ -588,7 +588,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.replaceThere` | The one there: {size}, changed {time} |
 | `computers.replaceTitle` | Replace “{name}”? |
 | `computers.replaceYours` | Yours: {size}, changed {time} |
-| `computers.seenAt` | last seen {time} |
 | `computers.send` | Send |
 | `computers.shareKeptWarning` | {space}'s members, and the agents working for them, run commands, start jobs and change files on {computer}. They work in a folder of their own, but can read the rest of it, its other spaces' folders too. It all runs as you: share it with people you trust. |
 | `computers.shareOwnWarning` | Agents in {space} run on {computer} as you: they can read everything you can on it, including your own sign-ins (Claude Code, Codex, SSH keys). Share it only with people you trust. |
@@ -877,7 +876,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `memory.notedFromChat` | Noted from the chat |
 | `memory.orgIntro` | What agents learned in the org's spaces, and who sees each. {star} Core memories are always in mind; the rest come up when they're relevant. |
 | `memory.pageIntro` | What agents remember across chats. {star} Core memories are always in mind; the rest come up when they're relevant. |
-| `memory.personalSpace` | Personal |
 | `memory.searchMemories` | Search memories |
 | `memory.spaceIntro` | What agents learned in this space. {star} Core memories are always in mind; the rest come up when they're relevant. |
 | `memory.startChat` | Start a chat |
