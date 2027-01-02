@@ -55,5 +55,4 @@ export async function removing(
   return { record: await save(ctx, { ...record, state: "removed" }), kept };
 }
 
-const notThere = () =>
-  failure("not_found", "That plugin isn't installed here.", { public: true });
+const notThere = () => failure("not_found", "That plugin isn't installed here.", { public: true });

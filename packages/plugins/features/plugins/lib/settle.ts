@@ -103,11 +103,9 @@ export async function placeOf(
  * one that later versions add to, what the plugin says of it, whole.
  */
 export const sayingOf = async (kind: PartKind, part: Part, place: Place): Promise<unknown> =>
-  kind.lasting
-    ? part.said
-    : await hashOf(
-      filled(kind.source?.(part) ?? part.said, kind.authored ? place.called : place.names),
-    );
+  kind.lasting ? part.said : await hashOf(
+    filled(kind.source?.(part) ?? part.said, kind.authored ? place.called : place.names),
+  );
 
 /** How a part stands against what its plugin says of it now. */
 export type Standing = {

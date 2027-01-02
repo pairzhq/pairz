@@ -72,9 +72,7 @@ async function rowOf(
 
 /** The plugins that may be installed somewhere: in `*`, for whichever spaces someone says. */
 const offeredIn = async (ctx: Context, space: string): Promise<Plugin[]> =>
-  space === ORG
-    ? pluginsOf(ctx)
-    : [...pluginsOf(ctx, "space"), ...await brought(ctx, space)];
+  space === ORG ? pluginsOf(ctx) : [...pluginsOf(ctx, "space"), ...await brought(ctx, space)];
 
 /**
  * The plugins of a place: those installed there, and those the app offers that aren't. In the org

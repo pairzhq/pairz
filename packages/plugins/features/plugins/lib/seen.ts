@@ -4,7 +4,7 @@
  * its own, by its own Seen by, keeps that.
  */
 import type { Context } from "pairz";
-import { ALL, either, GUESTS, OUT, type Seen } from "pairz/features/spaces/contract";
+import { ALL, either, GUESTS, OUT, type Seen, tidy } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import type { PartKind } from "./kinds/kind.ts";
 import { allHave, forget, hashOf, put } from "./record.ts";
@@ -12,17 +12,18 @@ import { recorded } from "./settle.ts";
 
 /** A list, guests aside. */
 const bare = (list: Seen): Seen =>
-  list.filter((one) =>
-    list.includes(ALL) ? one === ALL || one.startsWith(OUT) : one !== GUESTS
-  );
+  list.filter((one) => list.includes(ALL) ? one === ALL || one.startsWith(OUT) : one !== GUESTS);
 
 /**
  * What a part's list becomes as the one it was made for changes from `was` to `now`; undefined,
- * somebody gave it its own. Guests see it then if it was for them as much as its install.
+ * somebody gave it its own. One that guests see where its install isn't for them, or the other way
+ * round, stays so.
  */
 export function following(its: Seen, was: Seen, now: Seen): Seen | undefined {
   if (bare(its).join() !== bare(was).join()) return undefined;
-  return its.includes(GUESTS) === was.includes(GUESTS) ? now : bare(now);
+  if (its.includes(GUESTS) === was.includes(GUESTS)) return now;
+  const plain = bare(now);
+  return its.includes(GUESTS) && plain.includes(ALL) ? tidy([...plain, GUESTS]) : plain;
 }
 
 /** Who sees a part; undefined once it's gone. */

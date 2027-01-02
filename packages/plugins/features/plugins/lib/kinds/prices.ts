@@ -7,7 +7,7 @@
  * the `priceRule` collection.
  */
 import { type Context, type Filter, grant, type PriceRule } from "pairz";
-import { ORG, only, OUT, type Seen, spacesOn } from "pairz/features/spaces/contract";
+import { only, ORG, OUT, type Seen, spacesOn } from "pairz/features/spaces/contract";
 import { CATEGORIES } from "pairz/features/usage/contract";
 import type { PriceSaid } from "../manifest.ts";
 import { filled } from "../names.ts";
@@ -118,8 +118,9 @@ export const prices: PartKind<Its> = {
     return { id };
   },
   async show(ctx, id, list) {
-    const { _id, space: _, spaceIn: __, use, ...rule } =
-      await rules(ctx).findOne({ _id: id }) as PriceRule;
+    const { _id, space: _, spaceIn: __, use, ...rule } = await rules(ctx).findOne({
+      _id: id,
+    }) as PriceRule;
     const [said] = (use as { $and: Filter[] } | undefined)?.$and ?? [];
     await rules(ctx).replaceOne({ _id: id }, { ...rule, ...held(list, said) });
   },
