@@ -93,6 +93,8 @@ test("each space's board has its own cards, and the org's all of them, each sayi
       await click("beta3", ".board-option");
       assert.deepEqual(tiles(), ["Beta's other", "Beta's secret", "Launch day"]);
     });
+    // Wherever she last worked: only an address that names a space shows that one's.
+    await at(rt, "ana", path, () => assert.equal(tiles().length, 5), undefined, "alpha");
     // Nobody's space is on its list: no workflow here.
     await at(rt, "nia", path, () => assert.match(page(), /No workflow here/));
   } finally {
