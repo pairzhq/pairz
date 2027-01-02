@@ -1,16 +1,17 @@
 /**
- * The catalog: org, space and person-scoped entries (a personal entry has
- * `in: SELF` and is visible only to `by`, aside from the approval queue), each
+ * The catalog: the integrations people installed, each seen by the spaces on
+ * its list (`in`: one's Personal space, a space, several, or all), and each
  * one an address and a name, which of its tools may be offered, how it's used
  * (`mode`), and what its tools use that's paid for (`usage`). An entry holds
  * no sign-in: each person connects it with their own account (an
  * `mcpConnection` naming it), a space's manager connects it once for everyone
  * there (`space`), or who installed it turns it on for everyone it's for
- * (`none`, no sign-in); nothing reaches its address until someone does. A
- * space's entry may wait (`pending`) for the org's yes (lib/policy.ts). A
+ * (`none`, no sign-in); nothing reaches its address until someone does. One
+ * that isn't for all spaces may wait (`pending`) for the org's yes (lib/policy.ts). A
  * pre-registered client's secret is a private field, sealed.
  */
 import { defineCollection } from "../../../runtime/mod.ts";
+import type { Seen } from "../../spaces/contract.ts";
 import type {
   McpHeader,
   McpInstallMode,
@@ -21,7 +22,8 @@ import type {
 } from "../contract.ts";
 
 interface ServerFields {
-  in: string;
+  // Who sees it: spaces, or all of them (`*`).
+  in: string[];
   name: string;
   url: string;
   status: McpServerStatus;
@@ -48,12 +50,12 @@ interface ServerFields {
 export default defineCollection<ServerFields>({
   events: false,
   private: ["secret"],
-  indexes: [["in"], ["status"]],
+  indexes: [["in", "name"], ["name"], ["status"]],
 });
 
 export type Server = {
   _id: string;
-  in: string;
+  in: Seen;
   name: string;
   url: string;
   status: McpServerStatus;

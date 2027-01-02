@@ -1,16 +1,16 @@
 /**
- * Integrations on the web: one list, three places, and one screen per
+ * Integrations on the web: one list for every place, and one screen per
  * integration. Every row says where it stands for the person reading it, by
  * the one rule (lib/status.ts, through `mcp.here`): what needs them first,
- * then what's ready (and as whom), then what waits on someone else.
+ * then what's ready (and as whom), then what waits on someone else; and who
+ * sees it. It's a place's Plugins → Integrations (`mcp.place`):
  *
- * - A space's Plugins → Integrations (`mcp.place`): the space's, the org's,
- *   and the person's own; its managers install there.
- * - Settings → Integrations (`connected-tools`): the person's own
- *   accounts, wherever they work, and what's installed for everyone.
- * - The org's Plugins → Integrations (`mcp.place` too): what's installed for
- *   everyone; its owners and admins install, set up and uninstall, choose
- *   whether spaces install their own, and approve what waits (lib/web/org.tsx).
+ * - A space's: what it sees; who manages it installs there.
+ * - One's Personal space's: their own accounts, which go with them wherever
+ *   they work, connected by their address; and what all spaces see.
+ * - The org's: what every space its reader is in sees; its owners and admins
+ *   install for all of them, choose whether spaces install their own, and
+ *   approve what waits (lib/web/org.tsx).
  *
  * A row opens its integration's own screen in place (`?item=`, the web
  * shell's items: the page draws Back to the list above it): its tools, each
@@ -34,6 +34,9 @@ import {
   useConfirm,
 } from "../../../../hosts/web/mod.ts";
 import { ItemLink, useItems } from "../../../../hosts/web/mod.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
+import { only, ORG, PERSONAL } from "../../../spaces/contract.ts";
+import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import type { McpIntegration } from "../../contract.ts";
 import { Allowed } from "./allowed.tsx";
 import { InstallDialog, KeyDialog, SetupDialog } from "./dialogs.tsx";
@@ -55,38 +58,33 @@ import {
 } from "./here.ts";
 import { say } from "./words.ts";
 
-/** Where a list is: a space's, the person's own, or the whole org's. */
-export type Place = { space: string; personal?: boolean } | { mine: true } | { org: true };
-
-/** Settings → Integrations: the person's own accounts. */
-const PROFILE = "/settings/connected-tools";
+/** Where a list is: a space's (`personal`: one's own), or the org's (`*`). */
+export type Place = { in: string; personal?: boolean };
 
 /** Past this many, a search shows. */
 const SEARCHED = 8;
 
-const ORG = "*";
-const SELF = "@";
-
-/** The rows a place lists, from `mcp.here`'s. */
-function rowsOf(here: Here, place: Place): McpIntegration[] {
-  if ("org" in place) return here.integrations.filter((row) => row.in === ORG);
-  if ("space" in place) {
-    // The person's personal ones work here too, but they're Profile's to list.
-    return here.integrations.filter((row) => row.in !== SELF);
-  }
-  return here.integrations;
-}
-
-/** Who may install where the list is. */
-const mayInstall = (here: Here, place: Place) =>
-  "org" in place ? !!here.admin : "space" in place ? !!here.manage && !place.personal : true;
+/** The rows a place lists, from `mcp.here`'s: the person's own, only in their Personal space. */
+const rowsOf = (here: Here, place: Place): McpIntegration[] =>
+  here.integrations.filter((row) =>
+    place.personal || !(only(row.in)?.startsWith(`${PERSONAL}:`) && only(row.in) !== place.in)
+  );
 
 /** A place's list, or (with `item`) one integration's screen. */
 export function Integrations(
-  { call, place, item, compact }: { call: Call; place: Place; item?: string; compact?: boolean },
+  { ctx, place, picked, item, compact }: {
+    ctx: ViewContext<ReactNode>;
+    place: Place;
+    /** On the org's page, the one space whose are listed. */
+    picked?: string;
+    item?: string;
+    compact?: boolean;
+  },
 ): ReactNode {
-  const space = "space" in place ? place.space : undefined;
-  const { here, failed, load } = useHere(call, space);
+  const call: Call = ctx.call;
+  const org = place.in === ORG;
+  const here_ = picked ?? place.in;
+  const { here, failed, load } = useHere(call, here_);
   const outcome = useOutcome();
   const [installing, setInstalling] = useState(0);
   const [note, setNote] = useState<string>();
@@ -121,7 +119,7 @@ export function Integrations(
             <Integration
               row={shown}
               conn={here.connections.find((c) => c.connection === shown.connection)}
-              call={call}
+              ctx={ctx}
               reload={load}
               callback={here.callback}
             />
@@ -130,12 +128,12 @@ export function Integrations(
       </div>
     );
   }
-  const install = mayInstall(here, place);
-  const addLabel = "org" in place
+  const install = org ? !!here.admin : !!here.manage;
+  const addLabel = org
     ? say("installForEveryone")
-    : "space" in place
-    ? say("install")
-    : say("connectApp");
+    : place.personal
+    ? say("connectApp")
+    : say("install");
   const add = install
     ? (
       <Button variant="primary" icon="plus" onClick={() => setInstalling((n) => n + 1)}>
@@ -145,11 +143,7 @@ export function Integrations(
     : null;
   const needle = words.trim().toLowerCase();
   const found = needle ? rows.filter((row) => row.name.toLowerCase().includes(needle)) : rows;
-  const intro = "org" in place
-    ? say("orgIntro")
-    : "space" in place
-    ? say("spaceIntro")
-    : say("mineIntro");
+  const intro = org ? say("orgIntro") : place.personal ? say("mineIntro") : say("spaceIntro");
   return (
     <div className={className}>
       {outcome === "connected"
@@ -167,17 +161,6 @@ export function Integrations(
         : null}
       {note ? <Notice tone="info" role="status">{note}</Notice> : null}
       {failed ? <Notice tone="warning">{failed}</Notice> : null}
-      {"space" in place && place.personal
-        ? (
-          <Notice
-            tone="info"
-            title={say("personalTitle")}
-            action={<Button href={PROFILE}>{say("openAccounts")}</Button>}
-          >
-            {say("personalNote")}
-          </Notice>
-        )
-        : null}
       {rows.length
         ? (
           <>
@@ -205,10 +188,10 @@ export function Integrations(
                         key={idOf(row)}
                         row={row}
                         conn={here.connections.find((c) => c.connection === row.connection)}
-                        call={call}
+                        ctx={ctx}
                         reload={load}
                         callback={here.callback}
-                        showWhere={"mine" in place}
+                        here={here_}
                         onPending={() => setNote(say("pendingNote"))}
                       />
                     ))}
@@ -218,27 +201,27 @@ export function Integrations(
               : <p className="mcp-intro">{say("noMatch", { words })}</p>}
           </>
         )
-        : "space" in place && place.personal
-        ? null
         : (
           <EmptyState
             icon="tool"
             tone="primary"
-            title={"org" in place
+            title={org
               ? say("emptyOrgTitle")
-              : "space" in place
-              ? say("emptySpaceTitle")
-              : say("emptyMineTitle")}
+              : place.personal
+              ? say("emptyMineTitle")
+              : say("emptySpaceTitle")}
             action={add}
           >
-            {"org" in place
+            {org
               ? install ? say("emptyOrgAdmin") : say("emptyOrgMember")
-              : "space" in place
-              ? install ? say("emptySpaceManager") : say("emptySpaceMember")
-              : say("emptyMine")}
+              : place.personal
+              ? say("emptyMine")
+              : install
+              ? say("emptySpaceManager")
+              : say("emptySpaceMember")}
           </EmptyState>
         )}
-      {"org" in place && here.admin ? <OrgPolicy call={call} /> : null}
+      {org && here.admin ? <OrgPolicy ctx={ctx} /> : null}
       <InstallDialog
         key={installing}
         open={installing > 0}
@@ -316,22 +299,23 @@ function primaryOf(row: McpIntegration, conn: HereRow | undefined): string | und
 }
 
 function Row(
-  { row, conn, call, reload, callback, showWhere, onPending }: {
+  { row, conn, ctx, reload, callback, here, onPending }: {
     row: McpIntegration;
     conn?: HereRow;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     reload: () => Promise<unknown>;
     callback?: string;
-    showWhere: boolean;
+    /** The place whose list it's in. */
+    here: string;
     onPending(): void;
   },
 ): ReactNode {
+  const call: Call = ctx.call;
   const { busy, problem, connect, keyDialog } = useActs(row, conn, call, reload);
   const [setting, setSetting] = useState(0);
   const reconnect = !!conn && conn.status === "needs_reconnect" && row.state === "needs_you";
   const state = stateOf(row, reconnect);
   const action = primaryOf(row, conn);
-  const where = showWhere ? whereOf(row, conn) : undefined;
   const off = new Set(conn?.toolsOff ?? []);
   const tools = conn?.status === "connected" && row.state === "ready" ? conn.tools : undefined;
   return (
@@ -350,7 +334,7 @@ function Row(
           </ItemLink>
           <span className="mcp-row-meta">
             <Badge tone={state.tone}>{state.text}</Badge>
-            {where ? <span>{where}</span> : null}
+            <SeenTag ctx={ctx} value={row.in} here={here} />
             {tools
               ? (
                 <span>
@@ -403,23 +387,17 @@ function Row(
   );
 }
 
-/** Where an integration works, said for Profile's list. */
-function whereOf(row: McpIntegration, conn?: HereRow): string {
-  if (row.in === ORG) return say("everyone");
-  if (row.in === SELF) return say("personal");
-  return say("inSpace", { space: conn?.where ?? "" });
-}
-
 /** One integration's screen: where it stands, how it's used, its tools, and what may be done. */
 function Integration(
-  { row, conn, call, reload, callback }: {
+  { row, conn, ctx, reload, callback }: {
     row: McpIntegration;
     conn?: HereRow;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     reload: () => Promise<unknown>;
     callback?: string;
   },
 ): ReactNode {
+  const call: Call = ctx.call;
   const { busy, problem, run, connect, keyDialog } = useActs(row, conn, call, reload);
   const [note, setNote] = useState<string>();
   const [setting, setSetting] = useState(0);
@@ -508,6 +486,18 @@ function Integration(
           </span>
         </div>
         <div className="mcp-row-actions">
+          {row.server
+            ? (
+              <SeenBy
+                ctx={ctx}
+                on="mcpServer"
+                id={row.server}
+                name={row.name}
+                value={row.in}
+                about={() => Promise.resolve(say("seenAbout"))}
+              />
+            )
+            : null}
           {action
             ? (
               <Button

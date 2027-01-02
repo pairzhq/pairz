@@ -5,6 +5,9 @@
  */
 export const PERSONAL = "personal";
 
+/** A person's Personal space, by its id: there from when it's first asked for (`space.personal`). */
+export const personalOf = (person: string): string => `${PERSONAL}:${person}`;
+
 const alone = () =>
   Object.assign(
     new Error("A Personal space is its person's alone: make a shared space to work with others."),

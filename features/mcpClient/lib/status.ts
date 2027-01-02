@@ -7,47 +7,50 @@
  * isn't ready says who it waits on: the caller (`needs_you`, `needs_setup`),
  * a space's manager, or the org's owners and admins.
  */
-import { type Context, personOf } from "../../../runtime/mod.ts";
-import { may, namesFor } from "../../spaces/contract.ts";
+import { type Context, matches, personOf } from "../../../runtime/mod.ts";
+import { listedAt, namesFor, only, ORG, personalOf, type Seen } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import type { McpIntegration, McpIntegrationState, McpWaitingOn } from "../contract.ts";
-import { mayChange, modeOf, open, servers, visible } from "./catalog.ts";
-import { ORG, policyOf, SELF } from "./policy.ts";
+import { listedIn, mayChange, modeOf, open, usedAt, verbsFor } from "./catalog.ts";
+import { policyOf } from "./policy.ts";
 import { connections } from "./session.ts";
+import { lentAt } from "./usable.ts";
 
-/**
- * The connections an integration list reads: with a space, the caller's own
- * (there, personal and the org's) and those lent there (the space's shared
- * ones, and the org's nobody signs in to); without, all the caller's own, and
- * the org's lent ones.
- */
-export async function connectionsFor(ctx: Context, space?: string): Promise<Connection[]> {
+/** The integrations a list shows (the place's, catalog.ts's `listedIn`), and the connections behind them. */
+export type Found = { entries: Server[]; connections: Connection[] };
+
+/** What there is for the caller at a place, or in the org (`*`): theirs, and those lent them. */
+export async function foundAt(ctx: Context, place: string): Promise<Found> {
   const me = personOf(ctx.actor)!;
-  const own = await connections(ctx).find(
-    space ? { person: me, in: { $in: [space, SELF, ORG] } } : { person: me },
-  );
-  const lent = (await connections(ctx).find({
-    in: { $in: space ? [space, ORG] : [ORG] },
-    shared: true,
-  })).filter((doc) => doc.person !== me);
-  return [...own, ...lent];
+  const entries = await listedIn(ctx, place);
+  const ids = new Set(entries.map((entry) => entry._id));
+  // One from before the catalog, with no entry, says itself where it's used.
+  const here = place === ORG ? listedAt(ORG) : await usedAt(ctx, place);
+  const there = (doc: Connection) => doc.server ? ids.has(doc.server) : matches(doc, here);
+  const own = (await connections(ctx).find({ person: me })).filter(there);
+  const lent: Connection[] = [];
+  for (const doc of await connections(ctx).find({ shared: true })) {
+    if (doc.person === me || !there(doc)) continue;
+    if (place === ORG || await lentAt(ctx, doc, place)) lent.push(doc);
+  }
+  return { entries, connections: [...own, ...lent] };
 }
 
-/** The catalog entries a list shows: the org's and the caller's personal ones, and the space's (with one). */
-async function entriesFor(ctx: Context, found: Connection[], space?: string) {
-  const ids = [...new Set(found.flatMap((doc) => doc.server ? [doc.server] : []))];
-  const places = space ? [space, ORG, SELF] : [ORG, SELF];
-  const seen: Server[] = [];
-  for (
-    const entry of await servers(ctx).find(
-      { $or: [{ in: { $in: places } }, { _id: { $in: ids } }] },
-      { sort: { name: 1 } },
-    )
-  ) {
-    if (await visible(ctx, entry)) seen.push(entry);
-  }
-  return seen;
+/**
+ * The spaces whose one account the caller may sign in for: those that see it, and they manage. None
+ * for their own, in their Personal space: nobody else is there to lend it to.
+ */
+export async function lends(
+  ctx: Context,
+  entry: Pick<Server, "in" | "mode">,
+): Promise<Seen> {
+  const own = only(entry.in) === personalOf(personOf(ctx.actor)!) && modeOf(entry) === "each";
+  if (own || entry.in.includes(ORG)) return [];
+  const each = await Promise.all(
+    entry.in.map(async (space) => (await verbsFor(ctx, [space])).has("manage") ? [space] : []),
+  );
+  return each.flat();
 }
 
 /** What needs the caller first, then what's ready, then what waits on someone else. */
@@ -59,19 +62,15 @@ const ORDER: Record<McpIntegrationState, number> = {
 };
 
 /**
- * Each integration for the caller: with a space, the ones that work there
- * (the space's, the org's, and their personal ones); without, the org's,
- * their personal ones, and the spaces' they connected. Never a token, nor a
- * secret: a client id only for who may change it.
+ * Each integration for the caller, of those found at a place, and where it
+ * stands for them. Never a token, nor a secret: a client id only for who may
+ * change it.
  */
 export async function integrations(
   ctx: Context,
-  space?: string,
-  found?: Connection[],
+  { entries, connections: found }: Found,
 ): Promise<McpIntegration[]> {
   const me = personOf(ctx.actor)!;
-  found ??= await connectionsFor(ctx, space);
-  const entries = await entriesFor(ctx, found, space);
   const off = await policyOf(ctx) === "off";
   const names = await namesFor(ctx, [...new Set(found.map((doc) => doc.person))])
     .catch(() => ({} as Record<string, string>));
@@ -80,24 +79,16 @@ export async function integrations(
     name: names[doc.person] ?? doc.person,
     mine: doc.person === me,
   });
-  const manages = new Map<string, boolean>();
-  const managesSpace = async (id: string) => {
-    if (!manages.has(id)) manages.set(id, await may(ctx, "manage", id));
-    return manages.get(id)!;
-  };
   const rows: McpIntegration[] = [];
   for (const entry of entries) {
-    // Their spaces' that they didn't connect aren't theirs to see from Profile.
     const theirs = found.filter((doc) => doc.server === entry._id);
-    if (!space && entry.in !== ORG && entry.in !== SELF && !theirs.some((d) => d.person === me)) {
-      continue;
-    }
-    if (entry.in !== ORG && off) continue;
+    const org = entry.in.includes(ORG);
+    if (!org && off) continue;
     const mode = modeOf(entry);
     const manage = await mayChange(ctx, entry);
-    const waitingOn: McpWaitingOn = entry.in === ORG ? "admin" : "manager";
+    const waitingOn: McpWaitingOn = org ? "admin" : "manager";
     const mine = theirs.find((doc) => doc.person === me);
-    const lent = theirs.find((doc) => doc.person !== me && doc.shared && doc.in === space);
+    const lent = theirs.find((doc) => doc.person !== me);
     const base = {
       server: entry._id,
       name: entry.name,
@@ -128,7 +119,7 @@ export async function integrations(
       );
     } else if (mode === "space") {
       const one = [mine, lent].find((doc) => doc?.shared);
-      const mayConnect = entry.in !== ORG && entry.in !== SELF && await managesSpace(entry.in);
+      const mayConnect = (await lends(ctx, entry)).length > 0;
       rows.push(
         one?.status === "connected"
           ? row("ready", { connection: one._id, as: asOf(one) })

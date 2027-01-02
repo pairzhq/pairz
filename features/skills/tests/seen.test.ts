@@ -184,7 +184,7 @@ test("a skill of several spaces, or of all: who reads it, changes it and says wh
     // Bea takes Alpha off what all spaces see, and can't put it back.
     await see(house, ["*", "-", `-${alpha}`], bea);
     assertEquals(await names(rt, alpha, bob), ["local", "weekly"]);
-    assertEquals((await code(see(house, ["*"], bea))).split(":")[0], "forbidden");
+    assertEquals((await code(see(house, ["*"], bea))).split(":")[0], "not_found");
     // For guests too: its agents have it for them.
     await see(house, ["*", "*guests"], ana);
     assertEquals(await names(rt, alpha, gil), ["house", "local", "weekly"]);

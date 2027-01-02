@@ -1,14 +1,15 @@
 /**
  * `mcp.set`: a connection of the caller's own off for some agents, some of
- * its tools off (never on beyond what its catalog entry allows), or shared
- * with its space as a service account (its managers only; never the org's
- * servers, nor a personal one).
+ * its tools off (never on beyond what its catalog entry allows), or lent to
+ * everyone in those of its spaces they manage, as a service account; never in
+ * all spaces.
  */
 import { defineAction, forbidden, inPerson } from "../../../runtime/mod.ts";
-import { must } from "../../spaces/contract.ts";
+import { ORG } from "../../spaces/contract.ts";
+import { servers } from "../lib/catalog.ts";
 import { own } from "../lib/own.ts";
-import { ORG, SELF } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
+import { lends } from "../lib/status.ts";
 
 /** @maxLength 100 */
 type AgentName = string;
@@ -31,11 +32,14 @@ export default defineAction({
     shared?: boolean;
   }) => {
     const doc = await own(ctx, input.connection);
-    if (input.shared) {
-      if (doc.in === ORG || doc.in === SELF) {
-        throw forbidden("Only a space's servers are shared: each person connects their own.");
-      }
-      await must(ctx, "manage", doc.in, "Only who manages the space shares there.");
+    const entry = doc.server ? await servers(ctx).findOne({ _id: doc.server }) : undefined;
+    const lent = input.shared ? await lends(ctx, entry ?? doc) : [];
+    if (input.shared && !lent.length) {
+      throw forbidden(
+        (entry ?? doc).in.includes(ORG)
+          ? "Only a space's servers are shared: each person connects their own."
+          : "Only who manages the space shares there.",
+      );
     }
     const { off, toolsOff, shared } = input;
     await connections(ctx).updateOne({ _id: doc._id }, {
@@ -43,6 +47,7 @@ export default defineAction({
         ...(off ? { off: [...off] } : {}),
         ...(toolsOff ? { toolsOff: [...toolsOff] } : {}),
         ...(shared !== undefined ? { shared } : {}),
+        ...(shared ? { in: lent } : {}),
       },
     });
     return {};
