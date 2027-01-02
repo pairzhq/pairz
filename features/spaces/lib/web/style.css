@@ -75,6 +75,8 @@
   background: var(--background); -webkit-mask-image: linear-gradient(to right, currentColor calc(100% - 24px), transparent);
   mask-image: linear-gradient(to right, currentColor calc(100% - 24px), transparent); }
 .space-tabs .pairz-tab { padding: 0 10px; }
+/* A great many: their names alone, so they fit a laptop. */
+.space-tabs:has(> :nth-child(10)) .pairz-icon { display: none; }
 .space-tab { padding-top: 22px; }
 .space-loading { display: grid; gap: 14px; margin-top: 8px; }
 .space-missing { display: grid; place-items: center; padding: 32px; }

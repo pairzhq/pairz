@@ -1,8 +1,9 @@
 /**
- * The focus back where it was once a dialog is gone: `ConfirmDialog`, `useConfirm` and
- * `RecordDialog` take their `<dialog>` off the page when they close, so the browser doesn't give
- * it back itself. What had the focus as the dialog opened has it again, if it's still on the
- * page and nothing else took the focus meanwhile.
+ * The focus back where it was once a dialog is gone. One that's taken off the page as it closes
+ * (shown only while it's needed) isn't given back by the browser, so every dialog does
+ * (`useModal`); `ConfirmDialog` and `RecordDialog`, which may draw more than one while they're
+ * open, for all of them. What had the focus as the dialog opened has it again, if it's still on
+ * the page and nothing else took the focus meanwhile.
  */
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Focusable } from "./confirm-state.ts";
