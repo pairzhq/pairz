@@ -17,7 +17,7 @@
  *   drawing on it; a Personal space, its person; a conversation shared with
  *   contacts, its contacts, by name.
  */
-import { type Actor, type ReadContext, whereOf } from "../../../runtime/mod.ts";
+import { type Actor, principalOf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { nameOf, namesFor, namesOf, PROFILE } from "./names.ts";
 import { PERSONAL } from "./personal.ts";
@@ -124,7 +124,10 @@ export async function coveredBy(
   if (!to.length) return true;
   // From one space: as ever, by what its work may read, which every space it goes to must reach.
   if (only(from)) return await covers(actor, await coverOfAll(to, ctx), ctx);
-  return within(to, from);
+  if (!within(to, from)) return false;
+  // What's open to guests isn't to anyone at all.
+  const more = spacesOn(to).filter((one) => !from.includes(one));
+  return !(await Promise.all(more.map((one) => othersAt(one, ctx)))).includes("public");
 }
 
 /** The people who read `space`: its own, and those of the spaces drawing on it, each once. */
@@ -171,8 +174,20 @@ export const othersAt = (space: string, ctx: ReadContext): Promise<"none" | "gue
 const listed = (names: string[]) =>
   names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-/** `target` as people say it, and who'd see what's written there. */
-export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit<Beyond, "to">> {
+/** Whether a space is one that whoever's asked (whom `actor`'s work is for) may know of. */
+const known = async (actor: Actor | undefined, space: string, ctx: ReadContext) =>
+  !actor || actor.kind === "system" ||
+  (await reachOf({ ...(principalOf(actor) ?? actor), in: undefined } as Actor, ctx)).has(space);
+
+/**
+ * `target` as people say it, and who'd see what's written there; said to whom `actor`'s work is
+ * for, a space they don't see goes unnamed.
+ */
+export async function audienceOf(
+  target: string,
+  ctx: ReadContext,
+  actor?: Actor,
+): Promise<Omit<Beyond, "to">> {
   if (target.startsWith(`${CHAT}:`)) {
     const outside = (await sharedWith(target, ctx)).filter((m) => m.startsWith("contact:"));
     if (outside.length) {
@@ -185,10 +200,10 @@ export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit
     }
   }
   if (target === ALL || target === GUESTS || thingAt(target, ctx)) {
-    return await seenBy(await listOf(target, ctx), ctx);
+    return await seenBy(await listOf(target, ctx), ctx, actor);
   }
   // A list of several, as `beyond` says it.
-  if (target.includes(" ")) return await seenBy(target.split(" "), ctx);
+  if (target.includes(" ")) return await seenBy(target.split(" "), ctx, actor);
   const space = await ctx.db.collection<{ name: string; kind: string; owner?: string }>("space")
     .findOne({ _id: target });
   if (!space) return { named: "another space", people: 0 };
@@ -198,7 +213,10 @@ export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit
     );
     return { named: `${nameOf(space.owner, names)}'s Personal space`, people: 1 };
   }
-  return { named: space.name, people: (await peopleOf(target, ctx)).size };
+  return {
+    named: await known(actor, target, ctx) ? space.name : "another space",
+    people: (await peopleOf(target, ctx)).size,
+  };
 }
 
 /**
@@ -219,26 +237,30 @@ export async function readersOf(
   const inOrg = await members.find({ space: ORG });
   const roles = new Map(inOrg.map((m) => [m.member, m.role]));
   if (list.includes(ALL)) {
-    const everyone = (await members.find({ on: { $exists: false } }))
-      .filter((m) => m.member.startsWith("person:") && live(m));
-    // Someone's Personal space isn't one they'd see it in.
-    const out = list.includes(OUT)
-      ? new Set([
-        ...list.filter((one) => one.startsWith(OUT)).map((one) => one.slice(1)),
-        ...(await ctx.db.collection("space").find({ kind: PERSONAL })).map((s) => String(s._id)),
-      ])
-      : new Set<string>();
-    const places = new Map<string, string[]>();
+    const everyone = (await members.find({ on: { $exists: false } })).filter((m) => live(m));
+    // Someone's Personal space isn't one they'd see it in, nor one that has them in the org.
+    const personal = new Set(
+      (await ctx.db.collection("space").find({ kind: PERSONAL })).map((s) => String(s._id)),
+    );
+    // A space that draws on others is in them, as whoever's in it is.
+    const into = new Map<string, string[]>();
     for (const m of everyone) {
-      const theirs = places.get(m.member) ?? [];
-      if (m.space !== ORG) theirs.push(m.space);
-      places.set(m.member, theirs);
+      const theirs = into.get(m.member) ?? [];
+      if (m.space !== ORG && !personal.has(m.space)) theirs.push(m.space);
+      into.set(m.member, theirs);
     }
+    const reached = (member: string, seen = new Set<string>()): Set<string> => {
+      for (const space of into.get(member) ?? []) {
+        if (!seen.has(space)) reached(`space:${space}`, seen.add(space));
+      }
+      return seen;
+    };
+    const places = [...into.keys()].filter((one) => one.startsWith("person:"))
+      .map((one): [string, string[]] => [one, [...reached(one)]]);
     for (const [one, spaces] of places) {
       const role = roles.get(one);
-      if (role === "guest" && !list.includes(GUESTS)) continue;
-      const hidden = spaces.some((s) => list.includes(`${OUT}${s}`)) &&
-        spaces.every((s) => out.has(s));
+      if (role === "guest" ? !list.includes(GUESTS) : !role && !spaces.length) continue;
+      const hidden = spaces.length > 0 && spaces.every((s) => list.includes(`${OUT}${s}`));
       if (runsOrg(role) || !hidden) people.add(one);
     }
   }
@@ -249,15 +271,32 @@ export async function readersOf(
 }
 
 /** A list as people say it ("Alpha and Beta", "all spaces"), and how many people see what has it. */
-export async function seenBy(list: Seen, ctx: ReadContext): Promise<Omit<Beyond, "to">> {
-  const named = await Promise.all(spacesOn(list).map((space) => audienceOf(space, ctx)));
+export async function seenBy(
+  list: Seen,
+  ctx: ReadContext,
+  actor?: Actor,
+): Promise<Omit<Beyond, "to">> {
+  const spaces = spacesOn(list);
+  const named = (await Promise.all(
+    spaces.map(async (space) =>
+      await known(actor, space, ctx) ? [(await audienceOf(space, ctx)).named] : []
+    ),
+  )).flat();
+  const more = spaces.length - named.length;
   return {
     named: list.includes(ALL)
       ? list.includes(GUESTS) ? "all spaces, and their guests" : "all spaces"
-      : listed(named.map((space) => space.named)),
+      : listed([...named, ...(more ? [more > 1 ? `${more} other spaces` : "another space"] : [])]),
     people: (await readersOf(list, ctx)).people.size,
   };
 }
+
+/** What a list shows to, as somewhere a yes is for, and who'd see it: told to whom `actor` works for. */
+export const shownTo = async (list: Seen, actor: Actor, ctx: ReadContext): Promise<Beyond> => ({
+  // Guests too is more than all spaces: a yes to one isn't a yes to the other.
+  to: [GUESTS, ALL].find((mark) => list.includes(mark)) ?? list.join(" "),
+  ...await seenBy(list, ctx, actor),
+});
 
 /**
  * Whether writing to `to` (a space, or a conversation: `thread:<id>`) as
@@ -273,12 +312,11 @@ export async function beyond(
   const at = whereOf(actor);
   if (!narrows(actor) || at === undefined) return undefined;
   if (typeof to !== "string") {
-    const place = to.length === 1 ? to[0] : to.includes(ALL) ? ALL : to.join(" ");
-    if (to.length === 1) return await beyond(actor, place, ctx);
+    if (to.length === 1) return await beyond(actor, to[0], ctx);
     if (await coveredBy(actor, to, await listOf(at, ctx), ctx)) return undefined;
-    return { to: place, ...await seenBy(to, ctx) };
+    return await shownTo(to, actor, ctx);
   }
   const target = await shownAt(to, ctx);
   if (await covered(actor, target, ctx)) return undefined;
-  return { to: target, ...await audienceOf(target, ctx) };
+  return { to: target, ...await audienceOf(target, ctx, actor) };
 }

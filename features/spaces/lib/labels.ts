@@ -145,7 +145,7 @@ export const labels: Labels = {
       const target = await destinationOf(collection, doc, space, all, ctx);
       cover = await coverOf(target, ctx);
       if (!approved(actor, target, space) && !await covered(actor, target, ctx)) {
-        throw needsApproval(target, (await audienceOf(target, ctx)).named, previewOf(doc));
+        throw needsApproval(target, (await audienceOf(target, ctx, actor)).named, previewOf(doc));
       }
     }
     if (!shared.drew || actor.kind !== "agent") return doc;
