@@ -9,7 +9,8 @@ import { type Context, forbidden, personOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
-import { docKey, reachOf, type Verb } from "./reach.ts";
+import { docKey, reachOf, type Verb, verbsOn } from "./reach.ts";
+import { ALL, listOf, type Seen, thingAt } from "./seen.ts";
 
 export async function may(
   ctx: Context,
@@ -21,9 +22,34 @@ export async function may(
   const { actor } = ctx;
   if (!actor || actor.kind === "system") return true;
   // Read as the system: what's read to decide labels nothing the caller then writes.
-  const held = (await reachOf(actor, ctx.as())).get(on ? docKey(on, space) : space);
+  const reach = await reachOf(actor, ctx.as());
+  // Where several spaces see what's there (a channel of theirs): as its list says.
+  if (!on && thingAt(space, ctx)) return (await verbsAt(ctx, space)).has(verb);
+  const held = reach.get(on ? docKey(on, space) : space);
   // A document shared on its own is never a space: only asked about as that document.
   return !!held && !!held.on === !!on && held.can.has(verb);
+}
+
+/** What the caller may do with what has this list, or what's at this place. */
+export async function verbsAt(ctx: Context, at: string | Seen): Promise<Set<Verb>> {
+  const { actor } = ctx;
+  if (!actor || actor.kind === "system") return new Set<Verb>(["read", "write", "manage"]);
+  const system = ctx.as();
+  const reach = await reachOf(actor, system);
+  // Work there: what its place lets it.
+  const held = typeof at === "string" ? reach.get(at) : undefined;
+  if (held) return held.can;
+  return verbsOn(typeof at === "string" ? await listOf(at, system) : at, reach);
+}
+
+/** Throws `forbidden`, with `message`, unless the caller may, of what has this list or is there. */
+export async function mustSee(
+  ctx: Context,
+  verb: Verb,
+  at: string | Seen,
+  message: string,
+): Promise<void> {
+  if (!(await verbsAt(ctx, at)).has(verb)) throw forbidden(message);
 }
 
 /**
@@ -83,7 +109,7 @@ export async function sharedWith(
  * answer handed back) asks here first, as the rules do of the work's own
  * writes. Read as the system: deciding it reads what the caller may not.
  */
-export async function beyond(ctx: Context, to: string): Promise<Beyond | undefined> {
+export async function beyond(ctx: Context, to: string | Seen): Promise<Beyond | undefined> {
   return ctx.actor ? await beyondOf(ctx.actor, to, ctx.as()) : undefined;
 }
 
@@ -93,11 +119,19 @@ export async function beyond(ctx: Context, to: string): Promise<Beyond | undefin
  * there. For an Action that changes what's there already: the rules ask of what's new by
  * themselves, not of an update.
  */
-export async function mustCover(ctx: Context, to: string, says: string): Promise<void> {
+export async function mustCover(ctx: Context, to: string | Seen, says: string): Promise<void> {
   const wider = await beyond(ctx, to);
   const approved = ctx.actor?.approved;
   if (!wider || (Array.isArray(approved) && approved.includes(wider.to))) return;
   throw needsApproval(wider.to, wider.named, says);
+}
+
+/**
+ * The same, of a change to what has this list already: one that names where the work is asks
+ * nothing, as a person chose who sees it.
+ */
+export async function mustCoverChange(ctx: Context, list: Seen, says: string): Promise<void> {
+  if (!ctx.in || !list.includes(ctx.in) || ctx.in === ALL) await mustCover(ctx, list, says);
 }
 
 /**

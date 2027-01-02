@@ -17,7 +17,7 @@ import type {
   UpdateResult,
   WithId,
 } from "./collection.ts";
-import type { Actor, Edge, Event, Filter, FindOptions, Update } from "./store.ts";
+import type { Actor, Doc, Edge, Event, Filter, FindOptions, Update } from "./store.ts";
 import type { Owner } from "./owner.ts";
 import type { Use } from "./use.ts";
 import type { Reshape } from "./reshape.ts";
@@ -970,6 +970,8 @@ export type Guard = (
      * `due`); a replace's, every field.
      */
     changed?: string[];
+    /** For an insert, the new documents (the filter answered still says which may be). */
+    docs?: Doc[];
     filter?: Filter;
     /** An outsider's own read or write (REST, the socket), asked before it runs. */
     direct?: true;

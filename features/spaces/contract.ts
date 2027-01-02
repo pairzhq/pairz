@@ -110,11 +110,28 @@ export {
   may,
   must,
   mustCover,
+  mustCoverChange,
   mustOwnOr,
+  mustSee,
   present,
   sharedWith,
+  verbsAt,
 } from "./lib/can.ts";
-export type { Beyond } from "./lib/audience.ts";
+export { type Beyond, within } from "./lib/audience.ts";
+export {
+  ALL,
+  GUESTS,
+  listOf,
+  only,
+  OUT,
+  placeOf,
+  type Seen,
+  seenIn,
+  sees,
+  spacesOn,
+  tidy,
+  without,
+} from "./lib/seen.ts";
 export {
   memberKey,
   ORG,

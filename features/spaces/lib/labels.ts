@@ -40,9 +40,10 @@
  */
 import type { Actor, Labels, ReadContext } from "../../../runtime/mod.ts";
 import { behalfOf, whereOf } from "../../../runtime/mod.ts";
-import { audienceOf, covers } from "./audience.ts";
+import { audienceOf, beyond, covered } from "./audience.ts";
 import { CHAT, coverOf, docKey, narrows, ORG, sharedWith } from "./reach.ts";
 import type { Shared } from "./rules.ts";
+import { GUESTS, type Seen, spacesOn } from "./seen.ts";
 
 /** The `shared` resource; an entry is a collection's own key, never what objects inherit. */
 const sharedOf = (ctx: ReadContext) => (ctx.resources.shared ?? {}) as Shared;
@@ -113,8 +114,10 @@ export const labels: Labels = {
     if (!shared || shared.member) return [];
     const field = shared.field ?? "in";
     return docs.flatMap((doc) => [
-      // Nor what the org keeps for all its spaces: it's in each of them.
-      ...(typeof doc[field] === "string" && doc[field] !== ORG ? [doc[field] as string] : []),
+      // Nor what all spaces see: it's in each of them.
+      ...(Array.isArray(doc[field]) ? spacesOn(doc[field] as Seen) : [doc[field]]).filter((
+        one,
+      ): one is string => typeof one === "string" && one !== ORG && one !== GUESTS),
       ...(Array.isArray(doc.drew) ? doc.drew as string[] : []),
     ]);
   },
@@ -122,14 +125,25 @@ export const labels: Labels = {
     const all = sharedOf(ctx);
     const shared = entryOf(all, collection);
     if (!shared || shared.member) return doc;
-    const space = doc[shared.field ?? "in"];
+    const says = doc[shared.field ?? "in"];
+    const narrow = narrows(actor) && whereOf(actor) !== undefined;
+    if (Array.isArray(says)) {
+      const list = says as Seen;
+      // Where it's made is where it shows: nobody else is told.
+      const wider = narrow ? await beyond(actor, list, ctx) : undefined;
+      if (wider && !approved(actor, wider.to, list[0])) {
+        throw needsApproval(wider.to, wider.named, previewOf(doc));
+      }
+      return doc;
+    }
+    const space = says;
     if (typeof space !== "string") return doc;
     // What everyone it's shown to reaches: checked, and all its record may say.
     let cover: Set<string> | undefined;
-    if (narrows(actor) && whereOf(actor) !== undefined) {
+    if (narrow) {
       const target = await destinationOf(collection, doc, space, all, ctx);
       cover = await coverOf(target, ctx);
-      if (!approved(actor, target, space) && !await covers(actor, cover, ctx)) {
+      if (!approved(actor, target, space) && !await covered(actor, target, ctx)) {
         throw needsApproval(target, (await audienceOf(target, ctx)).named, previewOf(doc));
       }
     }

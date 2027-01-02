@@ -1540,6 +1540,7 @@ export async function createOwner(
     reads = ruleReads,
     write?: WriteKind,
     changed?: string[],
+    docs?: Doc[],
   ): Promise<Filter | undefined> => {
     if (actor.kind === "system" || collection.startsWith(SYSTEM)) return undefined;
     const rules: Filter[] = [];
@@ -1551,6 +1552,7 @@ export async function createOwner(
           access,
           ...(write ? { write } : {}),
           ...(changed ? { changed } : {}),
+          ...(docs ? { docs } : {}),
           ...(filter ? { filter } : {}),
         },
         reads,
@@ -1720,7 +1722,16 @@ export async function createOwner(
             : op;
         }
         case "insert": {
-          const found = await rule(actor, "write", op.collection, undefined, reads, "insert");
+          const found = await rule(
+            actor,
+            "write",
+            op.collection,
+            undefined,
+            reads,
+            "insert",
+            undefined,
+            op.docs,
+          );
           if (found && op.docs.some((doc) => !matches(doc, found))) {
             throw forbidden(`That "${op.collection}" document would be out of your reach.`);
           }
