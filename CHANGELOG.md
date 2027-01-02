@@ -50,6 +50,13 @@
 
 ### Added
 
+- **What's made on the org's page says who sees it as it's made:** `chat.open` and the Actions that
+  create documents, workflows, skills, agents, routines and variables take one space or a list. An
+  org with one shared space, or none, shows none of this: no org row, no "Seen by", and only the
+  tabs that say something.
+- **Who waits while an org opens reads why.** After two seconds, a page says it's opening, and
+  refreshes itself (`openingPage`, `waitingPage`, `Runtimes.opening`; pass `upgrading` on to
+  `createRuntime`).
 - **Cards point to cards:** a field of type `card`, one or several. The other card says "Linked
   from". Who can't see a card reads "A card you can't see", and never its title.
 - **`reshapes` on a feature:** how what an older release stored becomes what this one reads, a page
@@ -60,13 +67,19 @@
 - **Agents have `list_agents` and `change_agent`,** and `update_workflow` does what Setup does, each
   for its person and on their yes where a person would be asked.
 - `tabs`, `overview` with `Glance`, `placePath`, `useOrg`, `SeenBy`, `SeenTag`, `SeenPick`,
-  `seen.set`, `seen.count`, `member.who`, `member.counts`, the shell's `moved`, `undoUpgrade`, and
-  `PriceRule.spaceIn`.
+  `seen.set`, `seen.count`, `member.who`, `member.counts`, the shell's `moved`, `goBack`,
+  `undoUpgrade`, `PriceRule.spaceIn`, and for lists and places, in spaces' contract, `seenIn`,
+  `isIn`, `spaceAt`, `allSee`, `outOf`, `inBoth` and `inEither`. In the toolkit, `useAct`,
+  `confirmStep`, `addedOf` and `ConfirmDialog`'s `icon`.
 
 ### Fixed
 
 - **Someone in a space with no role in the org no longer reads who's in the org.**
 - **A contact a document is shared with reads it as it is, not what it said before.**
+- **What someone is asked to approve never names a space they can't see,** and `request_access` no
+  longer turns a space's id into its name.
+- **Two arrivals at once no longer fail** as someone joins or makes an org.
+- **Closing a dialog gives the focus back to what opened it.**
 
 ### Upgrading
 
@@ -86,6 +99,10 @@
     theirs is on no space's page there.
   - It doesn't keep fields that point to cards, spaces that watch a workflow, or a routine's `last`.
     A plugin's parts that say `workflow` count as changed by someone there.
+- **A space's id can't hold `:`** (Personal spaces' do), nor be `*` or start with `-`: look for your
+  own that do before you upgrade.
+- **Signing in alone shows nothing of what all spaces see:** it takes a role in the org, or a space
+  in it. Someone with neither had the org's skills and integrations in their Personal space.
 - **`in` is a list** on `document`, `thread`, `workflow` (was `board`), `card`, `routine`, `skill`,
   `agent`, `memory`, `mcpServer`, `envVar` (was `space`) and `pluginInstall` (was `space`). Read it
   with `spaceIn`, `placeIn`, `sees` or `seenIn`. `ctx.in` may be `"*"`, `"*guests"` or
