@@ -56,6 +56,7 @@ export function Header(
     made = true,
     responder,
     threads,
+    reads = false,
   }: {
     title: string;
     thread: string;
@@ -79,6 +80,8 @@ export function Header(
     responder?: string[];
     /** Its threads, listed beside it from its menu. Without it, they aren't. */
     threads?: Threads;
+    /** They read here and don't write: its menu keeps what reading takes, and changes nothing. */
+    reads?: boolean;
     call: Call;
     /** Before its menu: what the chat offers beside it (its staff notes' button). */
     tools?: ReactNode;
@@ -92,10 +95,10 @@ export function Header(
   const shown = people.slice(0, 4);
   const personal = space?.kind === "personal";
   const items = [
-    ...(made ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
-    ...(responder ? [responderItem(thread, responder)] : []),
+    ...(made && !reads ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
+    ...(responder && !reads ? [responderItem(thread, responder)] : []),
     ...(threads ? [threadsItem(threads)] : []),
-    ...(starter || hangs ? [] : [
+    ...(starter || hangs || reads ? [] : [
       {
         label: say("moveToSpace"),
         icon: "move" as const,
@@ -104,7 +107,7 @@ export function Header(
       },
     ]),
     ...(made ? [detailsItem(thread)] : []),
-    ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),
+    ...(archive && !starter && !reads ? [archiveItem({ ...archive, thread, call })] : []),
     ...(fresh ? [{ label: say("newChat"), icon: "compose" as const, href: fresh }] : []),
   ];
   return (
