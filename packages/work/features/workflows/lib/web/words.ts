@@ -99,7 +99,6 @@ export const PHRASES = {
   whoseAll: "Every space here",
   whoseNone: "Which space?",
   whoseFirst: "Say which space it's for.",
-  whoseNobody: "You can't add cards to any of this workflow's spaces.",
   seenBy: "Seen by",
   space: "Space",
   spaces: "Spaces",
@@ -115,9 +114,6 @@ export const PHRASES = {
   unseenCards: { one: "A card you can't see", other: "{count} cards you can't see" },
   linkedFrom: "Linked from",
   asTheir: "as its {field}",
-
-  // The org's workflows
-  tabOrg: "Workflows every space's people can work in together, and each space's own.",
 
   // Under a finished column's latest cards
   showOlder: "Show older",
