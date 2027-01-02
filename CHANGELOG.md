@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-rc.135 — 2027-01-02
 
 ### Fixed
 
@@ -20,6 +20,12 @@
     restarting, is waited out and asked again, and the page keeps the orgs it had meanwhile.
 - **Google's button has no white box behind it on a dark page,** and on a phone it's as wide as the
   form, no longer past its edges.
+- **On PostgreSQL, two upserts that make one new document at the same moment both succeed.** One
+  makes it and the other updates it, as on the other stores. The later one failed as the first's
+  duplicate (`duplicate_key`), which showed as an error on someone's first page in an org: as they
+  came in, two steps kept their new profile at once. The store now asks a second time, and finds the
+  document. An upsert whose filter misses the document that has its `_id` is still refused as its
+  duplicate.
 - **A conversation whose summaries stop still gets its answers.** When an org's credits ran out and
   its agents went on working on people's own plans, messages waited for their summaries (rc.120).
   After some hours they were more than one read may carry (16 MiB): summaries failed from then on,
