@@ -170,7 +170,7 @@ const roster = async (rt: Runtime, space: string) => {
   const { people: _, ...agents } = await rt.call<
     { agents: string[]; default?: string; people?: string[] }
   >("space.roster", { space });
-  return agents;
+  return { ...agents, agents: agents.agents.toSorted() };
 };
 const record = async (rt: Runtime) =>
   (await all(rt, "pluginInstall") as unknown as Install[]).map((
@@ -184,6 +184,10 @@ const started = (rt: Runtime, by: Actor, place?: string) =>
   rt.query<Started>("pluginStart.mine", place ? { in: place } : {}, { actor: by });
 
 const EVERYONE = { agents: ["abe", "kit", "zoe"], default: "zoe" };
+
+/** One of the app's agents, in every space again. */
+const everywhere = (rt: Runtime, agent: string) =>
+  rt.call("seen.set", { on: "agent", id: agent, in: ["*", "*guests"] }, { actor: ana });
 
 /** These features, where a space nobody works in is there before the plugin's record. */
 const early = (features: Feature[]) =>
@@ -284,24 +288,14 @@ for (const [name, make] of Object.entries(stores)) {
       for (const space of [launch, later]) {
         assertEquals(await roster(rt, space), { agents: ["abe", "kit"], default: "abe" });
       }
-      type TeamPage = { agents: { id: string; kind: string; off?: true }[] };
-      const page = async () =>
-        (await rt.query<TeamPage>("agent.team", {}, { actor: bob })).agents
-          .map(({ id, kind, off }) => [id, kind, off ?? false]);
-      assertEquals(await page(), [
-        ["zoe", "changed", true],
-        ["abe", "app", false],
-        ["kit", "app", false],
-      ]);
       assertEquals((await started(rt, bob)).plugins[0].agents.map((a) => a.id), ["abe", "kit"]);
 
-      // Whatever becomes of the plugin.
-      for (const action of ["plugin.remove", "plugin.install"]) {
-        await rt.call(action, { plugin: "crew", space: "*" }, { actor: ana });
-      }
+      // Another version, or the same again, changes nothing of that; back, it brings its own.
+      await rt.call("plugin.update", { plugin: "crew", space: "*" }, { actor: ana });
       assertEquals(await roster(rt, launch), { agents: ["abe", "kit"], default: "abe" });
-
-      await rt.call("agent.restore", { agent: "zoe" }, { actor: ana });
+      await rt.call("plugin.remove", { plugin: "crew", space: "*" }, { actor: ana });
+      assertEquals(await roster(rt, launch), { agents: [] });
+      await rt.call("plugin.install", { plugin: "crew", space: ["*", "*guests"] }, { actor: ana });
       assertEquals((await roster(rt, launch)).agents, EVERYONE.agents);
       assertEquals(await roster(rt, await spaceOf(rt, bob, "Latest")), EVERYONE);
       // The org's own version of it goes, and it works where it did.
@@ -349,8 +343,12 @@ for (const [name, make] of Object.entries(stores)) {
       assertEquals(await seen(), was, "not a space, a member, a chat or a message changed");
       const kept = await all(rt, "agent");
       assertEquals(
-        kept.map((doc) => [doc._id, doc.description, doc.off]).sort(),
-        [["abe", "Ours.", undefined], ["kit", "Ask Kit.", true]],
+        kept.map((doc) => [doc._id, doc.description, doc.in]).sort(),
+        [
+          ["abe", "Ours.", ["*", "*guests"]],
+          ["kit", undefined, []],
+          ["zoe", undefined, ["*", "*guests"]],
+        ],
       );
       const now = { agents: ["abe", "zoe"], default: "zoe" };
       assertEquals([await roster(rt, launch), await roster(rt, mine)], [now, now]);
@@ -367,8 +365,8 @@ for (const [name, make] of Object.entries(stores)) {
       await rt.idle();
       assertStringIncludes(prompts.at(-1)!, "You are Zoe, called zoe");
       assert(!prompts.at(-1)!.includes("called abe"), prompts.at(-1));
-      await rt.call("agent.restore", { agent: "abe" }, { actor: ana });
-      await rt.call("agent.restore", { agent: "kit" }, { actor: ana });
+      await everywhere(rt, "abe");
+      await everywhere(rt, "kit");
       assertEquals(await roster(rt, launch), EVERYONE);
     } finally {
       await rt.close();
@@ -396,7 +394,7 @@ for (const [name, make] of Object.entries(stores)) {
     try {
       await rt.idle();
       assertEquals((await roster(rt, await spaceOf(rt, ana))).agents, ["abe", "zoe"]);
-      await rt.call("agent.restore", { agent: "kit" }, { actor: ana });
+      await everywhere(rt, "kit");
       assertEquals(await roster(rt, await spaceOf(rt, ana, "Next")), EVERYONE);
     } finally {
       await rt.close();
@@ -407,7 +405,6 @@ for (const [name, make] of Object.entries(stores)) {
     const store = make();
     let rt = await open(store(), BEFORE);
     await rt.call("org.join", { person: "ana", role: "owner" });
-    const launch = await spaceOf(rt, ana);
     await rt.close();
     // The app adds plugins, and a default, without giving it to those it has.
     rt = await open(store(true), [...base, plugins, appOf(true)]);
@@ -416,7 +413,6 @@ for (const [name, make] of Object.entries(stores)) {
       await spaceOf(rt, ana, "New");
       await rt.idle();
       assertEquals(await record(rt), []);
-      assertEquals(await roster(rt, launch), EVERYONE);
     } finally {
       await rt.close();
     }
@@ -424,7 +420,7 @@ for (const [name, make] of Object.entries(stores)) {
 
   test(`${name}: a start cut short is made as the org opens again, with what it chose`, async () => {
     // Stopped as an agent is seated, or as its record is written.
-    for (const part of ["member", "pluginInstall"]) {
+    for (const part of ["agent", "pluginInstall"]) {
       const store = make();
       const stop = { at: 1, stopped: 0 };
       let rt = await open(await stopping(async () => await store(), stop, [part])(), early(AFTER));
@@ -530,7 +526,7 @@ test("a partner's plugin for a space goes in the first one, whose person has its
     const { rt, actor, mine, team, plugins } = await opened(app, org, "ana@example.com");
     // It's only for a space, so the app's own team comes beside it, for every other.
     assertEquals(plugins, ["crew@org", `garden@${mine}`]);
-    assertEquals(team, { agents: ["abe", "kit", "zoe", "fern"], default: "fern" });
+    assertEquals(team, { agents: ["abe", "fern", "kit", "zoe"], default: "fern" });
     assertEquals((await record(rt)).map(({ by }) => by), ["system", "person:ana@example.com"]);
     // Its routine is hers, and on: nobody was there to say whether it should be.
     const [routine] = await all(rt, "routine");
@@ -617,7 +613,7 @@ test("a space started with a plugin has the agent it says answer its new chats",
     await rt.call("org.join", { person: "ana", role: "owner" });
     assertEquals(
       await of(rt.call("plugin.install", { plugin: "garden", space: "*" }, { actor: ana })),
-      "not_found",
+      "invalid",
     );
   } finally {
     await rt.close();

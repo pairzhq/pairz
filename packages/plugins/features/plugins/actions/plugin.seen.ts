@@ -18,11 +18,13 @@ export default defineAction({
   transaction: true,
   // No `allow`: `seen.set` calls it, which checks who may.
   run: async (ctx, { id, in: list }: { id: string; in: Space[] }) => {
-    const record = await installsOf(ctx).findOne({ _id: id }) as Install;
-    const plugin = await offeredTo(ctx, record.plugin, record.in);
+    // The record is the system's to write here; what goes with it changes as by whoever asked.
+    const system = ctx.as();
+    const record = await installsOf(system).findOne({ _id: id }) as Install;
+    const plugin = await offeredTo(system, record.plugin, record.in);
     if (plugin) mustSuit(plugin, list);
     await onceEach(ctx, record, list, id);
     await show(ctx, record, list);
-    await save(ctx, record);
+    await save(system, record);
   },
 });

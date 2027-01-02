@@ -10,7 +10,7 @@ import { modeOf, servers } from "../lib/catalog.ts";
 
 export default defineAction({
   description: "Changes which spaces see an integration",
-  // No `allow`: only `seen.set` calls it, as the system.
+  // No `allow`: only `seen.set` calls it.
   atomic: true,
   run: async (ctx, { id: _id, in: list }: { id: string; in: string[] }) => {
     const entry = (await servers(ctx).findOne({ _id }))!;
