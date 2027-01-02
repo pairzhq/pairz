@@ -22,6 +22,7 @@ import actionOrgSummary from "./actions/org.summary.ts";
 import actionOrgUninvite from "./actions/org.uninvite.ts";
 import actionRequestDeny from "./actions/request.deny.ts";
 import actionRequestGrant from "./actions/request.grant.ts";
+import actionSeenCount from "./actions/seen.count.ts";
 import actionSeenSet from "./actions/seen.set.ts";
 import actionSpaceAgent from "./actions/space.agent.ts";
 import actionSpaceArchive from "./actions/space.archive.ts";
@@ -476,6 +477,24 @@ export const spaces: Feature = defineFeature({
         },
         "required": [
           "id"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "seen.count": {
+      ...actionSeenCount,
+      input: {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "in"
         ],
         "additionalProperties": false
       },
