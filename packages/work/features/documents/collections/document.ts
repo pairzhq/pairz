@@ -93,7 +93,8 @@ async function saying(
 ): Promise<Document[]> {
   const found: Document[] = [];
   let seen = new Set<string>();
-  for (let last: string | undefined;;) {
+  let last: string | undefined;
+  for (;;) {
     const page = (await docs.find(
       last === undefined ? where : { $and: [where, { savedAt: { $lte: last } }] },
       { sort: { savedAt: -1 }, limit: PAGE + seen.size },

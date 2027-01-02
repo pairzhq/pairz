@@ -5,7 +5,15 @@
  * and its history going with it as its list changes. And what a release before stored, opened.
  */
 import assert from "node:assert/strict";
-import { type Actor, createRuntime, defineAction, defineFeature, type Doc, unshape } from "pairz";
+import {
+  type Actor,
+  createRuntime,
+  defineAction,
+  defineFeature,
+  type Doc,
+  unshape,
+  type ViewContext,
+} from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { models } from "pairz/features/models";
 import { chat, type Tool, type ToolContext } from "pairz/features/chat";
@@ -34,6 +42,12 @@ const north = (id: string, at: string): Actor => ({
 
 const app = defineFeature({
   name: "app",
+  // A page's own read, which runs again as what it reads changes.
+  views: {
+    "t.titles": ({ in: at }: { in: string }, ctx: ViewContext) =>
+      ctx.db.collection("document").query<Listed[]>("list", { in: at, limit: 50 }).value
+        ?.map((doc) => doc.title).join(", "),
+  },
   actions: {
     "t.put": defineAction({
       input: { type: "object" },
@@ -472,4 +486,44 @@ test("what rc.134 stored opens with each document's space as its list, and goes 
   ({ epoch } = await store.open());
   await unshape(store, epoch, documents.reshapes!);
   assert.deepEqual(await store.find("document", { _id: "d1" }), [was]);
+});
+
+test("a page open on a space's documents, or the org's, changes as who sees one does", async () => {
+  const { rt, ids } = await start();
+  try {
+    const open = (who: string, at: string) =>
+      rt.observe<string>("t.titles", { in: at }, { actor: person(who) });
+    const pages = {
+      hr: open("hal", "hr"),
+      beta: open("dee", "beta"),
+      guest: open("gus", "alpha"),
+      org: open("nia", "*"),
+    };
+    await Promise.all(Object.values(pages).map((page) => page.ready));
+    const shows = async (title: string) => {
+      await rt.idle();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return Object.entries(pages).filter(([, page]) => JSON.stringify(page.get()).includes(title))
+        .map(([name]) => name);
+    };
+    const set = (list: string[]) =>
+      rt.call("seen.set", { on: "document", id: ids.alpha, in: list }, { actor: person("own") });
+    assert.deepEqual(await shows("The alpha one"), ["guest"]);
+    await set(["beta", "hr"]);
+    assert.deepEqual(await shows("The alpha one"), ["hr", "beta"]);
+    await set(["*", "-hr"]);
+    assert.deepEqual(await shows("The alpha one"), ["beta", "org"]);
+    await set(["*", "*guests"]);
+    assert.deepEqual(await shows("The alpha one"), ["hr", "beta", "guest", "org"]);
+    await rt.call("document.rename", { document: ids.alpha, title: "Renamed" }, {
+      actor: person("own"),
+    });
+    assert.deepEqual(await shows("The alpha one"), []);
+    assert.deepEqual(await shows("Renamed"), ["hr", "beta", "guest", "org"]);
+    await set(["alpha"]);
+    assert.deepEqual(await shows("Renamed"), ["guest"]);
+    for (const page of Object.values(pages)) page.close();
+  } finally {
+    await rt.close();
+  }
 });
