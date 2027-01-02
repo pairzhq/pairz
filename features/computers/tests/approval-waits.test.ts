@@ -19,6 +19,7 @@ import { contacts } from "../../contacts/mod.ts";
 import { computers, type Desk } from "../mod.ts";
 import { WORK } from "../lib/workloads.ts";
 import { fakeComputer, test } from "../../../testing/mod.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const text = (m: LlmMessage) => "text" in m ? m.text ?? "" : "";
@@ -137,16 +138,14 @@ async function setup(
   });
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, computers, app],
+    features: [models, chat, spaces, placed, identity, contacts, computers, app],
     transports: [{ type: "in-process", config: { topic } }],
   });
   try {
     const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
     // East answers there too, beside north.
     for (const id of ["east", "mix"]) {
-      await rt.call("member.set", { space, member: { kind: "agent", id }, role: "editor" }, {
-        actor: ana,
-      });
+      await works(rt, id, space, ana);
     }
     const { code } = await rt.call<{ code: string }>("computer.code", {}, { actor: ana });
     const computer = fakeComputer(topic, `code:${code}`);

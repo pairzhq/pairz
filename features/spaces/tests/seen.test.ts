@@ -21,6 +21,7 @@ import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts
 import { identity } from "../../identity/mod.ts";
 import { spaces } from "../mod.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
+import { placed } from "./placed.ts";
 
 /** What's here, by who sees it. */
 const LISTS: Record<string, string[]> = {
@@ -111,7 +112,7 @@ const things = (): [string, Doc][] =>
   ]);
 
 async function start(store: Store): Promise<Runtime> {
-  const runtime = await createRuntime({ store, features: [identity, spaces, app] });
+  const runtime = await createRuntime({ store, features: [identity, spaces, placed, app] });
   await runtime.call("t.put", {
     docs: [
       ...["alpha", "beta", "hr"].map((id): [string, Doc] => [
@@ -128,7 +129,7 @@ async function start(store: Store): Promise<Runtime> {
       member("alpha", "person:dee", "manager"),
       member("beta", "person:dee", "manager"),
       member("hr", "person:hal", "manager"),
-      ...["alpha", "beta", "hr", "pbob"].map((s) => member(s, "agent:north", "editor")),
+      ["agent", { _id: "north", name: "North", in: ["alpha", "beta", "hr", "pbob"] }],
       ...things(),
     ],
   });

@@ -1,16 +1,15 @@
 /**
  * Agents people make, beside those the app declares (chat's `agents`
  * resource): a name to call it by (`_id`, as `@maya`), what it's shown as,
- * what it does, its instructions, model and tools. It belongs where it was
- * made (`in`, a space with the access feature): who manage that space change
- * it; others meet it where it works.
+ * what it does, its instructions, model and tools. Its list (`in`, with the
+ * access feature) says the spaces it works in: one, several, or all of them
+ * (`*`). Who manages every space on it changes it; others meet it where it
+ * works.
  *
- * The org's team: one that belongs to the org itself (`in: "*"`) is the
- * org's own, its owners and admins change it, and it works in every space;
- * one with the name of one of the app's agents is the org's version of it
- * (what the org changed of it: of its tools, only those added and taken
- * away, `{ add, remove }`, so tools the app adds later reach it), and `off`
- * there, the org took it off its team. One the org made can work `like` one
+ * One with the name of one of the app's agents says what's the org's of it:
+ * where it works, when that isn't as the app has it, and what the org
+ * changed (of its tools, only those added and taken away, `{ add, remove }`,
+ * so tools the app adds later reach it). One people made can work `like` one
  * of the app's agents: it takes that one's model, where the app chooses
  * models (tiers).
  *
@@ -20,25 +19,23 @@
  *
  * Its queries:
  *
- * - `known`: every agent the asker has met, to add one where they work:
- *   the app's, and those people made that belong to or work in a space
- *   they reach (the rules say);
- * - `options`: what an agent can be made with: the app's tools and models;
- * - `team`: the org's team, for its page: the app's agents (as the org has
- *   them: as they are, changed, or taken off), then the org's own.
+ * - `known`: every agent the asker has met, each with where it works, to
+ *   show them and to have one work somewhere else: the app's, and those
+ *   people made that work in a space they reach (the rules say);
+ * - `options`: what an agent can be made with: the app's tools and models.
  */
 import { defineCollection, people } from "pairz";
 import { type Agent, agentsOf, SEND, toolsOf } from "pairz/features/chat/contract";
 import { definitionOf } from "../lib/definition.ts";
-import { ORG } from "pairz/features/spaces/contract";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface AgentFields {
-  // What it's shown as ("Maya"); its `_id` is what it's called by.
-  name: string;
+  // What it's shown as ("Maya"); its `_id` is what it's called by. One of the app's says it, and
+  // what follows, only once the org changed it.
+  name?: string;
   // What it does, for people and for other agents deciding whom to message.
   description?: string;
-  instructions: string;
+  instructions?: string;
   // `"provider/model"` or an alias (see the models feature). The org's version of one of the
   // app's has none of its own: the app's (and its tiers) choose.
   model?: string;
@@ -54,10 +51,8 @@ interface AgentFields {
   outside?: boolean;
   // An emoji it's shown with.
   icon?: string;
-  // Where it was made: who manage that space change it; `*`, the org's own.
-  in?: string;
-  // One of the app's the org took off its team (on the org's version of it).
-  off?: boolean;
+  // The spaces it works in (spaces' lib/seen.ts): `["*"]`, all of them. None: nowhere, for now.
+  in: string[];
   // One of the app's agents whose model it takes, where the app chooses models.
   like?: string;
   // Who made it: `person:ana`.
@@ -74,51 +69,18 @@ export default defineCollection<AgentFields>({
       allow: people,
       run: async (agents, _, ctx) => {
         const declared = agentsOf(ctx);
-        const known: Record<string, Agent> = { ...declared };
-        for (const doc of await agents.find({}, { sort: { name: 1 } }) as AgentDoc[]) {
-          // The org's version of one of the app's, over the app's.
-          known[doc._id] = { ...declared[doc._id], ...definitionOf(ctx, doc, declared[doc._id]) };
+        const [app, made] = await Promise.all([
+          ctx.call<Record<string, Agent>>("agent.define", { names: Object.keys(declared) }),
+          agents.find({}, { sort: { name: 1 } }) as Promise<AgentDoc[]>,
+        ]);
+        const known: Record<string, Agent> = {};
+        for (const [name, agent] of Object.entries(declared)) {
+          known[name] = { ...agent, ...app[name] };
+        }
+        for (const doc of made) {
+          if (!declared[doc._id] && doc.name) known[doc._id] = definitionOf(ctx, doc);
         }
         return known;
-      },
-    },
-    team: {
-      description: "The org's team: the app's agents as the org has them, then the org's own",
-      allow: people,
-      run: async (agents, _, ctx) => {
-        const declared = agentsOf(ctx);
-        const kept = await agents.find({ in: ORG }) as AgentDoc[];
-        const mine = new Map(kept.map((doc) => [doc._id, doc]));
-        const { agents: brought } = await ctx.call<{ agents: { agent: string; off?: boolean }[] }>(
-          "agent.brought",
-          {},
-        );
-        const app = brought.map(({ agent: name, off }): TeamAgent => {
-          const doc = mine.get(name);
-          const shown = doc
-            ? { ...declared[name], ...definitionOf(ctx, doc, declared[name]) }
-            : declared[name];
-          return {
-            id: name,
-            name: shown.name ?? name[0].toUpperCase() + name.slice(1),
-            ...(shown.icon ? { icon: shown.icon } : {}),
-            ...(shown.description ? { description: shown.description } : {}),
-            kind: doc ? "changed" : "app",
-            ...(off ? { off: true as const } : {}),
-          };
-        });
-        const own = kept.filter((doc) => !declared[doc._id])
-          .sort((a, b) => a.at.localeCompare(b.at) || a._id.localeCompare(b._id))
-          .map((doc): TeamAgent => ({
-            id: doc._id,
-            name: doc.name,
-            ...(doc.icon ? { icon: doc.icon } : {}),
-            ...(doc.description ? { description: doc.description } : {}),
-            kind: "org",
-            ...(doc.like ? { like: doc.like } : {}),
-            ...(doc.model ? { model: doc.model } : {}),
-          }));
-        return { agents: [...app, ...own] };
       },
     },
     options: {
@@ -154,20 +116,3 @@ export default defineCollection<AgentFields>({
 });
 
 export type AgentDoc = AgentFields & { _id: string };
-
-/**
- * An agent of the org's team, as its page shows it: one of the app's as it is
- * (`app`) or as the org changed it (`changed`, `off` when it took it off its
- * team), or one the org made (`org`), with the app's agent it works `like` or
- * its own `model`.
- */
-export type TeamAgent = {
-  id: string;
-  name: string;
-  icon?: string;
-  description?: string;
-  kind: "app" | "changed" | "org";
-  off?: true;
-  like?: string;
-  model?: string;
-};

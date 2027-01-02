@@ -16,6 +16,7 @@ import { test } from "../../../testing/mod.ts";
 import { whatsapp } from "../mod.ts";
 import { sign } from "../lib/signature.ts";
 import { echo, fakeGraph, TOKEN } from "./setup.ts";
+import { placed } from "../../spaces/tests/placed.ts";
 
 const CARLA = "5511911112222";
 const SECRET = "the-line-apps-own-secret-0123";
@@ -48,7 +49,7 @@ test("an app with only a declared line answers strangers, in a space of its own 
     createRuntime({
       store,
       fetch: graph.fetch,
-      features: [models, chat, spaces, identity, contacts, whatsapp, app],
+      features: [models, chat, spaces, placed, identity, contacts, whatsapp, app],
     });
   let runtime: Runtime = await start();
   const write = async (body: string, id: string) => {
@@ -97,19 +98,13 @@ test("an app with only a declared line answers strangers, in a space of its own 
     assertEquals((await chats()).length, 1);
     // Nobody takes its agent out, nor renames it: not even staff, who manage everything.
     const staff = { kind: "person", id: "ops", staff: true };
-    const agent = { kind: "agent", id: "booking" };
-    await assertRejects(
-      () => runtime.call("member.remove", { space: "line", member: agent }, { actor: staff }),
-      Error,
-      "as the app declares",
-    );
     await assertRejects(
       () =>
-        runtime.call("member.set", { space: "line", member: agent, role: "viewer" }, {
+        runtime.call("seen.set", { on: "agent", id: "booking", in: ["*"] }, {
           actor: staff,
         }),
       Error,
-      "as the app declares",
+      "where the app declares",
     );
     await assertRejects(
       () => runtime.call("space.rename", { space: "line", name: "Other" }, { actor: staff }),

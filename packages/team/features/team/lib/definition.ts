@@ -1,6 +1,6 @@
 /**
  * An agent someone made, as chat uses it (and shows it: its name and emoji,
- * where it belongs). The org's version of one of the app's (`base`, the
+ * where it works). The org's version of one of the app's (`base`, the
  * app's) says only what the org changed, over the app's: no model of its own,
  * so the app's, and its tiers, choose it; and of its tools, only those it
  * added to the app's and took away (`ToolChanges`), so tools the app adds
@@ -32,13 +32,16 @@ export const toolChanges = (tools: string[], defaults: string[] = []): ToolChang
   remove: defaults.filter((tool) => !tools.includes(tool)),
 });
 
+/** What the org changed of one of the app's agents, beside where it works: what makes it the org's version. */
+export const CHANGES = ["name", "description", "instructions", "tools", "integrations", "icon"];
+
 export const definitionOf = (
   ctx: Pick<Context, "resources">,
-  doc: AgentDoc,
+  doc: Omit<AgentDoc, "at">,
   base?: Agent,
 ): Agent =>
   ({
-    instructions: doc.instructions,
+    ...(doc.instructions === undefined ? {} : { instructions: doc.instructions }),
     ...(base ? {} : { model: doc.model ?? "" }),
     ...(doc.effort && !base ? { effort: doc.effort as Effort } : {}),
     ...(doc.tools
@@ -50,8 +53,9 @@ export const definitionOf = (
     ...(doc.integrations ? { integrations: doc.integrations } : {}),
     ...(doc.outside ? { outside: true } : {}),
     ...(doc.description ? { description: doc.description } : {}),
-    ...(doc.name !== doc._id || base ? { name: doc.name } : {}),
+    ...(doc.name && (doc.name !== doc._id || base) ? { name: doc.name } : {}),
     ...(doc.icon ? { icon: doc.icon } : {}),
-    ...(doc.in ? { in: doc.in } : {}),
+    in: doc.in,
+    ...(base ? { from: CHANGES.some((field) => doc[field] !== undefined) ? "changed" : "app" } : {}),
     ...(doc.like ? { like: doc.like } : {}),
   }) as Agent;

@@ -1,7 +1,7 @@
 /**
  * What an actor reaches: the spaces they're a member of, and the spaces those
  * draw on, each with what the roles along the path allow (`read`, `write`,
- * `manage`), and the documents shared with them on their own (a contact's
+ * `manage`; an agent, the spaces its list says it works in, as an editor), and the documents shared with them on their own (a contact's
  * chat), each with the space it lives in (`home`). An agent acting for
  * someone reaches what both reach: a space, or a document one of them reaches
  * on its own and the other through its space. A key of a person's
@@ -22,7 +22,7 @@
  * **Where the work is.** Work for someone (an agent's, a key's) that is
  * somewhere (`actor.in`, a space) reaches only there, and what that space
  * draws on, at most with the role it draws on it with: the person's reach ∩
- * the agent's memberships ∩ where it works. So North working for Ana in
+ * where the agent works ∩ where this work is. So North working for Ana in
  * Launch reaches Launch and its sources, never Ana's other spaces, whose
  * words would otherwise end up before Launch's members. Ana's own Personal
  * space is the one exception: only she sees it, so her agents there reach
@@ -47,7 +47,7 @@
  * **Kept.** Reach is asked on every op an actor's work makes. It's kept in
  * the owner by everything it depends on (who, for whom, where: `reachKey`)
  * until a commit changes a membership or a space it read (the runtime's
- * `kept`), and an agent's keeps its person's and its own memberships apart,
+ * `kept`), and an agent's keeps its person's and its own places apart,
  * so they're worked out once for every place it works. What's kept is
  * shared: callers never change a `Reach` they're given.
  */
@@ -60,6 +60,7 @@ import {
   whereOf,
 } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import { placesOf, worksIn } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
 import { PERSONAL } from "./personal.ts";
 import { GUESTS, listOf, OUT, placeOf, type Seen, spacesOn, thingAt, without } from "./seen.ts";
@@ -148,18 +149,43 @@ export const rolesOf = (ctx: Pick<ReadContext, "resources">): Record<string, Ver
 /**
  * Spaces reached from `key`, through the spaces it's in, each with the verbs
  * along the path: one query per level (the owner keeps them cached), with
- * where each document reached on its own lives; kept apart, as an agent's
- * are the same wherever it works and whomever for.
+ * where each document reached on its own lives.
  */
 const membershipsOf = (key: string, ctx: ReadContext): Promise<Reach> =>
-  ctx.kept(`spaces.members:${key}`, async (ctx) => await housed(await walk(key, ctx), ctx));
+  ctx.kept(
+    `spaces.members:${key}`,
+    async (ctx) => await housed(await walk(new Map([[key, new Set(ALL)]]), new Map(), ctx), ctx),
+  );
 
-async function walk(key: string, ctx: ReadContext): Promise<Reach> {
+/**
+ * The spaces an agent works in, by its list, as an editor there, and what
+ * those draw on; kept apart, as they're the same wherever its work is and
+ * whomever for.
+ */
+const worksOf = (agent: string, ctx: ReadContext): Promise<Reach> =>
+  ctx.kept(`spaces.works:${agent}`, async (ctx) => {
+    const list = await placesOf(ctx, agent);
+    const spaces = list.includes(ORG)
+      ? (await ctx.db.collection("space").find({})).map(({ _id }) => String(_id))
+        .filter((space) => worksIn(ctx, { in: list }, space))
+      : spacesOn(list);
+    const can = new Set((rolesOf(ctx).editor ?? []).filter((verb) => verb !== "manage"));
+    return await walk(
+      new Map(spaces.map((space) => [`space:${space}`, can])),
+      new Map(spaces.map((space) => [space, { can }])),
+      ctx,
+    );
+  });
+
+/** `reach`, and what those in `frontier` are members of, with at most what each is allowed. */
+async function walk(
+  frontier: Map<string, Set<Verb>>,
+  reach: Reach,
+  ctx: ReadContext,
+): Promise<Reach> {
   const roles = rolesOf(ctx);
   const members = ctx.db.collection<Member>("member");
-  const reach: Reach = new Map();
   const now = new Date().toISOString();
-  let frontier = new Map<string, Set<Verb>>([[key, new Set<Verb>(["read", "write", "manage"])]]);
   for (let depth = 0; frontier.size && depth < 8; depth++) {
     const keys = [...frontier.keys()];
     const found = await members.find(
@@ -526,6 +552,10 @@ const worksFor = (actor: Actor): Actor | undefined =>
   (actor.for as Actor | undefined) ??
     (keyOf(actor) !== undefined ? { kind: "person", id: actor.id } : undefined);
 
+/** What an actor reaches itself: an agent, by its list; anyone else, by their memberships. */
+const mineOf = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
+  actor.kind === "agent" ? worksOf(actor.id, ctx) : membershipsOf(memberKey(actor), ctx);
+
 async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   const principal = worksFor(actor);
   // The public reads the spaces that have it as a member, those alone (not what they draw on).
@@ -534,7 +564,7 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
     if (actor.kind === "person" && actor.staff === true) return await everything(ctx);
     const role = await orgRoleOf(actor, ctx);
     if (runsOrg(role)) return await everything(ctx);
-    const own = new Map(await membershipsOf(memberKey(actor), ctx));
+    const own = new Map(await mineOf(actor, ctx));
     // A contact reads, too, what the spaces its conversations live in let their contacts read.
     if (actor.kind === "contact") {
       const homes = new Set([...own.values()].flatMap((held) => held.home ? [held.home] : []));
@@ -550,7 +580,7 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
     if (mine && own.has(mine)) own.set(mine, { ...own.get(mine)!, own: true });
     return own;
   }
-  const own = await membershipsOf(memberKey(actor), ctx);
+  const own = await mineOf(actor, ctx);
   const theirs = await reachOf(principal, ctx);
   const both: Reach = new Map();
   /** `held` (one side's), with only the verbs the other side's `other` allows too. */

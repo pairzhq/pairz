@@ -17,6 +17,7 @@ import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
+import { leaves, placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -103,7 +104,7 @@ type Setup = {
 async function setup(fn: (s: Setup) => Promise<void>) {
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, routines, app],
+    features: [models, chat, spaces, placed, identity, contacts, routines, app],
   });
   try {
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
@@ -111,15 +112,8 @@ async function setup(fn: (s: Setup) => Promise<void>) {
     });
     await rt.call("space.create", { id: "launch", name: "Launch" }, { actor: ana });
     await join(rt, "launch", bob, "editor", ana);
-    await rt.call("member.set", {
-      space: "launch",
-      member: { kind: "agent", id: "scout" },
-      role: "editor",
-    }, { actor: ana });
-    await rt.call("member.remove", {
-      space: "launch",
-      member: { kind: "agent", id: "north" },
-    }, { actor: ana });
+    await works(rt, "scout", "launch", ana);
+    await leaves(rt, "north", "launch", ana);
     await fn({
       rt,
       personal,
@@ -235,11 +229,7 @@ test("where its people could see all the work may read, a hand-over goes without
       member: { kind: "space", id: "ops" },
       role: "viewer",
     }, { actor: ana });
-    await s.rt.call("member.set", {
-      space: "launch",
-      member: { kind: "agent", id: "north" },
-      role: "editor",
-    }, { actor: ana });
+    await works(s.rt, "north", "launch", ana);
     await s.say("@north hand ops: the rota", { in: "launch" });
     assert(!(await s.pending()).some((a) => a.work === "share"));
     assertEquals(await s.chats("ops"), ["the rota"]);
@@ -288,11 +278,7 @@ for (
     test(`${how} without waiting for the reply, North goes on, and hears the reply once (${when})`, async () => {
       await setup(async (s) => {
         await s.rt.call("space.create", { id: "ops", name: "Ops" }, { actor: ana });
-        await s.rt.call("member.set", {
-          space: "ops",
-          member: { kind: "agent", id: "scout" },
-          role: "editor",
-        }, { actor: ana });
+        await works(s.rt, "scout", "ops", ana);
         const chat = await s.say("@scout hello", { in: "ops" });
         // From Ana's Personal space: it asks her before it goes, and the answer comes back unasked.
         const thread = await s.say(say(chat), { in: s.personal });

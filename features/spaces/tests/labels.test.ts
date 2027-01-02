@@ -26,6 +26,7 @@ import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { join } from "./join.ts";
 import { tempFile, test } from "../../../testing/mod.ts";
+import { placed, works } from "./placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -97,17 +98,14 @@ const stores: Record<string, () => Store | Promise<Store>> = {
 };
 
 /** North works in `space` too (Ana adds it). */
-const hire = (rt: Runtime, space: string) =>
-  rt.call("member.set", { space, member: { kind: "agent", id: "north" }, role: "editor" }, {
-    actor: ana,
-  });
+const hire = (rt: Runtime, space: string) => works(rt, "north", space, ana);
 
 const each = (name: string, fn: (runtime: Runtime) => Promise<void>) => {
   for (const [kind, make] of Object.entries(stores)) {
     test(`${kind}: ${name}`, async () => {
       const runtime = await createRuntime({
         store: await make(),
-        features: [spaces, identity, contacts, app],
+        features: [spaces, placed, identity, contacts, app],
       });
       try {
         // Ana and Bob work in Launch; Finance is Ana's alone. North works in both.
