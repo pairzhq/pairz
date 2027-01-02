@@ -9,7 +9,7 @@
 import { defineAction, inPerson } from "pairz";
 import { ORG } from "pairz/features/spaces/contract";
 import { mayChange } from "../lib/offered.ts";
-import { byOf } from "../lib/org.ts";
+import { byOf } from "../lib/answers.ts";
 import { addressOf } from "../lib/outside/address.ts";
 import { bring } from "../lib/outside/bring.ts";
 import { refused } from "../lib/outside/get.ts";
@@ -31,7 +31,7 @@ export default defineAction({
     if (space === ORG) {
       throw refused("invalid", "A plugin from outside is for one space, not the whole org.");
     }
-    await mayChange(ctx, space);
+    await mayChange(ctx, [space]);
     const record = await bring(ctx, addressOf(address), { space, by: byOf(ctx) });
     return {
       import: record._id,

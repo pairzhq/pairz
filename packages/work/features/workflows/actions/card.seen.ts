@@ -14,6 +14,7 @@ import { ownOf, seenBy } from "../lib/whose.ts";
 export default defineAction({
   description: "Says whose a card is, and so who sees it",
   // No `allow`: only code calls it (`seen.set`).
+  atomic: true,
   run: async (ctx, { id, in: given }: { id: string; in: Seen }) =>
     await ctx.transaction(async (tx) => {
       const { card, workflow } = await cardOn(tx, id);

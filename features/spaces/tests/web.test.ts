@@ -22,7 +22,6 @@ import {
 import { placePath, type Reached } from "../contract.ts";
 import {
   addressesOf,
-  AGENT_ROLES,
   apart,
   aRole,
   bySpace,
@@ -167,8 +166,6 @@ test("who a member is, and what each role is called", () => {
     "Manager",
     "Commenter",
   ]);
-  // Agents work as editors (answering chats) or viewers (reading only), never managers.
-  assertEquals(AGENT_ROLES.map((r) => r.value), ["editor", "viewer"]);
 });
 
 test("archived spaces apart, and where something may move: spaces in use you may write in", () => {

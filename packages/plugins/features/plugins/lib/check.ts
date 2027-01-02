@@ -134,11 +134,13 @@ export function check(plugin: Plugin, app: App): Problem[] {
   }
 
   const place: Place = {
-    space: "space",
+    in: "space",
+    list: ["space"],
     install: "install",
     at: "",
     plugin: { ...plugin, manifest },
     names,
+    called: names,
     running: false,
     apps: [],
   };

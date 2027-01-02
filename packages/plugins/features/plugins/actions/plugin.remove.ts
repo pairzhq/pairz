@@ -4,11 +4,13 @@
  * What was there before it stays, and what people did with it (workflows,
  * cards, documents, chats). An agent or a skill someone changed stays too,
  * as the space's own, unless `discard` names it (`agents/checker`). All of it
- * is done, or nothing; the whole org's, a space at a time.
+ * is done, or nothing, for every space that has it: `space` is any of them, or
+ * `*`, for the one all spaces have. To take it from one space alone, change
+ * who sees it (`seen.set`).
  */
 import { defineAction, inPerson } from "pairz";
-import { mayChange } from "../lib/offered.ts";
-import { remove } from "../lib/remove.ts";
+import type { Install, Named } from "../contract.ts";
+import { changing } from "../lib/offered.ts";
 
 /**
  * @minLength 1
@@ -29,8 +31,12 @@ export default defineAction({
     /** @maxItems 100 */
     discard?: PartName[];
   }) => {
-    await mayChange(ctx, input.space);
-    const { record, kept } = await remove(ctx, input);
+    const { _id } = await changing(ctx, input.plugin, input.space);
+    const { record, kept } = await ctx.call<{ record: Install; kept: Named[] }>("plugin.change", {
+      work: "remove",
+      install: _id,
+      ...(input.discard ? { discard: input.discard } : {}),
+    });
     return { install: record._id, state: record.state, kept };
   },
 });

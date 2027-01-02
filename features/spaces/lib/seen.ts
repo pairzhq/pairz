@@ -11,7 +11,7 @@
  * than one does, the thing itself (`thread:t1`), whose list then says. So
  * changing who sees a long channel doesn't rewrite it.
  */
-import type { Doc, Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
+import type { Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
 
 /** Who sees something: spaces, and the marks below. */
 export type Seen = string[];
@@ -71,6 +71,16 @@ export function usedIn(list: Seen): Filter {
   const each = list.filter((one) => one === ALL || !isMark(one))
     .map((one): Filter => ({ in: one === ALL ? { $in: [ALL], $ne: OUT } : seenIn(one) }));
   return each.length > 1 ? { $and: each } : each[0] ?? { in: { $in: [] } };
+}
+
+/** Who sees what has one of these lists, or the other. */
+export function either(a: Seen, b: Seen): Seen {
+  const list = [...a, ...b];
+  // Left out of both, or of the one that says all.
+  const left = (one: string) =>
+    [a, b].every((each) => !each.includes(ALL) || each.includes(one)) &&
+    !list.includes(one.slice(OUT.length));
+  return tidy(list.filter((one) => one === OUT || !one.startsWith(OUT) || left(one))) ?? a;
 }
 
 /** The name a thing goes by where it's its own place: `thread:t1`. */

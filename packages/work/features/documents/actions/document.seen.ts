@@ -14,6 +14,7 @@ const PAGE = 200;
 
 export default defineAction({
   description: "Shows a document to other spaces, its history with it (spaces' seen.set calls it)",
+  atomic: true,
   run: async (ctx, { id, in: list }: {
     /** @minLength 1 */
     id: string;

@@ -42,9 +42,11 @@ const together = (people: number, agents: number) =>
     : say("workPeopleOnly", { count: people });
 
 export function SpaceHeader(
-  { space, members, manage, me, call, children, names = {}, create = "header" }: {
+  { space, members, agents, manage, me, call, children, names = {}, create = "header" }: {
     space: Reached;
     members: Member[];
+    /** How many agents work here. */
+    agents: number;
     manage: boolean;
     me?: string;
     call: Call;
@@ -64,7 +66,6 @@ export function SpaceHeader(
   const personal = space.kind === "personal";
   const name = spaceName(space, me, names);
   const people = peopleIn(members);
-  const agents = members.filter((m) => whoOf(m.member).kind === "agent").length;
   const role = members.find((m) => m.member === `person:${me}`)?.role;
   const fresh = create === "list"
     ? `/channels/${encodeURIComponent(space._id)}?add=1`

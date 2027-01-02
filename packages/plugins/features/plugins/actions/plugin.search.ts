@@ -21,7 +21,7 @@ export default defineAction({
     space: string;
   }) => {
     mustBeOn(ctx);
-    await mayChange(ctx, input.space);
+    await mayChange(ctx, [input.space]);
     const words = input.words.trim();
     if (words.length < 3) throw refused("invalid", "Type three letters or more.");
     return { servers: await find(ctx, words) };
