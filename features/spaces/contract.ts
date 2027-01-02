@@ -125,6 +125,7 @@ export {
   ALL,
   either,
   GUESTS,
+  isPersonal,
   joining,
   leaving,
   listedAt,

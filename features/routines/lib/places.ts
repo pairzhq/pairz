@@ -15,10 +15,11 @@
  * where they all are.
  */
 import type { ReadContext } from "../../../runtime/mod.ts";
-import type { Thread } from "../../chat/contract.ts";
+import { placeIn as chatPlace, type Thread } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import {
   ALL,
+  isPersonal,
   listOf,
   only,
   OUT,
@@ -32,16 +33,9 @@ import {
 /** What reads spaces and chats: as the system, or as whoever asks, of those they see. */
 type Reads = Pick<ReadContext, "db" | "resources">;
 
-/** Whether a space is someone's Personal one: its id says (`space.personal`). */
-export const isPersonal = (space: string): boolean => space.startsWith("personal:");
-
 /** A routine's own place, where what it may use is asked (who answers there, their tools). */
 export const placeIn = (routine: Pick<Routine, "_id" | "in">): string =>
   placeOf("routine", routine);
-
-/** Where a chat is, and its work. */
-export const chatPlace = (chat: Pick<Thread, "_id" | "in">): string | undefined =>
-  chat.in === undefined ? undefined : placeOf("thread", { _id: chat._id, in: [chat.in].flat() });
 
 /** Whether what has the list `other` is seen in every space that `list` says. */
 export const covers = (list: Seen, other: Seen): boolean =>
@@ -49,11 +43,6 @@ export const covers = (list: Seen, other: Seen): boolean =>
   (!list.includes(ALL) ||
     (other.includes(ALL) &&
       other.every((one) => one === OUT || !one.startsWith(OUT) || list.includes(one))));
-
-/** Whether some space sees both. */
-export const meets = (a: Seen, b: Seen): boolean =>
-  (a.includes(ALL) && b.includes(ALL)) || spacesOn(a).some((space) => sees(b, space)) ||
-  spacesOn(b).some((space) => sees(a, space));
 
 /** The shared spaces in use, in order: what "all spaces" comes to, now. */
 export const spacesInUse = async (reads: Reads): Promise<string[]> =>
@@ -76,7 +65,7 @@ export async function placesOf(routine: Routine, reads: Reads): Promise<string[]
   const chat = routine.post === "same" && routine.thread
     ? await reads.db.collection<Thread>("thread").findOne({ _id: routine.thread })
     : null;
-  const place = chat ? chatPlace(chat) : undefined;
+  const place = chatPlace(chat);
   if (place === undefined) return spaces;
   const seen = await listOf(place, reads);
   const there = (space: string) => sees(seen, space);

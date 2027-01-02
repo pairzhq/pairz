@@ -30,8 +30,15 @@ import type { Call, Outcome, POST } from "../lib/routines.ts";
 import type { Schedule } from "../lib/schedule.ts";
 import { eventsOf } from "../lib/about.ts";
 import type { RoutineRun } from "./routineRun.ts";
-import { ALL, listedFrom, reachOf, rightsTo, type Seen } from "../../spaces/contract.ts";
-import { isPersonal, placesOf } from "../lib/places.ts";
+import {
+  ALL,
+  isPersonal,
+  listedFrom,
+  reachOf,
+  rightsTo,
+  type Seen,
+} from "../../spaces/contract.ts";
+import { placesOf } from "../lib/places.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface RoutineFields {
