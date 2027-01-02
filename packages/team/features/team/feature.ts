@@ -36,10 +36,11 @@ const seen: Reshape = {
     Array.isArray(doc.in)
       ? undefined
       : { ...doc, in: doc.in === undefined || doc.in === ALL ? [ALL, GUESTS] : [doc.in] },
-  // One that works in no space says one there isn't: who runs the org finds it.
-  back: (doc) => {
+  // One that works in no space is where it was made, or else in one there isn't: who runs the org
+  // finds it.
+  back: ({ home = "none", ...doc }) => {
     if (!Array.isArray(doc.in)) return undefined;
-    return { ...doc, in: doc.in.includes(ALL) ? ALL : doc.in[0] ?? "none" };
+    return { ...doc, in: doc.in.includes(ALL) ? ALL : doc.in[0] ?? home };
   },
 };
 

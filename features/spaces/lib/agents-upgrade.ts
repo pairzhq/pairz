@@ -138,7 +138,8 @@ export async function listed(ctx: Context): Promise<Listed> {
           JSON.stringify(app[field] ?? (field === "name" ? called(agent) : undefined))
       );
       await tx.db.collection<Before>(AGENT).updateOne({ _id: agent }, {
-        $set: { in: list },
+        // Where one that worked nowhere was made is kept, for going back.
+        $set: { in: list, ...(!app && !list.length ? { home: doc?.in[0] } : {}) },
         $unset: Object.fromEntries(["off", ...same].map((field) => [field, ""])),
         $setOnInsert: { at },
       }, { upsert: true });
