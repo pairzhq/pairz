@@ -125,7 +125,8 @@ export const labels: Labels = {
     const all = sharedOf(ctx);
     const shared = entryOf(all, collection);
     if (!shared || shared.works) return doc;
-    const says = doc[shared.field ?? "in"];
+    // Who only watches it (`own`) was let to by people already: it's shown to those whose it is.
+    const says = doc[shared.own ?? shared.field ?? "in"];
     const narrow = narrows(actor) && whereOf(actor) !== undefined;
     if (Array.isArray(says)) {
       const list = says as Seen;

@@ -112,9 +112,11 @@ export {
   must,
   mustCover,
   mustCoverChange,
+  mustMake,
   mustOwnOr,
   mustSee,
   present,
+  rightsTo,
   sharedWith,
   verbsAt,
 } from "./lib/can.ts";
@@ -126,6 +128,8 @@ export {
   joining,
   leaving,
   listedAt,
+  listedFrom,
+  listing,
   listOf,
   only,
   OUT,
@@ -155,6 +159,7 @@ export {
   verbsOn,
 } from "./lib/reach.ts";
 export { agentsAt, listedFor, placesOf } from "./lib/agents.ts";
+export { mayAll } from "./lib/showing.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL, personalOf } from "./lib/personal.ts";

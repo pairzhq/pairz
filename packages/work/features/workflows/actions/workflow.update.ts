@@ -1,7 +1,7 @@
 /**
- * `workflow.update`: changes a workflow, by an editor of its space (the rules
- * say): its name, its description (`null` clears it), whether it's
- * archived, its columns and its cards' own fields.
+ * `workflow.update`: changes a workflow, by someone who may write in every
+ * space that sees it (the rules say): its name, its description (`null` clears it), whether it's
+ * archived, its columns, its cards' own fields, and who sees every card.
  *
  * - **Columns:** the whole list in its new order, each with the id it has
  *   (renamed, moved) or none (new), and the stage of work it stands for when
@@ -11,22 +11,18 @@
  * - **Fields:** the whole list too (lib/workflow-fields.ts). One left out goes
  *   off the workflow and its cards keep its values, so adding it back shows
  *   them. One can hold something else only when every card's value fits.
+ * - **Who sees every card** (`watch`): spaces that see the workflow. Its cards
+ *   come to say so after this commit, a page at a time (workflow.watched).
  *
  * Taking off a column or a field that another feature uses (`workflowUses`) is
  * refused as `in_use`, naming what does, unless `confirm`. All in one commit.
  */
-import { defineAction, type Infer, people, type TransactionScope } from "pairz";
-import type { Card, FieldType, Stage, Workflow } from "../contract.ts";
-import {
-  changeFields,
-  type FieldsChange,
-  fits,
-  leaves,
-  onWorkflow,
-  TYPES,
-} from "../lib/workflow-fields.ts";
+import { defineAction, type Infer, people } from "pairz";
+import { mustCoverChange } from "pairz/features/spaces/contract";
+import type { FieldType, Stage } from "../contract.ts";
+import { changeFields, onWorkflow } from "../lib/workflow-fields.ts";
 import { changeColumns } from "../lib/columns.ts";
-import { invalid, readOnly, said } from "../lib/errors.ts";
+import { invalid, readOnly, said, setUpBy } from "../lib/errors.ts";
 import {
   type COLUMN_NAME,
   type DESCRIPTION,
@@ -36,12 +32,12 @@ import {
   type OPTION_NAME,
 } from "../lib/fields.ts";
 import { workflowOf } from "../lib/load.ts";
-import { shownIn, STEP, usual } from "../lib/order.ts";
 import { unused, usesOf } from "../lib/uses.ts";
+import { watchersOf } from "../lib/whose.ts";
 
 export default defineAction({
-  description: "Changes a workflow: its name, description, columns, its cards' own fields, or " +
-    "whether it's archived",
+  description: "Changes a workflow: its name, description, columns, its cards' own fields, who " +
+    "sees every card, or whether it's archived",
   allow: people,
   atomic: true,
   run: async (ctx, input: {
@@ -65,7 +61,12 @@ export default defineAction({
       type?: FieldType;
       required?: boolean;
       options?: { id?: string; name: Infer<typeof OPTION_NAME> }[];
+      // A card field's: whether it points to several, and only to cards of one workflow (null: any).
+      many?: boolean;
+      workflow?: string | null;
     }[];
+    // The spaces that see every card, among those that see the workflow.
+    watch?: string[];
     // Yes to taking off what something uses.
     confirm?: boolean;
   }) => {
@@ -75,12 +76,15 @@ export default defineAction({
     const description = typeof input.description === "string"
       ? input.description.trim()
       : input.description;
+    await mustCoverChange(ctx, found.in, found.name);
     const relisted = !!(input.columns || input.fields);
+    const watch = input.watch && watchersOf(input.watch, found);
     // Read before the commit, and said only to someone who may make the change.
     const uses = relisted && !input.confirm ? await usesOf(ctx, found) : [];
     const unset = {
       ...(description === null || description === "" ? { description: "" } : {}),
       ...(input.archived === false ? { archived: "" } : {}),
+      ...(watch && !watch.length ? { watch: "" } : {}),
     };
     const by = { updatedBy: keyOf(ctx.actor), updated: new Date().toISOString() };
     const done = await ctx.transaction(async (tx) => {
@@ -88,7 +92,6 @@ export default defineAction({
       const was = relisted ? await workflowOf(tx, found._id) : found;
       const change = input.columns ? changeColumns(was.columns, input.columns) : undefined;
       const fields = input.fields ? changeFields(was.fields ?? [], input.fields) : undefined;
-      const removed = change?.removed.map((c) => c.id) ?? [];
       const into = input.into ? change?.columns.find((c) => c.id === input.into) : undefined;
       if (input.into && !into) {
         throw invalid("Cards can only go to a column the workflow keeps.");
@@ -104,62 +107,24 @@ export default defineAction({
           ...(change ? { columns: change.columns } : {}),
           ...(fields ? { fields: fields.fields } : {}),
           ...(input.archived ? { archived: found.archived ?? by.updated } : {}),
+          ...(watch ? { ...(watch.length ? { watch } : {}), watching: 0 } : {}),
           ...by,
         },
         ...(Object.keys(unset).length ? { $unset: unset } : {}),
       });
-      if (!changed.matchedCount) throw readOnly();
+      if (!changed.matchedCount) throw readOnly(setUpBy(found.in));
       unused(uses, { columns: change?.removed ?? [], fields: fields?.removed ?? [] });
-      for (const retyped of fields?.retyped ?? []) await stillFit(tx, was, retyped);
-      // The removed columns' cards, read in the commit that removes them, so none is left behind.
-      const stranded = removed.length
-        ? await tx.db.collection<Card>("card").find({
-          in: found.in,
+      const { moved } = change?.removed.length || fields?.retyped.length
+        ? await tx.call<{ moved: number }>("card.follow", {
           workflow: found._id,
-          column: { $in: removed },
+          was: was.columns,
+          retyped: fields?.retyped ?? [],
+          ...(into ? { into: into.id } : {}),
+          by: by.updatedBy,
         })
-        : [];
-      if (stranded.length && !into) {
-        const full = change!.removed.filter((c) => stranded.some((s) => s.column === c.id));
-        const one = full.length === 1;
-        throw Object.assign(
-          new Error(
-            `${full.map((c) => `“${c.name}”`).join(", ")} still ${one ? "has" : "have"} ` +
-              `${stranded.length === 1 ? "a card" : "cards"}: move ${
-                stranded.length === 1 ? "it" : "them"
-              } first, or say which column ${stranded.length === 1 ? "it goes" : "they go"} to.`,
-          ),
-          { code: "not_empty", cards: stranded.length },
-        );
-      }
-      if (!stranded.length || !into) return { ...now, moved: 0 };
-      // The first column's cards, sent past the one that's first now, leave it as any card does.
-      if (into.id !== now.columns[0].id) {
-        for (const card of stranded.filter((c) => c.column === was.columns[0].id)) {
-          leaves({ columns: was.columns, fields: now.fields }, card);
-        }
-      }
-      // Where cards go there, and as they showed, column by column.
-      const going = change!.removed.flatMap((column) =>
-        shownIn(column, stranded.filter((c) => c.column === column.id))
-      );
-      if (usual(into) === "top") going.reverse();
-      const [last] = await tx.db.collection<Card>("card").find(
-        { in: found.in, workflow: found._id, column: into.id },
-        { sort: { order: -1 }, limit: 1 },
-      );
-      let order = (last?.order ?? 0) + STEP;
-      const cards = tx.db.collection("card");
-      for (const card of going) {
-        await cards.updateOne(
-          { _id: card._id },
-          { $set: { column: into.id, order, ...by } },
-          { writeConcern: { w: 0 } },
-        );
-        order += STEP;
-      }
-      return { ...now, moved: stranded.length };
-    }).catch(said());
+        : { moved: 0 };
+      return { ...now, moved };
+    }).catch(said(setUpBy(found.in)));
     return {
       workflow: found._id,
       name: name ?? found.name,
@@ -169,24 +134,3 @@ export default defineAction({
     };
   },
 });
-
-/** Refuses a field's new type while cards hold values that don't fit it, saying how many. */
-async function stillFit(
-  tx: TransactionScope,
-  workflow: Workflow,
-  retyped: FieldsChange["retyped"][number],
-): Promise<void> {
-  const { was, now } = retyped;
-  const cards = await tx.db.collection<Card>("card").find({
-    in: workflow.in,
-    workflow: workflow._id,
-    [`fields.${was.id}`]: { $exists: true },
-  }, { projection: { fields: 1 } });
-  const amiss = cards.filter((c) => !fits(retyped, c.fields![was.id])).length;
-  if (!amiss) return;
-  throw invalid(
-    `“${was.name}” can't become ${TYPES[now.type]} yet: ${
-      amiss === 1 ? "a card holds a value that doesn't" : `${amiss} cards hold values that don't`
-    } fit. Change or clear ${amiss === 1 ? "it" : "those"} first.`,
-  );
-}

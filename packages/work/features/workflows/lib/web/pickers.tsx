@@ -22,7 +22,7 @@ export function Face({ someone, size = 24 }: { someone?: Someone; size?: number 
 }
 
 /** Arrow keys from a popover's search field to its first item. */
-const down = (event: KeyboardEvent<HTMLInputElement>) => {
+export const down = (event: KeyboardEvent<HTMLInputElement>) => {
   if (event.key !== "ArrowDown") return;
   event.preventDefault();
   event.currentTarget.closest("[popover]")?.querySelector<HTMLElement>(

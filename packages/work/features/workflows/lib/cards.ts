@@ -5,7 +5,7 @@
  * for more of them, always from the last, or for all (`Infinity`). People's
  * screens and agents' tools read a workflow so.
  */
-import type { FindOptions } from "pairz";
+import type { Filter, FindOptions } from "pairz";
 import type { Card, Workflow } from "../contract.ts";
 
 /** How many of a finished column's cards are read unless more are asked for, and how many more. */
@@ -14,14 +14,18 @@ export const LATEST = 50;
 /** What's read of a workflow: its cards, and the columns that have older ones still. */
 export type Cards = { cards: Card[]; older: string[] };
 
-type Asked = Pick<Workflow, "_id" | "in" | "columns">;
+type Asked = Pick<Workflow, "_id" | "columns">;
 
-/** What to find for a workflow's cards, with the latest `latest` of each finished column. */
+/**
+ * What to find for a workflow's cards: those `seen` where they're asked for (a space's,
+ * `listedAt`; none given, all the reader sees), with the latest `latest` of each finished column.
+ */
 export function cardReads(
   workflow: Asked,
+  seen: Filter = {},
   latest = LATEST,
 ): { filter: Record<string, unknown>; options?: FindOptions }[] {
-  const on = { in: workflow.in, workflow: workflow._id };
+  const on = { ...seen, workflow: workflow._id };
   if (latest === Infinity) return [{ filter: on }];
   const open = workflow.columns.filter((c) => c.stage !== "done");
   return [

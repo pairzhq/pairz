@@ -1,10 +1,11 @@
 /**
- * `workflow.delete`: removes a workflow and every card in it, by an editor of its
- * space (the rules say), in one commit. Conversations that mention it keep
- * what they said.
+ * `workflow.delete`: removes a workflow and every card in it, whoever's they
+ * are, by someone who may write in every space that sees it (the rules say),
+ * in one commit. Conversations that mention it keep what they said.
  */
 import { defineAction, people } from "pairz";
-import { readOnly, said } from "../lib/errors.ts";
+import { mustCoverChange } from "pairz/features/spaces/contract";
+import { readOnly, said, setUpBy } from "../lib/errors.ts";
 import { workflowOf } from "../lib/load.ts";
 
 export default defineAction({
@@ -16,13 +17,12 @@ export default defineAction({
     workflow: string;
   }) => {
     const found = await workflowOf(ctx, input.workflow);
+    await mustCoverChange(ctx, found.in, found.name);
     await ctx.transaction(async (tx) => {
-      await tx.db.collection("card").deleteMany({ in: found.in, workflow: found._id }, {
-        writeConcern: { w: 0 },
-      });
       const gone = await tx.db.collection("workflow").deleteOne({ _id: found._id });
-      if (!gone.deletedCount) throw readOnly();
-    }).catch(said());
+      if (!gone.deletedCount) throw readOnly(setUpBy(found.in));
+      await tx.call("card.gone", { workflow: found._id });
+    }).catch(said(setUpBy(found.in)));
     return { deleted: found._id, name: found.name };
   },
 });

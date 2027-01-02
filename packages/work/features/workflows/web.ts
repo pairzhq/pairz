@@ -7,6 +7,8 @@ import resourcePalette from "./resources/web/palette.ts";
 import resourceTabs from "./resources/web/tabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import viewBoard from "./views/web/board.tsx";
+import viewCardFind from "./views/web/card.find.ts";
+import viewCardLinks from "./views/web/card.links.ts";
 import viewWorkflowCards from "./views/web/workflow.cards.ts";
 import viewWorkflowInline from "./views/web/workflow.inline.tsx";
 import viewWorkflowStep from "./views/web/workflow.step.tsx";
@@ -54,6 +56,8 @@ export const workflowsWeb: Feature = defineFeature({
   },
   views: {
     "board": viewBoard,
+    "card.find": viewCardFind,
+    "card.links": viewCardLinks,
     "workflow.cards": viewWorkflowCards,
     "workflow.inline": viewWorkflowInline,
     "workflow.step": viewWorkflowStep,

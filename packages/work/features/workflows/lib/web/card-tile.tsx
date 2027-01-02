@@ -1,6 +1,6 @@
 /**
  * A card on the board: its labels, its title, up to two of the workflow's own
- * fields, when it's due (an overdue one says so, unless it's done), a mark
+ * fields, whose it is when that's not where it's seen from, when it's due (an overdue one says so, unless it's done), a mark
  * when it has a description, and who owns it (a person's initial, an
  * agent's emoji). It opens its details; it drags by pointer (a mouse at
  * once, a finger after a short press); with the keyboard, Space picks it up and the arrows move it.
@@ -8,14 +8,16 @@
  */
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { Avatar, Icon, Menu, type MenuItem, Tooltip } from "pairz/web";
-import type { Card, WorkflowField } from "../../contract.ts";
+import type { Card, Links, WorkflowField } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { dueShown, hueOf, onTile, says, type Someone, valueShown } from "./shown.ts";
+import { dueShown, hueOf, onTile, says, type Someone } from "./shown.ts";
 
 export function CardTile(
   {
     card,
     fields,
+    links,
+    seen,
     done,
     today,
     owner,
@@ -31,6 +33,10 @@ export function CardTile(
     card: Card;
     /** The workflow's own fields. */
     fields: WorkflowField[];
+    /** What it points to. */
+    links?: Links["to"];
+    /** Whose it is, where that's not the place it's seen from. */
+    seen?: ReactNode;
     /** In a column of finished work: a past due date isn't overdue there. */
     done: boolean;
     today: string;
@@ -47,7 +53,7 @@ export function CardTile(
     onKeys?(event: KeyboardEvent<HTMLElement>): void;
   },
 ): ReactNode {
-  const values = onTile(fields, card);
+  const values = onTile(fields, card, today, links);
   const due = card.due ? dueShown(card.due, today, done) : undefined;
   return (
     <li
@@ -82,7 +88,7 @@ export function CardTile(
         {values.length
           ? (
             <span className="board-card-fields">
-              {values.map(({ field, value }) => (
+              {values.map(({ field, text }) => (
                 <span key={field.id} className="board-card-field">
                   <span>{field.name}</span>
                   <span className="board-sr">:</span>
@@ -90,18 +96,19 @@ export function CardTile(
                     ? (
                       <>
                         <Icon name="check" size={13} />
-                        <span className="board-sr">{valueShown(field, value, today)}.</span>
+                        <span className="board-sr">{text}.</span>
                       </>
                     )
-                    : <b>{valueShown(field, value, today)}</b>}
+                    : <b>{text}</b>}
                 </span>
               ))}
             </span>
           )
           : null}
-        {due || says(card) || owner
+        {due || says(card) || owner || seen
           ? (
             <span className="board-card-meta">
+              {seen}
               {due
                 ? (
                   <span className="board-due" data-tone={due.tone} title={due.title}>

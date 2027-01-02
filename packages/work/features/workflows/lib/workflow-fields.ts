@@ -25,6 +25,7 @@ export const TYPES: Record<FieldType, string> = {
   choice: "one of its options",
   checkbox: "a checkbox (true or false)",
   link: "a web link",
+  card: "a card, or several",
 };
 
 /** The longest text or link a field holds. */
@@ -53,6 +54,9 @@ export type GivenField = {
   type?: FieldType;
   required?: boolean;
   options?: { id?: string; name: string }[];
+  /** A card field's: whether it points to several, and the only workflow it does (null: any). */
+  many?: boolean;
+  workflow?: string | null;
 };
 
 /**
@@ -143,6 +147,11 @@ export function changeFields(
     } else if (one.options?.length) {
       throw invalid(`“${name}” holds ${TYPES[type]}: only a choice has options.`);
     }
+    if (type === "card") {
+      const workflow = one.workflow === undefined ? before?.workflow : one.workflow;
+      if (one.many ?? before?.many) now.many = true;
+      if (workflow) now.workflow = workflow;
+    }
     fields.push(now);
     if (before && before.type !== type) retyped.push({ was: before, now });
   }
@@ -191,6 +200,9 @@ export function checked(field: WorkflowField, value: FieldValue, was?: FieldValu
         throw no(`a web link that starts with https:// or http://, and ${shown} isn't one`);
       }
       return value.trim();
+    // What it points to is never on the card: its links are (lib/links.ts).
+    case "card":
+      throw no(`a card, and ${shown} isn't one`);
   }
 }
 
@@ -209,16 +221,23 @@ export function fits({ was, now }: FieldsChange["retyped"][number], value: Field
 /** Whether a value counts as given: something, and for a checkbox, ticked. */
 const filled = (value: FieldValue | undefined) => value !== undefined && value !== false;
 
-/** The fields a card still needs to leave its workflow's first column. */
-export const missing = (workflow: Fielded, card: Pick<Card, "fields">): WorkflowField[] =>
-  onWorkflow(workflow).filter((f) => f.required && !filled(card.fields?.[f.id]));
+/** The fields a card still needs to leave its workflow's first column; `linked`: those that point to a card. */
+export const missing = (
+  workflow: Fielded,
+  card: Pick<Card, "fields">,
+  linked: string[] = [],
+): WorkflowField[] =>
+  onWorkflow(workflow).filter((f) =>
+    f.required && (f.type === "card" ? !linked.includes(f.id) : !filled(card.fields?.[f.id]))
+  );
 
 /** Refuses a card that would leave its workflow's first column without what it requires, naming it. */
 export function leaves(
   workflow: Pick<Workflow, "columns" | "fields">,
   card: Pick<Card, "title" | "fields">,
+  linked?: string[],
 ): void {
-  const needs = missing(workflow, card).map((f) => `“${f.name}”`);
+  const needs = missing(workflow, card, linked).map((f) => `“${f.name}”`);
   if (!needs.length) return;
   throw invalid(
     `“${card.title}” needs ${needs.join(", ")} filled in before it leaves ${
@@ -261,6 +280,6 @@ export function valueSaid(field: WorkflowField, value: FieldValue): string {
 
 /** A field as an agent reads it: `Size (choice: Small, Medium; required)`. */
 export const fieldSaid = (field: WorkflowField): string =>
-  `${field.name} (${field.type}${
+  `${field.name} (${field.many ? "cards" : field.type}${
     field.type === "choice" ? `: ${kept(field.options).map((o) => o.name).join(", ")}` : ""
   }${field.required ? "; required" : ""})`;

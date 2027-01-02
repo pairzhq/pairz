@@ -12,18 +12,45 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
+import { ALL, only } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { placeName, placesOf } from "./load.ts";
+import { placeName, placeOn, placesOf, rightsOn, rightsTo, writes } from "./load.ts";
+import { startsAs, type Whose, whoseOn } from "./whose.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 const mark = <Glyph name="board" size={18} />;
 
+/** Whose a new card is, where several spaces' show: chosen first. */
+const whoseStep = (workflow: Workflow, whose: Whose, call: Call): PaletteStep => ({
+  title: `New card in ${workflow.name}: ${say("whoseNone")}`,
+  placeholder: say("findSpace"),
+  items: () => [{
+    title: "",
+    items: [
+      ...whose.spaces.map((space) => ({
+        key: `workflow:new-card:for:${space._id}`,
+        label: space.name,
+        icon: "users" as const,
+        step: newCardStep(workflow, [space._id], call),
+      })),
+      ...(whose.all
+        ? [{
+          key: "workflow:new-card:for:all",
+          label: say("whoseAll"),
+          icon: "building" as const,
+          step: newCardStep(workflow, workflow.in, call),
+        }]
+        : []),
+    ],
+  }],
+});
+
 /** A new card in a workflow: its title typed, then the column it goes in. */
-const newCardStep = (workflow: Workflow, call: Call): PaletteStep => ({
+const newCardStep = (workflow: Workflow, own: string[], call: Call): PaletteStep => ({
   title: `New card in ${workflow.name}`,
   placeholder: "What's the outcome?",
   filter: false,
@@ -47,7 +74,12 @@ const newCardStep = (workflow: Workflow, call: Call): PaletteStep => ({
         label: `“${title.length > 48 ? `${title.slice(0, 47)}…` : title}” in ${c.name}`,
         icon: "plus" as const,
         run: () =>
-          call("card.create", { workflow: workflow._id, title: title.slice(0, 300), column: c.id }),
+          call("card.create", {
+            workflow: workflow._id,
+            in: own,
+            title: title.slice(0, 300),
+            column: c.id,
+          }),
       })),
     }];
   },
@@ -88,10 +120,10 @@ const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep 
 });
 
 /** Deleting a workflow, once they've read that its cards go too. */
-const deleteStep = (workflow: Workflow, call: Call): PaletteStep => ({
+const deleteStep = (workflow: Workflow, place: string, call: Call): PaletteStep => ({
   title: `Delete ${workflow.name}?`,
   confirm: true,
-  note: "Its cards go with it, for everyone in the space. It can't be brought back.",
+  note: "Its cards go with it, for everyone who sees it. It can't be brought back.",
   items: () => [{
     title: "",
     items: [
@@ -102,7 +134,7 @@ const deleteStep = (workflow: Workflow, call: Call): PaletteStep => ({
         tone: "destructive",
         run: async () => {
           await call("workflow.delete", { workflow: workflow._id });
-          go(workflowsTab(workflow.in));
+          go(workflowsTab(place));
         },
       },
       { key: "workflow:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
@@ -123,35 +155,38 @@ export const workflowsPaletteView = (
     : null;
   // Every workflow the person reaches, only while searching.
   const all = searching ? ctx.db.collection<Workflow>("workflow").find({}).value : [];
-  if (!places || open === undefined || !all) return null;
+  const rights = open ? rightsTo(ctx, [open.in]) : {};
+  if (!places || open === undefined || !all || !rights) return null;
   const groups: PaletteGroup[] = [];
-  const space = open?.in ?? here;
+  const space = open ? placeOn(open, here) : here;
   const place = places.find((p) => p._id === space);
-  const can = !!place?.can?.includes("write") && !place.archived;
+  const can = writes(place);
   if (open) {
     const items: PaletteItem[] = [];
-    if (can) {
+    const whose = whoseOn(open, places, rights);
+    const own = startsAs(space!, whose);
+    if (own ? space === ALL || can : whose.spaces.length || whose.all) {
       items.push({
         key: "workflow:new-card",
         label: "New card in this workflow…",
         icon: "plus",
         keywords: ["card", "task", "add", open.name],
-        step: newCardStep(open, ctx.call),
+        step: own ? newCardStep(open, own, ctx.call) : whoseStep(open, whose, ctx.call),
       });
     }
     items.push({
       key: "workflow:space",
-      label: `${placeName(place)}'s workflows`,
+      label: `${space === ALL ? "The org" : placeName(place)}'s workflows`,
       leading: mark,
-      href: workflowsTab(open.in),
+      href: workflowsTab(space!),
     });
-    if (can) {
+    if (rightsOn(rights, open.in).whole) {
       items.push({
         key: "workflow:delete-step",
         label: `Delete ${open.name}…`,
         icon: "trash",
         tone: "destructive",
-        step: deleteStep(open, ctx.call),
+        step: deleteStep(open, space!, ctx.call),
       });
     }
     // What's open comes first: before the space it's in.
@@ -179,9 +214,13 @@ export const workflowsPaletteView = (
         key: `workflow:${w._id}`,
         label: w.name,
         leading: mark,
-        description: placeName(places.find((p) => p._id === w.in)),
+        description: only(w.in)
+          ? placeName(places.find((p) => p._id === only(w.in)))
+          : w.in.includes(ALL)
+          ? "All spaces"
+          : places.filter((p) => w.in.includes(p._id)).map((p) => placeName(p)).join(", "),
         keywords: [w.description ?? "", "workflow", "board"],
-        href: workflowPath(w._id, w.in),
+        href: workflowPath(w._id, placeOn(w, here)),
       })),
     });
   }

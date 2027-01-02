@@ -36,7 +36,7 @@ export default defineAction({
     const shared = (ctx.resources.shared ?? {}) as Shared;
     const entry = Object.hasOwn(shared, input.on) ? shared[input.on] : undefined;
     if (!entry?.list) throw invalid(`"${input.on}" has no list of who sees it.`);
-    type Thing = { _id: string; in: Seen; title?: string; name?: string };
+    type Thing = { _id: string; in: Seen; title?: string; name?: string; [own: string]: unknown };
     const system = ctx.as();
     // One of the app's agents is there, and everyone's to know, before it has a document.
     const app: Thing | undefined = entry.works ? await appsAgent(system, input.id) : undefined;
@@ -54,7 +54,8 @@ export default defineAction({
     else if (list.length > 1 && spaces.some((space) => space.kind === PERSONAL)) {
       throw invalid("A Personal space is one person's: what others see too isn't kept there.");
     }
-    const before = thing.in;
+    // Whose it is, when others only watch it: who watches isn't said here.
+    const before = entry.own ? thing[entry.own] as Seen : thing.in;
     if (before.join() === list.join()) return { in: before };
     const reach = ctx.actor && ctx.actor.kind !== "system"
       ? await reachOf(ctx.actor, system)

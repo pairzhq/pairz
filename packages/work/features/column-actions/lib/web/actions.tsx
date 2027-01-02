@@ -1,6 +1,6 @@
 /**
  * What a column does when a card enters it (kind `column.actions`, item
- * `{ workflow, column }`, hints `{ in }`), in a sheet over the board: its
+ * `{ workflow, column }`, hints `{ in }`), under it in the workflow's Setup: its
  * actions, each a routine with what it does, whether it's on (turned on and
  * off here), how its last run went, its page (its runs), and "Run now" about
  * a card of the workflow (kind `column.run`: its cards are read once it's
@@ -8,11 +8,12 @@
  * change one, which starts at this column and offers the card's parts, the
  * workflow's own fields too. Live. Who may only look sees what the column does.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useDeferredValue, useState } from "react";
 import type { ViewContext } from "pairz";
 import {
   Badge,
   Button,
+  Input,
   LazyView,
   message,
   Notice,
@@ -20,14 +21,15 @@ import {
   Skeleton,
   Switch,
   Time,
+  useOutputs,
 } from "pairz/web";
 import {
   type ListedRoutine,
   type RoutineFormHints,
   routinePath,
 } from "pairz/features/routines/contract";
-import { nameOf, namesIn } from "pairz/features/spaces/contract";
-import { type Card, shownIn, type Workflow } from "../../../workflows/contract.ts";
+import { nameOf, namesIn, placeOf } from "pairz/features/spaces/contract";
+import type { LinkedCard, Workflow } from "../../../workflows/contract.ts";
 import { columnsOf, entering, onWorkflow } from "../entering.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
@@ -42,7 +44,8 @@ export const partsOf = (workflow: Pick<Workflow, "fields">): RoutineFormHints["p
   { name: say("cardAssignee"), part: "{card.assignee}" },
   { name: say("cardDue"), part: "{card.due}" },
   { name: say("cardLabels"), part: "{card.labels}" },
-  ...(workflow.fields ?? []).filter((f) => !f.removed)
+  // What a card field points to isn't the card's to say: its reader may not see it.
+  ...(workflow.fields ?? []).filter((f) => !f.removed && f.type !== "card")
     .map((f) => ({ name: f.name, part: `{card.fields.${f.id}}` })),
 ];
 
@@ -52,15 +55,16 @@ export const columnActionsView = (
 ): ReactNode => {
   const { workflow: id = "", column = "" } = item;
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
-  const space = workflow?.in ?? "";
-  const all = ctx.db.collection("routine").query<ListedRoutine[]>("list", { in: space }).value;
-  const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
-  const places = ctx.db.collection("space")
-    .query<{ _id: string; can?: string[]; archived?: string }[]>("reached", {}).value;
+  const place = typeof ctx.hints.in === "string" ? ctx.hints.in : "*";
+  const all = ctx.db.collection("routine").query<ListedRoutine[]>("list", { in: place }).value;
+  const team = ctx.db.collection("thread").query<Team>("agents", { in: place }).value;
+  // Who sets the workflow up sets up what it starts: the same for every space that sees it.
+  const rights = ctx.db.collection("workflow").query<{ whole: boolean }[]>("rights", {
+    lists: workflow ? [workflow.in] : [],
+  }).value;
   if (workflow === null) return null;
-  if (!workflow || !all || !team || !places) return <Skeleton height={160} radius="lg" />;
-  const place = places.find((p) => p._id === space);
-  const routines = all.filter((r) => onWorkflow(r, id) && columnsOf(r).includes(column));
+  if (!workflow || !all || !team || !rights) return <Skeleton height={28} radius="lg" />;
+  const routines = all.filter((r) => onWorkflow(r, workflow) && columnsOf(r).includes(column));
   const names = namesIn(ctx, routines.map((r) => r.by));
   return (
     <>
@@ -74,7 +78,8 @@ export const columnActionsView = (
           Object.entries(team.agents).map(([key, a]) => [key, a.name || key]),
         )}
         names={names}
-        can={!!place?.can?.includes("write") && !place.archived}
+        place={place}
+        can={!!rights[0]?.whole}
         call={ctx.call}
       />
     </>
@@ -82,13 +87,15 @@ export const columnActionsView = (
 };
 
 export function ColumnActions(
-  { workflow, column, routines, titles, agents, names, can, call }: {
+  { workflow, column, place, routines, titles, agents, names, can, call }: {
     workflow: Workflow;
     /** Its id. */
     column: string;
+    /** Where the person is: a space, or the org (`*`). */
+    place: string;
     /** Those that start at this column. */
     routines: ListedRoutine[];
-    /** The space's routines, by name: one may run another. */
+    /** The routines there, by name: one may run another. */
     titles: Record<string, string>;
     /** Its agents, by name. */
     agents: Record<string, string>;
@@ -108,7 +115,8 @@ export function ColumnActions(
         kind="routine.form"
         item={forming.routine ? { _id: forming.routine } : {}}
         hints={{
-          in: workflow.in,
+          // For every space that sees the workflow.
+          in: placeOf("workflow", workflow),
           schedule: entering(workflow._id, column),
           parts: partsOf(workflow),
           done: back,
@@ -119,7 +127,6 @@ export function ColumnActions(
   }
   return (
     <div className="column-actions">
-      <p className="column-actions-about">{say("about")}</p>
       {routines.length
         ? (
           <ul className="column-actions-list">
@@ -135,18 +142,20 @@ export function ColumnActions(
                 by={nameOf(r.by, names)}
                 workflow={workflow}
                 column={column}
+                place={place}
                 call={call}
                 onChange={() => setForming({ routine: r._id })}
               />
             ))}
           </ul>
         )
-        : <p className="column-actions-none">{say(can ? "none" : "noneYours")}</p>}
+        : <p className="column-actions-none">{say("none")}</p>}
       {can
         ? (
           <Button
             icon="plus"
-            variant={routines.length ? "outline" : "primary"}
+            size="sm"
+            variant="ghost"
             onClick={() => setForming({})}
           >
             {say(routines.length ? "another" : "add")}
@@ -170,12 +179,13 @@ const HOW = {
 
 /** One action: what it does and how it goes; for who may change it, on or off, and run now. */
 function Action(
-  { routine: r, does, by, workflow, column, call, onChange }: {
+  { routine: r, does, by, workflow, column, place, call, onChange }: {
     routine: ListedRoutine;
     does: string;
     by: string;
     workflow: Workflow;
     column: string;
+    place: string;
     call: Call;
     onChange(): void;
   },
@@ -254,7 +264,7 @@ function Action(
           <LazyView
             kind="column.run"
             item={{ routine: r._id, workflow: workflow._id, column }}
-            hints={{ in: workflow.in }}
+            hints={{ in: place }}
           />
         )
         : null}
@@ -271,39 +281,51 @@ export const columnRunView = (
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
-  const cards =
-    ctx.db.collection<Card>("card").find({ in: workflow?.in ?? "", workflow: id }).value;
   if (workflow === null) return null;
-  if (!workflow || !cards) return <Skeleton height={40} radius="lg" />;
+  if (!workflow) return <Skeleton height={40} radius="lg" />;
   return (
-    <RunNow routine={routine} workflow={workflow} column={column} cards={cards} call={ctx.call} />
+    <RunNow
+      routine={routine}
+      workflow={workflow}
+      column={workflow.columns.find((c) => c.id === column)?.name ?? ""}
+      place={typeof ctx.hints.in === "string" ? ctx.hints.in : "*"}
+      call={ctx.call}
+    />
   );
 };
 
-/** Runs it about a card they pick: this column's first, then the workflow's others. */
+/** Runs it about a card they pick among the latest, this column's first, or one found by its title. */
 function RunNow(
-  { routine, workflow, column, cards, call }: {
+  { routine, workflow, column, place, call }: {
     routine: string;
     workflow: Workflow;
+    /** The column's name. */
     column: string;
-    cards: Card[];
+    place: string;
     call: Call;
   },
 ): ReactNode {
-  const placed = workflow.columns.flatMap((c) =>
-    shownIn(c, cards.filter((card) => card.column === c.id)).map((card) => ({
+  const [typed, setTyped] = useState("");
+  const asked = useDeferredValue(typed.trim());
+  const { values: [cards] } = useOutputs([{
+    kind: "card.find",
+    hints: { workflow: workflow._id, ...(asked ? { typed: asked } : {}) },
+  }]) as { values: (LinkedCard[] | undefined)[] };
+  const options = [...cards ?? []]
+    .sort((a, b) => Number(b.column.name === column) - Number(a.column.name === column))
+    .map((card) => ({
       value: card._id,
-      here: c.id === column,
-      label: c.id === column ? card.title : say("cardIn", { title: card.title, column: c.name }),
-    }))
-  );
-  const options = [...placed.filter((c) => c.here), ...placed.filter((c) => !c.here)];
+      label: card.column.name === column
+        ? card.title
+        : say("cardIn", { title: card.title, column: card.column.name }),
+    }));
   const [picked, setPicked] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ error?: string; thread?: string }>();
   // One that's gone meanwhile isn't one to run it about.
   const card = options.some((o) => o.value === picked) ? picked : options[0]?.value;
-  if (!card) return <p className="column-action-note">{say("noCards")}</p>;
+  if (!cards) return <Skeleton height={40} radius="lg" />;
+  if (!card && !asked) return <p className="column-action-note">{say("noCards")}</p>;
   const run = async () => {
     setBusy(true);
     setSaid(undefined);
@@ -323,14 +345,28 @@ function RunNow(
   return (
     <div className="column-action-run">
       <div className="column-action-about">
+        <Input
+          size="sm"
+          icon="search"
+          placeholder={say("findCard")}
+          aria-label={say("findCard")}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
         <Picker
           label={say("card")}
           options={options}
           value={card}
           onChange={setPicked}
-          search={options.length > 8}
+          placeholder={say("noneFound")}
         />
-        <Button variant="primary" icon="play" loading={busy} onClick={() => void run()}>
+        <Button
+          variant="primary"
+          icon="play"
+          loading={busy}
+          disabled={!card}
+          onClick={() => void run()}
+        >
           {say("runNow")}
         </Button>
       </div>
@@ -344,8 +380,8 @@ function RunNow(
                 <Button
                   size="sm"
                   icon="chat"
-                  href={`/thread/${encodeURIComponent(said.thread)}?in=${
-                    encodeURIComponent(workflow.in)
+                  href={`/thread/${encodeURIComponent(said.thread)}${
+                    place === "*" ? "" : `?in=${encodeURIComponent(place)}`
                   }`}
                 >
                   {say("openChat")}

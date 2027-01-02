@@ -1,16 +1,18 @@
 /**
- * `card.create`: a card in a workflow, by an editor of its space (the rules
- * say): its title, and maybe its column (the first, unless given), where in
+ * `card.create`: a card in a workflow, by someone who may write in every space
+ * it's for (the rules say): its title, whose it is (`in`: the spaces it's for;
+ * the workflow's own, when it has one), and maybe its column (the first, unless given), where in
  * it (`at`: unless given, the top of a finished column, the bottom of any
- * other), its description, assignee (someone in the space), labels, due date
+ * other), its description, assignee (someone in a space that sees it), labels, due date
  * and the workflow's own fields (by their ids). A card made past the first
  * column needs what the workflow requires, as one that leaves it does. The workflow
  * is read in the same commit, so the card never lands in a column, or holds a
  * field, that was just removed.
  */
 import { defineAction, type Infer, people } from "pairz";
-import type { Card, Workflow } from "../contract.ts";
-import { changeValues, leaves } from "../lib/workflow-fields.ts";
+import { mustMake, only } from "pairz/features/spaces/contract";
+import type { Workflow } from "../contract.ts";
+import { leaves } from "../lib/workflow-fields.ts";
 import { invalid, notFound, said } from "../lib/errors.ts";
 import {
   type ASSIGNEE,
@@ -24,17 +26,20 @@ import {
   type POSITION,
   type TITLE,
 } from "../lib/fields.ts";
-import { inSpace, workflowOf } from "../lib/load.ts";
-import { placeIn, STEP, usual } from "../lib/order.ts";
+import { changeCard } from "../lib/links.ts";
+import { mustBeAmong, workflowOf } from "../lib/load.ts";
+import { ownOf, seenBy } from "../lib/whose.ts";
 
 export default defineAction({
-  description: "Adds a card to a workflow: a title, and maybe its column, description, assignee, " +
-    "labels, due date and the workflow's own fields",
+  description: "Adds a card to a workflow: a title, and maybe the spaces it's for, its column, " +
+    "description, assignee, labels, due date and the workflow's own fields",
   allow: people,
   run: async (ctx, input: {
     /** @minLength 1 */
     workflow: string;
     title: Infer<typeof TITLE>;
+    // Whose it is: spaces that see the workflow, or `*`. Needed when several do.
+    in?: string[];
     // Its column's id: the workflow's first column, unless given.
     column?: string;
     at?: Infer<typeof POSITION>;
@@ -42,13 +47,20 @@ export default defineAction({
     assignee?: Infer<typeof ASSIGNEE>;
     labels?: Infer<typeof LABELS>;
     due?: Infer<typeof DUE>;
-    // The workflow's own fields, by their ids.
-    fields?: Record<string, string | number | boolean | null>;
+    // The workflow's own fields, by their ids: a card field's, the ids of the cards it points to.
+    fields?: Record<string, string | number | boolean | null | string[]>;
   }) => {
     const title = input.title.trim();
     if (!title) throw invalid("A card needs a title.");
     const known = await workflowOf(ctx, input.workflow);
-    if (input.assignee) await inSpace(ctx, known.in, input.assignee);
+    const given = input.in ?? (only(known.in) ? known.in : undefined);
+    if (!given) {
+      throw invalid(`Several spaces see “${known.name}”: say which of them this card is for.`);
+    }
+    const own = ownOf(given, known.in);
+    if (!own) throw invalid(`A card is for spaces that see its workflow, “${known.name}”.`);
+    await mustMake(ctx, own, title);
+    if (input.assignee) await mustBeAmong(ctx, seenBy(own, known.watch), input.assignee);
     const due = input.due ? dueOf(input.due) : undefined;
     const labels = input.labels ? labelsOf(input.labels) : [];
     const description = input.description?.trim();
@@ -63,18 +75,19 @@ export default defineAction({
       if (!column) {
         throw invalid(`“${workflow.name}” has no column “${input.column}”.`);
       }
-      const fields = changeValues(workflow, input.fields ?? {}).set;
-      if (column.id !== workflow.columns[0].id) leaves(workflow, { title, fields });
-      const place = placeIn(column, { at: input.at ?? usual(column) });
-      const top = "at" in place && place.at === "top";
-      const [end] = await tx.db.collection<Card>("card").find(
-        { in: workflow.in, workflow: workflow._id, column: column.id },
-        { sort: { order: top ? 1 : -1 }, limit: 1 },
-      );
-      const order = end ? end.order + (top ? -STEP : STEP) : STEP;
+      const { set: fields, links, seen } = await changeCard(tx, workflow, input.fields ?? {});
+      if (column.id !== workflow.columns[0].id) {
+        leaves(workflow, { title, fields }, Object.keys(links).filter((f) => links[f].length));
+      }
+      const { order } = await tx.call<{ order: number }>("card.place", {
+        workflow: workflow._id,
+        column: column.id,
+        ...(input.at ? { at: input.at } : {}),
+      });
       await tx.db.collection("card").insertOne({
         _id: card,
-        in: workflow.in,
+        in: seenBy(own, workflow.watch),
+        own,
         workflow: workflow._id,
         column: column.id,
         order,
@@ -87,6 +100,9 @@ export default defineAction({
         by: keyOf(ctx.actor),
         at,
       });
+      if (Object.keys(links).length) {
+        await tx.call("card.link", { card, workflow: workflow._id, links, seen });
+      }
       return { column, order, workflow };
     }).catch(said());
     return {

@@ -329,6 +329,10 @@ export const usage: Feature = defineFeature({
           "space": {
             "type": "string"
           },
+          "spaceIn": {
+            "type": "string",
+            "description": "For one of several spaces, a field of the event's data that says whose what it adds is: `doc.own`."
+          },
           "type": {
             "type": "string",
             "description": "The type of the entry it adds: `plugin`, unless said."

@@ -1,14 +1,13 @@
 /**
  * A workflow's head, as its page and a space's tab show it: its name, renamed
- * in place by editors; its description, written in place; its menu (rename,
- * describe, set its cards' own fields, add a column, archive or restore,
- * delete, after a question that says its cards go too). And a new workflow, in a
+ * in place by who sets it up; its description, written in place; its menu (rename,
+ * describe, Setup, add a column, archive or restore, delete, after a question that says its cards go too). And a new workflow, in a
  * small form: its name, what it's for, and any fields of its own.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
 import type { Workflow } from "../../contract.ts";
-import { workflowPath, workflowsTab } from "../../contract.ts";
+import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { MOD, Sheet, SheetHead } from "./card-sheet.tsx";
 import { complete, type FieldDraft, FieldsEditor, toCreate } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
@@ -140,19 +139,21 @@ export function workflowMenu(
     inline,
     onRename,
     onDescribe,
-    onFields,
+    place,
     onAddColumn,
     onDelete,
     onNewWorkflow,
     call,
   }: {
     workflow: Workflow;
+    /** Whether they may set it up. */
     can: boolean;
-    /** Shown in a space's tab or a side panel: it offers the workflow's page. */
-    inline?: { space: string };
+    /** Shown in a tab or a side panel: it offers the workflow's page, and may make another. */
+    inline?: boolean;
     onRename(): void;
     onDescribe(): void;
-    onFields(): void;
+    /** Where it's seen from: a space, or the org (`*`). */
+    place: string;
     onAddColumn(): void;
     onDelete(): void;
     onNewWorkflow?(): void;
@@ -164,8 +165,12 @@ export function workflowMenu(
       ? [{
         label: "Open its page",
         icon: "external" as const,
-        href: workflowPath(workflow._id, inline.space),
+        href: workflowPath(workflow._id, place),
       }]
+      : []),
+    { label: say("setup"), icon: "settings" as const, href: setupPath(workflow._id, place) },
+    ...(onNewWorkflow
+      ? [{ label: "New workflow…", icon: "plus" as const, onSelect: onNewWorkflow }]
       : []),
     ...(can
       ? [
@@ -175,11 +180,7 @@ export function workflowMenu(
           icon: "note" as const,
           onSelect: onDescribe,
         },
-        { label: say("fieldsMenu"), icon: "tags" as const, onSelect: onFields },
         { label: "Add a column", icon: "plus" as const, onSelect: onAddColumn },
-        ...(onNewWorkflow
-          ? [{ label: "New workflow…", icon: "plus" as const, onSelect: onNewWorkflow }]
-          : []),
         "separator" as const,
         workflow.archived
           ? {
@@ -207,10 +208,12 @@ export function workflowMenu(
 
 /** Deleting a workflow, once its editor has read that its cards go too. */
 export function DeleteWorkflow(
-  { workflow, cards, onClose, call, after }: {
+  { workflow, cards, others, onClose, call, after }: {
     workflow: Workflow;
     /** How many cards it has: "12", or "50+" with older ones not shown. */
     cards: string;
+    /** Whether other spaces may have cards in it, not counted. */
+    others: boolean;
     onClose(): void;
     call: Call;
     /** Where to go once it's gone. */
@@ -228,10 +231,10 @@ export function DeleteWorkflow(
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
-            {cards !== "0"
-              ? `Its ${cards} card${
-                cards === "1" ? "" : "s"
-              } go with it, for everyone in the space.`
+            {others
+              ? `Every card in it goes with it: the ${cards} you see here, and other spaces'.`
+              : cards !== "0"
+              ? `Its ${cards} card${cards === "1" ? "" : "s"} go with it, for everyone who sees it.`
               : "It has no cards."}{" "}
             It can't be brought back. Conversations that mention it keep what they said.
           </p>

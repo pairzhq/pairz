@@ -6,7 +6,8 @@
  * arrows go from card to card; Space picks one up, the arrows carry it,
  * Space puts it down and Escape puts it back, each step said aloud. A card
  * opens its details; "New card" makes one in full; a column's foot adds one
- * by its title. Everything follows the workflow live, as others change it.
+ * by its title. In the org, where every space's cards show, each says whose it is,
+ * and a new one asks. Everything follows the workflow live, as others change it.
  */
 import {
   type KeyboardEvent,
@@ -16,8 +17,12 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ViewContext } from "pairz";
 import { Button, type MenuItem, message, Notice, openPalette, type PaletteStep } from "pairz/web";
-import type { Card, Column, Place, Workflow } from "../../contract.ts";
+import { ALL, only, type Seen, sees } from "pairz/features/spaces/contract";
+import { SeenTag } from "pairz/features/spaces/web";
+import type { Card, Column, Place, Pointing, Workflow } from "../../contract.ts";
+import { setupPath } from "../../contract.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { todayOf } from "../dates.ts";
 import { byOrder, indexOf, orderAt, placeIn, usual } from "../order.ts";
@@ -25,6 +30,7 @@ import { CardSheet, Sheet } from "./card-sheet.tsx";
 import { CardTile } from "./card-tile.tsx";
 import { type ColumnItem, ColumnView, NewColumn } from "./column.tsx";
 import { type Preview, useCardDrag } from "./drag.ts";
+import { type AllRights, rightsOn } from "./load.ts";
 import {
   byColumn,
   type Filters,
@@ -41,6 +47,7 @@ import {
 } from "./shown.ts";
 import { Toolbar } from "./toolbar.tsx";
 import { useWorkflowUpdate } from "./update-workflow.tsx";
+import { startsAs, type Whose, WhosePicker } from "./whose.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -49,6 +56,7 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 const PENDING_MS = 6000;
 
 export type BoardProps = {
+  ctx: ViewContext<ReactNode>;
   workflow: Workflow;
   cards: Card[];
   /** The columns with older cards than those. */
@@ -59,30 +67,56 @@ export type BoardProps = {
   onLook?(): void;
   /** The space's people and agents (and anyone cards already have). */
   people: Someone[];
+  /** The spaces the viewer reaches, by name. */
+  spaces: { _id: string; name: string }[];
   team?: Team;
   /** People's names by id (their profiles'), for those cards name. */
   names?: Names;
   me?: string;
-  /** Whether the viewer may change it (an editor of its space). */
+  /** Whether the viewer may add cards to it, here. */
   can: boolean;
+  /** Whether they may set it up: its columns too. */
+  setUp: boolean;
+  /** What they may do with each card. */
+  rights?: AllRights;
+  /** What its cards point to. */
+  pointing?: Pointing;
+  /** Whose a card made here may be. */
+  whose: Whose;
   /** On its page, inline in a space's tab, or compact beside a chat. */
   mode: "page" | "inline" | "panel";
-  /** Where the person works, for links. */
-  space?: string;
+  /** Where it's seen from: a space, whose cards these are, or the org (`*`). */
+  place: string;
   call: Call;
   /** A card the address asks to open (`?card=`). */
   opened?: string;
   /** The workflow's own column to add (its menu's "Add a column"). */
   addingColumn?: boolean;
   onAddingColumn?(open: boolean): void;
-  /** What other features add to its columns' menus (`workflowColumnItems`). */
+  /** What other features set for its columns (`workflowColumnItems`). */
   columnItems?: ColumnItem[];
   /** What goes over the filters: the workflow's name, inline. */
   head?: ReactNode;
 };
 
 export function BoardView(props: BoardProps): ReactNode {
-  const { workflow, cards, older = [], people, team, names, me, can, mode, space, call } = props;
+  const {
+    ctx,
+    workflow,
+    cards,
+    older = [],
+    people,
+    team,
+    names,
+    me,
+    can,
+    setUp,
+    mode,
+    place,
+    call,
+  } = props;
+  const mayChange = (card: Card) => rightsOn(props.rights, card.in).write;
+  const mayTake = (card: Card) => rightsOn(props.rights, card.own).whole;
   const compact = mode === "panel";
   const root = useRef<HTMLDivElement>(null);
   const fields = onWorkflow(workflow);
@@ -101,6 +135,12 @@ export function BoardView(props: BoardProps): ReactNode {
   const [said, setSaid] = useState("");
   const [error, setError] = useState<string>();
   const today = todayOf();
+  // Whose a card added at a column's foot is: this space's, or, in the org, as they last said.
+  const [mine, setWhose] = useState<Seen | undefined>(() => startsAs(place, props.whose));
+  const shared = !only(workflow.in);
+  const spaces = place === ALL && shared
+    ? props.spaces.filter((space) => cards.some((c) => sees(c.own, space._id)))
+    : [];
   const addingColumn = props.addingColumn ?? ownColumn;
   const setAddingColumn = props.onAddingColumn ?? setOwnColumn;
 
@@ -162,7 +202,7 @@ export function BoardView(props: BoardProps): ReactNode {
    */
   const move = async (cardId: string, column: string, given?: Place) => {
     const card = cards.find((c) => c._id === cardId);
-    if (!card || !can) return;
+    if (!card || !mayChange(card)) return;
     const to = workflow.columns.find((c) => c.id === column);
     if (!to) return;
     const place = given ?? { at: usual(to) };
@@ -194,7 +234,7 @@ export function BoardView(props: BoardProps): ReactNode {
     void move(cardId, column, placeOf(cardId, column, index));
   };
 
-  const drag = useCardDrag({ root, enabled: can, onDrop: drop });
+  const drag = useCardDrag({ root, enabled: cards.some(mayChange), onDrop: drop });
   const preview = drag.preview ?? held;
 
   // Cards glide to where they now are, when a slot opens or the workflow changes under them.
@@ -279,7 +319,7 @@ export function BoardView(props: BoardProps): ReactNode {
       }
       return;
     }
-    if (event.key === " " && can) {
+    if (event.key === " " && mayChange(card)) {
       event.preventDefault();
       const height = (event.currentTarget.parentElement as HTMLElement).offsetHeight;
       setHeld({ card: card._id, column, index: at, height, by: "keyboard" });
@@ -326,7 +366,7 @@ export function BoardView(props: BoardProps): ReactNode {
 
   const menuOf = (card: Card): (MenuItem | "separator")[] => [
     { label: "Open", icon: "external", onSelect: () => setOpen(card._id) },
-    ...(can
+    ...(mayChange(card)
       ? [
         { label: "Move to…", icon: "move" as const, onSelect: () => openPalette(moveStep(card)) },
         {
@@ -349,6 +389,10 @@ export function BoardView(props: BoardProps): ReactNode {
               ),
           }]
           : []),
+      ]
+      : []),
+    ...(mayTake(card)
+      ? [
         "separator" as const,
         {
           label: "Delete",
@@ -377,6 +421,10 @@ export function BoardView(props: BoardProps): ReactNode {
         key={card._id}
         card={card}
         fields={fields}
+        links={props.pointing?.[card._id]}
+        seen={shared && only(card.own) !== place
+          ? <SeenTag ctx={ctx} value={card.own} here={place} />
+          : undefined}
         done={isDone(column)}
         today={today}
         owner={card.assignee ? who(card.assignee) : undefined}
@@ -384,12 +432,12 @@ export function BoardView(props: BoardProps): ReactNode {
         held={extra.held}
         busy={!!pending[card._id] && !extra.held}
         menu={menuOf(card)}
-        describedBy={can ? help : undefined}
+        describedBy={mayChange(card) ? help : undefined}
         onOpen={() => {
           if (drag.justDragged() || held) return;
           setOpen(card._id);
         }}
-        onPress={(event) => drag.press(event, card._id, column.id)}
+        onPress={(event) => mayChange(card) && drag.press(event, card._id, column.id)}
         onKeys={(event) => keys(event, card, extra.held ? preview!.column : column.id)}
       />
     );
@@ -444,6 +492,7 @@ export function BoardView(props: BoardProps): ReactNode {
         older={older.length > 0}
         fields={fields}
         people={people}
+        spaces={spaces}
         filters={filters}
         onFilters={setFilters}
         onLook={() => props.onLook?.()}
@@ -472,8 +521,7 @@ export function BoardView(props: BoardProps): ReactNode {
           return (
             <ColumnView
               key={column.id}
-              workflow={workflow._id}
-              space={space ?? workflow.in}
+              setup={setupPath(workflow._id, place, column.id)}
               more={props.columnItems ?? []}
               column={column}
               index={i}
@@ -482,6 +530,7 @@ export function BoardView(props: BoardProps): ReactNode {
               older={older.includes(column.id)}
               shown={visible(column.id).length}
               can={can}
+              setUp={setUp}
               compact={compact}
               over={preview?.by === "pointer" && preview.column === column.id}
               folded={compact && !!folded[column.id]}
@@ -492,9 +541,29 @@ export function BoardView(props: BoardProps): ReactNode {
                 if (on) setFolded((f) => ({ ...f, [column.id]: false }));
               }}
               onAdd={async (title) => {
-                await call("card.create", { workflow: workflow._id, title, column: column.id });
+                await call("card.create", {
+                  workflow: workflow._id,
+                  title,
+                  column: column.id,
+                  ...(mine ? { in: mine } : {}),
+                });
                 setSaid(`Added “${title}” to ${column.name}.`);
               }}
+              {...(place === ALL && !startsAs(place, props.whose)
+                ? {
+                  whose: {
+                    said: !!mine,
+                    picker: (
+                      <WhosePicker
+                        workflow={workflow}
+                        whose={props.whose}
+                        value={mine}
+                        onChange={setWhose}
+                      />
+                    ),
+                  },
+                }
+                : {})}
               onChange={(next) => changeColumns(next)}
               onRemove={(into) =>
                 changeColumns(workflow.columns.filter((c) => c.id !== column.id), into)}
@@ -503,7 +572,7 @@ export function BoardView(props: BoardProps): ReactNode {
             </ColumnView>
           );
         })}
-        {can
+        {setUp
           ? (
             <NewColumn
               open={addingColumn}
@@ -526,16 +595,19 @@ export function BoardView(props: BoardProps): ReactNode {
           <Sheet open onClose={() => setOpen(undefined)} label={openCard.title}>
             <CardSheet
               key={openCard._id}
+              ctx={ctx}
               workflow={workflow}
               card={openCard}
+              whose={props.whose}
               people={people}
               team={team}
               names={names}
               me={me}
               labels={labelsOn(cards).map((l) => l.label)}
               today={today}
-              can={can}
-              space={space}
+              can={mayChange(openCard)}
+              whole={mayTake(openCard)}
+              place={place}
               call={call}
               onClose={() => setOpen(undefined)}
               onMove={(card, column, at) => move(card._id, column, at && { at })}
@@ -547,8 +619,10 @@ export function BoardView(props: BoardProps): ReactNode {
         ? (
           <Sheet open onClose={() => setMaking(undefined)} label={`New card in ${workflow.name}`}>
             <CardSheet
+              ctx={ctx}
               workflow={workflow}
               column={making}
+              whose={props.whose}
               people={people}
               team={team}
               names={names}
@@ -556,7 +630,8 @@ export function BoardView(props: BoardProps): ReactNode {
               labels={labelsOn(cards).map((l) => l.label)}
               today={today}
               can={can}
-              space={space}
+              whole={can}
+              place={place}
               call={call}
               onClose={() => setMaking(undefined)}
               onMove={async () => {}}

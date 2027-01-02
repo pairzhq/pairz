@@ -66,7 +66,13 @@ import { GUESTS, listOf, OUT, placeOf, thingAt, without } from "./seen.ts";
  * the agent working for it: a chat's messages without its agents' private
  * steps), and whether each keeps a list of who sees it (`list`, its `in`;
  * seen.ts) rather than the one space it's in, and the Action that changes it
- * when more than the list does (`seen`: a chat's messages say where it is).
+ * when more than the list does (`seen`: a chat's messages say where it is);
+ * whether changing one in any way takes who may in every space on its list,
+ * as making one does (`whole`: a workflow's setup is the same for all who
+ * see it), rather than in one of them; and the field that says which of the
+ * spaces that see it are its own (`own`), when others only watch: those it
+ * takes to make, take away or show it (a card, whose workflow says who sees
+ * every one of its cards).
  */
 export type Shared = Record<
   string,
@@ -80,6 +86,8 @@ export type Shared = Record<
     contact?: Filter;
     list?: boolean;
     seen?: string;
+    whole?: boolean;
+    own?: string;
   }
 >;
 
@@ -186,15 +194,17 @@ const approvedAt = (actor: Actor, place: string) =>
  * what all spaces see, only who runs the org (true: anything). Work where several spaces see it:
  * as the person it's for may in each of them. An agent never manages.
  */
-async function whole(
+export async function whole(
   actor: Actor,
   reach: Reach,
   verb: Verb,
   ctx: ReadContext,
+  /** The field that says whose it is: its list, or those on it that don't only watch (`own`). */
+  field = "in",
 ): Promise<Filter | true> {
   if (!narrows(actor)) {
     if (reach.get(ORG)?.can.has("manage")) return true;
-  } else if (verb === "manage" && actor.kind === "agent") return on("in", NOTHING);
+  } else if (verb === "manage" && actor.kind === "agent") return on(field, NOTHING);
   const own = (key: string) => key !== ORG && key !== GUESTS;
   const may = where(reach, verb).filter(own);
   const at = narrows(actor) ? whereOf(actor) : undefined;
@@ -209,7 +219,7 @@ async function whole(
     const all = list.includes(ORG) || approvedAt(actor, ORG);
     if (all && theirs.get(ORG)?.can.has("manage")) may.push(ORG, GUESTS);
   }
-  return on("in", { $in: may, $not: { $elemMatch: { $nin: may } } });
+  return on(field, { $in: may, $not: { $elemMatch: { $nin: may } } });
 }
 
 /**
@@ -332,11 +342,15 @@ export const rules: Guard = async (
       : await reachOf(actor.for ? actor.for as Actor : { ...actor, in: undefined }, ctx);
     const spaces = where(by, access === "read" ? "read" : "manage");
     if (collection === "space") return { _id: { $in: spaces } };
-    // Where a contact is a member, asked by its own key: it finds its chats so. (Anyone else
-    // reads memberships as far as they reach, as below: a developer key, its space's.)
-    if (access === "read" && actor.kind === "contact" && filter?.member === memberKey(actor)) {
-      return { member: memberKey(actor) };
-    }
+    // Where someone is a member, asked by their own key, or their role in the org: a contact finds
+    // its chats so, and a page what a guest may do. (Anyone else reads memberships as far as they
+    // reach, as below: a developer key, its space's.)
+    const self = actor.kind === "contact" || (actor.kind === "person" && !narrows(actor));
+    const own = memberKey(actor);
+    if (
+      access === "read" && self &&
+      (filter?.member === own || filter?._id === `${ORG}|${own}`)
+    ) return { member: own };
     // Who a document of a space is shared with on its own (a contact, in a chat), asked by its key.
     const named = filter?.space;
     if (access === "read" && typeof named === "string" && !spaces.includes(named)) {
@@ -417,7 +431,7 @@ export const rules: Guard = async (
 async function listed(
   actor: Actor,
   { collection, access, write: kind, filter, direct, changed, docs }: Parameters<Guard>[1],
-  { shared: { write = "write", part, contact }, of, used, reach }: {
+  { shared: { write = "write", part, contact, whole: all, own = "in" }, of, used, reach }: {
     shared: Shared[string];
     of: string;
     used: boolean;
@@ -428,7 +442,7 @@ async function listed(
   const verb = access === "read" ? "read" : write;
   const isPart = of !== collection;
   // What an update leaves, asked with no filter: who sees it is as it was, unless it says it.
-  const moves = changed?.some((field) => field === "in" || field === part);
+  const moves = changed?.some((field) => field === "in" || field === own || field === part);
   if ((kind === "update" || kind === "replace") && !filter && !moves) return true;
   // A contact's own read from its browser names what of its own it reads: anything wider would
   // run again on every change to the collection.
@@ -457,19 +471,28 @@ async function listed(
   ];
   const limited = (rule: Filter | true): Filter | true =>
     rule === true ? (limits.length ? every(limits) : true) : every([rule, ...limits]);
-  // Who runs the org reaches all of it.
-  if (reach.get(ORG)?.can.has("manage") && !narrows(actor)) return limited(true);
+  // Who runs the org reaches all of it; what's only in spaces put away, they read and manage.
+  if (reach.get(ORG)?.can.has("manage") && !narrows(actor)) {
+    const away = verb === "write"
+      ? [...reach.keys()].filter((key) => inASpace(key, reach) && !reach.get(key)!.can.has(verb))
+      : [];
+    if (!away.length) return limited(true);
+    return limited(on("in", isPart ? { $nin: away } : { $elemMatch: { $nin: away } }));
+  }
   // A query naming a space it reaches goes to the store as it is.
   const named = filter?.in;
-  const there = typeof named === "string" && inASpace(named, reach) ? reach.get(named) : undefined;
-  if (access === "read" && there?.can.has("read")) return limited(true);
-  // Made, taken away, moved, or only for its managers to change: the whole list counts.
+  const there = typeof named === "string" ? reach.get(named) : undefined;
+  if (access === "read" && there?.can.has("read") && inASpace(named as string, reach)) {
+    return limited(true);
+  }
+  // Made, taken away, moved, or only for its managers (or all who see it) to change: the whole
+  // list counts.
   const strict = access === "write" &&
-    (kind === "insert" || kind === "delete" || write === "manage" || !!moves);
+    (kind === "insert" || kind === "delete" || write === "manage" || !!all || !!moves);
   const seen = verb === "manage"
     ? { places: where(reach, "manage"), listed: on("in", NOTHING) }
     : await sight(actor, reach, verb === "read" ? "read" : "write", used, ctx);
-  const may = strict ? await whole(actor, reach, verb, ctx) : true;
+  const may = strict ? await whole(actor, reach, verb, ctx, own) : true;
   // Taken away or shown to others: what it works on, where it is.
   const rule = isPart || may === true && strict
     ? may
