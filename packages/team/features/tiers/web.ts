@@ -25,7 +25,7 @@ export * from "./contract.ts";
  *   comes to and each kind of work's model; making one the default,
  *   customizing one (each kind's models, in the order they're tried, any of
  *   them first), making new ones, putting them in order, taking them away,
- *   what members can use; and the org's team under them.
+ *   what members can use.
  * - **Beside the send button** (chat's `composerControls`): the tier a chat
  *   runs on, to switch it there, or on home the person's default.
  * - **On a space's Members tab** (spaces' `spaceAgents`): the tier new chats

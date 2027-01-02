@@ -23,7 +23,7 @@ const person = (id: string): Actor => ({ kind: "person", id });
 
 /**
  * Acme: Ana owns it, Max runs it with her, Bob manages Alpha, Cy works there and in HR (Max's),
- * Gus is Alpha's guest. North works in both spaces.
+ * Gus is Alpha's guest. North, the app's, works in both spaces.
  */
 async function acme(org: Record<string, unknown> | null = { kind: "team" }): Promise<Runtime> {
   const invites: { id: string; email: string; role: string; at: string }[] = [];
@@ -93,10 +93,8 @@ async function acme(org: Record<string, unknown> | null = { kind: "team" }): Pro
       seat("alpha", "person:bob", "manager"),
       seat("alpha", "person:cy", "editor"),
       seat("alpha", "person:gus", "viewer"),
-      seat("alpha", "agent:north", "editor"),
       seat("hr", "person:max", "manager"),
       seat("hr", "person:cy", "viewer"),
-      seat("hr", "agent:north", "viewer"),
       ["request", { _id: "r1", space: "alpha", member: "person:max", at: "2026-12-01" } as {
         _id: string;
       }],
@@ -158,7 +156,7 @@ test("who runs the org has everyone once, and changes them in one sheet", async 
         "Cy | cy@example.com · In Alpha, HR | Member",
         "Gus | gus@example.com · In Alpha | Guest",
         "Max | max@example.com · In HR | Admin",
-        "North@north | In Alpha, HR | ",
+        "North@northDefault responder |  | ",
       ]);
       assertEquals(titles(), ["Waiting to join 1", "Invite people", "People 5", "Agents 1"]);
       assertStringIncludes(all(".space-row-asking")[0], "MaxAlpha");
@@ -217,7 +215,7 @@ test("the org's list by space: who's there, kept in the address", async () => {
       assertEquals(rows(), [
         "Cy | cy@example.com · Also in Alpha | Viewer",
         "Max | max@example.com | Manager",
-        "North@north | Also in Alpha | Viewer",
+        "North@northDefault responder |  | ",
       ]);
       assertEquals(all(".by-space .pairz-picker-text"), ["HR"]);
       // Every tab keeps the space chosen; the choices leave nobody's Personal space unsaid.
@@ -242,7 +240,7 @@ test("a space's manager changes who's in it, an admin of the org all but its own
         "BobYou |  | Manager",
         "Cy |  | Editor",
         "Gus | Guest | Viewer",
-        "North@northDefault responder |  | Editor",
+        "North@northDefault responder |  | ",
       ]);
       assertEquals(titles()[0], "Waiting to join 1");
       await open("Cy");
@@ -264,7 +262,8 @@ test("a space's manager changes who's in it, an admin of the org all but its own
       assertEquals(all(".member-fixed"), ["Owner"]);
       await click("Done");
       await open("North");
-      assertEquals(seats(), ["Alpha: [editor] x", "HR: [viewer] x"]);
+      assertEquals(seats(), []);
+      assertStringIncludes(all(".member-works")[0], "All spaces");
       assertEquals(
         control("Edit North") ?? control("View North")?.getAttribute("href"),
         "/agent/north",

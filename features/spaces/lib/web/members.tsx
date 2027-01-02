@@ -499,8 +499,8 @@ function Row(
     : space
     ? seat && space?.kind !== "personal" ? roleName(seat.role) : ""
     : orgRoleName(one.role);
-  const about = agent && one.agent?.description
-    ? sayText(one.agent.description)
+  const about = agent
+    ? sayText(one.agent?.description ?? "")
     : one.kind === "space"
     ? say("spaceMembersIn")
     : [

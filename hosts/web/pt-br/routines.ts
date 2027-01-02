@@ -20,7 +20,7 @@ export const routines: Words = {
   "routines.newFor": "Nova rotina em {place}",
   "routines.newForAll": "Nova rotina para todos os espaços",
   "routines.orgIntro":
-    "As rotinas que rodam em todos os espaços, e as dos espaços em que você está. Uma criada aqui roda uma vez em cada espaço, e nos novos também.",
+    "As rotinas que rodam em todos os espaços, e as dos espaços em que você está.",
   "routines.orgNone":
     "Uma criada aqui roda uma vez em cada espaço, e nos novos também, com as conversas dela em cada um.",
   "routines.orgWho":

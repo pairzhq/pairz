@@ -9,6 +9,7 @@ import {
   type Actor,
   type Context,
   forbidden,
+  invalid,
   matches,
   personOf,
   type ReadContext,
@@ -16,9 +17,10 @@ import {
 import type { Member } from "../collections/member.ts";
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
+import { PERSONAL } from "./personal.ts";
 import { docKey, reachOf, type Verb, verbsOn } from "./reach.ts";
 import { whole } from "./rules.ts";
-import { ALL, GUESTS, listOf, type Seen, spacesOn, thingAt } from "./seen.ts";
+import { ALL, GUESTS, listOf, type Seen, spacesOn, thingAt, tidy } from "./seen.ts";
 
 export async function may(
   ctx: Context,
@@ -92,6 +94,27 @@ export async function rightsTo(
     write: verbsOn(list, await reachOf(actor, ctx)).has(verb),
     whole: await mayWhole(actor, verb, list, ctx),
   };
+}
+
+/**
+ * Who sees something, as an Action is given it, checked: spaces that are there, one Personal space
+ * alone, or all of them. An agent `works` for someone in their Personal space, so others may be on
+ * its list too; anything else there is its person's alone. Read as the system.
+ */
+export async function listGiven(
+  system: Context,
+  given: readonly string[],
+  works = false,
+): Promise<Seen> {
+  const list = tidy(given);
+  if (!list) throw invalid("Say who sees it: at least one space, or all of them.");
+  const named = spacesOn(list);
+  const spaces = await system.db.collection("space").find({ _id: { $in: named } });
+  if (spaces.length !== named.length) throw invalid("One of those spaces isn't there.");
+  if (!works && list.length > 1 && spaces.some((space) => space.kind === PERSONAL)) {
+    throw invalid("A Personal space is one person's: what others see too isn't kept there.");
+  }
+  return list;
 }
 
 /**

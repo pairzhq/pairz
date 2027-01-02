@@ -5,7 +5,8 @@
  * space drawing on this one), what each role lets (an agent's, its own words),
  * an invitation in words, and what chat says of agents.
  */
-import type { Member, Reached, Space } from "../../contract.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
+import type { Counted, Member, Reached, Space } from "../../contract.ts";
 import { nameOf } from "../names.ts";
 import type { Seen } from "../seen.ts";
 import { say } from "./words.ts";
@@ -153,3 +154,8 @@ export type AgentShown = {
 
 /** Who answers in a space, as `thread.agents` says, and what each agent asked about is. */
 export type Roster = { here: string[]; default: string[]; agents: Record<string, AgentShown> };
+
+/** Whether agents work in a space, or in any the person reads. */
+export const worked = ({ db }: Pick<ViewContext, "db">, space?: string): boolean =>
+  !!db.collection("member").query<Counted[]>("counts", space ? { in: space } : {}).value
+    ?.some((one) => one.agents);

@@ -18,7 +18,7 @@ const words = (m?: Message | null) => m?.text?.trim() ? m.text : undefined;
 /** `thread.recent` as rc.64 answers it, worked out from the documents themselves. */
 async function expected(k: Kit, ids: string[], params: { in?: string; limit?: number } = {}) {
   const threads = (await Promise.all(ids.map(k.thread))).filter((t): t is Thread => !!t)
-    .filter((t) => !t.fork && (!params.in || t.in === params.in))
+    .filter((t) => !t.fork && (!params.in || t.in?.[0] === params.in))
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, params.limit ?? 20);
   const all = (await Promise.all(threads.map((t) => k.messages(t._id)))).flat();
@@ -80,7 +80,7 @@ test("thread.recent answers as rc.64 did: newest first, forks under their messag
     // Bob reads the shop's, not Ana's Personal space.
     assertEquals(
       json(await k.recent(bob)),
-      json((await expected(k, ids)).filter((t) => t.in === k.shop)),
+      json((await expected(k, ids)).filter((t) => t.in?.[0] === k.shop)),
     );
   });
 });

@@ -328,7 +328,7 @@ test("a call acts as the key's person, in its space, and only for what its scope
     await runtime.idle();
     // It went where the key works, as Ana, and her agent answered her.
     const t = (await runtime.query<Thread[]>("thread.recent", { in: personal }, { actor: ana }))[0];
-    assertEquals([t._id, t.in], [thread, personal]);
+    assertEquals([t._id, t.in], [thread, [personal]]);
     const said = await runtime.query<Message[]>("message.history", { thread }, { actor: ana });
     assertEquals(said.map((m) => [m.from, m.text]), [["ana", "hello"], [
       "lead",

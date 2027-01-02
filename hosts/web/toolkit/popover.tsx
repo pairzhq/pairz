@@ -2,7 +2,8 @@
  * Something that opens beside its button and holds more than a menu's
  * items: an org switcher (orgs with their faces, invitations to answer in
  * place), a picker. The button is the front end's own (`trigger`, given the
- * props that open it); what's inside is anything, or a function of `close`.
+ * props that open it); what's inside is anything, or a function of `close` and of
+ * whether it's `open`, for what's only read once it is.
  *
  * It's an auto popover (the top layer; a click outside or Escape closes it)
  * placed beside its button (`anchor`), labelled by `label`. Opening it, or
@@ -75,7 +76,7 @@ export function Popover(
     /** Its width, in pixels (300 by default). */
     width?: number;
     className?: string;
-    children: ReactNode | ((close: () => void) => ReactNode);
+    children: ReactNode | ((close: () => void, open: boolean) => ReactNode);
   },
 ): ReactNode {
   const id = `${useId()}-popover`;
@@ -149,7 +150,7 @@ export function Popover(
         onToggle={toggled}
         onKeyDown={keys}
       >
-        {typeof children === "function" ? children(close) : children}
+        {typeof children === "function" ? children(close, open) : children}
       </div>
     </>
   );

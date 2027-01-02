@@ -86,6 +86,7 @@
 import type { IconName } from "../../hosts/web/mod.ts";
 
 export type { Reached, Space } from "./collections/space.ts";
+export type { Everyone } from "./lib/who.ts";
 export type { Counted, Member } from "./collections/member.ts";
 export type { Invitation } from "./collections/invitation.ts";
 export type { Request } from "./collections/request.ts";
@@ -108,6 +109,7 @@ export { type Outside, outsideOf } from "./lib/outside.ts";
 export {
   audience,
   beyond,
+  listGiven,
   may,
   must,
   mustCover,

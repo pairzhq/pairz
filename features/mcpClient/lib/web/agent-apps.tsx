@@ -35,7 +35,7 @@ export const agentView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
   };
   if (!agent) return null;
   // Where it works says what there is to use: a space's, or, in several, all the person sees.
-  const space = only([agent.in ?? ORG].flat()) ?? ORG;
+  const space = only(agent.in ?? []) ?? ORG;
   return (
     <>
       <style href="mcp-client-web" precedence="pairz">{STYLE}</style>

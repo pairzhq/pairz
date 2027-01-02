@@ -88,7 +88,7 @@ test("an app with only a declared line answers strangers, in a space of its own 
       (await spacesKept()).map((s) => [s._id, s.name, s.declared, s.agent]),
       [["line", "Viação Azul", true, "booking"]],
     );
-    assertEquals((await chats()).map((t) => [t.in, t.agents]), [["line", ["booking"]]]);
+    assertEquals((await chats()).map((t) => [t.in, t.agents]), [[["line"], ["booking"]]]);
     // Restarted: the same space, and the same chat goes on.
     await runtime.close();
     runtime = await start();

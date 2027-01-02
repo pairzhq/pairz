@@ -47,6 +47,7 @@ import actionDomainClaim from "./actions/domain.claim.ts";
 import actionDomainList from "./actions/domain.list.ts";
 import actionDomainRemove from "./actions/domain.remove.ts";
 import actionDomainVerify from "./actions/domain.verify.ts";
+import actionEnvSeen from "./actions/env.seen.ts";
 import actionEnvSet from "./actions/env.set.ts";
 import actionEnvUnset from "./actions/env.unset.ts";
 import actionEnvValues from "./actions/env.values.ts";
@@ -1045,6 +1046,29 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "env.seen": {
+      ...actionEnvSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
     "env.set": {
       ...actionEnvSet,
       input: {
@@ -1057,7 +1081,17 @@ export const computers: Feature = defineFeature({
             "type": "boolean"
           },
           "in": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -1088,7 +1122,17 @@ export const computers: Feature = defineFeature({
             "type": "string"
           },
           "in": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -1357,6 +1401,12 @@ export const computers: Feature = defineFeature({
           "hint": {
             "type": "string"
           },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "name": {
             "type": "string"
           },
@@ -1366,9 +1416,6 @@ export const computers: Feature = defineFeature({
           "secret": {
             "type": "boolean"
           },
-          "space": {
-            "type": "string"
-          },
           "value": {
             "type": "string"
           }
@@ -1377,9 +1424,9 @@ export const computers: Feature = defineFeature({
           "at",
           "by",
           "computers",
+          "in",
           "name",
-          "secret",
-          "space"
+          "secret"
         ]
       },
     },

@@ -938,7 +938,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.onEventFiltered` | When: {events} (only those that match) |
 | `routines.onNote` | It runs from the next time that happens. |
 | `routines.or` | {one}, or {other} |
-| `routines.orgIntro` | Routines that run in every space, and those of the spaces you're in. One made here runs once in each space, new ones too. |
+| `routines.orgIntro` | Routines that run in every space, and those of the spaces you're in. |
 | `routines.orgNone` | One made here runs once in each space, new ones too, and its chats are there. |
 | `routines.orgWho` | The org's owners and admins make routines for all spaces; yours go in a space. |
 | `routines.parts` | Fill in |

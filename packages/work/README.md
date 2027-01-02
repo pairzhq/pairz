@@ -64,8 +64,9 @@ await web({
 | `@pairz/work/contract` | their shapes (`Workflow`, `Card`, `Document`…) and addresses, and when a card enters a column (`entering`), for features built on them |
 
 Each works without the others, except that `columnActions` needs `workflows` and Pairz's `routines`.
-Workflows and documents live in spaces (read where the space is read, changed where it's written),
-change only through their Actions, and give agents tools wherever a conversation is in a space.
+Workflows and documents say which spaces see them (read where one of those is read, changed where
+one is written), change only through their Actions, and give agents tools wherever a conversation is
+in a space.
 
 - **Workflows** are columns that cards go through (a new one starts with Backlog, To do, Doing,
   Blocked, In review and Done), with owners, labels and due dates, and fields of the workflow's own.
@@ -87,7 +88,10 @@ change only through their Actions, and give agents tools wherever a conversation
     description. Turn it off with `context: { workflows: null }`, a resource.
 - **Documents** are Markdown where every save is a version (who, what, when), a save that started
   from an old version is merged line by line or refused as a `conflict` for the person to settle, an
-  old version comes back as a new one, and who has one open is live. Its collections are `document`,
+  old version comes back as a new one, and who has one open is live. One several spaces see is one
+  document: anyone who writes in one of them works on it, and who writes in all of them deletes it
+  and says who sees it (on its page, or `seen.set`), its history with it. The Documents tab shows
+  the latest 50, older ones as asked, and a search through all. Its collections are `document`,
   `documentVersion` and `documentPresence`; its tools, `list_documents`, `read_document`,
   `write_document`, `append_document` and `edit_document`.
 

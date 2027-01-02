@@ -17,6 +17,7 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models, { type LlmAdapter } from "../../models/mod.ts";
 import { chat, type Message, type Thread } from "../../chat/mod.ts";
+import { placeIn } from "../../chat/contract.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { placed } from "../../spaces/tests/placed.ts";
 import { identity } from "../../identity/mod.ts";
@@ -150,7 +151,7 @@ export const reads = defineFeature({
           _id: input.answer ? `${turn}:reply` : turn,
           ...(input.answer ? { turn } : {}),
           thread: input.thread,
-          ...(thread?.in ? { in: thread.in } : {}),
+          ...(thread?.in ? { in: placeIn(thread) } : {}),
           from: input.from ?? "lead",
           to: Array.isArray(input.to) ? input.to : [input.to],
           text: input.text,
@@ -171,7 +172,7 @@ export const reads = defineFeature({
     "test.move": defineAction({
       input: { type: "object" },
       run: (ctx, input: { thread: string; to: string }) =>
-        ctx.db.collection("thread").updateOne({ _id: input.thread }, { $set: { in: input.to } }),
+        ctx.db.collection("thread").updateOne({ _id: input.thread }, { $set: { in: [input.to] } }),
     }),
     // A chat gone quiet for some hours: its last message that long ago.
     "test.age": defineAction({

@@ -14,6 +14,8 @@ import collectionAgent from "./collections/agent.ts";
 import resourceAgentSources from "./resources/agentSources.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceTeam from "./resources/team.ts";
+import resourceToolsChangeAgent from "./resources/tools/change_agent.ts";
+import resourceToolsListAgents from "./resources/tools/list_agents.ts";
 import resourceToolsProposeAgent from "./resources/tools/propose_agent.ts";
 
 export * from "./contract.ts";
@@ -26,17 +28,18 @@ export * from "./contract.ts";
  * (`agent.delete`). Chat meets them through its `agentSources` resource
  * (`agent.define`): they work like any agent, where they work.
  *
- * With the access feature, an agent belongs to the space it was made in
- * (`in`): only that space's managers change it, and it's read wherever
- * it's a member; adding it to a space is the spaces feature's (`member.set`,
- * by a manager who has met it). Without it, every agent is everyone's.
+ * With the access feature, an agent says where it works (`in`: one space,
+ * several, or all of them, guests' chats too), and who sees it there: only
+ * those who manage every space on its list change it, and its list
+ * (`seen.set`). The app's default agents work everywhere until the org or a
+ * space says otherwise; its owners and admins change them (the org's version
+ * of each), take them out of every space (`agent.delete`), or have them as
+ * the app does again (`agent.reset`). Without it, every agent is everyone's.
  *
- * The org's team (with the access feature): the app's default agents, then
- * those the org made for itself (`in: "*"`), which work in every space. Its
- * owners and admins change the app's ones (the org's version of each), take
- * them off the team (`agent.delete`) and back (`agent.restore`), or back to
- * the app's (`agent.reset`). An agent proposes one (`propose_agent`, the
- * tool an app gives agents it lets): its person sees it and says yes or no.
+ * Agents do the same for their person, with the tools an app gives those it
+ * lets: who there is (`list_agents`), a new one (`propose_agent`), changing
+ * one and where it works (`change_agent`); what changes something is the
+ * person's to allow.
  *
  * ```ts
  * features: [models, chat, ...access, team, app]
@@ -377,6 +380,73 @@ export const team: Feature = defineFeature({
     "shared": resourceShared,
     "team": resourceTeam,
     "tools": {
+      "change_agent": {
+        ...resourceToolsChangeAgent,
+        input: {
+          "type": "object",
+          "properties": {
+            "add_to": {
+              "type": "string",
+              "description": "A space's id to have it work in too; * for every space."
+            },
+            "agent": {
+              "type": "string",
+              "description": "What it's called, without the @ (from list_agents).",
+              "minLength": 1
+            },
+            "delete": {
+              "type": "boolean",
+              "description": "Delete it for good (not one of the app's)."
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "icon": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "instructions": {
+              "type": "string",
+              "description": "Its whole instructions, in the second person."
+            },
+            "kind": {
+              "type": "string",
+              "description": "The kind of work it does, which chooses its model.",
+              "maxLength": 40
+            },
+            "name": {
+              "type": "string",
+              "description": "What it's shown as; it's still called the same.",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "take_out_of": {
+              "type": "string",
+              "description": "A space's id to have it work in no longer; * for every space (one of the app's)."
+            },
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Every tool it may use, by name: what's left out, it no longer has.",
+              "maxItems": 64
+            }
+          },
+          "required": [
+            "agent"
+          ],
+          "additionalProperties": false
+        },
+      },
+      "list_agents": {
+        ...resourceToolsListAgents,
+        input: {
+          "type": "object",
+          "additionalProperties": false
+        },
+      },
       "propose_agent": {
         ...resourceToolsProposeAgent,
         input: {
@@ -406,10 +476,7 @@ export const team: Feature = defineFeature({
             },
             "where": {
               "type": "string",
-              "enum": [
-                "org",
-                "space"
-              ]
+              "description": "`space` (this one), `org` (every space), or another space's id."
             }
           },
           "required": [

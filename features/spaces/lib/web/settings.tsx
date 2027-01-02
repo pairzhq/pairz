@@ -1,7 +1,6 @@
 /**
  * A space's settings (kind `space.settings`, its Settings tab): its name,
- * its default responder (`space.agent`, among those that
- * answer there: its editors), archiving it (which says what it means first,
+ * its default responder (answers.tsx), archiving it (which says what it means first,
  * and is undone by Restore), leaving it, and what it is. Those who manage it
  * change them; everyone else reads them. A Personal space keeps its name,
  * and is never archived.
@@ -23,7 +22,7 @@ import type { Member, Reached } from "../../contract.ts";
 import { Answers, answersText } from "./answers.tsx";
 import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
-import { peopleIn, roleName, type Roster, spaceName } from "./who.ts";
+import { peopleIn, roleName, type Roster, spaceName, worked } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -47,7 +46,7 @@ export const settingsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   const adder = kindsOf(ctx.resources.spaceInvite, space.kind === "personal")
     .find((k) => k.key === "agents")?.view;
   // Who works here, and what each is, as chat says (where the app has agents).
-  const roster = adder
+  const roster = adder || worked(ctx, id)
     ? ctx.db.collection("thread").query<Roster>("agents", { in: id }).value
     : undefined;
   return (
@@ -101,7 +100,7 @@ function Settings(
             ? <Input value={say("personal")} disabled aria-label={say("spaceNameLabel")} />
             : <Rename space={space} manage={manage} call={call} />}
         </Setting>
-        {adder
+        {roster
           ? (
             <Setting title={say("responder")} text={answersText(roster, space._id)}>
               <Answers

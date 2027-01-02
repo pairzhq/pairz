@@ -6,7 +6,7 @@
  * workflow's own fields, what a filter keeps, and a workflow's cards by column,
  * with moves still on their way shown where they're going.
  */
-import { ALL, nameOf, OUT, type Seen, sees } from "pairz/features/spaces/contract";
+import { type Everyone, nameOf, sees } from "pairz/features/spaces/contract";
 import { formatNumber } from "pairz/web/words";
 import type { Card, Column, FieldValue, Links, Workflow, WorkflowField } from "../../contract.ts";
 import { optionOf } from "../workflow-fields.ts";
@@ -14,6 +14,7 @@ import { countSaid } from "../cards.ts";
 import { fold } from "../columns.ts";
 import { daysUntil } from "../dates.ts";
 import { shownIn } from "../order.ts";
+import type { Where } from "../among.ts";
 import { say } from "./words.ts";
 
 /** How many hues labels take (see style.css: `--board-hue-0` … `-7`). */
@@ -67,8 +68,8 @@ export type Someone = {
   icon?: string;
   /** A quieter line: a person's email, an agent's role. */
   note?: string;
-  /** The spaces they're in, and the org (`*`), when they're one of its people. */
-  in?: string[];
+  /** Where they are; none, for one who's only on a card. */
+  where?: Where;
 };
 
 /** What chat's `thread.agents` says of agents: how each shows. */
@@ -111,38 +112,23 @@ export function someoneOf(key: string, team?: Team, me?: string, names?: Names):
   };
 }
 
-/** Whether someone is in a space on this list, as far as what's read says: a card it has goes to them. */
-export function among(list: Seen, { in: where = [], kind }: Someone): boolean {
-  const spaces = where.filter((space) => space !== ALL);
-  if (spaces.some((space) => list.includes(space))) return true;
-  if (!list.includes(ALL)) return false;
-  // All spaces: everyone in the org, but those only in what's left out; agents, by their spaces.
-  return spaces.some((space) => sees(list, space) && (kind === "agent" || where.includes(ALL))) ||
-    (where.includes(ALL) && (!list.includes(OUT) || !spaces.length));
-}
-
 /**
- * Who cards here can go to: the space's people (you first) then its agents,
+ * Who cards here can go to: the people there (you first) then the agents,
  * by name; and anyone a card already has who's no longer there, kept.
  */
 export function peopleOf(
-  members: { space?: string; member: string; role?: string }[],
+  found: Everyone["people"],
   team: Team | undefined,
   me?: string,
   also: string[] = [],
   names?: Names,
 ): Someone[] {
-  const keys = [...new Set([...members.map((m) => m.member), ...also])]
-    .filter((k) => k.startsWith("person:") || k.startsWith("agent:"));
-  const where = new Map<string, string[]>();
-  for (const { space, member, role } of members) {
-    if (space && !(space === ALL && role === "guest")) {
-      where.set(member, [...where.get(member) ?? [], space]);
-    }
-  }
-  const all = keys.map((k) => ({
-    ...someoneOf(k, team, me, names),
-    ...(where.has(k) ? { in: where.get(k)! } : {}),
+  const where = new Map(
+    found.filter((one) => /^(person|agent):/.test(one.key)).map((one) => [one.key, one]),
+  );
+  const all = [...new Set([...where.keys(), ...also])].map((key) => ({
+    ...someoneOf(key, team, me, names),
+    ...(where.has(key) ? { where: where.get(key)! } : {}),
   }));
   const rank = (s: Someone) => s.kind === "person" ? (s.key === `person:${me}` ? 0 : 1) : 2;
   return all.sort((a, b) =>

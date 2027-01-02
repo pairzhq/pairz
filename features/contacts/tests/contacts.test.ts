@@ -149,7 +149,7 @@ const probe = defineFeature({
       run: (ctx, input: { in: string }) =>
         ctx.db.collection("memory").insertOne({
           _id: crypto.randomUUID(),
-          in: input.in,
+          in: [input.in],
           text: "Our margin is 12%",
           about: "everyone",
           by: "lead",
@@ -639,14 +639,14 @@ test("a contact talks with whom its chat is with: naming another agent there cha
 
 test("a document shared on its own is never a space; memories and people stay out of reach", async () => {
   await setup(async ({ runtime, shop, staff, carla, dani, read }) => {
-    // Bob sees Ana's chat on its own: he may read that chat, not a space of its key.
+    // Bob sees Ana's chat on its own: he may read that chat, not its space.
     await runtime.call("member.set", { space: staff, on: "thread", member: bob, role: "viewer" }, {
       actor: ana,
     });
     const can = (space: string) =>
       runtime.call<{ can: boolean }>("space.can", { space, verb: "read" }, { actor: bob })
         .then((r) => r.can);
-    assertEquals(await can(`thread:${staff}`), false);
+    assertEquals(await can(`thread:${staff}`), true);
     assertEquals(await can(shop), false);
     // A memory of the shop, and a person whose id is a contact's: neither reaches a contact.
     await runtime.call("test.remember", { in: shop });

@@ -28,8 +28,8 @@ import { SendOn } from "../lib/web/send-on.tsx";
 /** Who looks: Sam, of the team. The chat `c1` is shared with Ana, a contact. */
 const ME = "sam";
 const at = new Date().toISOString();
-const chat = { _id: "c1", in: "s1", title: "Order 12", agents: ["maya"], at };
-const notes = { _id: "c1:notes", in: "s1", about: "c1", title: "Order 12", at };
+const chat = { _id: "c1", in: ["s1"], title: "Order 12", agents: ["maya"], at };
+const notes = { _id: "c1:notes", in: ["s1"], about: "c1", title: "Order 12", at };
 const team = {
   here: ["maya"],
   default: ["maya"],

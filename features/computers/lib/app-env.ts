@@ -10,9 +10,11 @@
  * for goes on; another starts again with it.
  */
 import type { Context } from "../../../runtime/mod.ts";
+import type { Seen } from "../../spaces/contract.ts";
 import type { Desk } from "../collections/desk.ts";
 import type { Preview } from "../collections/preview.ts";
 import { envOf } from "./env.ts";
+import { has } from "./env-places.ts";
 import { failed } from "./failed.ts";
 import { settingsOf } from "./settings.ts";
 import { type Info, type Job, type JobsEnvInput, WORK } from "./workloads.ts";
@@ -27,6 +29,18 @@ export async function appsEnvSoon(ctx: Context, space: string, after = SOON_MS):
     at: Date.now() + after,
     id: `computer.apps.env:${space}`,
   });
+}
+
+/** The same, for the apps of every space that has (or had) a variable, by its lists. */
+export async function appsEnvOf(ctx: Context, ...lists: Seen[]): Promise<void> {
+  if (!settingsOf(ctx).publish) return;
+  const apps = await ctx.as().db.collection<Preview>("preview").find(
+    { name: { $exists: true } },
+    { projection: { space: 1 } },
+  );
+  for (const space of new Set(apps.map((app) => app.space))) {
+    if (lists.some((list) => has(list, space))) await appsEnvSoon(ctx, space);
+  }
 }
 
 /** The job that serves an app: the one on its port (it may have been replaced), else its own. */

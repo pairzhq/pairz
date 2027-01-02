@@ -44,9 +44,15 @@ const maya: Agent = {
   instructions: "Guides trips.",
   model: "openai/gpt-x",
   tools: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
-  in: "s1",
+  in: ["s1"],
 } as unknown as Agent;
-const helper = { name: "Helper", instructions: "Help.", model: "openai/gpt-x" } as unknown as Agent;
+const helper = {
+  name: "Helper",
+  instructions: "Help.",
+  model: "openai/gpt-x",
+  in: ["*", "*guests"],
+  from: "app",
+} as unknown as Agent;
 const known: Record<string, Agent> = { maya, helper };
 
 const options = {
@@ -80,16 +86,7 @@ const context = (hints: Record<string, unknown> = {}) =>
     viewer: { name: "ana" },
     db: {
       collection: (name: string) => ({
-        find: () => ({
-          value: name === "member"
-            ? [{ _id: "m1", space: "s1", member: "agent:maya", role: "editor" }, {
-              _id: "m2",
-              space: "p1",
-              member: "agent:maya",
-              role: "viewer",
-            }]
-            : [],
-        }),
+        find: () => ({ value: [] }),
         query: (query: string) => ({
           value: query === "reached"
             ? places
@@ -97,6 +94,8 @@ const context = (hints: Record<string, unknown> = {}) =>
             ? known
             : query === "options"
             ? options
+            : query === "seeing"
+            ? { all: true, managed: ["agent"] }
             : query === "agents"
             ? { here: ["maya"], default: ["maya"], agents: { maya } }
             : {},
@@ -129,17 +128,17 @@ function everything(): string[] {
     html(agentAddView({ _id: "s1" }, context())),
     html(agentAddView({ _id: "s1" }, context({ mode: "new", from: "helper" }))),
     html(agentAddView({ _id: "nowhere" }, context())),
+    html(agentAddView({ _id: "*" }, context())),
     html(
       <KnownAgents
         space={home}
         agents={Object.entries(known)}
-        places={places}
-        call={call}
+        ctx={context()}
         onNew={() => {}}
       />,
     ),
     html(
-      <KnownAgents space={home} agents={[]} places={places} call={call} onNew={() => {}} />,
+      <KnownAgents space={home} agents={[]} ctx={context()} onNew={() => {}} />,
     ),
     html(
       <NewAgent space={home} known={known} options={options} call={call} onBack={() => {}} />,
@@ -257,7 +256,7 @@ const paidModels = (plans: "members" | "mine") => (
 );
 
 test("with every word replaced, team shows no English of its own", () => {
-  // The roles an agent works in are spaces' words: they are replaced too.
+  // Who sees an agent is said in spaces' words: they are replaced too.
   const restore = setWords({ ...pseudoWords("team"), ...pseudoWords("spaces") });
   try {
     const all = everything();
@@ -289,7 +288,7 @@ test("with every word replaced, team shows no English of its own", () => {
 
 test("with none replaced, the English reads as before", () => {
   const page = html(agentView({ _id: "maya" }, context({ in: "s1" })));
-  assertStringIncludes(page, "Made in Acme");
+  assertStringIncludes(page, "It&#x27;s the default responder in Acme.");
   assertStringIncludes(page, "Default responder here");
   assertStringIncludes(page, "Model and tools");
   assertStringIncludes(page, "Show all 10");
@@ -303,7 +302,7 @@ test("with none replaced, the English reads as before", () => {
     <NewAgent space={home} known={known} options={options} call={call} from="helper" />,
   );
   assertStringIncludes(form, "What should it do?");
-  assertStringIncludes(form, "Works in Acme as");
+  assertStringIncludes(form, "It works in Acme: those who manage it change it.");
   assertStringIncludes(form, "Create agent");
   assertEquals(listed(["a", "b", "c"]), "a, b and c");
   const models = html(

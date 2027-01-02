@@ -26,7 +26,7 @@ function world(thread: Partial<Thread>, above: string[], here = above) {
     call: (name: string, input: unknown) => Promise.resolve(void calls.push([name, input])),
     db: {
       collection: () => ({
-        findOne: () => ({ value: { _id: "t1", in: "s1", ...thread } }),
+        findOne: () => ({ value: { _id: "t1", in: ["s1"], ...thread } }),
         query: (_: string, input: { thread?: string }) => {
           asked.push(input);
           const own = input.thread === "t1" ? here : above;
@@ -99,7 +99,7 @@ const sidebar = (path: string) => {
   const kept: Record<string, unknown[]> = {
     mention: mentions,
     message: [{ _id: "m1", from: "bob", text: "@ana can you **look**?", at }],
-    thread: [{ _id: "c1", in: "s1" }],
+    thread: [{ _id: "c1", in: ["s1"] }],
   };
   const ctx = {
     resources: { names: { people: { collection: "person" } } },

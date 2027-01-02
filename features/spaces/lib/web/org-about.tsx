@@ -1,9 +1,9 @@
 /**
  * What the org is (kind `org.about`, a section of its Settings): its name, which
- * its owners change (`org.rename`; the switcher follows), who answers for it
- * by default, your role there and what it lets you do, and, said calmly once, what its owners and admins
- * can see: everything in it, Personal spaces included, so they can help and
- * hand work over when someone leaves. Staff are told what being here as
+ * its owners change (`org.rename`; the switcher follows), its default
+ * responder (answers.tsx), your role there and what it lets you do, and, said
+ * calmly once, what its owners and admins can see: everything in it, Personal
+ * spaces included, so they can help and hand work over when someone leaves. Staff are told what being here as
  * staff means. Where the app serves one org, it's named as the app is, and
  * someone may have no role in it.
  */
@@ -31,7 +31,7 @@ import {
 import { ORG } from "../reach.ts";
 import { Answers, answersText } from "./answers.tsx";
 import STYLE from "./style.css.ts";
-import type { Roster } from "./who.ts";
+import { type Roster, worked } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -43,7 +43,7 @@ export const orgAboutView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode
     role: (ctx.hints.role as string | null | undefined) ?? null,
     staff: ctx.hints.staff === true,
   };
-  const roster = ctx.resources.spaceInvite
+  const roster = worked(ctx)
     ? ctx.db.collection("thread").query<Roster>("agents", { in: ORG }).value
     : undefined;
   return (

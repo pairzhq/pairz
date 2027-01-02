@@ -3,9 +3,18 @@
  * and whether someone is in a space that sees a card (its owner has to be). What the
  * caller doesn't reach, the rules keep out of sight, so it reads as missing.
  */
-import { ALL, nameOf, namesFor, OUT, type Seen, spacesOn } from "pairz/features/spaces/contract";
+import type { Context } from "pairz";
+import {
+  ALL,
+  nameOf,
+  namesFor,
+  type OrgRole,
+  placesOf,
+  type Seen,
+} from "pairz/features/spaces/contract";
 import type { Card, Workflow } from "../contract.ts";
 import { invalid, notFound } from "./errors.ts";
+import { among } from "./among.ts";
 
 type Reads = {
   db: {
@@ -35,17 +44,14 @@ export async function cardOn(ctx: Reads, id: string): Promise<{ card: Card; work
 }
 
 /** Whether `who` (`person:ana`, `agent:north`) is in a space on this list. */
-export async function isAmong(ctx: Reads, list: Seen, who: string): Promise<boolean> {
-  const members = ctx.db.collection<{ role: string }>("member");
-  const named = spacesOn(list);
-  if (named.length && await members.findOne({ space: { $in: named }, member: who })) return true;
-  if (!list.includes(ALL)) return false;
-  // All spaces: everyone in the org but its guests, and but those only in what's left out.
-  const org = await members.findOne({ space: ALL, member: who });
-  if (org?.role === "guest") return false;
-  const left = list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1));
-  return !!await members.findOne({ space: { $nin: [ALL, ...left] }, member: who }) ||
-    (!!org && (!left.length || !await members.findOne({ space: { $in: left }, member: who })));
+export async function isAmong(ctx: Context, list: Seen, who: string): Promise<boolean> {
+  if (who.startsWith("agent:")) {
+    return among(list, { in: [], seen: await placesOf(ctx.as(), who.slice("agent:".length)) });
+  }
+  const seats = await ctx.db.collection<{ space: string; role: OrgRole }>("member")
+    .find({ member: who, on: { $exists: false } });
+  const role = seats.find(({ space }) => space === ALL)?.role;
+  return among(list, { ...(role ? { role } : {}), in: seats });
 }
 
 /**
@@ -53,7 +59,7 @@ export async function isAmong(ctx: Reads, list: Seen, who: string): Promise<bool
  * names (a person by their name).
  */
 export async function mustBeAmong(
-  ctx: Reads & Parameters<typeof namesFor>[0],
+  ctx: Context,
   list: Seen,
   who: string,
 ): Promise<void> {

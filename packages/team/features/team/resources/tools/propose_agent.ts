@@ -1,32 +1,20 @@
 /**
  * `propose_agent`: an agent proposes a new agent, for the person it works for
  * to approve. It drafts the agent (a name, an emoji, what it does, its
- * instructions, its kind of work) and where it would work: this space, or the
- * whole org's team. The person is asked as chat asks for everything (its
+ * instructions, its kind of work) and where it would work: this space, another,
+ * or all of them. The person is asked as chat asks for everything (its
  * `ask`: a card in the conversation, Allow or No), and the turn waits; on
  * their yes, it runs the call again (`<callId>:again`), which the yes lets.
- * Only what the person could do themselves goes: a space they manage, the
- * org's team if they run the org. Allowed, it's made (`agent.create`, as the
+ * Only what the person could do themselves goes: a space they manage, all of
+ * them if they run the org. Allowed, it's made (`agent.create`, as the
  * app, on the person's yes) and works there at once; the agent can hand it
  * the work. Never made without that yes.
  */
-import { type Context, personOf } from "pairz";
+import { personOf } from "pairz";
 import { ask, tool, type ToolContext } from "pairz/features/chat/contract";
 import { ORG } from "pairz/features/spaces/contract";
+import { theirs } from "../../lib/for-person.ts";
 import { instructionsLimitOf } from "../../lib/limits.ts";
-
-/** Whether the person runs the org, or manages the space: what they could do themselves. */
-async function mayMake(ctx: Context, person: string, where: string): Promise<boolean> {
-  const system = ctx.as();
-  if (where === ORG) {
-    const role = (await system.db.collection<{ role?: string }>("member")
-      .findOne({ _id: `${ORG}|person:${person}` }))?.role;
-    return role === "owner" || role === "admin";
-  }
-  const seat = await system.db.collection<{ role?: string }>("member")
-    .findOne({ _id: `${where}|person:${person}` });
-  return seat?.role === "manager";
-}
 
 // Agents propose agents, for their person to approve (an app gives it to those it lets).
 export default tool({
@@ -37,7 +25,7 @@ export default tool({
     "for to approve (they see it and answer Allow or No; the turn waits). Give it a short name, " +
     'an emoji, what it does in a sentence or two, its instructions in the second person ("You ' +
     'are…"), the kind of work it does (one your context lists), and where it works: this ' +
-    "space, or the whole org's team. Use it when the person asks for one, or when a specialist " +
+    "space (`space`), every space (`org`), or another by its id. Use it when the person asks for one, or when a specialist " +
     "would clearly do a recurring job better; never for a one-off.",
   run: async (input: {
     /**
@@ -56,22 +44,32 @@ export default tool({
     instructions: string;
     /** @maxLength 40 */
     kind?: string;
-    where?: "space" | "org";
+    /** `space` (this one), `org` (every space), or another space's id. */
+    where?: string;
   }, ctx: ToolContext) => {
     const person = personOf(ctx.actor);
     if (!person) return "Only a person can approve a new agent: there's no one to ask here.";
-    const where = input.where === "org" ? ORG : ctx.in;
+    const where = input.where === "org"
+      ? ORG
+      : !input.where || input.where === "space"
+      ? ctx.in
+      : input.where;
     if (!where) return "There's no space here to add it to: say where it should work.";
     const limit = instructionsLimitOf(ctx.resources);
     if (input.instructions.length > limit) {
       return `Its instructions are too long: at most ${limit} characters. Make them shorter.`;
     }
-    if (!await mayMake(ctx, person, where)) {
+    if (!(await theirs(ctx, person)).manages(where)) {
       return where === ORG
-        ? "Only the org's owners and admins add agents to its team: suggest it to them."
-        : "Only this space's managers add agents here: suggest it to one of them.";
+        ? "Only the org's owners and admins add agents to every space: suggest it to them."
+        : "Only that space's managers add agents to it: suggest it to one of them.";
     }
-    const place = where === ORG ? "the org's team (every space)" : "this space";
+    const place = where === ORG
+      ? "every space"
+      : where === ctx.in
+      ? "this space"
+      : (await ctx.as().db.collection<{ name?: string }>("space").findOne({ _id: where }))?.name ??
+        where;
     const verdict = await ask(ctx, {
       owner: person,
       for: person,
@@ -98,13 +96,6 @@ export default tool({
       ...(input.icon ? { icon: input.icon } : {}),
       ...(input.kind ? { like: input.kind } : {}),
     });
-    if (where !== ORG) {
-      await system.call("member.set", {
-        space: where,
-        member: { kind: "agent", id: agent },
-        role: "editor",
-      });
-    }
     return `Made @${agent}: it works in ${place} now. Hand it the work with send_message.`;
   },
 });

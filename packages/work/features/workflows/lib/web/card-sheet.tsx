@@ -45,16 +45,8 @@ import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
 import { CardsField, LinkedFrom, MORE_LINKS, useLinks } from "./links.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
-import {
-  among,
-  dayOf,
-  dueShown,
-  hueOf,
-  type Names,
-  type Someone,
-  someoneOf,
-  type Team,
-} from "./shown.ts";
+import { dayOf, dueShown, hueOf, type Names, type Someone, someoneOf, type Team } from "./shown.ts";
+import { among } from "../among.ts";
 import { startsAs, type Whose, WhosePicker } from "./whose.tsx";
 import { say } from "./words.ts";
 
@@ -247,7 +239,9 @@ export function CardSheet(
   const column = workflow.columns.find((c) => c.id === shown.column) ?? workflow.columns[0];
   const shared = !only(workflow.in);
   const seenBy = card?.in ?? [...shown.own ?? [], ...workflow.watch ?? []];
-  const mayOwn = people.filter((p) => p.key === shown.assignee || among(seenBy, p));
+  const mayOwn = people.filter((p) =>
+    p.key === shown.assignee || (p.where && among(seenBy, p.where))
+  );
   const owner = shown.assignee
     ? people.find((p) => p.key === shown.assignee) ??
       someoneOf(shown.assignee, team, me, names)

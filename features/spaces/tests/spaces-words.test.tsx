@@ -84,8 +84,6 @@ const member = (key: string, role: string, space = "launch") =>
 const members = [
   member("person:ana", "manager"),
   member("person:bob", "editor"),
-  member("agent:maya", "editor"),
-  member("agent:north", "viewer"),
   member("space:sales", "viewer"),
 ];
 const invitation = (email: string, role: string, by = "person:bob"): Invitation =>
@@ -117,8 +115,8 @@ const roster: Roster = {
   here: ["maya"],
   default: ["maya"],
   agents: {
-    maya: { name: "Maya", icon: "🦊", description: "Writes the plans" },
-    north: { name: "North", in: ["home"] },
+    maya: { name: "Maya", icon: "🦊", description: "Writes the plans", in: ["*"] },
+    north: { name: "North", in: ["home"], from: "app" },
   },
 };
 
@@ -126,9 +124,14 @@ const reads = {
   "space.reached": [home, launch, old, readOnly],
   "invitation.mine": invitations,
   "thread.agents": roster,
+  "member.counts": [{ space: "launch", people: 2, agents: 2 }],
   member: members,
   "member.who": {
-    people: members.map((m) => ({ key: m.member, in: [{ space: "launch", role: m.role }] })),
+    people: [
+      ...members.map((m) => ({ key: m.member, in: [{ space: "launch", role: m.role }] })),
+      { key: "agent:maya", in: [], seen: ["*"] },
+      { key: "agent:north", in: [], seen: ["launch"] },
+    ],
     runs: true,
     owns: true,
   },
@@ -393,7 +396,7 @@ test("with every word replaced, no English of spaces is left", () => {
         "isArchived",
         "managersAdd",
         "partsOf",
-        "onlyReadsTitle",
+        "notWorkingTitle",
         "membersPersonal",
         "invitationsWaiting",
         "notYourOrg",
@@ -436,7 +439,7 @@ test("with none given, spaces say what they always did", () => {
       "Settings",
       "2 people and 2 agents work here.",
       "Invited by you",
-      "Make them editors and send",
+      "Add North and send",
       "Their email",
     ]
   ) assertStringIncludes(markup, phrase);

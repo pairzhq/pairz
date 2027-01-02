@@ -80,7 +80,7 @@ import {
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 import { formatDate, formatList, formatNumber, formatTime } from "../../../../hosts/web/mod.ts";
-import { nameOf as personName } from "../../../spaces/contract.ts";
+import { ALL, nameOf as personName } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Org = { id: string; name: string; kind: string };
@@ -284,6 +284,8 @@ function Usage(
   const faceOf = (person: string) => people.get(person)?.name || personName(person);
   const spaceOf = (space: string) => {
     if (!space) return say("spaceNotRecorded");
+    // What several spaces see, or all of them, is the org's: no one space's.
+    if (space === ALL) return say("spaceOrg");
     const found = nameIn(names, "tags.space", space);
     if (!found) return say("spaceNotReached");
     if (!found.owner) return found.name;

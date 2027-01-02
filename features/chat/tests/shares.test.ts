@@ -84,9 +84,11 @@ const app = defineFeature({
         },
         run: async (input, ctx) => {
           const chat = input.thread
-            ? await ctx.as().db.collection<{ in: string }>("thread").findOne({ _id: input.thread })
+            ? await ctx.as().db.collection<{ in: string[] }>("thread").findOne({
+              _id: input.thread,
+            })
             : null;
-          const where = chat?.in ?? input.in ?? ctx.in!;
+          const where = chat?.in[0] ?? input.in ?? ctx.in!;
           await ctx.db.collection("note").insertOne({
             in: where,
             ...(input.thread ? { thread: input.thread } : {}),

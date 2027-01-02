@@ -152,17 +152,20 @@ function FindCard(
         </button>
       )}
     >
-      {(close) => (
-        <Found
-          field={field}
-          not={not}
-          taken={taken}
-          onPick={(card) => {
-            onPick(card);
-            close();
-          }}
-        />
-      )}
+      {(close, open) =>
+        open
+          ? (
+            <Found
+              field={field}
+              not={not}
+              taken={taken}
+              onPick={(card) => {
+                onPick(card);
+                close();
+              }}
+            />
+          )
+          : null}
     </Popover>
   );
 }

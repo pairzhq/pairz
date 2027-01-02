@@ -21,7 +21,7 @@ export default defineAction({
       const own = ownOf(given, workflow.in);
       if (!own) throw invalid(`A card is for spaces that see its workflow, “${workflow.name}”.`);
       const list = seenBy(own, workflow.watch);
-      const left = !!card.assignee && !await isAmong(tx, list, card.assignee);
+      const left = !!card.assignee && !await isAmong(ctx, list, card.assignee);
       await tx.db.collection("card").updateOne({ _id: id }, {
         $set: { own, in: list, updated: new Date().toISOString() },
         ...(left ? { $unset: { assignee: "" } } : {}),
