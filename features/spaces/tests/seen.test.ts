@@ -120,16 +120,19 @@ async function start(store: Store): Promise<Runtime> {
         { _id: id, name: id, kind: "shared" },
       ]),
       ["space", { _id: "pbob", name: "Personal", kind: "personal", owner: "bob" }],
+      ["space", { _id: "pown", name: "Personal", kind: "personal", owner: "own" }],
       member("*", "person:own", "owner"),
       ...["bob", "al", "dee", "hal", "nia"].map((p) => member("*", `person:${p}`, "member")),
       member("*", "person:gus", "guest"),
       member("pbob", "person:bob", "manager"),
+      member("pown", "person:own", "manager"),
       member("alpha", "person:bob", "editor"),
       member("alpha", "person:al", "manager"),
       member("alpha", "person:dee", "manager"),
       member("beta", "person:dee", "manager"),
       member("hr", "person:hal", "manager"),
       ["agent", { _id: "north", name: "North", in: ["alpha", "beta", "hr", "pbob"] }],
+      ["agent", { _id: "south", name: "South", in: ["alpha", "beta", "hr", "pbob", "pown"] }],
       ...things(),
     ],
   });
@@ -210,6 +213,12 @@ const READERS: [string, Actor, {
     manages: "",
     deletes: "alpha bobs",
   }],
+  ["South in the Personal space of who runs the org", { ...north("own", "pown"), id: "south" }, {
+    sees: "alpha beta bobs both hr noHr open org orgAlpha",
+    works: "alpha beta bobs both hr noHr open org orgAlpha",
+    manages: "",
+    deletes: "alpha beta bobs both hr",
+  }],
   ["North in an org channel, for Bob", north("bob", "*"), {
     sees: "bobs open org orgAlpha",
     works: "open org orgAlpha",
@@ -280,7 +289,7 @@ for (const [name, store] of stores) {
         for (const to of [[...LISTS[id], "beta"], ["*"], ["*", "*guests"]]) {
           const may = want.deletes.split(" ").includes(id) &&
             (who === "who runs the org" || (to.includes("beta") && !to.includes("*") &&
-              (who.includes("Alpha and Beta"))));
+              (who.includes("Alpha and Beta") || who.startsWith("South"))));
           if (may || to.join() === LISTS[id].join()) continue;
           if (!await call("t.set", { c: "thing", id, set: { in: to } })) continue;
           if (!(who.includes("org channel, for who runs") && LISTS[id].includes("*"))) {

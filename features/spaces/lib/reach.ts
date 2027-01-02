@@ -205,9 +205,11 @@ export async function orgRoleOf(actor: Actor, ctx: ReadContext): Promise<OrgRole
 }
 
 /** Everything in the org, every verb: what its owners, admins and staff reach. */
-async function everything(ctx: ReadContext): Promise<Reach> {
+async function everything(ctx: ReadContext, mine?: string): Promise<Reach> {
   const spaces = await ctx.db.collection("space").find({});
-  const reach: Reach = new Map(spaces.map((s) => [String(s._id), { can: new Set(ALL) }]));
+  const reach: Reach = new Map(
+    spaces.map(({ _id }) => [_id, { can: new Set(ALL), ...(_id === mine ? { own: true } : {}) }]),
+  );
   reach.set(ORG, { can: new Set(ALL) });
   reach.set(GUESTS, { can: new Set(ALL) });
   return reach;
@@ -544,9 +546,11 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   // The public reads the spaces that have it as a member, those alone (not what they draw on).
   if (actor.kind === PUBLIC) return new Map(await openOf(ctx));
   if (!principal) {
-    if (actor.kind === "person" && actor.staff === true) return await everything(ctx);
+    const mine = await ownPersonalOf(actor, ctx);
     const role = await orgRoleOf(actor, ctx);
-    if (runsOrg(role)) return await everything(ctx);
+    if (runsOrg(role) || (actor.kind === "person" && actor.staff === true)) {
+      return await everything(ctx, mine);
+    }
     const own = new Map(await mineOf(actor, ctx));
     // A contact reads, too, what the spaces its conversations live in let their contacts read.
     if (actor.kind === "contact") {
@@ -557,7 +561,6 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
         }
       }
     }
-    const mine = await ownPersonalOf(actor, ctx);
     if (mine && own.has(mine)) own.set(mine, { ...own.get(mine)!, own: true });
     // Members (finance too) see who's in the org; guests only the spaces they're in.
     if (actor.kind === "person" || actor.kind === "agent") seeingAll(own, actor.kind, role);
