@@ -138,7 +138,7 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `documents.howWrote` | Rewrote it |
 | `documents.indent` | Indent a list item |
 | `documents.intro` | The work itself, written down: people and agents here read and improve the same documents, and every save is a version. |
-| `documents.introOrg` | The org's documents: what all spaces see, and what the spaces you're in do. |
+| `documents.introOrg` | The org's documents that you can see. Each says who else does. |
 | `documents.isEditing` | {name} is editing |
 | `documents.italic` | Italic |
 | `documents.itsSpace` | its space |

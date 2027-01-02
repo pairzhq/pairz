@@ -193,7 +193,7 @@ export const say = defineWords("spaces", {
   overview: "Overview",
   whichSpaces: "Which spaces",
   spacesActive: "In use",
-  spacesPersonal: "People's Personal",
+  spacesPersonal: "Personal spaces",
   spacesArchived: "Archived",
   searchSpaces: "Search spaces",
   noSpaceNamed: "No space here matches “{search}”.",
