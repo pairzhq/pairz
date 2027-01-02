@@ -559,7 +559,6 @@ export default {
     one: "“{title}”, {count} palavra: copie antes de sair.",
     other: "“{title}”, {count} palavras: copie antes de sair.",
   },
-  "documents.untitled": "Sem título",
   "documents.plan": "Um plano",
   "documents.planTitle": "Plano",
   "documents.planText":
@@ -597,8 +596,7 @@ export default {
   "documents.askAgent":
     "Ou peça a um agente em uma conversa: “rascunhe nosso plano de lançamento em um documento”. Ele aparece aqui, e você vê cada mudança que o agente faz.",
   "documents.editorsAdd": "Editores de {space} adicionam documentos aqui, e os agentes também.",
-  "documents.introOrg":
-    "Os documentos da organização: o que todos os espaços veem, e o que veem os espaços em que você está.",
+  "documents.introOrg": "Os documentos da organização que você vê. Cada um diz quem mais vê.",
   "documents.intro":
     "O próprio trabalho, por escrito: pessoas e agentes aqui leem e melhoram os mesmos documentos, e cada vez que se salva é uma versão.",
   "documents.search": "Buscar documentos",

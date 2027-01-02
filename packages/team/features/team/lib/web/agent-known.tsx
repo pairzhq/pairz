@@ -56,27 +56,29 @@ export function KnownAgents(
   };
   return (
     <div className="agent-known">
-      <div className="agent-known-tools">
-        {agents.length > FIND
-          ? (
-            <>
-              <label className="pairz-sr" htmlFor={`${id}-find`}>{say("findAgent")}</label>
-              <Input
-                id={`${id}-find`}
-                type="search"
-                icon="search"
-                size="sm"
-                className="agent-known-find"
-                placeholder={say("findAgentKnown")}
-                autoComplete="off"
-                autoFocus
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </>
-          )
-          : <p className="agent-known-intro">{say("knownIntro")}</p>}
-      </div>
+      {/* Adding is at once: what it does is said before, not only after. */}
+      <p className="agent-known-intro">
+        {say(space._id === ALL ? "knownIntroAll" : "knownIntro")}
+      </p>
+      {agents.length > FIND
+        ? (
+          <div className="agent-known-tools">
+            <label className="pairz-sr" htmlFor={`${id}-find`}>{say("findAgent")}</label>
+            <Input
+              id={`${id}-find`}
+              type="search"
+              icon="search"
+              size="sm"
+              className="agent-known-find"
+              placeholder={say("findAgentKnown")}
+              autoComplete="off"
+              autoFocus
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+        )
+        : null}
       <ul className="agent-known-list">
         <li>
           <button type="button" className="agent-known-row agent-known-new" onClick={onNew}>

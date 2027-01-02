@@ -385,7 +385,7 @@ export const threadMenuView = (
     ...(thread.in ? { in: placeIn(thread) } : {}),
     thread: id,
   }).value;
-  if (!team) return null;
+  if (!team || team.reads) return null;
   const now = team.default.map((name) => team.agents[name]?.name || name);
   const title = threadName(thread, root, 88);
   return (
