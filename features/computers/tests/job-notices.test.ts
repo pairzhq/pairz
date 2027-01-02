@@ -308,6 +308,10 @@ test({
       const runs = join(tempDir(), "runs.txt");
       const retried = { command: `echo ran >> ${runs}; sleep 30`, name: "retried" };
       await tool<Job>("start_job", retried, true, "retried-call");
+      await until(
+        () => readFile(runs, "utf8").then((ran) => ran === "ran\n", () => false),
+        "it ran",
+      );
       await computer.stop();
       await until(async () => (await mine())[0]?.online === false, "it went");
       assertEquals((await told("long")).length, 0, "not while it's away");
