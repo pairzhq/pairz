@@ -35,7 +35,9 @@ import {
   atPath,
   byHost,
   failure,
+  navigating,
   type Route,
+  type RouteContext,
   type Runtime,
   throughFront,
   type Unit,
@@ -46,7 +48,6 @@ import {
   baseOf,
   CURRENT,
   json,
-  navigating,
   orgCookie,
   orgsOf,
   RESOLVE,
@@ -69,6 +70,23 @@ async function into(dir: Dir, unit: Unit, request: Request): Promise<Response> {
   return response;
 }
 
+/**
+ * While an org opens, for a page: the one that says so (`Runtimes.opening`), by the org's name to
+ * those who belong to it. Nothing when it's open, or for anything but a page.
+ */
+const opening = (
+  request: Request,
+  { runtime, actor }: Pick<RouteContext, "runtime" | "actor">,
+  org: string,
+): Promise<Response | undefined> =>
+  orgsOf(runtime).opening(request, org, async () => {
+    if (actor.kind !== "person") return undefined;
+    const { orgs } = await runtime.call<{ orgs: { id: string; name: string }[] }>("org.mine", {
+      person: actor.id,
+    });
+    return orgs.find(({ id }) => id === org)?.name;
+  });
+
 /** What answers someone signed in nowhere: the lobby the app gives (its sign-in page). */
 async function lobby(dir: Dir, request: Request): Promise<Response> {
   const given = settingsOf({ resources: dir.describe().resources }).lobby;
@@ -76,12 +94,13 @@ async function lobby(dir: Dir, request: Request): Promise<Response> {
 }
 
 /** `/o/<org>` and `/o/<org>/…`: that org, by its address. */
-export const addressedRoute: Route = async (request, { runtime }) => {
+export const addressedRoute: Route = async (request, ctx) => {
+  const { runtime } = ctx;
   const unit = await addressed(request) as Unit | undefined;
   const info = unit && await infoOf(runtime, runtime.describe().resources, unit.id);
   if (!unit || !info) return json({ error: "No such org" }, 404);
   if (info.suspended) return json({ error: "This org is suspended." }, 403);
-  return await into(runtime, unit, request);
+  return await opening(request, ctx, info.id) ?? await into(runtime, unit, request);
 };
 
 /** `/*`: the org the browser is in, going in first when a page needs it to. */
@@ -96,6 +115,8 @@ export const currentRoute: Route = async (request, ctx) => {
   const held = name ? cookies.get(name) : undefined;
   const info = unit && held ? await infoOf(runtime, resources, unit.id) : null;
   if (unit && info && !info.suspended) {
+    const wait = await opening(request, ctx, info.id);
+    if (wait) return wait;
     // A page goes on only with a session that's still someone there.
     const open = page ? await orgsOf(runtime).get(info.id) : undefined;
     const good = !page ||
@@ -115,11 +136,14 @@ export const currentRoute: Route = async (request, ctx) => {
   const url = new URL(request.url);
   const to = url.pathname + url.search;
   const first = org && !info?.suspended ? org : await landing(ctx, person, called, org);
+  const wait = await opening(request, ctx, first);
+  if (wait) return wait;
   try {
     return await enter(request, ctx, first, { to });
   } catch (error) {
     if ((error as { code?: string }).code !== "forbidden") throw error;
-    return await enter(request, ctx, await landing(ctx, person, called, first), { to });
+    const other = await landing(ctx, person, called, first);
+    return await opening(request, ctx, other) ?? await enter(request, ctx, other, { to });
   }
 };
 

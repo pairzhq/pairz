@@ -6,6 +6,7 @@ export type { AppName, LocalQuery, ViewName } from "./names.ts";
 export * from "./define.ts";
 export { createRuntime, type Runtime } from "./runtime.ts";
 export { type Runtimes, runtimes, toUnit } from "./runtimes.ts";
+export { navigating, openingPage, waitingPage } from "./opening.ts";
 export {
   atPath,
   byCookie,

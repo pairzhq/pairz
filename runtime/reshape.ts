@@ -46,7 +46,7 @@ const AHEAD = 100_000;
 /** What the store keeps of one: how far it got (`after`), and when it was done (`at`). */
 type Progress = { _id: string; at?: string; after?: string };
 
-/** One page's walk over a collection, writing what `make` answers, until there's no more. */
+/** Walks a collection, a page at a time, writing what `make` answers, until there's no more. */
 async function walk(
   store: Store,
   epoch: number,
@@ -90,12 +90,13 @@ async function walk(
 /**
  * Makes each reshape this store hasn't, in order, and answers how many
  * documents each changed. In a store with nothing on its record, none:
- * they're recorded done.
+ * they're recorded done. `started` is told when there are some to make.
  */
 export async function reshape(
   store: Store,
   epoch: number,
   reshapes: Record<string, Reshape>,
+  started?: () => void,
 ): Promise<Record<string, number>> {
   const names = Object.keys(reshapes);
   if (!names.length) return {};
@@ -104,20 +105,25 @@ export async function reshape(
   );
   const pending = names.filter((name) => !known.get(name)?.at);
   if (!pending.length) return {};
-  const fresh = !(await store.events(0, 1)).length;
+  const at = new Date().toISOString();
+  if (!(await store.events(0, 1)).length) {
+    await store.transaction(epoch, async (tx) => {
+      await tx.insert(UPGRADES, pending.map((name) => ({ _id: name, at })), { ifAbsent: true });
+    });
+    return {};
+  }
+  started?.();
   const done: Record<string, number> = {};
   for (const name of pending) {
     const { collection, to = collection, where, doc } = reshapes[name];
-    if (!fresh) {
-      done[name] = await walk(
-        store,
-        epoch,
-        { from: collection, to, where, make: doc },
-        known.get(name)?.after ?? "",
-        (after) => ({ after }),
-        name,
-      );
-    }
+    done[name] = await walk(
+      store,
+      epoch,
+      { from: collection, to, where, make: doc },
+      known.get(name)?.after ?? "",
+      (after) => ({ after }),
+      name,
+    );
     await store.transaction(epoch, async (tx) => {
       await tx.replace(UPGRADES, { _id: name }, { at: new Date().toISOString() }, { upsert: true });
     });
