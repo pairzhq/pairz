@@ -59,12 +59,13 @@ const page = [
 ];
 
 // Each org's runtime, opened on its first use, closed after 30 minutes nobody used it.
-const orgs = runtimes(async (id) => {
+const orgs = runtimes(async (id, upgrading) => {
   const org = await dir.query<OrgInfo | null>("org.info", { org: id });
   if (!org) return undefined;
   return await createRuntime({
     store: await storeOf(org),
     features: [...features, ...page, directoryMember(dir, org)],
+    upgrading, // So the page people wait at says why, when a new release moves what's stored.
   });
 });
 
