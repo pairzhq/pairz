@@ -218,7 +218,8 @@ const inSpaces = (reach: Reach): Reached[] =>
 function seeingAll(reach: Reach, kind: string, role?: OrgRole): void {
   const works: Verb[] = kind === "person" ? ["read", "write"] : ["read"];
   if (role === "guest") return void reach.set(GUESTS, { can: READS });
-  if (!role && !inSpaces(reach).length) return;
+  // Anyone who signs in has a Personal space: that alone isn't being among the org's people.
+  if (!role && !inSpaces(reach).some((held) => !held.own)) return;
   reach.set(ORG, { can: new Set(works), ...(role ? {} : { things: true }) });
   reach.set(GUESTS, { can: new Set(works) });
 }
@@ -462,7 +463,16 @@ async function narrowed(
         ? undefined
         : drawn.get(at)?.can;
       const can = most && held.can.intersection(most);
-      if (can?.size) within.set(key, { ...held, can, ...(isAll(key) ? { things: true } : {}) });
+      // Read there only as the public does, it's no more theirs to be left out of.
+      const open = at !== space && !!drawn.get(at)?.open;
+      if (can?.size) {
+        within.set(key, {
+          ...held,
+          can,
+          ...(isAll(key) ? { things: true } : {}),
+          ...(open ? { open } : {}),
+        });
+      }
     }
   } else {
     // Somewhere all spaces see, or several do: there, and what all who see it do (rules.ts).
@@ -533,10 +543,10 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
         }
       }
     }
-    // Members (finance too) see who's in the org; guests only the spaces they're in.
-    if (actor.kind === "person" || actor.kind === "agent") seeingAll(own, actor.kind, role);
     const mine = await ownPersonalOf(actor, ctx);
     if (mine && own.has(mine)) own.set(mine, { ...own.get(mine)!, own: true });
+    // Members (finance too) see who's in the org; guests only the spaces they're in.
+    if (actor.kind === "person" || actor.kind === "agent") seeingAll(own, actor.kind, role);
     return own;
   }
   const own = await mineOf(actor, ctx);
@@ -545,7 +555,7 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   /** `held` (one side's), with only the verbs the other side's `other` allows too. */
   const keep = (key: string, held: Reached, other: Reached | undefined) => {
     const can = other && held.can.intersection(other.can);
-    if (can?.size) both.set(key, { ...held, can });
+    if (can?.size) both.set(key, { ...held, can, ...(other?.open ? { open: true } : {}) });
   };
   for (const [key, mine] of own) {
     // The same space or document; else a document it reaches on its own, in a space they reach.

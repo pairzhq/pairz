@@ -48,6 +48,7 @@ import {
 import {
   GUESTS,
   isAll,
+  isPersonal,
   listOf,
   OUT,
   placeKey,
@@ -128,13 +129,20 @@ async function readAt(one: string, of: Seen, used: boolean, ctx: ReadContext): P
   ];
 }
 
+/** What whoever `actor` works for reaches themselves, wherever the work is. */
+const reachBehind = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
+  reachOf(
+    { ...(principalOf(actor) ?? actor), in: undefined, outside: outsideOf(actor) } as Actor,
+    ctx,
+  );
+
 /** What an actor reads, or works on: things, by their list, and the places of what's part of them. */
 type Sight = { things: Filter; places: string[] };
 
 /**
  * What `actor` sees of what keeps a list, and works on. Themselves, or at work in their person's own
  * Personal space: all that's theirs. At work elsewhere: what everyone there sees, so what it says
- * there is never news to them, and what's their person's own.
+ * there is never news to them, as far as its person does too, and what's their person's own.
  */
 async function sight(
   actor: Actor,
@@ -147,34 +155,49 @@ async function sight(
   const at = narrows(actor) ? whereOf(actor) : undefined;
   const here = at === undefined ? undefined : reach.get(at);
   if (at === undefined || (here?.own && here.can.has("write"))) {
-    return { things: theirs(reach, verb), places: where(reach, verb) };
+    const mine = { things: theirs(reach, verb), places: where(reach, verb) };
+    if (actor.kind !== "agent" || !narrows(actor)) return mine;
+    // It may not work in all its person's spaces: what those are left out of, it doesn't see either.
+    const person = theirs(await reachBehind(actor, ctx), verb);
+    return { ...mine, things: every([mine.things, person]) as Filter };
   }
   if (verb === "write" && spaceAt(at)) {
     // What names where it is. What all spaces see shows to more, so its person says yes first.
     const places = spacesWhere(reach, "write");
-    if (here?.can.has("write") && approved(actor, ORG)) places.push(ORG, GUESTS);
+    if (here?.can.has("write") && approved(actor, ORG, GUESTS)) places.push(ORG, GUESTS);
     return { things: somewhere(places, places.filter((key) => !isAll(key))), places };
   }
   const list = await listOf(at, ctx);
-  const outside = !!outsideOf(actor);
+  // Where several spaces see it, or anyone at all, its reach says only that: its person's says too.
+  const person = list.length > 1 || !spaceAt(at) || here?.open
+    ? await reachBehind(actor, ctx)
+    : undefined;
   const each = await Promise.all(
     list.filter((one) => !one.startsWith(OUT)).map(async (one) =>
       (await readAt(one, list, used, ctx)).filter((key) =>
-        // In one space, no more than its person and it both reach there. Where several see it,
-        // one from outside has nothing of the org's, as anywhere (reach.ts).
-        list.length === 1 && !isAll(one) ? reach.has(key) : !outside || !isAll(key)
+        // In one space, no more than its person and it both reach there.
+        person ? person.get(key)?.can.has("read") : reach.has(key)
       )
     ),
   );
-  // What all spaces see but these, or one of these, isn't what everyone here sees.
-  const hidden = { in: list.includes(ORG) ? { $ne: OUT } : { $nin: list.map(without) } };
-  const there = { $and: [...each.map(naming), hidden] };
+  const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
+  // What all spaces see but these, or one of these, isn't what everyone here sees; nor, in someone
+  // else's Personal space, what any is left out of, as theirs may be.
+  const hidden = {
+    in: list.includes(ORG) || isPersonal(at) ? { $ne: OUT } : { $nin: list.map(without) },
+  };
+  // What names a space they all draw on is theirs, whatever else it's left out of.
+  const drawn = all.filter((key) => !isAll(key) && !list.includes(key));
+  const seen = any([
+    { $and: [...each.map(naming), hidden] },
+    ...(drawn.length ? [naming(drawn)] : []),
+  ]);
+  const there = person ? { $and: [seen, theirs(person, verb)] } : seen;
   if (verb === "write") {
     return here?.can.has("write")
       ? { things: there, places: at === ORG ? [ORG, GUESTS] : [at] }
       : { things: NOTHING, places: [] };
   }
-  const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
   const own = [...reach.keys()].filter((key) => reach.get(key)!.own);
   return {
     things: own.length ? any([there, naming(own)]) : there,
@@ -200,12 +223,11 @@ export async function whole(
   const may = spacesWhere(reach, verb);
   const at = narrows(actor) ? whereOf(actor) : undefined;
   if (at !== undefined) {
-    const principal = { ...(principalOf(actor) ?? actor), in: undefined } as Actor;
-    const person = await reachOf(principal, ctx);
+    const person = await reachBehind(actor, ctx);
     const list = await listOf(at, ctx);
     const named = spacesOn(list);
     if (list.length > 1 && named.every((one) => person.get(one)?.can.has(verb))) may.push(...named);
-    if ((list.includes(ORG) || approved(actor, ORG)) && runs(person)) may.push(ORG, GUESTS);
+    if ((list.includes(ORG) || approved(actor, ORG, GUESTS)) && runs(person)) may.push(ORG, GUESTS);
   }
   return everywhere(may, field);
 }

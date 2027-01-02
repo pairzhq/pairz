@@ -60,7 +60,7 @@ export default defineAction({
     const own = ownOf(given, known.in);
     if (!own) throw invalid(`A card is for spaces that see its workflow, “${known.name}”.`);
     await mustMake(ctx, own, title);
-    if (input.assignee) await mustBeAmong(ctx, seenBy(own, known.watch), input.assignee);
+    if (input.assignee) await mustBeAmong(ctx, seenBy(own, known), input.assignee);
     const due = input.due ? dueOf(input.due) : undefined;
     const labels = input.labels ? labelsOf(input.labels) : [];
     const description = input.description?.trim();
@@ -86,7 +86,7 @@ export default defineAction({
       });
       await tx.db.collection("card").insertOne({
         _id: card,
-        in: seenBy(own, workflow.watch),
+        in: seenBy(own, workflow),
         own,
         workflow: workflow._id,
         column: column.id,

@@ -59,10 +59,15 @@ export function somewhere(places: string[], spaces: string[]): Filter {
   return { $and: [naming(places), { $or: open }] };
 }
 
-/** What they read, or work on, by its list: where they may write in no space, left out of each they read. */
+/**
+ * What they read, or work on, by its list. Either way, what all spaces see is as they read it:
+ * nobody works on what they don't see. What names a space the public reads is anyone's.
+ */
 export function theirs(reach: Reach, verb: "read" | "write"): Filter {
-  const spaces = spacesIn(reach, verb);
-  return somewhere(where(reach, verb), spaces.length ? spaces : spacesIn(reach, "read"));
+  const places = where(reach, verb);
+  const open = places.filter((key) => reach.get(key)!.open);
+  const rule = somewhere(places, spacesIn(reach, "read"));
+  return open.length ? { $or: [rule, naming(open)] } : rule;
 }
 
 /** What's seen at these places and nowhere else, by the list `field` says. */
