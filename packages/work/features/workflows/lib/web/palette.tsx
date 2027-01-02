@@ -11,7 +11,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
+import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
 import { ALL, mayIn, only, placeName } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
@@ -120,27 +120,21 @@ const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep 
 });
 
 /** Deleting a workflow, once they've read that its cards go too. */
-const deleteStep = (workflow: Workflow, place: string, call: Call): PaletteStep => ({
-  title: `Delete ${workflow.name}?`,
-  confirm: true,
-  note: "Its cards go with it, for everyone who sees it. It can't be brought back.",
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "workflow:delete",
-        label: `Delete ${workflow.name}`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("workflow.delete", { workflow: workflow._id });
-          go(workflowsTab(place));
-        },
+const deleteStep = (workflow: Workflow, place: string, call: Call) =>
+  confirmStep({
+    key: "workflow:delete",
+    title: `Delete ${workflow.name}?`,
+    note: "Its cards go with it, for everyone who sees it. It can't be brought back.",
+    yes: {
+      label: `Delete ${workflow.name}`,
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("workflow.delete", { workflow: workflow._id });
+        go(workflowsTab(place));
       },
-      { key: "workflow:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 export const workflowsPaletteView = (
   _: unknown,

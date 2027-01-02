@@ -42,7 +42,7 @@ import { joining, ORG, type Seen } from "pairz/features/spaces/contract";
 import { SeenBy } from "pairz/features/spaces/web";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import type { AgentPanel } from "../../contract.ts";
-import { KindField, type KindOption } from "./agent-describe.tsx";
+import { KindField, type KindOption, kindsOf } from "./agent-describe.tsx";
 import { spaceStep } from "./agent-steps.tsx";
 import { agentPath, listed, type Options, shownAs } from "./agents.ts";
 import {
@@ -72,15 +72,9 @@ export const agentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const options = ctx.db.collection("agent").query<Options>("options", {}).value;
   const seeing = ctx.db.collection("space").query<Everywhere>("seeing", {}).value;
-  // Kinds of work, where tiers give agents their models (their front end says so: `agentKinds`).
-  const kindsAsked = !!(ctx.resources.agentKinds as { query?: string } | undefined)?.query;
-  const tiers = kindsAsked
-    ? ctx.db.collection("modelChoice").query<
-      { kinds: { kind: string; title: string; agents: { name: string }[] }[] }
-    >("offered", {}).value
-    : undefined;
+  const work = kindsOf(ctx);
   const style = <style href="team-web" precedence="pairz">{STYLE}</style>;
-  if (!roster || !places || !options || !seeing || (kindsAsked && !tiers)) {
+  if (!roster || !places || !options || !seeing || !work) {
     return (
       <Page
         title={<Skeleton width={200} height={30} />}
@@ -124,11 +118,7 @@ export const agentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         places={places}
         all={seeing.all}
         options={options}
-        kinds={tiers?.kinds.map((k) => ({
-          kind: k.kind,
-          title: sayText(k.title),
-          agents: k.agents.map((a) => a.name),
-        }))}
+        kinds={work.kinds}
         editing={query.edit === "1"}
         panels={panelsOf(ctx.resources.agentPanels)}
         ctx={ctx}

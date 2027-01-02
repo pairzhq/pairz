@@ -20,36 +20,30 @@ import {
   placeName,
   spacesOn,
 } from "pairz/features/spaces/contract";
-import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
+import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
 import type { Document, Listed, Rights } from "../../contract.ts";
 import { documentPath, documentsTab, TITLE } from "../text.ts";
 import { newDocument, renameStep } from "./list.tsx";
 import type { Call } from "./people.tsx";
 
 /** Deleting a document, once they've read what it means; then its space's documents. */
-const deleteStep = (doc: Document, at: string | undefined, call: Call): PaletteStep => ({
-  title: `Delete “${doc.title}”?`,
-  confirm: true,
-  note: `It goes for everyone who sees it, with its ${doc.version} version${
-    doc.version === 1 ? "" : "s"
-  }. This can't be undone.`,
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "document:delete",
-        label: `Delete “${doc.title}”`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("document.delete", { document: doc._id });
-          go(at ? documentsTab(at) : "/");
-        },
+const deleteStep = (doc: Document, at: string | undefined, call: Call) =>
+  confirmStep({
+    key: "document:delete",
+    title: `Delete “${doc.title}”?`,
+    note: `It goes for everyone who sees it, with its ${doc.version} version${
+      doc.version === 1 ? "" : "s"
+    }. This can't be undone.`,
+    yes: {
+      label: `Delete “${doc.title}”`,
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("document.delete", { document: doc._id });
+        go(at ? documentsTab(at) : "/");
       },
-      { key: "document:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 /** Naming a new document at a place, then opening it. */
 const newStep = (at: string, where: string, call: Call): PaletteStep => ({

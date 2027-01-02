@@ -69,6 +69,7 @@ export {
 export { Palette } from "./palette/palette.tsx";
 export {
   closePalette,
+  confirmStep,
   openPalette,
   type PaletteControl,
   type PaletteDialog,
