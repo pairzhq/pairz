@@ -22,7 +22,7 @@ const input = ({ said: { key: _, agent, routine, ...said } }: Its, { names }: Pl
 /** As it's made. */
 const made = (part: Its, place: Place) => ({
   ...input(part, place),
-  in: place.space,
+  in: place.in,
   paused: !place.running,
 });
 
@@ -44,6 +44,7 @@ function chained(all: RoutineSaid[], from: RoutineSaid, seen: RoutineSaid[] = []
 
 export const routines: PartKind<Its> = {
   kind: "routines",
+  of: "routine",
   on: (app) => !!app.actions["routine.create"],
   // One that runs another is made after it.
   parts: ({ manifest: { routines = [] } }) =>

@@ -24,7 +24,7 @@
  * conversation was when it started (a waiting one, resumed, reads it again).
  * Its notes and subthreads go only with it, never on their own; a space's
  * first channel stays there, and so does a chat with someone outside the org,
- * in one space. Internal: called as the system, for who may.
+ * in one space. Internal: no one calls it but for who may.
  */
 import { type Context, defineAction, failure } from "../../../runtime/mod.ts";
 import { placeOf, type Seen, sharedWith } from "../../spaces/contract.ts";
@@ -45,7 +45,8 @@ const refused = (message: string, code = "invalid") => failure(code, message, { 
 export default defineAction({
   description: "Takes a conversation, with everything in it, to who sees it now",
   record: false,
-  run: async (ctx, input: { id: string; in?: string[] }) => {
+  run: async (given, input: { id: string; in?: string[] }) => {
+    const ctx = given.as();
     const thread = await ctx.db.collection<Thread>("thread").findOne({ _id: input.id });
     if (!thread) return {};
     if (input.in && !await starts(ctx, thread, input.in)) return {};

@@ -163,7 +163,9 @@ export default `
 .member-seat { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; align-items: center; gap: 8px;
   min-height: 48px; border-top: 1px solid var(--border); }
 .member-seat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.member-answer { grid-column: 1 / -1; justify-self: start; margin: -4px 0 8px -10px; }
+/* Where an agent works, and what it does here */
+.member-works { display: grid; justify-items: start; gap: 8px; }
+.member-here { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Agents among the members */
 .space-row-link { min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis;

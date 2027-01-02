@@ -19,7 +19,7 @@ export default {
       return say("environmentsTab");
     },
     view: "env.space",
-    for: "space",
+    bySpace: true,
     icon: "lock",
     under: "computer",
     order: 66,

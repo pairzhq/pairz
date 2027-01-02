@@ -51,7 +51,7 @@ for (const [store, make] of Object.entries(stores)) {
 
       const workflow = done.parts.workflows!.jobs;
       const [kept] = await everything(rt, "workflow");
-      assertEquals([kept._id, kept.in], [workflow, space]);
+      assertEquals([kept._id, kept.in], [workflow, [space]]);
       assertEquals([kept.name, kept.by], ["Reviews", "person:ana"]);
       const agents = await everything(rt, "agent");
       const reader = agents.find((a) => a._id === "reader")!;
@@ -80,8 +80,8 @@ for (const [store, make] of Object.entries(stores)) {
 
       const [record] = await everything(rt, "pluginInstall") as unknown as Install[];
       assertEquals(
-        [record.plugin, record.version, record.scope, record.space, record.by, record.state],
-        ["reviews", "1.0.0", "space", space, "person:ana", "installed"],
+        [record.plugin, record.version, record.in, record.by, record.state],
+        ["reviews", "1.0.0", [space], "person:ana", "installed"],
       );
       assertEquals(record.parts, done.parts);
       // A hash of each part as it was installed, and nothing left of the way there.
@@ -135,7 +135,7 @@ for (const [store, make] of Object.entries(stores)) {
       }
       stop.at = 0;
       assertEquals(await counts(rt), WHOLE);
-      assert(whole > 10, `stopped at each of ${whole - 1} writes`);
+      assert(whole > 9, `stopped at each of ${whole - 1} writes`);
     } finally {
       await rt.close();
     }

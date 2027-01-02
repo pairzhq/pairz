@@ -1,7 +1,6 @@
 /**
- * The org's agents (kind `tiers.org`, Models in the org's Settings, at
- * `/org?tab=models`): how hard they think, then who
- * they are.
+ * The org's models (kind `tiers.org`, Models in the org's Settings, at
+ * `/org?tab=models`): how hard its agents think.
  *
  * - **The tiers**, as cards side by side, in the org's order: each its name,
  *   what it's good for, what a typical message comes to at this org's prices
@@ -17,7 +16,6 @@
  *   tier's order, model by model), and each tier's fallbacks on members'
  *   subscriptions. On a plan of credits given once, a heavier default says
  *   how much faster it spends them.
- * - **The team** (team.tsx): the agents every space starts with.
  *
  * Anyone else reads it, and is told who changes it. Everything shown is a
  * watched read (`modelChoice.offered`), so a change shows at once.
@@ -42,23 +40,26 @@ import {
   Select,
   Skeleton,
 } from "pairz/web";
+import type { Agent } from "pairz/features/chat/contract";
 import { runs } from "pairz/features/web-shell/contract";
 import type { ModelPick } from "../../../team/contract.ts";
 import type { ModelShown, Shown, TierShown } from "../../contract.ts";
 import { say } from "./say.ts";
 import STYLE from "./style.css.ts";
-import { Team, type TeamAgent } from "./team.tsx";
 import { creditsGo, faster, perReply, providerSaid, shownSaid, unitSaid } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
+
+/** An agent people made, and the kind of work it does. */
+type Made = { name: string; like: string };
 
 /** How long "Undo" stays after a change. */
 const UNDO_MS = 12_000;
 
 export const tiersOrgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const shown = shownSaid(ctx.db.collection("modelChoice").query<Shown>("offered", {}).value);
-  // The org's team (team's), when the app lets people make agents.
-  const team = ctx.db.collection("agent").query<{ agents: TeamAgent[] }>("team", {}).value;
+  // The agents people made, each like one of a kind of work (team's).
+  const known = ctx.db.collection("agent").query<Record<string, Agent>>("known", {}).value;
   const may = runs({
     role: (ctx.hints.role as string | null | undefined) ?? null,
     staff: ctx.hints.staff === true,
@@ -71,7 +72,9 @@ export const tiersOrgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode
         ? (
           <OrgAgents
             shown={shown}
-            team={team?.agents}
+            made={Object.entries(known ?? {}).flatMap(([id, agent]) =>
+              agent.like ? [{ name: agent.name || id, like: agent.like }] : []
+            )}
             may={may}
             org={org?.kind === "personal" ? undefined : org?.name}
             personal={org?.kind === "personal"}
@@ -102,9 +105,9 @@ type Done = { said: string; tier: string | null };
 type Editing = { name?: string; from?: string; title?: string };
 
 export function OrgAgents(
-  { shown, team, may, org, personal, call }: {
+  { shown, made, may, org, personal, call }: {
     shown: Shown;
-    team?: TeamAgent[];
+    made?: Made[];
     may: boolean;
     /** The org's name; none for a person's own. */
     org?: string;
@@ -267,7 +270,6 @@ export function OrgAgents(
         ? <PlansFirst on={shown.org.plansFirst} busy={busy} act={act} call={call} />
         : null}
       <SpendNote shown={shown} tier={current} />
-      <Team shown={shown} team={team} may={may} org={org} tier={current} call={call} />
       <p className="tiers-foot">
         <Icon name="info" size={14} />
         <span>
@@ -279,7 +281,7 @@ export function OrgAgents(
         ? (
           <TierEditor
             shown={shown}
-            team={team}
+            made={made}
             editing={editing}
             members={!personal}
             call={call}
@@ -564,9 +566,9 @@ const chainOf = (model?: ModelShown): Chain =>
  * what changed.
  */
 export function TierEditor(
-  { shown, team, editing, members, call, onClose }: {
+  { shown, made, editing, members, call, onClose }: {
     shown: Shown;
-    team?: TeamAgent[];
+    made?: Made[];
     editing: Editing;
     members: boolean;
     call: Call;
@@ -599,7 +601,7 @@ export function TierEditor(
   const set = (kind: string, chain: Chain) => setChains((had) => ({ ...had, [kind]: chain }));
   const agentsOf = (kind: string) => [
     ...(shown.kinds.find((k) => k.kind === kind)?.agents.map((a) => a.name) ?? []),
-    ...(team ?? []).filter((a) => !a.off && a.kind === "org" && a.like === kind).map((a) => a.name),
+    ...(made ?? []).filter((a) => a.like === kind).map((a) => a.name),
   ];
   const save = async () => {
     setBusy(true);

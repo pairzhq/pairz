@@ -1,15 +1,19 @@
 /**
  * A card's details, over the board: a dialog, or a sheet from the bottom on
- * a phone. Its title (changed in place), its column, owner (the space's
- * people and agents), labels, due date and the workflow's own fields
- * (field-values.tsx), each saved as it's chosen; its description, Markdown,
- * written and previewed; who made it and who changed it last; deleting it,
+ * a phone. Its title (changed in place), its column, whose it is (where several
+ * spaces see the workflow), owner (the people and agents of the spaces that see
+ * it), labels, due date and the workflow's own fields (field-values.tsx), the
+ * cards it points to among them (links.tsx), each saved as it's chosen; its
+ * description, Markdown, written and previewed; the cards that point to it; who made it and who changed it last; deleting it,
  * after a question. Live: what others change shows at once, and what you're
  * writing stays yours until you save it.
  *
  * Making a card is the same sheet with nothing saved until "Create card".
  */
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ViewContext } from "pairz";
+import { GUESTS, only, type Seen } from "pairz/features/spaces/contract";
+import { SeenBy } from "pairz/features/spaces/web";
 import {
   Button,
   Dialog,
@@ -26,13 +30,24 @@ import {
   Textarea,
   Time,
 } from "pairz/web";
-import type { Card, Column, FieldValue, Workflow } from "../../contract.ts";
+import type {
+  Card,
+  Column,
+  FieldValue,
+  LinkedCard,
+  Links,
+  Workflow,
+  WorkflowField,
+} from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { FieldValues } from "./field-values.tsx";
 import { Glyph, StageMark } from "./glyphs.tsx";
+import { CardsField, LinkedFrom, MORE_LINKS, useLinks } from "./links.tsx";
 import { AssigneePicker, Face, LabelPicker } from "./pickers.tsx";
 import { dayOf, dueShown, hueOf, type Names, type Someone, someoneOf, type Team } from "./shown.ts";
+import { among } from "../among.ts";
+import { startsAs, type Whose, WhosePicker } from "./whose.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -98,6 +113,10 @@ type Draft = {
   labels: string[];
   due?: string;
   fields: Record<string, FieldValue>;
+  /** Whose it is, once said. */
+  own?: Seen;
+  /** What a new card is to point to, by its fields. */
+  links: Links["to"];
 };
 
 const draftOf = (card: Card): Draft => ({
@@ -108,12 +127,16 @@ const draftOf = (card: Card): Draft => ({
   labels: card.labels ?? [],
   ...(card.due ? { due: card.due } : {}),
   fields: card.fields ?? {},
+  own: card.own,
+  links: [],
 });
 
 export function CardSheet(
   {
+    ctx,
     workflow,
     card,
+    whose,
     column: startIn,
     people,
     team,
@@ -122,14 +145,18 @@ export function CardSheet(
     labels,
     today,
     can,
-    space,
+    whole,
+    place,
     call,
     onClose,
     onMove,
   }: {
+    ctx: ViewContext<ReactNode>;
     workflow: Workflow;
     /** The card, live; none to make one. */
     card?: Card;
+    /** Whose a new one may be. */
+    whose: Whose;
     /** Where a new card starts. */
     column?: string;
     people: Someone[];
@@ -141,7 +168,10 @@ export function CardSheet(
     labels: string[];
     today: string;
     can: boolean;
-    space?: string;
+    /** Whether they may take it away: who may in every space it's for. */
+    whole: boolean;
+    /** Where it's seen from: a space, or the org (`*`). */
+    place: string;
     call: Call;
     onClose(): void;
     /** Moves the card to a column, the way the workflow does it (where its cards go, unless given). */
@@ -156,6 +186,8 @@ export function CardSheet(
       description: "",
       labels: [],
       fields: {},
+      links: [],
+      own: startsAs(place, whose),
     }
   );
   const [writing, setWriting] = useState(false);
@@ -163,6 +195,17 @@ export function CardSheet(
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [latest, setLatest] = useState(MORE_LINKS);
+  const links = useLinks(card?._id, latest);
+  // Someone in no space left on it owns it no more: said, as it happens with what was chosen here.
+  const had = useRef(card);
+  const [left, setLeft] = useState<string>();
+  useEffect(() => {
+    const was = had.current;
+    had.current = card;
+    if (card?.assignee) setLeft(undefined);
+    else if (card && was?.assignee && was.own.join() !== card.own.join()) setLeft(was.assignee);
+  }, [card]);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const props = useRef<HTMLDListElement>(null);
   /** Escape in the title puts it back: the blur that follows saves nothing. */
@@ -194,6 +237,11 @@ export function CardSheet(
   }, []);
 
   const column = workflow.columns.find((c) => c.id === shown.column) ?? workflow.columns[0];
+  const shared = !only(workflow.in);
+  const seenBy = card?.in ?? [...shown.own ?? [], ...workflow.watch ?? []];
+  const mayOwn = people.filter((p) =>
+    p.key === shown.assignee || (p.where && among(seenBy, p.where))
+  );
   const owner = shown.assignee
     ? people.find((p) => p.key === shown.assignee) ??
       someoneOf(shown.assignee, team, me, names)
@@ -221,6 +269,30 @@ export function CardSheet(
     }));
   };
 
+  /** What a card field points to, chosen. */
+  const saveCards = async (field: string, ids: string[], added?: LinkedCard) => {
+    if (card) {
+      return void await call("card.update", { card: card._id, fields: { [field]: ids } });
+    }
+    setDraft(({ links: all, ...d }) => ({
+      ...d,
+      links: [
+        ...all.filter((link) => link.field !== field || ids.includes(link._id)),
+        ...(added ? [{ _id: added._id, field, card: added }] : []),
+      ],
+    }));
+  };
+  const cardsField = (field: WorkflowField) => (
+    <CardsField
+      field={field}
+      links={(card ? links?.to ?? [] : draft.links).filter((link) => link.field === field.id)}
+      place={place}
+      card={card?._id}
+      editable={can && (!card || !!links)}
+      save={(ids, added) => saveCards(field.id, ids, added)}
+    />
+  );
+
   const saveTitle = async () => {
     const title = draft.title.trim();
     if (reverting.current) {
@@ -241,18 +313,24 @@ export function CardSheet(
     // A value that doesn't fit isn't in the draft: never made without it, unsaid.
     const amiss = props.current?.querySelector<HTMLElement>("[aria-invalid=true]");
     if (amiss) return amiss.focus();
+    if (!draft.own) return setError(say("whoseFirst"));
+    const fields: Record<string, FieldValue | string[]> = { ...draft.fields };
+    for (const { field, _id } of draft.links) {
+      fields[field] = [...fields[field] as string[] ?? [], _id];
+    }
     setBusy(true);
     setError(undefined);
     try {
       await call("card.create", {
         workflow: workflow._id,
         title,
+        in: draft.own,
         column: draft.column,
         ...(draft.description.trim() ? { description: draft.description } : {}),
         ...(draft.assignee ? { assignee: draft.assignee } : {}),
         ...(draft.labels.length ? { labels: draft.labels } : {}),
         ...(draft.due ? { due: draft.due } : {}),
-        ...(Object.keys(draft.fields).length ? { fields: draft.fields } : {}),
+        ...(Object.keys(fields).length ? { fields } : {}),
       });
       onClose();
     } catch (e) {
@@ -304,7 +382,7 @@ export function CardSheet(
         icon: "copy",
         onSelect: () =>
           void navigator.clipboard?.writeText(
-            new URL(workflowPath(workflow._id, space, card._id), location.href).href,
+            new URL(workflowPath(workflow._id, place, card._id), location.href).href,
           ),
       },
       ...(can
@@ -319,6 +397,10 @@ export function CardSheet(
             icon: "down" as const,
             onSelect: () => void onMove(card, card.column, "bottom"),
           },
+        ]
+        : []),
+      ...(whole
+        ? [
           "separator" as const,
           {
             label: "Delete card…",
@@ -341,7 +423,7 @@ export function CardSheet(
         more={card ? <Menu label="This card: more" align="end" size="sm" items={more} /> : null}
       >
         <Glyph name="board" size={15} />
-        <a href={workflowPath(workflow._id, space)}>{workflow.name}</a>
+        <a href={workflowPath(workflow._id, place)}>{workflow.name}</a>
         {making ? <span>· New card</span> : null}
       </SheetHead>
       <div className="card-sheet-body">
@@ -397,6 +479,40 @@ export function CardSheet(
               )
               : <span>{column?.name}</span>}
           </dd>
+          {shared
+            ? (
+              <>
+                <dt>
+                  <Icon name="users" size={15} />
+                  {say(making ? "whose" : "seenBy")}
+                </dt>
+                <dd>
+                  {card
+                    ? (
+                      <SeenBy
+                        ctx={ctx}
+                        on="card"
+                        id={card._id}
+                        name={card.title}
+                        value={card.own}
+                        guests={workflow.in.includes(GUESTS)}
+                      />
+                    )
+                    : (
+                      <WhosePicker
+                        workflow={workflow}
+                        whose={whose}
+                        value={draft.own}
+                        onChange={(own) => {
+                          setError(undefined);
+                          setDraft((d) => ({ ...d, own }));
+                        }}
+                      />
+                    )}
+                </dd>
+              </>
+            )
+            : null}
           <dt>
             <Icon name="person" size={15} />
             Owner
@@ -405,7 +521,7 @@ export function CardSheet(
             {editable
               ? (
                 <AssigneePicker
-                  people={people}
+                  people={mayOwn}
                   value={shown.assignee}
                   onChange={(key) => set({ assignee: key })}
                   trigger={(props) => (
@@ -427,6 +543,13 @@ export function CardSheet(
                   <span>{owner?.name ?? "Nobody yet"}</span>
                 </span>
               )}
+            {left
+              ? (
+                <span role="status" className="card-due-said">
+                  {say("ownerLeft", { name: someoneOf(left, team, me, names).name })}
+                </span>
+              )
+              : null}
           </dd>
           <dt>
             <Glyph name="label" size={15} />
@@ -521,6 +644,7 @@ export function CardSheet(
             editable={editable}
             first={workflow.columns[0]?.name ?? ""}
             onChange={saveField}
+            cards={cardsField}
           />
         </dl>
         <section className="card-desc" aria-labelledby="card-desc-title">
@@ -631,6 +755,16 @@ export function CardSheet(
               </button>
             )}
         </section>
+        {links
+          ? (
+            <LinkedFrom
+              ctx={ctx}
+              links={links}
+              place={place}
+              onOlder={() => setLatest(latest + MORE_LINKS)}
+            />
+          )
+          : null}
         {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
       </div>
       <footer className="card-sheet-foot">
@@ -692,7 +826,7 @@ export function CardSheet(
                   )
                   : null}
               </span>
-              {can
+              {whole
                 ? (
                   <span className="card-sheet-end">
                     <Button

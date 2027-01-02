@@ -10,13 +10,12 @@ import { cardsOf } from "./entering.ts";
 
 /** Why no card can enter where this routine starts; nothing, when one can or it names no workflow. */
 export async function gone(
-  routine: Pick<Routine, "in" | "schedule">,
+  routine: Pick<Routine, "schedule">,
   ctx: Context,
 ): Promise<string | undefined> {
   const { workflows, columns } = cardsOf(routine) ?? {};
   if (!workflows) return undefined;
   const found = await ctx.as().db.collection<Workflow>("workflow").find({
-    in: routine.in,
     _id: { $in: workflows },
   });
   if (!found.length) return "Its workflow was deleted.";

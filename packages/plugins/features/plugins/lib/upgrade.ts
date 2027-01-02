@@ -1,9 +1,14 @@
 /**
- * What plugins keep, brought to workflows' name (up to rc.134 they went by
- * `board`). An install's record keeps its parts by kind, so `boards` is
- * `workflows` there (`reshapes`: the record alone says it).
+ * What plugins keep, brought to what this release says of it: workflows'
+ * name (up to rc.134 they went by `board`), and who has an install, a list
+ * (`in`) where there was one space, or `*`, the whole org.
  *
- * The rest needs more than the record (`upgraded`, once those of the
+ * A record alone says both (`reshapes`): its parts are by kind, so `boards`
+ * is `workflows` there. The whole org's had its guests too, as its agents
+ * and skills do; what it brought to a space hung from it, on a record of the
+ * space's (`under`), which the upgrade makes that space's own (`apart`).
+ *
+ * The rest of the rename needs more than the record (`upgraded`, once those of the
  * workflows feature have renamed what it made). A hash tells a part someone
  * changed from one that's as the plugin wrote it, and the rename is nobody's
  * change: a part whose hash was right before has it taken again. Part of what
@@ -11,21 +16,32 @@
  * plugin the app offers says still, but for the names, stays agreed.
  */
 import type { Context, Doc, Reshape } from "pairz";
+import {
+  ALL,
+  GUESTS,
+  OUT,
+  placesOf,
+  type Seen,
+  spacesOn,
+  tidy,
+} from "pairz/features/spaces/contract";
 import type { ByPart, Import, Install } from "../contract.ts";
 import { KINDS } from "./kinds.ts";
-import { offered } from "./offered.ts";
+import { offeredTo } from "./offered.ts";
 import type { Plugin } from "./plugin.ts";
-import { hashOf, installsOf, plain } from "./record.ts";
+import { hashOf, installsIn, installsOf, plain } from "./record.ts";
 import { termsOf } from "./terms.ts";
 
 type Json = Record<string, unknown>;
 
+/** How many at a time. */
+const PAGE = 100;
+
 /** A record's parts of one kind, under another name for it. */
-const kindAs = (from: string, to: string) => (doc: Doc): Doc | undefined => {
+const kindAs = (from: string, to: string) => (doc: Doc): Doc => {
   const kept = ["parts", "hashes", "said", "found"].filter((field) =>
     Object.hasOwn((doc[field] ?? {}) as Json, from)
   );
-  if (!kept.length) return undefined;
   const moved = kept.map((field) => {
     const { [from]: its, ...others } = doc[field] as Json;
     return [field, { ...others, [to]: its }];
@@ -33,13 +49,99 @@ const kindAs = (from: string, to: string) => (doc: Doc): Doc | undefined => {
   return { ...doc, ...Object.fromEntries(moved) };
 };
 
+const workflows = kindAs("boards", "workflows");
+const boards = kindAs("workflows", "boards");
+
+/** Who has it, a list, from the space it was in. */
+function listed(doc: Doc): Doc {
+  const { space, scope: _, team: __, ...rest } = workflows(doc);
+  return space === undefined
+    ? rest as Doc
+    : { ...rest, in: space === ALL ? [ALL, GUESTS] : [space] } as Doc;
+}
+
+/** The one place it's in again: all of them, or the first space it names. */
+function placed(doc: Doc): Doc {
+  const { in: list, ...rest } = boards(doc) as Doc & { in: Seen };
+  if (!list.includes(ALL)) return { ...rest, space: spacesOn(list)[0], scope: "space" } as Doc;
+  const { uses = {} } = (rest.parts ?? {}) as Install["parts"];
+  return { ...rest, space: ALL, scope: "org", team: Object.values(uses) } as Doc;
+}
+
 export const reshapes: Record<string, Reshape> = {
   "pluginInstall.workflows": {
     collection: "pluginInstall",
-    doc: kindAs("boards", "workflows"),
-    back: kindAs("workflows", "boards"),
+    doc: (doc) => Array.isArray(doc.in) ? undefined : listed(doc),
+    back: (doc) => Array.isArray(doc.in) ? placed(doc) : undefined,
   },
 };
+
+/**
+ * Has the app's agents that the whole org's plugins brought work in every space to come too: each
+ * says so itself now, where the install's record did. Where one doesn't work by now somebody took
+ * it out, so there it stays out; and one the org took off everywhere stays off.
+ */
+export async function everywhere(ctx: Context): Promise<number> {
+  const system = ctx.as();
+  const installs = await installsIn(system, { in: ALL, "parts.uses": { $exists: true } });
+  const spaces = (await system.db.collection("space").find({}, { projection: { _id: 1 } }))
+    .map(({ _id }) => _id);
+  let agents = 0;
+  for (const id of new Set(installs.flatMap(({ parts }) => Object.values(parts.uses!)))) {
+    const now = await placesOf(system, id);
+    const said = await system.db.collection("agent").findOne({ _id: id });
+    if (now.includes(ALL) || (said && !now.length)) continue;
+    const out = said ? spaces.filter((space) => !now.includes(space)) : [];
+    await system.call("seen.set", {
+      on: "agent",
+      id,
+      in: [ALL, GUESTS, ...out.map((space) => `${OUT}${space}`)],
+    });
+    agents++;
+  }
+  return agents;
+}
+
+/** What the whole org's kept for the spaces that turned it on. */
+const SHARED = ["integrations", "uses", "skills", "agents"] as const;
+
+/**
+ * Makes each space's part of what the whole org had an install of its own, which goes on with its
+ * workflows, their cards, its routines and its prices, all as they are. What the org's keeps for
+ * it was there before (`found`), so it stays the org's; and the org's is for the other spaces.
+ * Answers how many: again, none.
+ */
+export async function apart(ctx: Context): Promise<number> {
+  const installs = installsOf(ctx.as());
+  type Hung = Install & { under?: string };
+  let spaces = 0;
+  for (;;) {
+    const page = await installs.find({ under: { $exists: true } }, { limit: PAGE }) as Hung[];
+    for (const { _id, under, ...record } of page) {
+      await ctx.as().transaction(async ({ db }) => {
+        const all = db.collection<Install>("pluginInstall");
+        const over = await all.findOne({ _id: under }) as Install | null;
+        if (over?.state === "installed" && record.state === "installed") {
+          for (const kind of SHARED) {
+            const its = over.parts[kind];
+            if (!its) continue;
+            for (const field of ["parts", "hashes", "said"] as const) {
+              const kept: ByPart<unknown> = record[field];
+              kept[kind] = { ...kept[kind], ...over[field][kind] };
+            }
+            record.found[kind] = Object.fromEntries(Object.keys(its).map((key) => [key, true]));
+          }
+          const left = spacesOn(record.in).map((space) => `${OUT}${space}`);
+          const list = tidy([...over.in, ...left])!;
+          await all.updateOne({ _id: over._id }, { $set: { in: list } });
+        }
+        await all.replaceOne({ _id }, record as Install);
+      });
+      spaces++;
+    }
+    if (page.length < PAGE) return spaces;
+  }
+}
 
 /** What a part is kept in, for those that may say it. */
 const KEPT = { routines: "routine", agents: "agent", prices: "priceRule" } as const;
@@ -78,7 +180,7 @@ async function hashesOf(ctx: Context, record: Install): Promise<ByPart<string>> 
     const collection = (KEPT as Record<string, string>)[kind.kind];
     if (!collection) continue;
     for (const [key, id] of Object.entries(record.parts[kind.kind] ?? {})) {
-      const now = await kind.read(ctx, id, record.space);
+      const now = await kind.read(ctx, id, record.in);
       const kept = record.hashes[kind.kind]?.[key];
       if (!now || await hashOf(await said(ctx, collection, now)) !== kept) continue;
       hashes[kind.kind] = { ...hashes[kind.kind], [key]: await hashOf(now) };
@@ -95,7 +197,7 @@ async function agreedOf(ctx: Context, record: Install): Promise<Install["agreed"
   const { agreed } = record;
   const { tools } = await said(ctx, "agent", { tools: agreed.tools }, false);
   const { on: events } = await said(ctx, "priceRule", { on: agreed.events }, false);
-  const plugin = await offered(ctx, record.plugin, record.space).catch(() => undefined);
+  const plugin = await offeredTo(ctx, record.plugin, record.in);
   const [was, now] = plugin
     ? [await termsOf(await before(ctx, plugin)), await termsOf(plugin)]
     : [agreed, agreed];
@@ -112,9 +214,6 @@ async function agreedOf(ctx: Context, record: Install): Promise<Install["agreed"
     charges: again(agreed.charges, was.charges, now.charges, "rule"),
   };
 }
-
-/** How many at a time. */
-const PAGE = 100;
 
 /** Brings every record to the names, and answers how many it changed: again, none. */
 export async function upgraded(ctx: Context): Promise<{ installs: number; imports: number }> {

@@ -128,7 +128,7 @@ export async function brought(ctx: Context, space: string, name?: string): Promi
   if (space === ORG || !settingsOf(ctx)) return [];
   const records = await importsOf(ctx).find({ space, ...(name ? { plugin: name } : {}) });
   const there = records.some((one) => one.gone)
-    ? (await installsIn(ctx.as(), { space })).map(({ _id }) => _id)
+    ? (await installsIn(ctx.as(), { in: space })).map(({ _id }) => _id)
     : [];
   const all = await Promise.all(
     records.map((one) =>

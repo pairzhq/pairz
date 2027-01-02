@@ -24,6 +24,7 @@ import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -133,7 +134,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   thought = 0;
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, routines, app, reader],
+    features: [models, chat, spaces, placed, identity, contacts, routines, app, reader],
   });
   try {
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
@@ -262,11 +263,7 @@ test("a share is never allowed always", async () => {
 test("where everyone reaches what the work may read, nothing is asked", async () => {
   await setup(async (s) => {
     // In Launch, North reads Launch alone: a post there goes as it is.
-    await s.rt.call("member.set", {
-      space: "launch",
-      member: { kind: "agent", id: "north" },
-      role: "editor",
-    }, { actor: ana });
+    await works(s.rt, "north", "launch", ana);
     await s.say("post in place to launch", { in: "launch" });
     // In Ana's own Personal space, only she sees it.
     await s.say(`post mine to ${s.personal}`, { in: s.personal });
@@ -309,11 +306,7 @@ test("a routine's run can be let for that routine: its next runs post without as
 test("into a customer's chat: it asks to send it to them, by name", async () => {
   await setup(async (s) => {
     await s.rt.call("space.create", { id: "shop", name: "Shop" }, { actor: ana });
-    await s.rt.call("member.set", {
-      space: "shop",
-      member: { kind: "agent", id: "north" },
-      role: "editor",
-    }, { actor: ana });
+    await works(s.rt, "north", "shop", ana);
     await s.rt.call("contact.start", {
       id: "c-maria-001",
       in: "shop",

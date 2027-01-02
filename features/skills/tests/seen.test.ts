@@ -271,8 +271,8 @@ for (
         [{ kind: "contact", id: "c" }, ""],
       ] as [Actor, string][]
     ) {
-      for (const  of of["skill", "skillFile"]) {
-        assertEquals(ids(await reads(rt, of, actor)), sees, `${of} ${JSON.stringify(actor)}`);
+      for (const each of ["skill", "skillFile"]) {
+        assertEquals(ids(await reads(rt, each, actor)), sees, `${each} ${JSON.stringify(actor)}`);
       }
     }
     // The prompt of a chat of one space: the same words as before, and its own alone.

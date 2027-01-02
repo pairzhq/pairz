@@ -6,7 +6,8 @@ export const PHRASES = {
   tab: "Plugins",
   // The list
   intro: "Agents, skills and workflows that go together, added to this space in one step.",
-  introOrg: "Agents, skills and workflows that go together, added for every space in one step.",
+  introOrg:
+    "Agents, skills and workflows that go together, added in one step for the spaces you choose.",
   emptyTitle: "No plugins to install",
   empty: "When this app offers plugins, they're listed here.",
   open: "Open {name}",
@@ -18,8 +19,6 @@ export const PHRASES = {
   // Where one stands
   offered: "Not installed",
   installed: "Installed",
-  everywhere: "In the whole org",
-  notOnHere: "Ready to turn on here",
   hasPrices: "Has prices",
   newer: "New version",
   // What it brings, counted
@@ -34,11 +33,9 @@ export const PHRASES = {
   version: "Version {version}",
   install: "Install",
   managersInstall: "Those who manage this space install plugins in it.",
-  managersTurnOn: "The whole org has it. Those who manage this space turn it on here.",
   managersOrg: "The org's owners and admins install plugins for every space.",
-  orgChanges: "The whole org has it. Its owners and admins change it.",
-  onIn: "On in {spaces}",
-  onNowhere: "No space has turned it on yet.",
+  othersChange: "Other spaces have it too. Those who manage all of them change it.",
+  orgChanges: "All spaces have it. The org's owners and admins change it.",
   cantInstall: "It can't be installed here",
   notOffered: "This app doesn't offer it any more. What it added here stays.",
   ask: "Ask {name}",
@@ -71,13 +68,10 @@ export const PHRASES = {
   // Before installing
   confirmTitle: "Install {name} here?",
   confirmNote: "It adds {parts} to this space, as you would by hand. Everyone here can use them.",
-  confirmTitleOrg: "Install {name} for the whole org?",
-  confirmNoteOrg: "It adds {parts}, for every space there is and each new one.",
-  confirmSpaces: "Each space that turns it on also gets {parts} of its own, and its prices.",
-  turnOnHere: "Turn on here",
-  confirmTitleOn: "Turn {name} on in this space?",
-  confirmNoteOn: "It adds {parts} to this space. Its agents and skills are here already.",
-  confirmNoteOnPrices: "Its agents and skills are here already. Its prices start here.",
+  confirmTitleMore: "Install {name}?",
+  confirmNoteMore: "It adds {parts}, once for all the spaces that see it. In its workflows each " +
+    "space has its own cards, and its routines run in each.",
+  pickSpaces: "Pick at least one space.",
   confirmReaches: "Its agents may reach {services}.",
   confirmPrices: "It has prices of its own:",
   turnOn: "Turn its routines on now",
@@ -85,6 +79,10 @@ export const PHRASES = {
   // Another version
   update: "Update",
   newerNote: "Version {version} is here. You have {installed}.",
+  rest: "Add the rest",
+  restNote: "It hasn't added all it has: {parts}.",
+  restTitle: "Add the rest of {name}?",
+  restAsk: "It goes to every space that has it. Nothing that's there changes.",
   cantUpdate: "The new version can't be used here",
   updateTitle: "Update {name} to {version}?",
   updateNote:
@@ -123,14 +121,10 @@ export const PHRASES = {
   removeNote:
     "Its agents, skills, routines, prices and integrations go. Workflows, cards, documents and chats stay.",
   removeEdited: "Someone changed these. Keep them as your own:",
-  removeTitleOrg: "Remove {name} from the whole org?",
-  removeNoteOrg: "Its agents, skills, routines, prices and integrations go from every space. " +
-    "Workflows, cards, documents and chats stay.",
-  turnOff: "Turn off here",
-  removeTitleOn: "Turn {name} off in this space?",
-  removeNoteOn:
-    "Its routines and prices go from this space. Workflows, cards, documents and chats " +
-    "stay, and so do its agents and skills: they're the whole org's.",
+  removeTitleMore: "Remove {name} from every space that has it?",
+  removeNoteMore: "Its agents, skills, routines, prices and integrations go from all of them. " +
+    "Workflows, cards, documents and chats stay. To take it from one space alone, change who sees it.",
+  seenGuests: "Its agents and skills work for guests in any of your spaces too.",
   keep: "Keep {name} ({kind})",
   // Brought from outside
   outside: "From outside",

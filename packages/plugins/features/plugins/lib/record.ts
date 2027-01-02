@@ -1,16 +1,16 @@
 /**
- * An install's record: its id, what tells one version of a part from
+ * An install's record: where it is, what tells one version of a part from
  * another, and what it keeps of each part.
  */
-import type { Context, Filter, FindOptions } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
+import { type Context, type Filter, type FindOptions, matches } from "pairz";
+import { ALL, type Seen, seenIn, shared, spacesOn, usedIn } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import type { KindName } from "./kinds/kind.ts";
 import type { Plugin } from "./plugin.ts";
 
-/** A plugin's install record in a space, or the org: one, so its prices keep their ids when it's installed again. */
-export const installId = (plugin: string, space: string): string =>
-  `${plugin}@${space === ORG ? "org" : space}`;
+/** The id of an install made for these spaces: `<plugin>@<space>`, or `<plugin>@org`, for all of them. */
+export const installId = (plugin: string, list: Seen): string =>
+  `${plugin}@${list.includes(ALL) ? "org" : spacesOn(list)[0]}`;
 
 export const installsOf = (ctx: Pick<Context, "db">) => ctx.db.collection<Install>("pluginInstall");
 
@@ -21,6 +21,29 @@ export const installsIn = async (
   options?: FindOptions,
 ): Promise<Install[]> =>
   await installsOf(ctx).find({ ...where, state: { $ne: "removed" } }, options);
+
+/** Those a space has; in `*`, those for all spaces, whichever are left out. */
+export const at = (space: string): Filter => ({ in: space === ALL ? ALL : seenIn(space) });
+
+/** The install of a plugin in a space, or for all of them (`*`): there's one at most. */
+export const installAt = async (
+  ctx: Pick<Context, "db">,
+  plugin: string,
+  space: string,
+): Promise<Install | null> => (await installsIn(ctx, { plugin, ...at(space) }))[0] ?? null;
+
+/** Whether every space on a list has what has another one. */
+export const allHave = (list: Seen, its: Seen): boolean => matches({ in: its }, usedIn(list));
+
+/** Another install of a plugin that some space on a list has, and the spaces that would have both. */
+export const clashing = async (
+  ctx: Pick<Context, "as">,
+  plugin: string,
+  list: Seen,
+  self?: string,
+): Promise<{ in: Seen; both: string[] }[]> =>
+  (await installsIn(ctx.as(), { plugin, ...(self ? { _id: { $ne: self } } : {}) }))
+    .map((one) => ({ in: one.in, both: shared(one.in, list) })).filter(({ both }) => both.length);
 
 /** JSON with its keys in one order, so equal values read the same. */
 export const plain = (value: unknown): string =>

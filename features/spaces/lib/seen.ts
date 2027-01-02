@@ -26,6 +26,12 @@ export const OUT = "-";
 /** How a list says `space` is left out. */
 export const without = (space: string): string => `${OUT}${space}`;
 
+/**
+ * Whether a space's id, or the mark that leaves it out, is a Personal space's (`personal:ana`,
+ * `space.personal`): one person's own, so leaving it out leaves nobody else without.
+ */
+export const isPersonal = (one: string): boolean => /^-?personal:/.test(one);
+
 const isMark = (one: string) => one === ALL || one === GUESTS || one.startsWith(OUT);
 
 /** The spaces a list names: not its marks. */
@@ -65,6 +71,16 @@ export function usedIn(list: Seen): Filter {
   const each = list.filter((one) => one === ALL || !isMark(one))
     .map((one): Filter => ({ in: one === ALL ? { $in: [ALL], $ne: OUT } : seenIn(one) }));
   return each.length > 1 ? { $and: each } : each[0] ?? { in: { $in: [] } };
+}
+
+/** Who sees what has one of these lists, or the other. */
+export function either(a: Seen, b: Seen): Seen {
+  const list = [...a, ...b];
+  // Left out of both, or of the one that says all.
+  const left = (one: string) =>
+    [a, b].every((each) => !each.includes(ALL) || each.includes(one)) &&
+    !list.includes(one.slice(OUT.length));
+  return tidy(list.filter((one) => one === OUT || !one.startsWith(OUT) || left(one))) ?? a;
 }
 
 /** The name a thing goes by where it's its own place: `thread:t1`. */
@@ -130,10 +146,25 @@ export function tidy(list: readonly string[]): Seen | undefined {
   return [
     ALL,
     ...(given.has(GUESTS) ? [GUESTS] : []),
-    ...(out.length ? [OUT, ...out] : []),
+    ...(out.some((one) => !isPersonal(one)) ? [OUT] : []),
+    ...out,
     ...named,
   ];
 }
+
+/** A list with `space` on it: named, or no longer left out of what all spaces see. */
+export const joining = (list: Seen, space: string): Seen =>
+  tidy([
+    ...list.filter((one) => one !== without(space)),
+    ...(list.includes(ALL) ? [] : [space]),
+  ]) ?? list;
+
+/** A list without `space`: no longer named, and left out of what all spaces see. None left: empty. */
+export const leaving = (list: Seen, space: string): Seen =>
+  tidy([
+    ...list.filter((one) => one !== space),
+    ...(list.includes(ALL) ? [without(space)] : []),
+  ]) ?? [];
 
 /**
  * A collection that said the one space it was in, up to rc.134, made to keep a list (`reshapes`);

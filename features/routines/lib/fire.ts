@@ -1,5 +1,9 @@
 /**
- * One run of a routine, as its maker: it sends its message to its agent
+ * A routine's runs. Where it runs in several spaces, each has a run of its
+ * own (`start`), set going one after another, `PACE` apart: a routine for two
+ * hundred spaces starts as many turns over some minutes, not all at once.
+ *
+ * One run (`fire`), as its maker: it sends its message to its agent
  * (`chat.send`, marked as the routine's), calls its tool (`chat.tool`, with
  * no agent), or runs its other routine; and records how it went, on the
  * routine and as a run of its own. What it posts goes in its chat, in a new
@@ -7,9 +11,9 @@
  * chat gone or moved to another space, it starts a new one and says so.
  *
  * Its work goes with the routine as its `origin`, on the actor, so it can be
- * let for this routine alone (see chat's lib/origin.ts), and in the
- * routine's space (`in`): its maker's work, done there for them, reaches
- * only there, as their agent's does.
+ * let for this routine alone (see chat's lib/origin.ts), and where it runs
+ * (`in`): its maker's work, done there for them, reaches
+ * only there, as their agent's does, and what it costs is that space's.
  *
  * - **What started it** (`about`), when an event did: the document its event
  *   holds, which the maker must read there now too. What the routine says of
@@ -25,8 +29,8 @@
  *   doesn't start, so work goes through each routine once at most, and
  *   ends. What didn't start is counted (`refused`), by the hour.
  * - **Once.** A run is written as it starts, by its id (its event's, its
- *   timer's), then as it ended: a retry goes on with it, or answers as it
- *   went.
+ *   timer's, and its space's when there are several), then as it ended: a
+ *   retry goes on with it, or answers as it went.
  * - **Waiting.** A tool that needs someone's yes leaves its run `waiting`,
  *   and goes on once they answer (`goOn`), with the same input.
  *
@@ -44,18 +48,28 @@ import {
   personOf,
   routinesOf,
 } from "../../../runtime/mod.ts";
-import type { Approval, Origin, Ran as Called, Thread } from "../../chat/contract.ts";
+import {
+  type Approval,
+  type Origin,
+  placeIn as chatPlace,
+  type Ran as Called,
+  type Thread,
+} from "../../chat/contract.ts";
 import { placeIn } from "../../chat/contract.ts";
 import type { Routine } from "../collections/routine.ts";
 import type { RoutineRun } from "../collections/routineRun.ts";
 import { type About, contentOf, filled, filledIn } from "./about.ts";
-import { chatTitle, invalid, routinePath, timing, toolsIn } from "./routines.ts";
-import { may, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
+import { chatTitle, invalid, keyOf, routinePath, toolsIn } from "./routines.ts";
+import { listOf, may, nameOf, namesFor, only, outsideOf, sees } from "../../spaces/contract.ts";
 
 /** The most a run keeps of what its tool answered. */
 const KEPT = 500;
 
-export type Ran = Pick<RoutineRun, "outcome" | "thread" | "error"> & { run: string };
+export type Ran = Pick<RoutineRun, "outcome" | "thread" | "error"> & {
+  run: string;
+  /** How many places it's running in, when there are several: each has a run of its own. */
+  places?: number;
+};
 
 /** What starts a run: its id, the same however often it's tried; and by what. */
 export type Start = {
@@ -64,8 +78,52 @@ export type Start = {
   by?: string;
   event?: string;
   about?: About;
-  key?: string;
+  /** One of several that started together: which time it is, counted once for them all. */
+  number?: number;
 };
+
+/** How long after one space's run the next one's starts. */
+export const PACE = 2_000;
+
+/**
+ * Runs a routine in each of `places` (`placesOf`): here, when there's one; else each as its own
+ * job, so that one that fails or takes long holds up no other, a while apart. They're all set in
+ * one commit, and each is named by what started it and its space: tried again, none runs twice.
+ */
+export async function start(
+  ctx: Context,
+  routine: Routine,
+  run: Start,
+  places: string[],
+): Promise<Ran> {
+  const system = ctx.as();
+  // Started before, when it ran in one place: it goes on there.
+  const begun = places.length > 1 &&
+    await system.db.collection<RoutineRun>("routineRun").findOne({ _id: run.id });
+  if (begun) return await fire(ctx, routine, run, begun.in);
+  if (places.length === 1) return await fire(ctx, routine, run, places[0]);
+  if (!places.length) {
+    return { run: run.id, outcome: "forbidden", error: "None of its spaces is in use." };
+  }
+  const number = (routine.runs ?? 0) + 1;
+  await system.db.collection("routine").updateOne({ _id: routine._id }, { $inc: { runs: 1 } });
+  const now = Date.now();
+  await ctx.transaction((tx) => {
+    for (const [i, place] of places.entries()) {
+      const id = `${run.id}|${place}`;
+      tx.schedule(
+        "routine.go",
+        { routine: routine._id, in: place, start: { ...run, id, number } },
+        {
+          at: now + i * PACE,
+          id: `routine.go:${id}`,
+        },
+      );
+    }
+    return Promise.resolve();
+  });
+  return { run: run.id, outcome: "running", places: places.length };
+}
 
 /** How a run ended, as it's kept. */
 type Ended = Pick<
@@ -73,11 +131,18 @@ type Ended = Pick<
   "outcome" | "thread" | "message" | "output" | "call" | "started" | "error" | "note"
 >;
 
-export async function fire(ctx: Context, routine: Routine, run: Start): Promise<Ran> {
+/** One run, at `place`: a space, or where a chat several see is. */
+export async function fire(
+  ctx: Context,
+  routine: Routine,
+  run: Start,
+  place: string,
+): Promise<Ran> {
   const system = ctx.as();
   // What led here (none, for a person's own "Run now", or time): it doesn't start again from itself.
-  if (routinesOf(ctx.actor).includes(routine._id)) return await refused(system, routine);
+  if (routinesOf(ctx.actor).includes(routine._id)) return await refused(system, routine, place);
   const at = new Date().toISOString();
+  const key = keyOf(routine, place, run.about);
   const begun = await system.transaction(async (tx) => {
     const runs = tx.db.collection<RoutineRun>("routineRun");
     const found = await runs.findOne({ _id: run.id });
@@ -85,12 +150,12 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
     await runs.insertOne({
       _id: run.id,
       routine: routine._id,
-      in: routine.in,
+      in: place,
       at,
       ...(run.due ? { due: run.due } : {}),
       ...(run.event ? { event: run.event } : {}),
       ...(run.about?.ref ? { about: run.about.ref } : {}),
-      ...(run.key !== undefined ? { key: run.key } : {}),
+      ...(key !== undefined ? { key } : {}),
       ...(run.by ? { by: run.by } : {}),
       outcome: "running",
     });
@@ -106,18 +171,22 @@ export async function fire(ctx: Context, routine: Routine, run: Start): Promise<
     origin: originFor(routine),
     ...heldBy(ctx.actor),
     ...(theirs ? {} : { byEvent: true }),
-    in: routine.in,
+    in: place,
   });
+  const it: One = { routine, run, place, at, ...(key !== undefined ? { key } : {}) };
   let ended: Ended;
   try {
-    ended = await done(ctx, running, routine, run, at);
+    ended = await done(ctx, running, it);
   } catch (error) {
     // Not a refusal: it's tried again, from its start.
     await system.db.collection("routineRun").deleteOne({ _id: run.id });
     throw error;
   }
-  return await end(system, routine, run.id, at, ended, true);
+  return await end(system, routine, run.id, ended, run.number === undefined);
 }
+
+/** A run as it goes: which, where, when, and the chat of its own it posts in (`key`). */
+type One = { routine: Routine; run: Start; place: string; at: string; key?: string };
 
 /** What an actor's work is held to when an agent from outside is behind it, for what it sets off. */
 export function heldBy(actor: Actor | undefined): Partial<Pick<Actor, "outside">> {
@@ -149,12 +218,12 @@ const ran = (run: string, of: Pick<RoutineRun, "outcome" | "thread" | "error">):
 });
 
 /** One its own work set off, which doesn't start: counted with the others of its hour. */
-async function refused(system: Context, routine: Routine): Promise<Ran> {
+async function refused(system: Context, routine: Routine, place: string): Promise<Ran> {
   const at = new Date().toISOString();
-  const run = `${routine._id}@loop:${at.slice(0, 13)}`;
+  const run = `${routine._id}@loop:${at.slice(0, 13)}|${place}`;
   const error = "Its own work set it off: it didn't start.";
   await system.db.collection("routineRun").updateOne({ _id: run }, {
-    $set: { routine: routine._id, in: routine.in, outcome: "refused", at, error },
+    $set: { routine: routine._id, in: place, outcome: "refused", at, error },
     $inc: { times: 1 },
   }, { upsert: true });
   return { run, outcome: "refused", error };
@@ -168,25 +237,23 @@ async function unable(
   system: Context,
   running: Context,
   routine: Routine,
+  place: string,
 ): Promise<Ended | undefined> {
-  if (await may(running, "write", routine.in)) return undefined;
+  if (await may(running, "write", place)) return undefined;
   const name = await makerOf(system, routine);
   return {
     outcome: "forbidden",
-    error: `${name} can't write in this space anymore, and the routine sends as them.`,
+    error: routine.in.length === 1 && routine.in[0] === place
+      ? `${name} can't write in this space anymore, and the routine sends as them.`
+      : `${name} can't write here, and the routine sends as them.`,
   };
 }
 
 /** Does what the routine does, as its maker where it runs (`running`); a refusal is how it ended. */
-async function done(
-  ctx: Context,
-  running: Context,
-  routine: Routine,
-  run: Start,
-  at: string,
-): Promise<Ended> {
+async function done(ctx: Context, running: Context, it: One): Promise<Ended> {
+  const { routine, run, place } = it;
   const system = ctx.as();
-  const out = await unable(system, running, routine);
+  const out = await unable(system, running, routine, place);
   if (out) return out;
   // What started it, its maker reads too: the event's words are no way round the rules.
   const { ref, gone } = run.about ?? {};
@@ -197,9 +264,9 @@ async function done(
     };
   }
   try {
-    if (routine.tool) return await called(system, running, routine, run, at);
-    if (routine.routine) return await chained(running, routine, run);
-    return await sent(system, running, routine, run, at);
+    if (routine.tool) return await called(system, running, it);
+    if (routine.routine) return await chained(running, it);
+    return await sent(system, running, it);
   } catch (error) {
     const code = (error as { code?: string }).code;
     if (!code) throw error;
@@ -210,39 +277,48 @@ async function done(
   }
 }
 
-/** The chat a run posts in, while it's still there and still in its space; and one it had, gone. */
-async function chatOf(system: Context, routine: Routine, run: Start) {
-  const [last] = routine.post === "card" && run.key !== undefined
-    ? await system.db.collection<RoutineRun>("routineRun").find(
-      { routine: routine._id, key: run.key, thread: { $exists: true } },
+/**
+ * The chat a run posts in, while it's there and seen where it runs: the one it was made for, else
+ * its last run's here; and, of those it had, that they're gone.
+ */
+async function chatOf(system: Context, { routine, place, key }: One) {
+  const last = async () =>
+    key === undefined ? undefined : (await system.db.collection<RoutineRun>("routineRun").find(
+      { routine: routine._id, key, thread: { $exists: true } },
       { sort: { at: -1 }, limit: 1 },
-    )
-    : [];
-  const had = routine.post === "same" ? routine.thread : last?.thread;
-  if (!had) return {};
-  const chat = await system.db.collection<Thread>("thread").findOne({ _id: had });
-  return chat && placeIn(chat) === routine.in ? { into: chat._id } : {
-    note: "Its chat was gone or moved to another space, so it started a new one.",
-  };
+    ))[0]?.thread;
+  let had = false;
+  for (const one of [() => routine.post === "same" ? routine.thread : undefined, last]) {
+    const id = await one();
+    if (!id) continue;
+    had = true;
+    const chat = await system.db.collection<Thread>("thread").findOne({ _id: id });
+    const at = chatPlace(chat);
+    if (at !== undefined && (at === place || sees(await listOf(at, system), place))) {
+      return { into: id };
+    }
+  }
+  return had && only(routine.in) !== undefined
+    ? { note: "Its chat was gone or moved to another space, so it started a new one." }
+    : {};
 }
 
 /** What a run's new chat is called: named for the run or what started it, else the routine's name. */
-const titleOf = (routine: Routine, run: Start, at: string) =>
-  routine.post === "same" ? routine.name : chatTitle(routine, run.due ?? at, run.about);
+const titleOf = ({ routine, run, at }: One) =>
+  routine.post === "same" ? routine.name : chatTitle(
+    { ...routine, ...(run.number === undefined ? {} : { runs: run.number - 1 }) },
+    run.due ?? at,
+    run.about,
+  );
 
 /** Its message, sent to its agent, with what started it after what it asks. */
-async function sent(
-  system: Context,
-  running: Context,
-  routine: Routine,
-  run: Start,
-  at: string,
-): Promise<Ended> {
-  const { into, note } = await chatOf(system, routine, run);
+async function sent(system: Context, running: Context, it: One): Promise<Ended> {
+  const { routine, run, place } = it;
+  const { into, note } = await chatOf(system, it);
   const text = filled(routine.text!, run.about);
   const { thread, message } = await running.call<{ thread: string; message: string }>("chat.send", {
     // A new chat each run is named for the run, until its agent names it for what it found.
-    ...(into ? { thread: into } : { in: routine.in, title: titleOf(routine, run, at) }),
+    ...(into ? { thread: into } : { in: place, title: titleOf(it) }),
     text: run.about ? `${text}\n\n${contentOf(run.about)}` : text,
     to: [routine.agent],
     via: viaOf(routine),
@@ -250,10 +326,11 @@ async function sent(
   return { outcome: "sent", thread, message, ...(note ? { note } : {}) };
 }
 
-/** The routine it runs, about what started this one: whether it started. */
-async function chained(running: Context, routine: Routine, run: Start): Promise<Ended> {
+/** The routine it runs, where it is, about what started this one: whether it started. */
+async function chained(running: Context, { routine, run, place }: One): Promise<Ended> {
   const other = await running.call<Ran>("routine.run", {
     routine: routine.routine,
+    in: place,
     after: run.id,
     ...(run.about?.ref ? { about: run.about.ref } : {}),
   });
@@ -267,15 +344,10 @@ async function chained(running: Context, routine: Routine, run: Start): Promise<
 }
 
 /** Its tool, called with no agent, and shown in its chat as a call. */
-async function called(
-  system: Context,
-  running: Context,
-  routine: Routine,
-  run: Start,
-  at: string,
-): Promise<Ended> {
+async function called(system: Context, running: Context, it: One): Promise<Ended> {
+  const { routine, run, place } = it;
   const { name, input: given = {} } = routine.tool!;
-  if (!Object.hasOwn(await toolsIn(running, routine.in), name)) {
+  if (!Object.hasOwn(await toolsIn(running, place), name)) {
     throw invalid(
       byEvent(running.actor)
         ? `The tool "${name}" isn't here for a run its maker didn't start: none of this space's ` +
@@ -283,12 +355,9 @@ async function called(
         : `None of this space's agents has the tool "${name}" anymore.`,
     );
   }
-  const { into, note } = await chatOf(system, routine, run);
+  const { into, note } = await chatOf(system, it);
   const thread = into ??
-    (await running.call<{ thread: string }>("chat.open", {
-      in: routine.in,
-      title: titleOf(routine, run, at),
-    })).thread;
+    (await running.call<{ thread: string }>("chat.open", { in: place, title: titleOf(it) })).thread;
   const input = filledIn(given, run.about) as Record<string, unknown>;
   const ended = await call(system, running, routine, {
     run: run.id,
@@ -313,9 +382,10 @@ async function call(
     input: at.input,
     at: { agent: routine.name, thread: at.thread, trigger: at.run, callId: at.id, run: at.run },
   });
+  const chat = await system.db.collection<Thread>("thread").findOne({ _id: at.thread });
   await system.db.collection("message").replaceOne({ _id: at.run }, {
     thread: at.thread,
-    in: routine.in,
+    in: chatPlace(chat) ?? running.in,
     from: routine.by,
     to: [],
     private: true,
@@ -335,31 +405,22 @@ async function call(
     : { ...shown, outcome: "done", output: output.slice(0, KEPT) };
 }
 
-/** A run ended, or waits: written on it and on its routine, counted when it's new (`first`). */
+/** A run ended, or waits: written on it, and counted on its routine when it's new (`first`). */
 async function end(
   system: Context,
   routine: Routine,
   run: string,
-  at: string,
   ended: Ended,
   first: boolean,
 ): Promise<Ran> {
-  const { outcome, thread, error } = ended;
-  const next = timing(routine.schedule, Date.now(), routine.since).next;
   await system.transaction(async (tx) => {
     await tx.db.collection("routineRun").updateOne({ _id: run }, {
       $set: ended,
       ...(ended.call ? {} : { $unset: { call: "" } }),
     });
-    await tx.db.collection("routine").updateOne({ _id: routine._id }, {
-      $set: {
-        last: { at, outcome, ...(thread ? { thread } : {}), ...(error ? { error } : {}) },
-        ...(next && !routine.paused ? { next } : {}),
-        ...(routine.post === "same" && thread ? { thread } : {}),
-      },
-      ...(!next || routine.paused ? { $unset: { next: "" } } : {}),
-      ...(first ? { $inc: { runs: 1 } } : {}),
-    });
+    if (first) {
+      await tx.db.collection("routine").updateOne({ _id: routine._id }, { $inc: { runs: 1 } });
+    }
   });
   // Answered already, while its tool was still ending: it goes on from here.
   if (ended.call) {
@@ -392,7 +453,7 @@ export async function goOn(system: Context, asked: Approval): Promise<Ran | unde
   if (!mine.modifiedCount && !(system.retry && run.outcome === "running")) return undefined;
   if (asked.status !== "allowed") {
     const error = `The answer was no: ${asked.text ?? asked.detail}`;
-    return await end(system, routine, run._id, run.at, {
+    return await end(system, routine, run._id, {
       outcome: "refused",
       thread: run.thread,
       error,
@@ -407,9 +468,9 @@ export async function goOn(system: Context, asked: Approval): Promise<Ran | unde
     in: run.in,
   });
   // They may have left the space, or lost their role there, while it waited.
-  const out = await unable(system, running, routine);
+  const out = await unable(system, running, routine, run.in);
   if (out) {
-    return await end(system, routine, run._id, run.at, { ...out, thread: run.thread }, false);
+    return await end(system, routine, run._id, { ...out, thread: run.thread }, false);
   }
   const ended = await call(system, running, routine, {
     run: run._id,
@@ -418,5 +479,5 @@ export async function goOn(system: Context, asked: Approval): Promise<Ran | unde
     name: run.call.name,
     input: run.call.input,
   });
-  return await end(system, routine, run._id, run.at, ended, false);
+  return await end(system, routine, run._id, ended, false);
 }

@@ -7,10 +7,10 @@
  * never in a new one, which starts with the plugin by itself.
  */
 import { defineAction, invalid } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
+import { ALL, GUESTS } from "pairz/features/spaces/contract";
 import type { PluginDefaults } from "../contract.ts";
 import { pluginsOf } from "../lib/offered.ts";
-import { byOf, teamFrom } from "../lib/org.ts";
+import { answersIn, byOf } from "../lib/answers.ts";
 import { digestOf, hashOf, installId, installsOf } from "../lib/record.ts";
 import { before } from "../lib/start.ts";
 import { termsOf } from "../lib/terms.ts";
@@ -33,7 +33,8 @@ export default defineAction({
       );
     }
     const system = ctx.as();
-    const _id = installId(manifest.name, ORG);
+    const list = [ALL, GUESTS];
+    const _id = installId(manifest.name, list);
     const uses = manifest.uses ?? [];
     const hashes = async (of: (agent: string) => unknown) =>
       Object.fromEntries(
@@ -45,28 +46,35 @@ export default defineAction({
       said: { uses: await hashes((agent) => agent) },
       agreed: await termsOf(plugin),
     };
+    // Agents every space had by themselves are the plugin's to bring from now on: each works where
+    // it did, and where somebody said otherwise, as they said.
+    const said = (await system.db.collection("agent").find({ _id: { $in: uses } }))
+      .map(({ _id }) => _id);
+    for (const id of uses.filter((one) => !said.includes(one))) {
+      await system.call("seen.set", { on: "agent", id, in: list });
+    }
     const digest = await digestOf(plugin);
     const at = new Date().toISOString();
     const installs = installsOf(system);
+    const parts = { uses: Object.fromEntries(uses.map((agent) => [agent, agent])) };
     if (!await installs.findOne({ _id })) {
       await installs.insertOne({
         _id,
+        in: list,
         plugin: manifest.name,
         title: manifest.title,
         version: manifest.version,
         digest,
-        scope: "org",
-        space: ORG,
         by: byOf(ctx),
         state: "installed",
-        parts: { uses: Object.fromEntries(uses.map((agent) => [agent, agent])) },
+        parts,
         ...written,
         found: {},
-        team: teamFrom(plugin),
         at,
         installed: at,
       });
     }
+    await answersIn(system, plugin, { in: list, parts }, false);
     await before(ctx);
     return { install: _id };
   },

@@ -10,12 +10,11 @@ import type { Install, Named, Offer, Update } from "../contract.ts";
 import { differences } from "./differ.ts";
 import { change, mustWork } from "./install.ts";
 import type { Part, PartKind } from "./kinds/kind.ts";
-import { putAway, spacesOf, teamFrom } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
-import { digestOf, installId, installsOf, save } from "./record.ts";
+import { digestOf, installsOf, save } from "./record.ts";
 import {
-  above,
   changedSince,
+  missing,
   nameOf,
   partsOf,
   placeOf,
@@ -38,7 +37,7 @@ const named = ({ kind, part }: Pick<Held, "kind" | "part">): Named => ({
 async function heldOf(ctx: Context, plugin: Plugin, record: Install): Promise<Held[]> {
   const place = await placeOf(ctx, plugin, record);
   return await Promise.all(
-    partsOf(plugin, record).map(async (one) => ({
+    partsOf(plugin).map(async (one) => ({
       ...one,
       standing: await standingOf(ctx, one, record, place),
     })),
@@ -80,13 +79,9 @@ async function changesOf(ctx: Context, plugin: Plugin, record: Install) {
   };
 }
 
-/** The spaces that use one of the whole org's and are in use: it's brought to each. */
-async function inUse(ctx: Context, record: Install): Promise<Install[]> {
-  if (record.scope !== "org") return [];
-  const all = await spacesOf(ctx, record._id);
-  const away = await putAway(ctx, all.map((one) => one.space));
-  return all.filter((one) => !away.has(one.space));
-}
+/** Whether there's anything to bring to an install: another version, or parts it hasn't yet. */
+export const behind = async (plugin: Plugin, record: Install): Promise<boolean> =>
+  await digestOf(plugin) !== record.digest || missing(plugin, record);
 
 /** What the version offered would do to an install, and what's offered of the one that's there. */
 export async function updateOf(
@@ -94,82 +89,46 @@ export async function updateOf(
   plugin: Plugin,
   record: Install,
 ): Promise<{ update?: Update; offers: Offer[] }> {
-  if (await digestOf(plugin) === record.digest) {
+  if (!await behind(plugin, record)) {
     return { offers: offersOf(await heldOf(ctx, plugin, record)) };
   }
-  const all: Awaited<ReturnType<typeof changesOf>>[] = [];
-  for (const one of [record, ...await inUse(ctx, record)]) {
-    all.push(await changesOf(ctx, plugin, one));
-  }
-  /** Each part once, however many spaces have it. */
-  const once = (list: "adds" | "changes" | "drops" | "keeps") => [
-    ...new Map(all.flatMap((one) => one[list]).map((one) => [one.part, one])).values(),
-  ];
   const asks = asksOf(record.agreed, await termsOf(plugin));
   return {
     update: {
       version: plugin.manifest.version,
-      adds: once("adds"),
-      changes: once("changes"),
-      drops: once("drops"),
-      keeps: once("keeps"),
+      ...await changesOf(ctx, plugin, record),
       ...(asks ? { asks } : {}),
     },
     offers: [],
   };
 }
 
-/**
- * Brings what's installed in `space` to the version offered, as the caller;
- * the whole org's, in `*`, then in every space that uses it, each in a
- * transaction of its own: chats go on meanwhile, and one that's cut short
- * goes on with the spaces left when it's asked again. A space that was put
- * away then is brought up to date by those who manage it, once it's back:
- * what the version asks was agreed to for the org.
- */
+type How = { confirm?: string; take?: string[]; running?: boolean };
+
+/** Brings an install to the version offered, as the caller. */
 export async function update(
   ctx: Context,
   plugin: Plugin,
-  space: string,
-  how: { confirm?: string; take?: string[] } = {},
+  record: Install,
+  how: How = {},
 ): Promise<Install> {
-  const { name } = plugin.manifest;
-  const before = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
-  const digest = await digestOf(plugin);
-  let record = before;
-  if (record?.state !== "installed" || record.digest !== digest || how.take?.length) {
-    await mustWork(ctx, plugin);
-    record = await change(ctx, plugin, { work: "update", space, ...how });
-  }
-  for (const one of await inUse(ctx, record)) {
-    if (one.digest !== digest) {
-      await change(ctx, plugin, { work: "update", space: one.space });
-    }
-  }
-  return record;
+  if (!await behind(plugin, record) && !how.take?.length) return record;
+  await mustWork(ctx, plugin);
+  return await change(ctx, plugin, { work: "update", install: record._id, ...how });
 }
 
 /** Updating it, in `plugin.change`'s transaction. */
 export async function updating(
   ctx: Context,
   plugin: Plugin,
-  space: string,
-  { confirm, take = [] }: { confirm?: string; take?: string[] },
+  install: string,
+  { confirm, take = [], running }: How,
 ): Promise<Install> {
   const { name, title = name, version } = plugin.manifest;
-  const digest = await digestOf(plugin);
-  const record = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
-  if (record?.state !== "installed") {
-    throw failure("invalid", `“${title}” isn't installed here to update.`, { public: true });
-  }
-  if (record.digest === digest && !take.length) return record;
-  const over = await above(ctx, record);
-  if (over && record.digest !== digest && over.digest !== digest) {
-    throw failure("invalid", `Those who run the org update “${title}”, for every space.`, {
-      public: true,
-    });
-  }
-  const parts = partsOf(plugin, record).map(({ kind, part }) => nameOf(kind.kind, part.key));
+  const record = await installsOf(ctx).findOne({ _id: install }) as Install | null;
+  if (record?.state !== "installed") throw notInstalled(title);
+  if (!await behind(plugin, record) && !take.length) return record;
+  const parts = partsOf(plugin).map(({ kind, part }) => nameOf(kind.kind, part.key));
   const unknown = take.filter((one) => !parts.includes(one));
   if (unknown.length) {
     throw failure("invalid", `“${title}” has no part called ${unknown.join(", ")}.`, {
@@ -177,7 +136,7 @@ export async function updating(
     });
   }
   const agreed = await termsOf(plugin);
-  const asks = asksOf((over ?? record).agreed, agreed);
+  const asks = asksOf(record.agreed, agreed);
   if (asks && confirm !== version) {
     throw failure(
       "needs_confirm",
@@ -186,8 +145,17 @@ export async function updating(
       { public: true, detail: { version } },
     );
   }
-  const now = { version, title, digest, agreed, updated: new Date().toISOString() };
-  if (record.team) record.team = teamFrom(plugin);
-  await settle(ctx, plugin, Object.assign(record, now), { take });
+  const now = {
+    version,
+    title,
+    digest: await digestOf(plugin),
+    agreed,
+    updated: new Date().toISOString(),
+  };
+  await settle(ctx, plugin, Object.assign(record, now), { take, running });
   return await save(ctx, record);
 }
+
+/** What's said of an update to what isn't there. */
+export const notInstalled = (title: string) =>
+  failure("invalid", `“${title}” isn't installed here to update.`, { public: true });

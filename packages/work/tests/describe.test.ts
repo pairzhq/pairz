@@ -12,10 +12,26 @@ import { columnActions, documents, workflows } from "../mod.ts";
 test("describe: workflows' collections, Actions and tools; listable", async () => {
   const b = await describe(workflows);
   assertEquals(b.requires, ["chat", "spaces"]);
-  assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["card", true], ["workflow", true]]);
-  // An upgrade is a deploy's, and what says a document the other way, other features': nobody calls
-  // them.
-  const own = ["board.upgradeStages", "workflow.renamed"];
+  assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["card", true], ["cardLink", false], [
+    "workflow",
+    true,
+  ]]);
+  // An upgrade is a deploy's, and the rest are other features' and workflows' own: nobody calls them.
+  const own = [
+    "board.upgradeStages",
+    "card.follow",
+    "card.gone",
+    "card.link",
+    "card.linked",
+    "card.place",
+    "card.seen",
+    "workflow.renamed",
+    "workflow.seen",
+  ];
+  assertEquals(
+    b.actions.filter((a) => a.callers?.person !== "yes").map((a) => a.name).sort(),
+    own,
+  );
   for (const a of b.actions.filter((a) => !own.includes(a.name))) {
     assertEquals(
       [
@@ -38,7 +54,10 @@ test("describe: workflows' collections, Actions and tools; listable", async () =
 test("describe: documents' Actions are people's, and it's listable", async () => {
   const d = await describe(documents);
   assertEquals(d.requires, ["chat", "spaces"]);
-  for (const a of d.actions) assertEquals([a.callers?.contact, a.callers?.anonymous], ["no", "no"]);
+  // `document.seen` is the code's own: who sees a doc is set by `seen.set`.
+  for (const a of d.actions.filter((a) => a.name !== "document.seen")) {
+    assertEquals([a.callers?.contact, a.callers?.anonymous], ["no", "no"], a.name);
+  }
   assert(d.listing.listable);
 });
 

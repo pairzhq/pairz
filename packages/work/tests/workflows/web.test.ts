@@ -8,7 +8,8 @@
  */
 import assert from "node:assert/strict";
 import { test } from "pairz/testing";
-import type { Card, Workflow, WorkflowField } from "../../features/workflows/contract.ts";
+import { among } from "../../features/workflows/lib/among.ts";
+import type { Card, Links, Workflow, WorkflowField } from "../../features/workflows/contract.ts";
 import {
   byColumn,
   dueShown,
@@ -29,7 +30,8 @@ import {
 
 const card = (over: Partial<Card>): Card => ({
   _id: "c",
-  in: "s",
+  in: ["s"],
+  own: ["s"],
   workflow: "b",
   column: "todo",
   order: 1024,
@@ -94,11 +96,11 @@ test("who someone is, and the space's people in order: you, people, then agents"
   assert.equal(someoneOf("person:ana@example.com", team, "ana@example.com").name, "ana (you)");
   const people = peopleOf(
     [
-      { member: "agent:north" },
-      { member: "person:zoe@example.com" },
-      { member: "person:ana@example.com" },
-      { member: "space:other" },
-      { member: "person:bob@example.com" },
+      { key: "agent:north", in: [] },
+      { key: "person:zoe@example.com", in: [] },
+      { key: "person:ana@example.com", in: [] },
+      { key: "space:other", in: [] },
+      { key: "person:bob@example.com", in: [] },
     ],
     team,
     "ana@example.com",
@@ -120,7 +122,7 @@ test("people by their profiles' names; the id someone signed in with never shows
     "Dee Ray (you)",
   );
   const people = peopleOf(
-    [{ member: "person:google:1139" }, { member: "person:ana" }],
+    [{ key: "person:google:1139", in: [] }, { key: "person:ana", in: [] }],
     undefined,
     undefined,
     [],
@@ -152,7 +154,7 @@ test("filters keep cards with every word, one of the owners, one of the labels",
 test("cards by column, in order, with a move on its way shown where it goes", () => {
   const workflow: Workflow = {
     _id: "b",
-    in: "s",
+    in: ["s"],
     name: "Plan",
     columns: [{ id: "todo", name: "To do", stage: "todo" }, {
       id: "done",
@@ -191,8 +193,8 @@ const FIELDS: WorkflowField[] = [
 
 test("a card shows the first two of its workflow's fields it has a value for", () => {
   const shown = (fields: Card["fields"]) =>
-    onTile(FIELDS, card({ fields })).map(({ field, value }) =>
-      `${field.name} ${valueShown(field, value, "2026-10-29")}`
+    onTile(FIELDS, card({ fields }), "2026-10-29").map(({ field, text }) =>
+      `${field.name} ${text}`
     );
   assert.deepEqual(shown(undefined), []);
   assert.deepEqual(shown({ site: "https://www.example.com/", pages: 12500.5, size: "s" }), [
@@ -211,6 +213,69 @@ test("a card shows the first two of its workflow's fields it has a value for", (
   );
 });
 
+test("a card shows what it points to by title, and never one its reader can't see", () => {
+  const fields: WorkflowField[] = [
+    { id: "epic", name: "Epic", type: "card" },
+    { id: "needs", name: "Needs", type: "card", many: true },
+  ];
+  const to = (field: string, _id: string, title?: string) => ({
+    _id,
+    field,
+    ...(title
+      ? { card: { _id, title, own: ["s"], workflow: { _id: "b", name: "Jobs" }, column: "To do" } }
+      : {}),
+  });
+  const shown = onTile(
+    fields,
+    card({}),
+    "2026-10-29",
+    [
+      to("needs", "1", "Paper"),
+      to("needs", "2"),
+      to("epic", "3"),
+    ] as Links["to"],
+  );
+  assert.deepEqual(shown.map(({ field, text }) => [field.name, text]), [
+    ["Epic", "A card you can't see"],
+    ["Needs", "Paper +1"],
+  ]);
+});
+
+test("in the org, filters by whose cards are: a space's, those for all included", () => {
+  const cards = [
+    card({ _id: "a", own: ["alpha"] }),
+    card({ _id: "b", own: ["beta"] }),
+    card({ _id: "ab", own: ["alpha", "beta"] }),
+    card({ _id: "all", own: ["*", "-", "-beta"] }),
+  ];
+  const ids = (spaces: string[]) =>
+    cards.filter((c) => kept(c, { ...NO_FILTERS, spaces })).map((c) => c._id).join(" ");
+  assert.equal(ids(["alpha"]), "a ab all");
+  assert.equal(ids(["beta"]), "b ab");
+  assert.equal(ids(["alpha", "beta"]), "a b ab all");
+  assert.equal(filtering({ ...NO_FILTERS, spaces: ["beta"] }), true);
+});
+
+test("who a card can go to: those in a space that sees it", () => {
+  const person = (spaces: string[], role?: "member" | "guest") => ({
+    ...(role ? { role } : {}),
+    in: spaces.map((space) => ({ space, role: "editor" })),
+  });
+  const agent = (...seen: string[]) => ({ in: [], seen });
+  assert.ok(among(["alpha"], person(["alpha"], "member")));
+  assert.ok(!among(["alpha"], person(["beta"], "member")));
+  assert.ok(among(["*"], person([], "member")));
+  // A guest is in their space alone, and only what names it, or guests, is theirs.
+  assert.ok(!among(["*"], person(["alpha"], "guest")));
+  assert.ok(among(["*", "*guests"], person(["alpha"], "guest")));
+  assert.ok(among(["alpha"], person(["alpha"], "guest")));
+  assert.ok(!among(["*", "-", "-hr"], person(["hr"], "member")));
+  // An agent works where its own list says.
+  assert.ok(among(["alpha"], agent("*")));
+  assert.ok(among(["*"], agent("alpha")));
+  assert.ok(!among(["beta"], agent("alpha")));
+  assert.ok(!among(["hr"], agent("*", "-", "-hr")));
+});
 test("filters by the workflow's choices and checkboxes, and by the words in its fields", () => {
   const cards = [
     card({ _id: "1", fields: { size: "s", ok: true, site: "https://example.com/shop" } }),

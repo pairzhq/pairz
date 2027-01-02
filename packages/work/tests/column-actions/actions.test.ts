@@ -17,6 +17,7 @@ import { tempFile, test } from "pairz/testing";
 import { columnActions } from "../../mod.ts";
 import { entering } from "../../contract.ts";
 import { ana, bob, cy, failure, join, peekAs, start, stores } from "../workflows/start.ts";
+import { placed, works } from "../../../../features/spaces/tests/placed.ts";
 
 const everyStore = { ...stores, sqlite: () => sqliteStore({ path: tempFile(".sqlite") }) };
 
@@ -72,7 +73,7 @@ async function jobs(make: () => Store | Promise<Store>) {
   told = [];
   answers = [];
   stamped = [];
-  const rt = await start(make, [routines, columnActions, app]);
+  const rt = await start(make, [routines, columnActions, placed, app]);
   const { space } = await rt.call<{ space: string }>("space.create", { name: "Work" }, {
     actor: ana,
   });
@@ -298,11 +299,7 @@ for (const [name, make] of Object.entries(everyStore)) {
       assert.equal((await at.listed(mine)).by, "bob");
 
       // An agent from outside, asked by a writer, has no way to make one.
-      await at.rt.call("member.set", {
-        space: at.space,
-        member: { kind: "agent", id: "hired" },
-        role: "editor",
-      }, { actor: ana });
+      await works(at.rt, "hired", at.space);
       const wanted = { text: "Hi", schedule: entering(at.workflow, "done") };
       await at.rt.call("chat.send", {
         in: at.space,

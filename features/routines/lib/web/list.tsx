@@ -1,10 +1,13 @@
 /**
- * A space's routines (kind `routines`: its Routines tab, item `{ _id }`,
- * the space): each one who it asks, when, when it runs next ("in 3 hours",
- * "Mon, 9:00 AM") and how its last run went, opening its page; "Run now",
- * pausing, resuming, changing and deleting it from its row, for its maker
- * and those who manage the space. Those who may write there make one (from
- * scratch or an example). With none yet, it says what a routine is with
+ * The routines that run in a space, or all the org's (kind `routines`: the
+ * Routines tab, item `{ _id }`, the space or `"*"`; the page's filter,
+ * `hints.space`): each one who it asks, when, who sees it when that's more
+ * than the place shown, when it runs next ("in 3 hours",
+ * "Mon, 9:00 AM") and how its last run there went, opening its page; "Run
+ * now" (in the space shown), pausing, resuming, changing and deleting it
+ * from its row, for its maker and who manages where it runs. Those who may
+ * write there make one (from scratch or an example); in the org's page, who
+ * runs the org, for every space. With none yet, it says what a routine is with
  * examples to start from. In a side panel, the same, compact.
  */
 import { type ReactNode, useEffect, useState } from "react";
@@ -32,6 +35,8 @@ import { NewRoutine } from "./new.tsx";
 import {
   type Example,
   EXAMPLES,
+  type Place,
+  placeName,
   routinePath,
   standingOf,
   threadPath,
@@ -40,11 +45,8 @@ import {
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-const placeName = (p: Pick<Place, "name" | "kind">) => p.kind === "personal" ? "Personal" : p.name;
+import { ALL } from "../../../spaces/contract.ts";
+import { SeenTag } from "../../../spaces/contract.web.ts";
 
 /** Now, again every half minute: what "in 3 hours" is said from. */
 export function useNow(): number {
@@ -61,14 +63,18 @@ const lastSaid = (outcome: NonNullable<Listed["last"]>["outcome"]) =>
   outcome === "waiting" ? say("waiting") : WRONG.includes(outcome) ? "Failed" : "Ran";
 
 export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  const routines = ctx.db.collection("routine").query<Listed[]>("list", { in: space }).value;
-  const team = ctx.db.collection("thread").query<Team>("agents", { in: space }).value;
+  const place = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  // What the org's page is filtered to, when it is.
+  const from = place === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : place;
+  const routines = ctx.db.collection("routine").query<Listed[]>("list", { in: from }).value;
+  const asked = [...new Set((routines ?? []).flatMap((r) => r.agent ?? []))].sort();
+  const team = ctx.db.collection("thread").query<Team>("agents", { in: place, names: asked }).value;
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const compact = ctx.hints.mode === "panel";
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
-  if (!routines || !team || !places || !starts) {
+  if (!routines || !team || !places || !seeing || !starts) {
     return (
       <div className="routines" aria-busy="true">
         {style}
@@ -76,27 +82,32 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
       </div>
     );
   }
-  const place = places.find((p) => p._id === space);
+  const at = places.find((p) => p._id === place);
   return (
     <>
       {style}
       <Routines
-        space={space}
-        where={place ? placeName(place) : "this space"}
-        writes={!!place?.can?.includes("write") && !place.archived}
+        ctx={ctx}
+        place={place}
+        from={from}
+        where={at ? placeName(at) : "this space"}
+        writes={place === ALL ? seeing.all : !!at?.can?.includes("write") && !at.archived}
         routines={routines}
         team={team}
         starts={starts}
         compact={compact}
-        call={ctx.call}
       />
     </>
   );
 };
 
 function Routines(
-  { space, where, writes, routines, team, starts, compact, call }: {
-    space: string;
+  { ctx, place, from, where, writes, routines, team, starts, compact }: {
+    ctx: ViewContext<ReactNode>;
+    /** Whose page it is: a space, or `"*"`, the org. */
+    place: string;
+    /** What's listed: that, or the space the org's page is filtered to. */
+    from: string;
     where: string;
     /** Whether the person may make routines here. */
     writes: boolean;
@@ -104,13 +115,18 @@ function Routines(
     team: Team;
     starts: Starts[];
     compact: boolean;
-    call: Call;
   },
 ): ReactNode {
+  const { call } = ctx;
+  const org = place === ALL;
+  // Where a chat opened from here is.
+  const chatIn = from === ALL ? undefined : from;
   const [making, setMaking] = useState<{ example?: Example }>();
   const [fresh, setFresh] = useState<string>();
   const [deleting, setDeleting] = useState<Listed>();
-  const [ran, setRan] = useState<{ name: string; thread?: string; error?: string }>();
+  const [ran, setRan] = useState<
+    { name: string; thread?: string; error?: string; places?: number }
+  >();
   const now = useNow();
   const here = localZone();
   const named = (id: string) => team.agents[id]?.name || id;
@@ -127,13 +143,13 @@ function Routines(
       open={!!making}
       onClose={() => setMaking(undefined)}
       size="lg"
-      title={`New routine in ${where}`}
+      title={org ? say("newForAll") : say("newFor", { place: where })}
       description="It asks an agent here on a schedule, as you."
     >
       {making
         ? (
           <NewRoutine
-            space={space}
+            space={place}
             team={team}
             others={routines}
             starts={starts}
@@ -162,9 +178,14 @@ function Routines(
             : null}
         >
           A routine sends a message to an agent on a schedule: every weekday at 9:00, ask{" "}
-          {team.here[0] ? `@${team.here[0]}` : "an agent"}{" "}
-          for the news. It runs as whoever made it, and each run's answer lands in {where}'s chats.
-          {!writes ? ` Those who may write in ${where} make them.` : ""}
+          {team.here[0] ? `@${team.here[0]}` : "an agent"} for the news. It runs as whoever made it.
+          {" "}
+          {org ? say(writes ? "orgNone" : "orgWho") : (
+            <>
+              Each run's answer lands in {where}'s chats.
+              {!writes ? ` Those who may write in ${where} make them.` : ""}
+            </>
+          )}
         </EmptyState>
         {writes && team.here.length
           ? (
@@ -201,7 +222,7 @@ function Routines(
         ? [{
           label: "Open its last chat",
           icon: "chat" as const,
-          href: threadPath(r.last.thread, space),
+          href: threadPath(r.last.thread, chatIn),
         }]
         : []),
       ...(r.editable
@@ -264,6 +285,7 @@ function Routines(
               {standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
             </span>
             <span className="routines-row-when">
+              <SeenTag ctx={ctx} value={r.in} here={from} />
               {whenSaid(r.schedule, starts, { here })} ·{" "}
               {r.tool ? say("usesTool", { tool: r.tool.name }) : r.routine ? say("runsRoutine") : (
                 <>
@@ -292,7 +314,7 @@ function Routines(
                   <a
                     className="routines-row-last"
                     data-tone={r.last.outcome}
-                    href={threadPath(r.last.thread, space)}
+                    href={threadPath(r.last.thread, chatIn)}
                     title="Open the chat it posted in"
                   >
                     {lastSaid(r.last.outcome)} <Time at={r.last.at} long />
@@ -327,12 +349,16 @@ function Routines(
   async function runNow(r: Listed) {
     setRan(undefined);
     try {
-      const done = await call<{ outcome: string; thread?: string; error?: string }>(
-        "routine.run",
-        { routine: r._id },
-      );
+      const done = await call<
+        { outcome: string; thread?: string; error?: string; places?: number }
+      >("routine.run", {
+        routine: r._id,
+        // From a space's page, in that space.
+        ...(r.in.length > 1 || r.in.includes(ALL) ? from === ALL ? {} : { in: from } : {}),
+      });
       setRan({
         name: r.name,
+        ...(done.places ? { places: done.places } : {}),
         ...(done.thread ? { thread: done.thread } : {}),
         ...(done.error ? { error: done.error } : {}),
       });
@@ -346,8 +372,10 @@ function Routines(
       {compact ? null : (
         <div className="routines-head">
           <p className="routines-intro">
-            Messages sent to agents here on a schedule, each as whoever made it. Each run's chat is
-            in Chats.
+            {org
+              ? `${say("orgIntro")} ${say(writes ? "orgNone" : "orgWho")}`
+              : "Messages sent to agents here on a schedule, each as whoever " +
+                "made it. Each run's chat is in Chats."}
           </p>
           {writes && team.here.length
             ? <Button variant="primary" icon="plus" onClick={() => make()}>New routine</Button>
@@ -364,7 +392,7 @@ function Routines(
               <>
                 {ran.thread
                   ? (
-                    <Button size="sm" icon="chat" href={threadPath(ran.thread, space)}>
+                    <Button size="sm" icon="chat" href={threadPath(ran.thread, chatIn)}>
                       Open the chat
                     </Button>
                   )
@@ -378,7 +406,9 @@ function Routines(
               </>
             }
           >
-            {ran.error ?? "Its message went to the agent; the answer comes in its chat."}
+            {ran.error ?? (ran.places
+              ? say("ranPlaces", { count: ran.places })
+              : "Its message went to the agent; the answer comes in its chat.")}
           </Notice>
         )
         : null}

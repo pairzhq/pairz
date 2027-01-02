@@ -12,7 +12,6 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 
 | Key | English |
 |---|---|
-| `columnActions.about` | What happens when a card is added to this column or moved into it, whoever does it. |
 | `columnActions.add` | Add an action |
 | `columnActions.another` | Add another |
 | `columnActions.as` | Runs as {name} |
@@ -28,12 +27,13 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `columnActions.count` | one: one action / other: {count} actions |
 | `columnActions.done` | done |
 | `columnActions.failed` | it didn't go |
+| `columnActions.findCard` | Find a card |
 | `columnActions.itsRuns` | Its runs |
 | `columnActions.left` | {name} left this space, so it can't run: someone who manages it can take it over. |
 | `columnActions.neverRan` | It hasn't run yet. |
 | `columnActions.noCards` | There's no card in this workflow to run it about. |
-| `columnActions.none` | Nothing yet. |
-| `columnActions.noneYours` | Nothing. Those who may change this workflow set it up. |
+| `columnActions.none` | Starts nothing. |
+| `columnActions.noneFound` | No card has that |
 | `columnActions.on` | On |
 | `columnActions.onFor` | Whether “{name}” is on |
 | `columnActions.openChat` | Open its chat |
@@ -63,16 +63,24 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.addField` | Add a field |
 | `workflows.addingCard` | Adding a card… |
 | `workflows.addOption` | Add an option |
+| `workflows.asTheir` | as its {field} |
+| `workflows.board` | Board |
 | `workflows.bringBack` | Bring back {name} |
 | `workflows.cancel` | Cancel |
+| `workflows.card` | Card |
+| `workflows.cards` | Cards |
+| `workflows.cardsOf` | Which workflow's cards it points to |
+| `workflows.cardsOfAny` | Cards of any workflow |
 | `workflows.changingCard` | Changing a card… |
 | `workflows.changingWorkflow` | Changing the workflow… |
 | `workflows.checkbox` | Checkbox |
 | `workflows.choice` | Choice |
 | `workflows.clearValue` | Clear {name} |
 | `workflows.close` | Close |
+| `workflows.columnName` | The column's name |
 | `workflows.date` | Date |
 | `workflows.fieldHolds` | What it holds |
+| `workflows.fieldMany` | Several cards |
 | `workflows.fieldName` | Its name |
 | `workflows.fieldNamePlaceholder` | Pages |
 | `workflows.fieldNumber` | Field {n} |
@@ -80,20 +88,26 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.fieldRequiredFirst` | Needed before a card leaves the first column |
 | `workflows.fields` | Fields |
 | `workflows.fieldsAbout` | What each card here says, besides its title, owner, labels and due date. The first two a card has show on the board. |
-| `workflows.fieldsMenu` | Fields… |
-| `workflows.fieldsOf` | The fields of {workflow} |
+| `workflows.findCard` | Find a card |
+| `workflows.findCardFor` | A card for {name} |
+| `workflows.findSpace` | Find a space |
+| `workflows.foundNone` | No card's title has that. |
 | `workflows.inUse` | Take it off anyway? |
 | `workflows.inUseConfirm` | Take it off |
 | `workflows.inUseKeep` | Keep it |
 | `workflows.link` | Link |
+| `workflows.linkedFrom` | Linked from |
 | `workflows.lookingAtWorkflows` | Looking at the workflows… |
 | `workflows.makingWorkflow` | Making a workflow… |
+| `workflows.moreSpaces` | one: one you can't see / other: {count} you can't see |
 | `workflows.moveDown` | Move {name} down |
 | `workflows.moveUp` | Move {name} up |
 | `workflows.movingCard` | Moving a card… |
 | `workflows.nameNeeded` | Give it a name. |
 | `workflows.needed` | Needed before it leaves {column} |
 | `workflows.no` | No |
+| `workflows.noCards` | There are no other cards yet. |
+| `workflows.noFields` | None. |
 | `workflows.notLink` | A link starts with https:// or http://. |
 | `workflows.notNumber` | That isn't a number. |
 | `workflows.noValue` | None |
@@ -103,16 +117,29 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.optionNeeded` | Give it an option. |
 | `workflows.optionNumber` | Option {n} |
 | `workflows.options` | Its options |
+| `workflows.ownerLeft` | {name} is in none of the spaces this card is for now, so nobody owns it. |
 | `workflows.readingWorkflow` | Reading the workflow… |
+| `workflows.rename` | Rename |
 | `workflows.save` | Save |
+| `workflows.seenBy` | Seen by |
+| `workflows.setup` | Setup |
+| `workflows.setupColumns` | Columns |
+| `workflows.setupColumnsAbout` | In order, each with the stage its cards are at, whatever its name: agents see what's doing or blocked by it. The same for every space that sees this workflow. |
+| `workflows.setupDelete` | Delete |
+| `workflows.setupDeleteAbout` | With every card in it, for everyone who sees it. It can't be brought back. |
+| `workflows.setupDeleteButton` | Delete workflow… |
+| `workflows.setupOthers` | Several spaces see this workflow, so only someone who may change things in each of them sets it up. |
+| `workflows.setupRead` | You can read this, but only its space's editors set it up. |
+| `workflows.setupSeen` | Seen by |
+| `workflows.setupSeenAbout` | The spaces that use this workflow, each with its own cards. One you take off no longer sees it; its cards stay as they are, and show again if you put it back. |
 | `workflows.showOlder` | Show older |
-| `workflows.stageAbout` | Its name is yours. Its stage says what its cards are to workflows and agents: they see what's doing or blocked without opening the workflow. |
+| `workflows.space` | Space |
+| `workflows.spaces` | Spaces |
 | `workflows.stageBacklog` | Backlog |
 | `workflows.stageBlocked` | Blocked |
 | `workflows.stageDoing` | Doing |
 | `workflows.stageDone` | Done |
-| `workflows.stageMenu` | Stage: {stage}… |
-| `workflows.stageOf` | What {column} stands for |
+| `workflows.stageOf` | The stage of {column} |
 | `workflows.stageReview` | In review |
 | `workflows.stageTodo` | To do |
 | `workflows.tab` | Workflows |
@@ -122,5 +149,16 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.text` | Text |
 | `workflows.thisField` | this field |
 | `workflows.thisOption` | this option |
+| `workflows.unseenCard` | A card you can't see |
+| `workflows.unseenCards` | one: A card you can't see / other: {count} cards you can't see |
+| `workflows.unseenWorkflow` | A workflow you can't see |
+| `workflows.watch` | Who sees every card |
+| `workflows.watchAbout` | Spaces that see every card here, whichever space it's for. |
+| `workflows.watching` | one: Under way: one card so far. / other: Under way: {count} cards so far. |
+| `workflows.watchNone` | No space |
+| `workflows.whose` | For |
+| `workflows.whoseAll` | Every space here |
+| `workflows.whoseFirst` | Say which space it's for. |
+| `workflows.whoseNone` | Which space? |
 | `workflows.workingOnWorkflow` | Working on a workflow… |
 | `workflows.yes` | Yes |

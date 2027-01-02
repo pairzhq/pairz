@@ -10,9 +10,10 @@ import { free } from "../lib/write.ts";
 
 export default defineAction({
   description: "Changes which spaces see a skill, and its files with it",
-  // No `allow`: only `seen.set` calls it, as the system.
+  // No `allow`: only `seen.set` calls it.
   atomic: true,
-  run: async (ctx, input: { id: string; in: string[] }) => {
+  run: async (given, input: { id: string; in: string[] }) => {
+    const ctx = given.as();
     const { id: _id, in: list } = input;
     const skill = (await ctx.db.collection<SkillDoc>("skill").findOne({ _id }))!;
     await free(ctx, list, skill.name, _id);

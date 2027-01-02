@@ -53,7 +53,10 @@ const text = { type: "string" } as const;
 const CONTACTS = 10_000;
 const app = defineFeature({
   name: "bench",
-  resources: { shared: { note: { part: "chat" }, chat: {} } },
+  resources: {
+    shared: { note: { part: "chat" }, chat: {} },
+    agents: { desk: { default: true } },
+  },
   collections: {
     note: defineCollection({
       schema: {
@@ -154,9 +157,8 @@ try {
   for (let from = 0; from < N; from += 5_000) await runtime.call("bench.fill", { from });
   for (const n of [10, 100, 500]) await runtime.call("bench.join", { who: `m${n}`, n });
   for (let from = 0; from < CONTACTS; from += 1_000) await runtime.call("bench.line", { from });
-  // The line's staff, and the agent that answers there.
+  // The line's staff; the agent that answers there works everywhere.
   await runtime.call("bench.seat", { member: "person:staff" });
-  await runtime.call("bench.seat", { member: "agent:desk" });
   await runtime.idle();
 
   const time = async (label: string, run: () => Promise<unknown>) => {

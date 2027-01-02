@@ -26,7 +26,12 @@ import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { env, temporary } from "pairz/testing";
 import { workflows } from "../../mod.ts";
-import { type Card, shownIn, type Workflow } from "../../features/workflows/contract.ts";
+import {
+  type Card,
+  type Links,
+  shownIn,
+  type Workflow,
+} from "../../features/workflows/contract.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
 
@@ -83,6 +88,21 @@ const peek = defineAction({
   }),
 });
 
+/** Puts documents in the store as they are, and reads what's on the record: as the system. */
+const put = defineAction({
+  input: { type: "object" },
+  run: async (ctx, { collection, docs }: { collection: string; docs: { _id: string }[] }) => {
+    for (const doc of docs) await ctx.db.collection(collection).insertOne(doc);
+  },
+});
+
+/** Everything of a collection its caller sees. */
+const read = defineAction({
+  input: { type: "object" },
+  allow: () => true,
+  run: (ctx, { collection }: { collection: string }) => ctx.db.collection(collection).find({}),
+});
+
 /** The runtime, with `more` features of a test's own after the app's. */
 export async function start(
   make: () => Store | Promise<Store>,
@@ -108,7 +128,7 @@ export async function start(
       workflows,
       defineFeature({
         name: "app",
-        actions: { "test.peek": peek },
+        actions: { "test.peek": peek, "test.put": put, "test.read": read },
         resources: {
           shared: { thread: {}, message: { drew: true } },
           provider: { s: { adapter: "s" } },
@@ -207,4 +227,70 @@ export async function finished(rt: Runtime, done: number) {
   }
   await add("Under way", "doing");
   return { space, workflow, ids, add };
+}
+
+export const person = (id: string): Actor => ({ kind: "person", id });
+
+/** Who's who in `org`: each one's spaces and role there, and their role in the org. */
+export const PEOPLE: Record<string, [org: string, spaces: Record<string, string>]> = {
+  ana: ["owner", {}],
+  al: ["member", { alpha: "manager" }],
+  bob: ["member", { alpha: "editor" }],
+  vic: ["member", { alpha: "viewer" }],
+  bea: ["member", { beta: "editor" }],
+  dee: ["member", { alpha: "editor", beta: "editor" }],
+  rita: ["member", { mgmt: "manager" }],
+  gus: ["guest", { alpha: "editor" }],
+  nia: ["member", {}],
+};
+
+/** The org, its spaces and people, straight in the store; and `made`, what each test starts from. */
+export async function org(
+  make: Parameters<typeof start>[0],
+  seen = ["alpha", "beta", "mgmt"],
+  more: Feature[] = [],
+) {
+  const rt = await start(make, more);
+  const put = (collection: string, docs: Record<string, unknown>[]) =>
+    rt.call("test.put", { collection, docs });
+  await put("space", [
+    ...["alpha", "beta", "mgmt"].map((id) => ({ _id: id, name: id, kind: "shared" })),
+  ]);
+  const member = (space: string, who: string, role: string) => ({
+    _id: `${space}|${who}`,
+    space,
+    member: who,
+    role,
+  });
+  await put("member", [
+    ...Object.entries(PEOPLE).flatMap(([id, [role, spaces]]) => [
+      member("*", `person:${id}`, role),
+      ...Object.entries(spaces).map(([space, r]) => member(space, `person:${id}`, r)),
+    ]),
+  ]);
+  const as = (actor: Actor | string) => ({
+    actor: typeof actor === "string" ? person(actor) : actor,
+  });
+  const call = <R = Record<string, unknown>>(who: Actor | string, action: string, input: unknown) =>
+    rt.call<R>(action, input as never, as(who));
+  const { workflow } = await call<{ workflow: string }>("ana", "workflow.create", {
+    in: "alpha",
+    name: "Delivery",
+    fields: [
+      { name: "Epic", type: "card", required: true },
+      { name: "Needs", type: "card", many: true },
+    ],
+  });
+  await call("ana", "seen.set", { on: "workflow", id: workflow, in: seen });
+  const card = async (who: Actor | string, title: string, more: Record<string, unknown> = {}) =>
+    (await call<{ card: string }>(who, "card.create", { workflow, title, ...more })).card;
+  const all = <T = Card>(who: Actor | string, collection = "card") =>
+    call<T[]>(who, "test.read", { collection });
+  const read = async (who: Actor | string, id: string) =>
+    (await all(who)).find((c) => c._id === id);
+  const titles = async (who: Actor | string) =>
+    (await all(who)).map((c) => c.title).sort().join(" ");
+  const links = (who: Actor | string, id: string) =>
+    rt.query<Links>("card.links", { card: id }, as(who));
+  return { rt, call, all, workflow, card, read, titles, links, as };
 }

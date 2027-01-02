@@ -79,16 +79,12 @@ test("an agent from outside: for one space, for good, with none of the tools tha
       actor: ana,
     });
     const seat = (id: string, where: string) =>
-      rt.call("member.set", {
-        space: where,
-        member: { kind: "agent", id },
-        role: "editor",
-      }, { actor: ana });
+      rt.call("seen.set", { on: "agent", id, in: [where] }, { actor: ana });
     await refused(seat(agent, personal), /Personal space/);
     await refused(seat("visitor", personal), /Personal space/);
-    await seat(agent, space);
+    await refused(seat(agent, "*"), /not in all of them/);
 
-    // Its list changes, by who manages where it belongs; the mark doesn't.
+    // Its list changes, by who manages where it works; the mark doesn't.
     await update(agent, { integrations: ["i1", "i2"] });
     assertEquals(await is(agent), [true, ["i1", "i2"]]);
     await refused(update(agent, { integrations: [] }, bob), /change it/);

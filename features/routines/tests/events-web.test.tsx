@@ -24,7 +24,7 @@ const starts = [{ type: "card.updated", title: "A card changes" }];
 
 const routine = (more: Partial<ListedRoutine>): ListedRoutine => ({
   _id: "r1",
-  in: "s1",
+  in: ["s1"],
   name: "Check",
   schedule: { kind: "event", on: ["card.updated"], where: { "doc.column": "done" } },
   post: "card",
@@ -60,6 +60,8 @@ const draw = (
     agents: { here: ["lead"], default: ["lead"], agents: { lead: { name: "Lead" } } },
     reached: [{ _id: "s1", name: "Launch", kind: "space", can: ["read", "write", "manage"] }],
     names: {},
+    seeing: { all: false, managed: [] },
+    places: [],
   };
   const ctx = {
     db: {

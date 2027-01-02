@@ -8,24 +8,29 @@ export const spaces: Words = {
     "Os agentes trabalham para quem pede e acessam só o que essa pessoa pode acessar.",
   "spaces.addAgentTitle": "Adicionar um agente a {name}",
   "spaces.addSend": { one: "Adicionar {who} e enviar", other: "Adicioná-los e enviar" },
-  "spaces.agentEditorLets": "Responde às conversas daqui e acrescenta notas, memórias e arquivos",
   "spaces.agents": "Agentes",
+  "spaces.agentGuests": "Convidados podem chamá-lo, nas conversas dos espaços deles",
+  "spaces.agentNowhere": "Não trabalha em nenhum espaço",
+  "spaces.agentsAboutOrg":
+    "Cada um trabalha nos espaços que ele diz, para quem o chama, e só alcança o que essa pessoa alcança.",
   "spaces.agentsAboutPersonal":
     "Eles trabalham aqui para você. Um responde às novas conversas; @nome chama outro.",
   "spaces.agentsAboutShared":
     "Eles trabalham para quem pede e acessam só o que essa pessoa pode acessar. Um responde às novas conversas; @nome chama outro.",
   "spaces.agentsCount": { one: "{count} agente", other: "{count} agentes" },
-  "spaces.agentViewerLets": "Lê o que há aqui para conversas em outros lugares; não responde aqui",
   "spaces.anRole": "{role}",
   "spaces.answersAbout":
     "Responde em toda conversa daqui que não tenha o seu próprio. Qualquer pessoa ainda pode chamar outro agente com @nome.",
+  "spaces.answersAboutOrg":
+    "Responde nos canais que vários espaços veem, e nos espaços que não escolheram o seu.",
   "spaces.answersLabel": "O agente que responde por padrão no espaço",
+  "spaces.answersLabelOrg": "O agente que responde por padrão na organização",
+  "spaces.asOrg": "O da organização",
+  "spaces.asOrgNow": "O da organização: {name}",
   "spaces.answersNone": "Nenhum agente trabalha aqui: as conversas daqui não têm quem responda.",
   "spaces.answersNow": "{name} agora responde por padrão aqui.",
   "spaces.answersNowNone":
     "Agora nenhum agente responde aqui, a não ser que alguém chame um com @nome.",
-  "spaces.answersViewersOnly":
-    "Os agentes daqui só leem (leitores): torne um deles editor, em Membros, para responder às conversas.",
   "spaces.archiveAbout":
     "Para quando o trabalho aqui terminar: tudo fica como estava, e legível, e o espaço aparece separado, entre os arquivados. Restaure quando quiser.",
   "spaces.archiveApartLead": "Ele aparece separado,",
@@ -58,12 +63,6 @@ export const spaces: Words = {
     other:
       "Sua mensagem não foi enviada. Peça a quem gerencia {where} para adicioná-los, ou envie sem o @.",
   },
-  "spaces.askManagersEditor": {
-    one:
-      "Sua mensagem não foi enviada. Peça a quem gerencia {where} para torná-lo editor, ou envie sem o @.",
-    other:
-      "Sua mensagem não foi enviada. Peça a quem gerencia {where} para torná-los editores, ou envie sem o @.",
-  },
   "spaces.atMost": "No máximo {count} caracteres",
   "spaces.byAs": "Por {by} · como {role}",
   "spaces.cancel": "Cancelar",
@@ -75,7 +74,6 @@ export const spaces: Words = {
   "spaces.declineInvitation": "Recusar o convite para {name}",
   "spaces.details": "Detalhes",
   "spaces.done": "Pronto",
-  "spaces.edit": "Editar {name}",
   "spaces.emailPlaceholder": "nome@exemplo.com",
   "spaces.general": "Geral",
   "spaces.goHome": "Ir para o início",
@@ -142,10 +140,7 @@ export const spaces: Words = {
   "spaces.listMore": "{rest} e {last}",
   "spaces.listPair": "{first} e {second}",
   "spaces.makeAnswer": "Fazer responder por padrão",
-  "spaces.makeEditorsSend": {
-    one: "Tornar {who} editor e enviar",
-    other: "Torná-los editores e enviar",
-  },
+  "spaces.makeAnswerOrg": "Fazer responder por padrão na organização",
   "spaces.makeSpace": "Criar o espaço",
   "spaces.managersAdd": "Quem gerencia {name} adiciona pessoas a ele.",
   "spaces.managersAddThis": "Quem gerencia este espaço adiciona pessoas a ele.",
@@ -188,7 +183,6 @@ export const spaces: Words = {
   "spaces.notYourSpace": "Este espaço não é seu",
   "spaces.ok": "OK",
   "spaces.onlyOwner": "O único dono da organização: defina outro dono primeiro",
-  "spaces.onlyReadsTitle": { one: "{who} só lê {where}", other: "{who} só leem {where}" },
   "spaces.openPage": "Abrir a página de {name}",
   "spaces.orgInvited": {
     one:
@@ -282,16 +276,11 @@ export const spaces: Words = {
   "spaces.turnDown": "Recusar",
   "spaces.view": "Ver {name}",
   "spaces.waitingAdd": {
-    one: "Sua mensagem está esperando: adicione-o a {where}, como editor, e ela segue como está.",
-    other:
-      "Sua mensagem está esperando: adicione-os a {where}, como editores, e ela segue como está.",
+    one: "Sua mensagem está esperando: adicione-o a {where}, e ela segue como está.",
+    other: "Sua mensagem está esperando: adicione-os a {where}, e ela segue como está.",
   },
-  "spaces.waitingReads": {
-    one:
-      "Sua mensagem está esperando: como editor, ele também responde aqui, e a mensagem segue como está.",
-    other:
-      "Sua mensagem está esperando: como editores, eles também respondem aqui, e a mensagem segue como está.",
-  },
+  "spaces.takeOutHere": "Tirar de {space}",
+  "spaces.worksIn": "Onde trabalha",
   "spaces.waitingToJoin": "Esperando para entrar",
   "spaces.whoToAdd": "Quem adicionar",
   "spaces.workBoth": "{people} e {agents} trabalham aqui.",
@@ -348,6 +337,7 @@ export const spaces: Words = {
     other: "{count} espaços em que você não está",
   },
   "spaces.seenAll": "Todos os espaços",
+  "spaces.seenNowhere": "Nenhum espaço",
   "spaces.seenAllBut": "Todos menos {spaces}",
   "spaces.seenAllButUnseen": "Todos menos {count} que você não vê",
   "spaces.seenWithGuests": "{who}, convidados também",

@@ -74,8 +74,13 @@ const app = defineFeature({
     memory: { embedder: "hash/words" },
     agents: {
       assistant: { instructions: "Help.", model: "script/assistant", default: true },
-      worker: { instructions: "Work.", model: "script/worker", tools: ["roll_dice"] },
-      scribe: { instructions: "Write.", model: "script/scribe" },
+      worker: {
+        instructions: "Work.",
+        model: "script/worker",
+        default: true,
+        tools: ["roll_dice"],
+      },
+      scribe: { instructions: "Write.", model: "script/scribe", default: true },
     },
     tools: { roll_dice: tool({ description: "Roll a die.", run: () => 4 }) },
   },
@@ -84,7 +89,7 @@ const app = defineFeature({
 export const ana: Actor = { kind: "person", id: "ana" };
 
 /**
- * The app, started, with Ana's Personal space and its agents in it; `more`: features beside;
+ * The app, started, with Ana's Personal space, where its agents work; `more`: features beside;
  * `store`: where it keeps things.
  */
 export async function start(
@@ -116,11 +121,6 @@ export async function start(
     ],
   });
   const { space } = await runtime.call<{ space: string }>("space.personal", {}, { actor: ana });
-  for (const id of ["assistant", "worker", "scribe"]) {
-    await runtime.call("member.set", { space, member: { kind: "agent", id }, role: "editor" }, {
-      actor: ana,
-    });
-  }
   return { runtime, space };
 }
 

@@ -30,6 +30,7 @@ const MARKS: Record<Exclude<FieldType, "date">, IconName> = {
   choice: "tags",
   checkbox: "check-circle",
   link: "globe",
+  card: "file",
 };
 
 /** Saves a value (null clears it): rejects, in words, with what's wrong. */
@@ -39,7 +40,7 @@ type Of = { field: WorkflowField; value?: FieldValue; save: Save };
 
 /** The rows, for the sheet's list of what a card holds (`<dl class="card-props">`). */
 export function FieldValues(
-  { fields, values, today, editable, first, onChange }: {
+  { fields, values, today, editable, first, onChange, cards }: {
     fields: WorkflowField[];
     values: Record<string, FieldValue>;
     today: string;
@@ -47,6 +48,8 @@ export function FieldValues(
     /** The workflow's first column: what's required is needed to leave it. */
     first: string;
     onChange(field: string, value: FieldValue | null): Promise<void>;
+    /** What a card field shows and takes: cards it points to. */
+    cards(field: WorkflowField): ReactNode;
   },
 ): ReactNode {
   return fields.map((field) => (
@@ -68,7 +71,7 @@ export function FieldValues(
         </span>
       </dt>
       <dd>
-        {editable
+        {field.type === "card" ? cards(field) : editable
           ? (
             <Control
               field={field}

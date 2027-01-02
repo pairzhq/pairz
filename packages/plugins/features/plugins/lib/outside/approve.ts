@@ -12,7 +12,7 @@ import { appOf } from "../app.ts";
 import { problemsSaid } from "../check.ts";
 import { problemsOf } from "../install.ts";
 import { notThere } from "../offered.ts";
-import { byOf } from "../org.ts";
+import { byOf } from "../answers.ts";
 import { mustBeOn } from "./bring.ts";
 import { refused } from "./get.ts";
 import { changed, filesIn, importsOf, picked } from "./imports.ts";

@@ -11,16 +11,16 @@ import { act, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
-import { type Card, STAGES, type Workflow } from "../../features/workflows/contract.ts";
+import type { Card, Workflow } from "../../features/workflows/contract.ts";
 import { NewWorkflow } from "../../features/workflows/lib/web/workflow-head.tsx";
 import { BoardView } from "../../features/workflows/lib/web/board-view.tsx";
 import { CardSheet } from "../../features/workflows/lib/web/card-sheet.tsx";
 import { columnItems } from "../../features/workflows/lib/web/column.tsx";
-import { FieldsSheet } from "../../features/workflows/lib/web/fields-editor.tsx";
+import { FieldsSetup } from "../../features/workflows/lib/web/fields-editor.tsx";
 
 const WORKFLOW: Workflow = {
   _id: "b1",
-  in: "s1",
+  in: ["s1"],
   name: "Jobs",
   columns: [{ id: "todo", name: "To do", stage: "todo" }, {
     id: "done",
@@ -46,7 +46,8 @@ const WORKFLOW: Workflow = {
 
 const CARD: Card = {
   _id: "c1",
-  in: "s1",
+  in: ["s1"],
+  own: ["s1"],
   workflow: "b1",
   column: "todo",
   order: 1024,
@@ -130,7 +131,14 @@ const leave = (element: HTMLElement) =>
     element.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true }));
   });
 const submit = () =>
-  act(async () => document.querySelector<HTMLFormElement>("form.card-sheet")!.requestSubmit());
+  act(async () =>
+    document.querySelector<HTMLFormElement>("form.card-sheet, form.board-setup-form")!
+      .requestSubmit()
+  );
+
+/** Where it's shown: what a control reads for itself isn't here. */
+const ctx = { hints: {} } as unknown as ViewContext<ReactNode>;
+const WHOSE = { spaces: [{ _id: "s1", name: "Work" }], all: true };
 
 const sheet = (workflow: Workflow, card: Card | undefined, call: Call, can = true) => (
   <CardSheet
@@ -140,6 +148,10 @@ const sheet = (workflow: Workflow, card: Card | undefined, call: Call, can = tru
     labels={[]}
     today="2026-10-29"
     can={can}
+    whole={can}
+    ctx={ctx}
+    whose={WHOSE}
+    place="s1"
     call={call}
     onClose={() => {}}
     onMove={async () => {}}
@@ -243,6 +255,7 @@ test("a new card is made with its fields, never without one that doesn't fit", (
     assert.deepEqual(made, [["card.create", {
       workflow: "b1",
       title: "Their site",
+      in: ["s1"],
       column: "todo",
       fields: { site: "https://example.com", size: "s" },
     }]]);
@@ -269,8 +282,7 @@ test("who can't change a card reads its values; a workflow from before shows non
 test("a workflow's fields: named, moved, given a type and options, taken off, brought back", () =>
   page(async (render) => {
     const { made, call } = calls();
-    let closed = 0;
-    await render(<FieldsSheet workflow={WORKFLOW} onClose={() => closed++} call={call} />);
+    await render(<FieldsSetup workflow={WORKFLOW} workflows={[]} can call={call} />);
     const names = () =>
       [...document.querySelectorAll<HTMLInputElement>('[aria-label="Its name"]')]
         .map((i) => i.value);
@@ -325,17 +337,23 @@ test("a workflow's fields: named, moved, given a type and options, taken off, br
         { name: "Kind", type: "choice", required: false, options: [{ name: "One" }] },
       ],
     }]]);
-    assert.equal(closed, 1);
+    // Saved: it's the workflow's own again.
+    assert.equal(button("Save"), undefined);
   }));
 
 test("a field someone adds while the form is open isn't taken off by saving it", () =>
   page(async (render) => {
     const { made, call } = calls();
-    await render(<FieldsSheet workflow={OLD} onClose={() => {}} call={call} />);
+    await render(<FieldsSetup workflow={OLD} workflows={[]} can call={call} />);
+    await click(button("Add a field"));
+    await type(by("Its name"), "Mine");
     const theirs = { ...OLD, fields: [{ id: "new", name: "New", type: "text" as const }] };
-    await render(<FieldsSheet workflow={theirs} onClose={() => {}} call={call} />);
+    await render(<FieldsSetup workflow={theirs} workflows={[]} can call={call} />);
     await submit();
-    assert.deepEqual((made[0][1].fields as { id: string }[]).map((f) => f.id), ["new"]);
+    assert.deepEqual((made[0][1].fields as { id: string }[]).map((f) => f.id), [
+      undefined,
+      "new",
+    ]);
   }));
 
 test("taking off a field in use asks first, saying what uses it", () =>
@@ -348,8 +366,7 @@ test("taking off a field in use asks first, saying what uses it", () =>
         detail: { uses },
       });
     });
-    let closed = 0;
-    await render(<FieldsSheet workflow={WORKFLOW} onClose={() => closed++} call={call} />);
+    await render(<FieldsSetup workflow={WORKFLOW} workflows={[]} can call={call} />);
     await click(button("Take off Pages"));
     await submit();
     const asked = document.querySelector('[role="alertdialog"]')!.textContent!;
@@ -357,11 +374,12 @@ test("taking off a field in use asks first, saying what uses it", () =>
     assert.ok(asked.includes(uses));
     // Kept: the form stays as it was, and nothing changed.
     await click(button("Keep it"));
-    assert.deepEqual([made.length, closed], [1, 0]);
+    assert.equal(made.length, 1);
+    assert.ok(button("Save"));
     await submit();
     await click(button("Take it off"));
     assert.deepEqual(made.map(([, input]) => !!input.confirm), [false, false, true]);
-    assert.equal(closed, 1);
+    assert.equal(button("Save"), undefined);
   }));
 
 test("a new workflow is made with its fields", () =>
@@ -396,7 +414,13 @@ const view = (props: Partial<Parameters<typeof BoardView>[0]> = {}) => (
       { ...CARD, _id: "c3", title: "Bare", fields: undefined },
     ]}
     people={[]}
+    spaces={[]}
     can
+    setUp
+    rights={{ s1: { write: true, whole: true } }}
+    ctx={ctx}
+    whose={WHOSE}
+    place="s1"
     mode="page"
     call={calls().call}
     {...props}
@@ -434,9 +458,8 @@ test("a workflow from before shows as it did: no fields, no filter for them", ()
   assert.match(shown, /Another/);
 });
 
-test("a column's menu takes what other features add, in their order, for who may change it", () =>
+test("what other features set for a column, in their order: a mark that leads to Setup", () =>
   page(async (render) => {
-    const ctx = {} as ViewContext<ReactNode>;
     const items = columnItems(
       {
         later: { title: "Later", view: "x.later", order: 2 },
@@ -451,29 +474,20 @@ test("a column's menu takes what other features add, in their order, for who may
       },
       WORKFLOW,
       ctx,
+      "s1",
     );
     assert.deepEqual(items.map((i) => i.title), ["When a card enters", "Later"]);
-    assert.deepEqual(columnItems(undefined, WORKFLOW, ctx), []);
-    await render(view({ columnItems: items }));
-    await click(button("Done: more"));
-    const added = [
-      ...document.querySelectorAll<HTMLElement>('[data-column="done"] [role="menuitem"]'),
-    ]
-      .find((i) => i.textContent === "When a card enters")!;
-    await click(added);
-    assert.match(
-      document.querySelector("dialog[open] .card-sheet-where")!.textContent!,
-      /Done · When a card enters/,
-    );
-    // Marked where it has something, for those who only look too: the mark opens the same.
-    await render(null);
-    await render(view({ columnItems: items, can: false }));
-    assert.equal(document.querySelectorAll(".board-column-mark").length, 1);
-    await click(button("When a card enters: 2 actions"));
-    assert.match(
-      document.querySelector("dialog[open] .card-sheet-where")!.textContent!,
-      /Done · When a card enters/,
-    );
+    assert.deepEqual(columnItems(undefined, WORKFLOW, ctx, "s1"), []);
+    // For those who only look too.
+    await render(view({ columnItems: items, can: false, setUp: false }));
+    const marks = document.querySelectorAll<HTMLAnchorElement>(".board-column-mark");
+    assert.equal(marks.length, 1);
+    assert.equal(marks[0].getAttribute("aria-label"), "When a card enters: 2 actions");
+    assert.match(marks[0].getAttribute("href")!, /setup=done/);
+    await click(button("To do: more"));
+    const setup = [...document.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')]
+      .find((i) => i.textContent === "Setup")!;
+    assert.match(setup.getAttribute("href")!, /setup=todo/);
   }));
 
 test("taking off a column in use asks first, too", () =>
@@ -497,23 +511,4 @@ test("taking off a column in use asks first, too", () =>
       ["workflow.update", [WORKFLOW.columns[0]], undefined],
       ["workflow.update", [WORKFLOW.columns[0]], true],
     ]);
-  }));
-
-test("a column's stage is chosen from its menu, whatever its name", () =>
-  page(async (render) => {
-    const { made, call } = calls();
-    await render(view({ call }));
-    await click(button("To do: more"));
-    await click(
-      [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-        .find((i) => i.textContent === "Stage: To do…")!,
-    );
-    const chosen = document.querySelector<HTMLSelectElement>("dialog[open] select")!;
-    assert.deepEqual([...chosen.options].map((o) => o.value), [...STAGES]);
-    await type(chosen, "doing");
-    await submit();
-    assert.deepEqual(made, [["workflow.update", {
-      workflow: "b1",
-      columns: [{ ...WORKFLOW.columns[0], stage: "doing" }, WORKFLOW.columns[1]],
-    }]]);
   }));

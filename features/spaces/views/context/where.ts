@@ -89,11 +89,9 @@ export default (thread: Thread, ctx: ViewContext<string>) => {
   const people = members.map((m) => ({ ...who(m.member), role: m.role }))
     .filter((m) => m.kind !== "space")
     .map((m) =>
-      m.kind === "agent" && m.id === "*"
-        ? `every agent (${m.role})`
-        : `${m.kind === "person" ? nameOf(m.id, names) : m.id} (${
-          m.kind === "person" ? "" : `${m.kind}, `
-        }${m.role})`
+      `${m.kind === "person" ? nameOf(m.id, names) : m.id} (${
+        m.kind === "person" ? "" : `${m.kind}, `
+      }${m.role})`
     );
   return [
     `This conversation is in ${space.name} (${kindOf(space.kind)}). What you write here, its ` +

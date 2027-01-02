@@ -35,6 +35,7 @@ import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 export const ana: Actor = { kind: "person", id: "ana" };
 export const bob: Actor = { kind: "person", id: "bob" };
@@ -216,7 +217,7 @@ export async function archiveKit(
   });
   const runtime = await createRuntime({
     store: await (options.store ?? memoryStore)(),
-    features: [models, chat, spaces, identity, contacts, app, ...(options.features ?? [])],
+    features: [models, chat, spaces, placed, identity, contacts, app, ...(options.features ?? [])],
     fetch: options.fetch,
   });
   const events: Event[] = [];
@@ -234,11 +235,7 @@ export async function archiveKit(
     await join(runtime, shop, eve, "viewer", ana);
     // Scout and Deep answer in the shop too (Lead answers new chats everywhere).
     for (const agent of ["scout", "deep"]) {
-      await runtime.call("member.set", {
-        space: shop,
-        member: { kind: "agent", id: agent },
-        role: "editor",
-      }, { actor: ana });
+      await works(runtime, agent, shop, ana);
     }
     await runtime.call("contact.start", { id: carla.id, in: shop, via: "whatsapp", name: "Carla" });
     const { thread: carlas } = await runtime.call<{ thread: string }>("contact.chat", {

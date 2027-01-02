@@ -1,7 +1,8 @@
 /**
- * What an agent knows each turn of its space's workflows (the `workflows`
- * context): each one in use, what it's for, and its cards under way or
- * blocked, by the stage their columns stand for. So a goal said long ago, and
+ * What an agent knows each turn of the workflows seen where it works (the
+ * `workflows` context): each one in use, what it's for, and its cards under way or
+ * blocked, by the stage their columns stand for: a space's, as that space sees them, so what
+ * other spaces do with a workflow they share leaves it as it was. So a goal said long ago, and
  * what's waiting on it, stay in its prompt after the messages that set them
  * leave it. The rest is `read_workflow`'s.
  *
@@ -10,9 +11,16 @@
  * and cards in the order they were made, not where they're dragged.
  */
 import type { ViewContext } from "pairz";
-import type { Thread } from "pairz/features/chat/contract";
-import { placeIn } from "pairz/features/chat/contract";
-import { nameOf, namesIn } from "pairz/features/spaces/contract";
+import { placeIn, type Thread } from "pairz/features/chat/contract";
+import {
+  ALL,
+  listedFrom,
+  nameOf,
+  namesIn,
+  only,
+  spacesOn,
+  thingAt,
+} from "pairz/features/spaces/contract";
 import type { Card, Stage, Workflow } from "../../contract.ts";
 import { cardNamed, named } from "../../lib/said.ts";
 import { gist } from "../../lib/tools.ts";
@@ -23,9 +31,11 @@ const LISTED = 24;
 const ACTIVE: readonly Stage[] = ["doing", "blocked"];
 
 export default (thread: Thread, ctx: ViewContext): string | undefined => {
-  if (!thread.in) return undefined;
+  // Where its chat is: a space, or a channel of several, or of them all.
+  const place = placeIn(thread);
+  if (!place) return undefined;
   const workflows = ctx.db.collection<Workflow>("workflow").find(
-    { in: placeIn(thread), archived: { $exists: false } },
+    { ...listedFrom(place, ctx), archived: { $exists: false } },
     { sort: { at: -1 } },
   );
   if (workflows.status !== "ready" || !workflows.value.length) return undefined;
@@ -34,7 +44,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
     columns: workflow.columns.filter((c) => ACTIVE.includes(c.stage)),
   }));
   const cards = ctx.db.collection<Card>("card").find({
-    in: placeIn(thread),
+    ...listedFrom(place, ctx),
     // Each column by its own value, not `$in`: PostgreSQL then finds each through the index.
     $or: listed.flatMap(({ workflow, columns }) =>
       columns.map((c) => ({ workflow: workflow._id, column: c.id }))
@@ -45,12 +55,33 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
   });
   if (cards.status !== "ready") return undefined;
   const names = namesIn(ctx, cards.value.flatMap((c) => c.assignee ?? []));
+  // Who else sees one, by the names of the spaces its person reaches: who they are changes little.
+  const others = listed.flatMap(({ workflow }) => only(workflow.in) ? [] : spacesOn(workflow.in))
+    .filter((space) => space !== place);
+  const spaces = others.length
+    ? ctx.db.collection<{ _id: string; name: string }>("space").find(
+      { _id: { $in: [...new Set(others)].sort() } },
+      { projection: { name: 1 } },
+    )
+    : undefined;
+  if (spaces && spaces.status !== "ready") return undefined;
+  const called = new Map((spaces?.value ?? []).map((space) => [space._id, space.name]));
+  const seen = ({ in: list }: Workflow) => {
+    if (only(list) === place) return "";
+    if (list.includes(ALL)) return " (seen by all spaces)";
+    const known = spacesOn(list).flatMap((space) => called.get(space) ?? []);
+    return known.length ? ` (seen by ${known.join(", ")} too)` : "";
+  };
   const busy = new Set(cards.value.map((c) => c.workflow)).size;
   // Each workflow its share, so one with many doesn't hide another's.
   const each = Math.max(1, Math.floor(LISTED / Math.max(1, busy)));
   return [
-    "This space's workflows, with what each is for and its cards under way or blocked " +
-    "(read_workflow has the rest):",
+    `${
+      place !== ALL && !thingAt(place, ctx)
+        ? "This space's workflows"
+        : "The workflows everyone here sees"
+    }, with what ` +
+    "each is for and its cards under way or blocked (read_workflow has the rest):",
     ...listed.flatMap(({ workflow, columns }) => {
       const its = columns.flatMap((column) =>
         cards.value.filter((c) => c.workflow === workflow._id && c.column === column.id)
@@ -60,7 +91,9 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
           )
       );
       return [
-        `- ${named(workflow)}${workflow.description ? `: ${gist(workflow.description, 300)}` : ""}`,
+        `- ${named(workflow)}${seen(workflow)}${
+          workflow.description ? `: ${gist(workflow.description, 300)}` : ""
+        }`,
         ...its.slice(0, each),
         ...(its.length > each ? ["  - and more"] : []),
       ];

@@ -48,6 +48,7 @@ import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected, type McpPending } from "../mod.ts";
 import type { McpIntegration } from "../contract.ts";
 import { plainMcp } from "./fixtures/plainMcp.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana"); // the org's owner
@@ -273,6 +274,7 @@ async function setup(
       models,
       chat,
       spaces,
+      placed,
       identity,
       contacts,
       accounts,
@@ -588,11 +590,7 @@ for (const [kind, store] of Object.entries(stores)) {
         }, { actor: who });
         resumeConnections.set(who.id, connection);
       }
-      await rt.call("member.set", {
-        space: launch,
-        member: { kind: "agent", id: "runner" },
-        role: "editor",
-      });
+      await works(rt, "runner", launch);
       const say = async (actor: Actor, text: string, thread?: string, replyTo?: string) => {
         const said = await rt.call<{ thread: string }>("chat.send", {
           ...(thread ? { thread } : { in: launch, to: ["runner"] }),
@@ -1348,11 +1346,7 @@ for (const [kind, store] of Object.entries(stores)) {
         await code(run(rt, launch, "gus", CALL, { name: "pay_refund_payment" })),
         "not_offered",
       );
-      await rt.call("member.set", {
-        space: launch,
-        member: { kind: "agent", id: "runner" },
-        role: "editor",
-      });
+      await works(rt, "runner", launch);
       for (const [who, token] of tokens) {
         const { routine } = await rt.call<{ routine: string }>("routine.create", {
           in: launch,
@@ -1399,11 +1393,7 @@ for (const [kind, store] of Object.entries(stores)) {
       for (const [who, token] of [[ana, "anas-token"], [bob, "bobs-token"]] as const) {
         await rt.call("mcp.connect", { server, token }, { actor: who });
       }
-      await rt.call("member.set", {
-        space: launch,
-        member: { kind: "agent", id: "runner" },
-        role: "editor",
-      });
+      await works(rt, "runner", launch);
       for (const [who, token] of [[bob, "bobs-token"], [ana, "anas-token"]] as const) {
         const { routine } = await rt.call<{ routine: string }>("routine.create", {
           in: launch,

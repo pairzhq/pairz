@@ -1,36 +1,39 @@
 /**
- * Who's in a space, as workflows' tools name them: its people (by the name
+ * Who a card may go to, those in the spaces that see it, as workflows' tools name them: its people (by the name
  * their profile shows, by the email they signed in with) and its agents (by the name they're
  * shown as, "North", or the one they're called by, `north`), each with the
  * key a card's assignee holds (`person:<id>`, `agent:<name>`). A name typed
  * is matched against them: `me` is the agent asking.
  */
-import { nameOf, namesFor } from "pairz/features/spaces/contract";
+import { type Everyone, nameOf, namesFor, only, type Seen } from "pairz/features/spaces/contract";
 import type { ToolContext } from "pairz/features/chat/contract";
 import { fold } from "./columns.ts";
+import { among } from "./among.ts";
 
 /** Someone in a space: the key a card holds, how they're named, and what else matches them. */
 export type Someone = { key: string; kind: "person" | "agent"; name: string; also: string[] };
 
-type Member = { member: string };
 type Person = { _id: string; name?: string; email?: string };
 type Team = { agents: Record<string, { name?: string }> };
 
 /**
- * The space's people and agents. Their emails are read as the system (only
- * theirs); their names are their profiles'.
+ * The people and agents of the spaces on a list; of all of them, everyone in the org but its guests.
+ * Their emails are read as the system (only theirs); their names are their profiles'.
  */
-export async function peopleIn(ctx: ToolContext, space: string): Promise<Someone[]> {
-  const members = await ctx.db.collection<Member>("member").find({ space });
+export async function peopleIn(ctx: ToolContext, place: string, list: Seen): Promise<Someone[]> {
+  const space = only(list);
+  const { people: found } = await ctx.db.collection("member").query<Everyone>(
+    "who",
+    space ? { in: space } : {},
+  );
   const ids = (kind: string) =>
-    members.filter((m) => m.member.startsWith(`${kind}:`)).map((m) =>
-      m.member.slice(kind.length + 1)
-    );
+    found.filter((one) => one.key.startsWith(`${kind}:`) && among(list, one))
+      .map((one) => one.key.slice(kind.length + 1));
   const agents = ids("agent");
   const persons = ids("person");
   const [team, people, names] = await Promise.all([
     agents.length
-      ? ctx.db.collection("thread").query<Team>("agents", { in: space, names: agents })
+      ? ctx.db.collection("thread").query<Team>("agents", { in: place, names: agents })
       : { agents: {} } as Team,
     persons.length
       ? ctx.as().db.collection<Person>("person").find({ _id: { $in: persons } })

@@ -6,7 +6,8 @@
  * checked. An app takes them where it has the usage feature, which declares
  * the `priceRule` collection.
  */
-import { type Context, grant, type PriceRule } from "pairz";
+import { type Context, type Filter, grant, type PriceRule } from "pairz";
+import { only, ORG, OUT, type Seen, spacesOn } from "pairz/features/spaces/contract";
 import { CATEGORIES } from "pairz/features/usage/contract";
 import type { PriceSaid } from "../manifest.ts";
 import { filled } from "../names.ts";
@@ -18,16 +19,35 @@ type Its = Part & { said: PriceSaid; order: number };
 
 const rules = (ctx: Context) => ctx.as(grant("plugins")).db.collection("priceRule");
 
+/** What was used in the spaces on a list, and nowhere else; none, for all of them. */
+function usedThere(list: Seen): Filter | undefined {
+  const spaces = spacesOn(list);
+  if (spaces.length === 1 && !list.includes(ORG)) return { "tags.space": spaces[0] };
+  if (!list.includes(ORG)) {
+    // Or in a conversation several spaces see, where only the agents all of them have work.
+    return { $or: [{ "tags.space": { $in: spaces } }, { "tags.space": { $regex: "^thread:" } }] };
+  }
+  const out = list.filter((one) => one.startsWith(OUT) && one !== OUT)
+    .map((one) => one.slice(OUT.length));
+  return out.length ? { "tags.space": { $nin: out } } : undefined;
+}
+
+/** What a rule says of where it holds: an agent can work in any space, and what's used out of its plugin's isn't its. */
+const held = (list: Seen, use?: Filter) => {
+  const space = only(list);
+  return {
+    ...(use ? { use: { $and: [use, usedThere(list) ?? {}] } } : {}),
+    // What's charged for a card is its own space's.
+    ...(space ? { space } : { spaceIn: "doc.own" }),
+  };
+};
+
 const ruleOf = (
   { said: { name: _, title: __, ...said }, order }: Its,
   place: Place,
 ): Omit<PriceRule, "_id"> => ({
   ...filled(said, place.names),
-  // An agent can work in any space: it prices what's used in the plugin's own, and nowhere else.
-  ...(said.use
-    ? { use: filled({ $and: [said.use, { "tags.space": place.space }] }, place.names) }
-    : {}),
-  space: place.space,
+  ...held(place.list, filled(said.use, place.names) as Filter | undefined),
   plugin: place.plugin.manifest.name,
   install: place.install,
   order,
@@ -96,6 +116,13 @@ export const prices: PartKind<Its> = {
     const id = `${place.install}/${part.key}`;
     await rules(ctx).replaceOne({ _id: id }, ruleOf(part, place), { upsert: true });
     return { id };
+  },
+  async show(ctx, id, list) {
+    const { _id, space: _, spaceIn: __, use, ...rule } = await rules(ctx).findOne({
+      _id: id,
+    }) as PriceRule;
+    const [said] = (use as { $and: Filter[] } | undefined)?.$and ?? [];
+    await rules(ctx).replaceOne({ _id: id }, { ...rule, ...held(list, said) });
   },
   async read(ctx, id) {
     const { _id, ...rule } = await rules(ctx).findOne({ _id: id }) as { _id: string } ?? {};

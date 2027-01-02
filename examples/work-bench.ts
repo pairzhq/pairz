@@ -55,7 +55,7 @@ const latest = (notes: { find: (...a: unknown[]) => unknown }, space?: string, l
 const app = defineFeature({
   name: "bench",
   // Notes keep labels: what a turn read elsewhere goes with what it writes (design/access.md).
-  resources: { shared: { note: { labels: true } } },
+  resources: { shared: { note: { labels: true } }, agents: { north: { default: true } } },
   collections: {
     note: defineCollection({
       schema: { type: "object", properties: { in: text, at: text, text }, required: ["in"] },
@@ -136,7 +136,6 @@ try {
   }
   // The person in 500 spaces (every other one); the agent in all of them, as core agents are.
   await runtime.call("bench.join", { member: "person:ana", n: MINE, step: 2 });
-  await runtime.call("bench.join", { member: "agent:north", n: SPACES, step: 1 });
   await runtime.idle();
 
   const time = async (label: string, run: (i: number) => Promise<unknown>) => {

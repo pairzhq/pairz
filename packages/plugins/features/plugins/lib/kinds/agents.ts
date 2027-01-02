@@ -1,17 +1,15 @@
 /**
- * Agents (`agent.create`), made in the space and working there; those of a
- * plugin of the whole org's, the org's own, working in every space. Each is
+ * Agents (`agent.create`), working in the spaces the install is for. Each is
  * called by a name of its own: `checker-2` where the org had a Checker.
  */
-import { joinSpace, ORG } from "pairz/features/spaces/contract";
 import type { PluginAgent } from "../plugin.ts";
 import { filled } from "../names.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Its = Part & { said: PluginAgent };
 
-const input = ({ said }: Its, { names, plugin, apps }: Place) => ({
-  ...filled({ ...said }, names),
+const input = ({ said }: Its, { called, plugin, apps }: Place) => ({
+  ...filled({ ...said }, called),
   ...(plugin.outside ? { integrations: apps } : {}),
 });
 
@@ -19,7 +17,7 @@ const input = ({ said }: Its, { names, plugin, apps }: Place) => ({
 const made = (part: Its, place: Place) => ({
   ...input(part, place),
   ...(place.plugin.outside ? { outside: true } : {}),
-  in: place.space,
+  in: place.in,
 });
 
 /** As its file says it now: what an earlier version said and this one doesn't is cleared. */
@@ -34,7 +32,7 @@ const whole = (part: Its, place: Place) => ({
 
 export const agents: PartKind<Its> = {
   kind: "agents",
-  org: true,
+  of: "agent",
   on: (app) => !!app.actions["agent.create"],
   parts: ({ manifest, agents, outside }) => {
     // Which integrations one from outside has is part of what's said of it: another, and it's
@@ -61,12 +59,9 @@ export const agents: PartKind<Its> = {
     }
   },
   authored: true,
-  async create(ctx, part, place) {
-    const { agent } = await ctx.call<{ agent: string }>("agent.create", made(part, place));
-    // The org's own joins every space as it's made.
-    if (place.space !== ORG) await joinSpace(ctx, place.space, agent);
-    return { id: agent };
-  },
+  create: async (ctx, part, place) => ({
+    id: (await ctx.call<{ agent: string }>("agent.create", made(part, place))).agent,
+  }),
   read: async (ctx, id) =>
     only(await ctx.db.collection<PluginAgent>("agent").findOne({ _id: id }), [
       "name",

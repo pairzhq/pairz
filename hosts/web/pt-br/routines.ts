@@ -10,6 +10,24 @@ export const routines: Words = {
   "routines.startsOn": "O que a inicia",
   "routines.startsOnNone": "Escolha pelo menos um.",
   "routines.startsOnHere": "Só o que acontece neste espaço, não importa quem fez.",
+  "routines.startsOnSeveral":
+    "O que acontece em qualquer um dos seus espaços, não importa quem fez: ela roda lá, uma vez.",
+  "routines.where": "Onde",
+  "routines.whereEach": "Uma vez em cada espaço que a vê, em uma conversa de lá.",
+  "routines.whereShared": "Uma vez para todos eles, na conversa que compartilham.",
+  "routines.whereEvent": "Onde está o que a inicia, uma vez.",
+  "routines.everySpace": "Todos os espaços",
+  "routines.newFor": "Nova rotina em {place}",
+  "routines.newForAll": "Nova rotina para todos os espaços",
+  "routines.orgIntro":
+    "As rotinas que rodam em todos os espaços, e as dos espaços em que você está.",
+  "routines.orgNone":
+    "Uma criada aqui roda uma vez em cada espaço, e nos novos também, com as conversas dela em cada um.",
+  "routines.orgWho":
+    "Os proprietários e administradores da organização criam rotinas para todos os espaços; as suas ficam em um espaço.",
+  "routines.runIn": "Rodar agora em",
+  "routines.runEverywhere": "Todos os espaços em que ela roda",
+  "routines.ranPlaces": "Ela está começando em {count} espaços, um depois do outro.",
   "routines.filter": "Só quando",
   "routines.filterNote":
     "Um filtro sobre o que aconteceu, em JSON; vazio, vale tudo. {example} é um cartão entrando em uma coluna.",
@@ -47,9 +65,9 @@ export const routines: Words = {
   "routines.waitsForEvent": "Ela roda quando isso acontece.",
   "routines.pausedFor": "Pausada {when}: {why}",
   "routines.changedYours":
-    "{name} mudou o que ela faz. Ela roda como você, sem o seu espaço Pessoal nem os seus próprios apps, até você dizer que está tudo certo.",
+    "{name} mudou o que ela faz, ou onde. Ela roda como você, sem o seu espaço Pessoal nem os seus próprios apps, até você dizer que está tudo certo.",
   "routines.changedTheirs":
-    "Outra pessoa mudou o que ela faz. Ela roda como {name}, sem o espaço Pessoal nem os próprios apps dessa pessoa, até ela dizer que está tudo certo.",
+    "Outra pessoa mudou o que ela faz, ou onde. Ela roda como {name}, sem o espaço Pessoal nem os próprios apps dessa pessoa, até ela dizer que está tudo certo.",
   "routines.changedKeep": "Está tudo certo",
   "routines.waiting": "Esperando um sim",
   "routines.waitingNote":

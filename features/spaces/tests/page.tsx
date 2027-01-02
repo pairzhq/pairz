@@ -38,7 +38,10 @@ export async function at(
     window,
     document: window.document,
     location: window.location,
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    requestAnimationFrame: (then: () => void) => setTimeout(then, 0),
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   const before = Object.getOwnPropertyDescriptors(globalThis);
@@ -55,13 +58,8 @@ export async function at(
   await restand((action, input) => rt.call(action, input, { actor }) as never);
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(document.body.appendChild(document.createElement("main")));
-  // As the page's entry has it: where the person works (`in`) too.
-  const space = url.searchParams.get("in");
-  const where = {
-    path: url.pathname,
-    query: Object.fromEntries(url.searchParams),
-    ...(space ? { space } : {}),
-  };
+  const query = Object.fromEntries(url.searchParams);
+  const where = { path: url.pathname, query, ...(query.in ? { space: query.in } : {}) };
   try {
     await act(() => root.render(<LazyView kind={kind} item={where} hints={hints} />));
     await settled();

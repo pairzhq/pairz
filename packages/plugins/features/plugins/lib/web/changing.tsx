@@ -9,7 +9,7 @@ import { type ReactNode, useState } from "react";
 import { Button, Card, Checkbox, CodeBlock, ConfirmDialog, Notice } from "pairz/web";
 import { formatList, sayText } from "pairz/web/words";
 import type { Asks, Named, Offer, Shown, Update } from "../../contract.ts";
-import { actsSaid, chargeSaid, fieldSaid, kindSaid, type Where } from "./said.ts";
+import { chargeSaid, fieldSaid, type For, kindSaid, removingSaid } from "./said.ts";
 import { say } from "./words.ts";
 
 const Parts = ({ title, parts }: { title: string; parts: Named[] }): ReactNode =>
@@ -63,11 +63,15 @@ export function UpdateDialog(
   },
 ): ReactNode {
   const { version, adds, changes, drops, keeps, asks } = update;
+  // The version it has, made before it had all its parts.
+  const rest = version === shown.version;
   return (
     <ConfirmDialog
-      title={say("updateTitle", { name: shown.title, version })}
-      message={say("updateNote")}
-      confirmLabel={say("update")}
+      title={rest
+        ? say("restTitle", { name: shown.title })
+        : say("updateTitle", { name: shown.title, version })}
+      message={say(rest ? "restAsk" : "updateNote")}
+      confirmLabel={say(rest ? "rest" : "update")}
       onConfirm={onUpdate}
       onClose={onClose}
     >
@@ -86,9 +90,9 @@ export function UpdateDialog(
 
 /** Asking before it's taken away: `onRemove` is given the parts someone changed that go too. */
 export function RemoveDialog(
-  { shown, where, onRemove, onClose }: {
+  { shown, whom, onRemove, onClose }: {
     shown: Shown;
-    where: Where;
+    whom: For;
     onRemove(discard: string[]): Promise<unknown>;
     onClose(): void;
   },
@@ -96,12 +100,12 @@ export function RemoveDialog(
   const [discard, setDiscard] = useState<string[]>([]);
   const toggle = (part: string, keep: boolean) =>
     setDiscard((now) => keep ? now.filter((one) => one !== part) : [...now, part]);
-  const { remove, removeTitle, removeNote } = actsSaid(where, shown.title);
+  const { title, note } = removingSaid(whom, shown.title);
   return (
     <ConfirmDialog
-      title={removeTitle}
-      message={removeNote}
-      confirmLabel={remove}
+      title={title}
+      message={note}
+      confirmLabel={say("remove")}
       danger
       onConfirm={() => onRemove(discard)}
       onClose={onClose}

@@ -1,15 +1,16 @@
 import { defineAction, failure, forbidden, invalid, people } from "../../../runtime/mod.ts";
+import { appsAgent, mustFit } from "../lib/agents.ts";
 import { within } from "../lib/audience.ts";
-import { mustCover } from "../lib/can.ts";
-import { PERSONAL } from "../lib/personal.ts";
+import { listGiven, mustCover } from "../lib/can.ts";
 import { reachOf } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
-import { type Seen, spacesOn, tidy } from "../lib/seen.ts";
-import { leaves, mayAll } from "../lib/showing.ts";
+import { ALL, type Seen } from "../lib/seen.ts";
+import { mayAll, onlyTheirs } from "../lib/showing.ts";
 
 /**
  * Who sees something: its whole list, as it's to be. Who may in every space on it does, before
- * and after; a space's managers may also take their own space off what others see too. An agent
+ * and after; a space's managers may also take their own space off what others see too, and bring
+ * in, and take out, an agent the app declares or all spaces have. An agent
  * asks its person before it shows something to more people.
  */
 export default defineAction({
@@ -30,32 +31,31 @@ export default defineAction({
     required: ["on", "id", "in"],
   },
   allow: people,
+  atomic: true,
   async run(ctx, input: { on: string; id: string; in: string[] }): Promise<{ in: Seen }> {
     const shared = (ctx.resources.shared ?? {}) as Shared;
     const entry = Object.hasOwn(shared, input.on) ? shared[input.on] : undefined;
     if (!entry?.list) throw invalid(`"${input.on}" has no list of who sees it.`);
-    type Thing = { _id: string; in: Seen; title?: string; name?: string };
-    const thing = await ctx.db.collection<Thing>(input.on).findOne({ _id: input.id });
+    type Thing = { _id: string; in: Seen; title?: string; name?: string; [own: string]: unknown };
+    const system = ctx.as();
+    // One of the app's agents is there, and everyone's to know, before it has a document.
+    const app: Thing | undefined = entry.works ? await appsAgent(system, input.id) : undefined;
+    const thing = app ?? await ctx.db.collection<Thing>(input.on).findOne({ _id: input.id });
     if (!thing) {
       throw failure("not_found", "That isn't there, or you can't see it.", { public: true });
     }
-    const list = tidy(input.in);
-    if (!list) throw invalid("Say who sees it: at least one space, or all of them.");
-    const system = ctx.as();
-    const named = spacesOn(list);
-    const spaces = await system.db.collection("space").find({ _id: { $in: named } });
-    if (spaces.length !== named.length) throw invalid("One of those spaces isn't there.");
-    if (list.length > 1 && spaces.some((space) => space.kind === PERSONAL)) {
-      throw invalid("A Personal space is one person's: what others see too isn't kept there.");
-    }
-    const before = thing.in;
+    const list = app && !input.in.length ? [] : await listGiven(system, input.in, entry.works);
+    if (entry.works) await mustFit(ctx, input.id, list);
+    // Whose it is, when others only watch it: who watches isn't said here.
+    const before = entry.own ? thing[entry.own] as Seen : thing.in;
     if (before.join() === list.join()) return { in: before };
     const reach = ctx.actor && ctx.actor.kind !== "system"
       ? await reachOf(ctx.actor, system)
       : undefined;
     const verb = entry.write ?? "write";
+    const joins = !!entry.works && (!!app || before.includes(ALL));
     if (
-      reach && !leaves(reach, before, list) &&
+      reach && !onlyTheirs(reach, before, list, joins) &&
       !(mayAll(reach, before, verb) && mayAll(reach, list, verb))
     ) {
       throw forbidden(
@@ -66,8 +66,14 @@ export default defineAction({
     }
     if (!within(list, before)) await mustCover(ctx, list, thing.title ?? thing.name ?? "");
     // What goes with it when who sees it changes (a chat's messages): its feature's own Action.
-    if (entry.seen) await system.call(entry.seen, { id: input.id, in: list });
-    else await system.db.collection(input.on).updateOne({ _id: input.id }, { $set: { in: list } });
+    if (entry.seen) await ctx.call(entry.seen, { id: input.id, in: list });
+    else {
+      await system.db.collection(input.on).updateOne(
+        { _id: input.id },
+        { $set: { in: list }, ...(app ? { $setOnInsert: { at: new Date().toISOString() } } : {}) },
+        { upsert: !!app },
+      );
+    }
     return { in: list };
   },
 });

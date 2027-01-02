@@ -1,48 +1,39 @@
 /**
- * `space.agent`: a space's default responder (with the chat feature): the
+ * `space.agent`: a place's default responder (with the chat feature): the
  * agent that answers in its conversations when nobody is @named, but where
- * one has its own (`chat.answering`). One of its editors, or null, no agent;
- * chosen by its managers. The org's (`*`) answers in what several spaces see,
- * one of its team, chosen by who runs the org.
+ * one has its own (`chat.answering`). A space's, chosen by its managers; the
+ * org's (`*`), by its owners and admins: it answers where several spaces see
+ * a conversation, and in the spaces that chose nobody. One that works there,
+ * null for no agent, or nothing said, to follow the org (the org itself: the
+ * first agent there).
  */
-import { defineAction, people } from "../../../runtime/mod.ts";
-import { rosterIn, teamOf } from "../lib/agents.ts";
+import { defineAction, invalid, people } from "../../../runtime/mod.ts";
+import { agentsAt } from "../lib/agents.ts";
 import { must } from "../lib/can.ts";
 import { ORG } from "../lib/reach.ts";
 
 export default defineAction({
-  description: "Sets the default responder of a space, or of the org (`*`): an agent working " +
-    "there, or none",
+  description: "Sets the default responder of a space, or the org's (`*`): an agent, or none",
   allow: people,
   atomic: true,
-  run: async (ctx, input: { space: string; agent: string | null }) => {
-    const org = input.space === ORG;
+  run: async (ctx, { space, agent }: { space: string; agent?: string | null }) => {
     await must(
       ctx,
       "manage",
-      input.space,
-      org ? "Only the org's owners and admins do that." : `You don't manage "${input.space}".`,
+      space,
+      space === ORG
+        ? "Only the org's owners and admins choose who answers for it."
+        : `You don't manage "${space}".`,
     );
     const system = ctx.as();
-    const working = input.agent === null
-      ? []
-      : org
-      ? await teamOf(system.db, system)
-      : await rosterIn(system, input.space);
-    if (input.agent !== null && !working.includes(input.agent)) {
-      throw Object.assign(
-        new Error(
-          org
-            ? `"${input.agent}" isn't one of the org's agents: every space has to see it first.`
-            : `"${input.agent}" doesn't answer in this space: add it as an editor first.`,
-        ),
-        { code: "invalid" },
-      );
+    if (agent && !(await agentsAt(system, space)).includes(agent)) {
+      throw invalid(`"${agent}" doesn't work there: add it first.`);
     }
-    // The org's is kept with the spaces', under its own name: it's no space, so no one lists it.
-    await system.db.collection("space").updateOne({ _id: input.space }, {
-      $set: { agent: input.agent, ...(org ? { name: "", kind: "org" } : {}) },
-    }, { upsert: org });
-    return { agent: input.agent };
+    await system.db.collection(space === ORG ? "org" : "space").updateOne(
+      { _id: space },
+      agent === undefined ? { $unset: { agent: "" } } : { $set: { agent } },
+      { upsert: space === ORG },
+    );
+    return { agent: agent ?? null };
   },
 });

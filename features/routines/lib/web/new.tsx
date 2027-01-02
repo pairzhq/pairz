@@ -1,8 +1,8 @@
 /**
- * A new routine in a space: the form, starting from what's usual (every
+ * A new routine in a space, or for all of them (`"*"`): the form, starting from what's usual (every
  * weekday at nine, where the person is; the default responder
  * there), or from an example. In a dialog of the tab's own, or the command
- * palette's (kind `routine.new`, item `{ _id }`, the space). And the form for
+ * palette's (kind `routine.new`, item `{ _id }`, the space or `"*"`). And the form for
  * another feature's page, which says what starts it (kind `routine.form`,
  * item `{ _id }`, the routine to change, if there's one;
  * `RoutineFormHints`, contract.ts).
@@ -18,6 +18,7 @@ import { type Pickable, RoutineForm } from "./form.tsx";
 import { type Draft, draftOf, type Example, picking, routinePath } from "./routines.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
+import { ALL } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -56,6 +57,7 @@ export function NewRoutine(
   return (
     <RoutineForm
       space={space}
+      several={space === ALL}
       was={blank(team, { name: example?.name ?? "", text: example?.text ?? "" })}
       when={{ ...picking(localZone()), ...example?.when }}
       agents={pickable(team)}

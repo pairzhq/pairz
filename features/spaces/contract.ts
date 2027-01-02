@@ -47,8 +47,8 @@
  * - `spaceInvite`: a kind of member to add, a tab in the space's invite
  *   surface (`space.invite`) beside People: a View with item `{ _id }` and
  *   hints `{ in }`, for those who manage the space; `personal: true` when
- *   it joins a Personal space too (agents do; people don't). The words for
- *   the roles agents work in are `AGENT_ROLES`, in contract.web.ts.
+ *   it joins a Personal space too (agents do; people don't). Agents' is asked
+ *   for the whole org too (`*`), by who runs it.
  * - `spaceAgents`: what a front end adds to a space's agents (its Members
  *   tab): a View above them (`view`: item `{ _id }`, the space), and one on
  *   each agent's row (`row`: item `{ _id }`, the agent), both with hints
@@ -79,13 +79,14 @@
  * }
  * ```
  *
- * The agents that join new spaces are the org's team: the app's defaults, and
- * those the `orgTeams` resource's collections say (`OrgTeam`), but the ones
- * the org took off (`broughtTo`).
+ * An agent works where its list says (`seen.set` with `on: "agent"`, the list
+ * with a space more or less: `joining`, `leaving`): `agentsAt` says who works
+ * at a place.
  */
 import type { IconName } from "../../hosts/web/mod.ts";
 
 export type { Reached, Space } from "./collections/space.ts";
+export type { Everyone } from "./lib/who.ts";
 export type { Counted, Member } from "./collections/member.ts";
 export type { Invitation } from "./collections/invitation.ts";
 export type { Request } from "./collections/request.ts";
@@ -108,6 +109,7 @@ export { type Outside, outsideOf } from "./lib/outside.ts";
 export {
   audience,
   beyond,
+  listGiven,
   may,
   must,
   mustCover,
@@ -123,7 +125,11 @@ export {
 export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
+  either,
   GUESTS,
+  isPersonal,
+  joining,
+  leaving,
   listedAt,
   listedFrom,
   listing,
@@ -155,8 +161,8 @@ export {
   seesOrgUsage,
   verbsOn,
 } from "./lib/reach.ts";
-export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
-export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
+export { agentsAt, listedFor, placesOf } from "./lib/agents.ts";
+export { mayAll } from "./lib/showing.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL, personalOf } from "./lib/personal.ts";

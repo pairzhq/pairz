@@ -1,10 +1,10 @@
 /**
- * Spaces: what documents live in, and what people and agents are members
- * of. A shared space, an org or someone's Personal space is a space; so is a
+ * Spaces: what documents live in, what people are members of, and where
+ * agents work. A shared space, an org or someone's Personal space is a space; so is a
  * single document shared on its own (its members are on it directly).
  */
 import { type Actor, defineCollection, people } from "../../../runtime/mod.ts";
-import { rosterIn } from "../lib/agents.ts";
+import type { Working } from "../actions/space.agents.ts";
 import { outsideOf } from "../lib/outside.ts";
 import { ORG, reachOf, type Verb, where } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
@@ -19,7 +19,7 @@ interface SpaceFields {
   // When it was archived (`space.archive`): listed apart, until it's brought back.
   archived?: string;
   // Its default responder (`space.agent`): an agent working here, or null, no agent. Unsaid (nobody
-  // chose, or worked here yet), the first agent here.
+  // chose), the org's.
   agent?: string | null;
   // The app's own (its `spaces` resource): its name and agents are as the app declares.
   declared?: boolean;
@@ -84,14 +84,16 @@ export default defineCollection<SpaceFields>({
         }, {
           sort: { name: 1 },
         });
-        return await Promise.all(
-          found.filter((s) => s.kind !== "personal" || s.owner === person.id).map(async (s) => ({
-            _id: s._id,
-            name: s.name,
-            kind: s.kind,
-            agents: await rosterIn(ctx, s._id),
-          })),
-        );
+        const mine = found.filter((s) => s.kind !== "personal" || s.owner === person.id);
+        const agents = await ctx.call<Working[]>("space.agents", {
+          spaces: mine.map((s) => s._id),
+        });
+        return mine.map((s) => ({
+          _id: s._id,
+          name: s.name,
+          kind: s.kind,
+          agents: agents.filter(({ spaces }) => spaces.includes(s._id)).map(({ id }) => id),
+        }));
       },
     },
   },

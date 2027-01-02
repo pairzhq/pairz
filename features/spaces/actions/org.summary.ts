@@ -10,6 +10,6 @@ export default defineAction({
   // No `allow`: the host's, which reports it to the directory.
   run: async (ctx, _: Record<string, never>) => ({
     people: await ctx.db.collection("member").countDocuments({ space: ORG }),
-    spaces: await ctx.db.collection("space").countDocuments({ _id: { $ne: ORG } }),
+    spaces: await ctx.db.collection("space").countDocuments({}),
   }),
 });

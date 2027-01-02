@@ -16,6 +16,7 @@ import { agentsShown, placeIn, type Thread } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import { OS_NAMES } from "../../lib/program/release.ts";
+import { hadIn } from "../../lib/env-places.ts";
 import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
@@ -86,8 +87,8 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
       : "";
   const person = personOf(ctx.actor);
   // Where the conversation is.
-  if (!person || !thread.in) return undefined;
-  const place = placeIn(thread)!;
+  const place = placeIn(thread);
+  if (!person || !place) return undefined;
   if (!isSpace(place, ctx)) return NO_ONE_SPACE;
   const desks = ctx.db.collection<Desk>("desk").find({ in: place }, {
     sort: { seen: -1 },
@@ -191,7 +192,10 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
  * the agent's shell and jobs already have.
  */
 function environment(ctx: ViewContext, space: string): string[] {
-  const vars = ctx.db.collection<EnvVar>("envVar").find({ space, app: { $exists: false } }, {
+  const vars = ctx.db.collection<EnvVar>("envVar").find({
+    ...hadIn([space]),
+    app: { $exists: false },
+  }, {
     sort: { name: 1 },
   });
   if (vars.status !== "ready") return [];

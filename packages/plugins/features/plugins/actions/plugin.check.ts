@@ -5,7 +5,7 @@
  * nothing changes until then.
  */
 import { defineAction, inPerson } from "pairz";
-import { byOf } from "../lib/org.ts";
+import { byOf } from "../lib/answers.ts";
 import { importFor } from "../lib/outside/approve.ts";
 import { renew } from "../lib/outside/bring.ts";
 import { listedImports } from "../lib/outside/reading.ts";

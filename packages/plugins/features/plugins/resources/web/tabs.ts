@@ -10,6 +10,7 @@ export default {
     view: "plugins.place",
     icon: "gift",
     order: 60,
+    bySpace: true,
     roles: ["owner", "admin", "finance", "member"],
   },
 };

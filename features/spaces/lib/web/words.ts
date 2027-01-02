@@ -14,8 +14,6 @@ export const say = defineWords("spaces", {
   roleEditorLets: "Reads, chats and adds things here",
   roleManager: "Manager",
   roleManagerLets: "Also invites people, and renames the space",
-  agentEditorLets: "Answers chats here, and adds notes, memories and files",
-  agentViewerLets: "Reads what's here for chats elsewhere; doesn't answer here",
   aRole: "a {role}",
   anRole: "an {role}",
   listPair: "{first} and {second}",
@@ -78,9 +76,15 @@ export const say = defineWords("spaces", {
   agentsAboutPersonal: "They work here for you. The default responder answers; @name asks another.",
   agentsAboutShared:
     "They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another.",
+  agentsAboutOrg:
+    "Each works in the spaces it says, for whoever asks it, and reaches only what that person can.",
+  agentNowhere: "Works in no space",
+  agentGuests: "Guests can ask it, in their spaces' chats",
+  worksIn: "Where it works",
+  takeOutHere: "Take out of {space}",
   noAgents: "No agent works here yet: chats here have no one to answer them.",
   makeAnswer: "Make it the default responder",
-  edit: "Edit {name}",
+  makeAnswerOrg: "Make it the org's default responder",
   view: "View {name}",
   responder: "Default responder",
   roleOf: "{name}'s role",
@@ -156,24 +160,12 @@ export const say = defineWords("spaces", {
   // A message that named agents who don't answer in the space (not-here.tsx)
   ok: "OK",
   nothingSent: "Nothing was sent: it named someone who doesn't answer here.",
-  onlyReadsTitle: { one: "{who} only reads {where}", other: "{who} only read {where}" },
   notWorkingTitle: { one: "{who} doesn't work in {where}", other: "{who} don't work in {where}" },
   notNow: "Not now",
-  makeEditorsSend: { one: "Make {who} an editor and send", other: "Make them editors and send" },
   addSend: { one: "Add {who} and send", other: "Add them and send" },
-  waitingReads: {
-    one: "Your message is waiting: as an editor, it answers here too, and it goes as it is.",
-    other: "Your message is waiting: as editors, they answer here too, and it goes as it is.",
-  },
   waitingAdd: {
-    one: "Your message is waiting: add it to {where}, as an editor, and it goes as it is.",
-    other: "Your message is waiting: add them to {where}, as editors, and it goes as it is.",
-  },
-  askManagersEditor: {
-    one:
-      "Your message wasn't sent. Ask someone who manages {where} to make it an editor, or send it without the @.",
-    other:
-      "Your message wasn't sent. Ask someone who manages {where} to make them editors, or send it without the @.",
+    one: "Your message is waiting: add it to {where}, and it goes as it is.",
+    other: "Your message is waiting: add them to {where}, and it goes as it is.",
   },
   askManagersAdd: {
     one:
@@ -349,10 +341,13 @@ export const say = defineWords("spaces", {
   saved: "Saved.",
   answersAbout:
     "Answers in every chat here that doesn't have its own. Anyone can still ask another agent with @name.",
-  answersViewersOnly:
-    "Its agents only read here (viewers): make one an editor, in Members, to answer chats.",
+  answersAboutOrg:
+    "Answers in channels several spaces see, and in spaces that chose no one of their own.",
   answersNone: "No agent works here: chats here have no one to answer them.",
   answersLabel: "The space's default responder",
+  answersLabelOrg: "The org's default responder",
+  asOrg: "As the org",
+  asOrgNow: "As the org: {name}",
   noAgent: "No agent",
   answersNow: "{name} is the default responder here now.",
   answersNowNone: "No agent answers here now, unless one is asked with @name.",
@@ -363,6 +358,7 @@ export const say = defineWords("spaces", {
   seenByChange: "Seen by {who}. Change it",
   seenMore: { one: "{count} more space", other: "{count} more spaces" },
   seenUnseen: { one: "{count} space you're not in", other: "{count} spaces you're not in" },
+  seenNowhere: "No space",
   seenAll: "All spaces",
   seenAllBut: "All but {spaces}",
   seenAllButUnseen: "All but {count} you can't see",

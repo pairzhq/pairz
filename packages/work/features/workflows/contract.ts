@@ -1,23 +1,28 @@
 /**
  * The workflows feature's contract: what other code may import from it. A
  * workflow is what's saved, and its board, how its cards are looked at. The
- * shapes of its documents (a `workflow` and its `card`s, both living `in` a
- * space) and where a workflow is on the web. The rest is reached by name: its
- * collections (`workflow`, `card`), its Actions (`workflow.create`,
- * `workflow.update`, `workflow.delete`, `card.create`, `card.update`,
- * `card.move`, `card.delete`) and the tools agents use them with
- * (`list_workflows`, `read_workflow`, `create_workflow`, `update_workflow`,
- * `create_card`, `update_card`, `move_card`).
+ * shapes of its documents (a `workflow` and its `card`s, each saying who sees
+ * it, `in`) and where a workflow is on the web. The rest is reached by name: its
+ * collections (`workflow`, `card`), its queries (`card.links`, what a card
+ * points to and what points to it; `card.pointing`, what several do; `card.find`, to choose one), its Actions
+ * (`workflow.create`, `workflow.update`, `workflow.delete`, `card.create`,
+ * `card.update`, `card.move`, `card.delete`; who sees either is `seen.set`'s) and
+ * the tools agents use them with (`list_workflows`, `read_workflow`,
+ * `create_workflow`, `update_workflow`, `create_card`, `update_card`,
+ * `move_card`).
  *
  * Two resource kinds are other features' to fill: `workflowUses`, what of
  * theirs uses a workflow's columns or fields, so removing one asks first
- * (`WorkflowUses`), and `workflowColumnItems`, what they add to a column's menu
- * (`WorkflowColumnItem`, for the web).
+ * (`WorkflowUses`), and `workflowColumnItems`, what they set for a column in
+ * the workflow's Setup (`WorkflowColumnItem`, for the web).
  */
 import type { Context, ViewContext } from "pairz";
+import type { Seen } from "pairz/features/spaces/contract";
 import type { IconName } from "pairz/web";
 
 export { shownIn } from "./lib/order.ts";
+/** Whether a space may see what has either of two lists. */
+export { meet } from "./lib/among.ts";
 
 /** The stages of work there are, first to last: what any workflow's columns stand for. */
 export const STAGES = ["backlog", "todo", "doing", "blocked", "review", "done"] as const;
@@ -32,7 +37,7 @@ export type Stage = typeof STAGES[number];
 export type Column = { id: string; name: string; stage: Stage };
 
 /** What a workflow's own field holds. */
-export type FieldType = "text" | "number" | "date" | "choice" | "checkbox" | "link";
+export type FieldType = "text" | "number" | "date" | "choice" | "checkbox" | "link" | "card";
 
 /** One of a choice's options. `removed`: no longer offered; cards that have it keep it. */
 export type FieldOption = { id: string; name: string; removed?: true };
@@ -42,7 +47,8 @@ export type FieldOption = { id: string; name: string; removed?: true };
  * from its name as a column's is, and kept when it's renamed), its name and
  * what it holds. `required`: a card needs it to leave the workflow's first
  * column. `removed`: off the workflow, kept so that adding it back shows the
- * values its cards still have.
+ * values its cards still have. What a `card` field points to isn't on the card:
+ * it's asked of `card.links`, which says only what its asker may see.
  */
 export type WorkflowField = {
   id: string;
@@ -51,6 +57,10 @@ export type WorkflowField = {
   required?: boolean;
   /** A choice's, in order. */
   options?: FieldOption[];
+  /** A card field's: it points to several cards, not one. */
+  many?: true;
+  /** A card field's: only cards of this workflow; any card, unless given. */
+  workflow?: string;
   removed?: true;
 };
 
@@ -60,16 +70,20 @@ export type WorkflowField = {
  */
 export type FieldValue = string | number | boolean;
 
-/** A workflow in a space: its columns in order, left to right. */
+/** A workflow: its columns in order, left to right. */
 export type Workflow = {
   _id: string;
-  /** The space it's in. */
-  in: string;
+  /** Who sees it: a space, several, or all. */
+  in: Seen;
   name: string;
   description?: string;
   columns: Column[];
   /** Its cards' own fields, in order, then the removed ones; a workflow from before has none. */
   fields?: WorkflowField[];
+  /** The spaces that see every card of it, whoever's the card is. */
+  watch?: string[];
+  /** While its cards come to say who watches now: how many do so far. */
+  watching?: number;
   /** When it was archived: listed apart until it's brought back. */
   archived?: string;
   /** Who made it (`person:ana`, `agent:north`), and when. */
@@ -83,8 +97,10 @@ export type Workflow = {
 /** One real outcome in a workflow: in a column, at an order within it (`shownIn`). */
 export type Card = {
   _id: string;
-  /** Its workflow's space. */
-  in: string;
+  /** Who sees it: whose it is, and who sees every card of its workflow. */
+  in: Seen;
+  /** Whose it is: the spaces it's for, or all. */
+  own: Seen;
   workflow: string;
   /** Its column's id. */
   column: string;
@@ -101,7 +117,7 @@ export type Card = {
   labels?: string[];
   /** When it's due: `YYYY-MM-DD`. */
   due?: string;
-  /** Its workflow's own fields, by their ids. */
+  /** Its workflow's own fields, by their ids, but the cards it points to (`card.links`). */
   fields?: Record<string, FieldValue>;
   by?: string;
   at: string;
@@ -147,16 +163,42 @@ export type WorkflowUses = {
   ): WorkflowUse[] | Promise<WorkflowUse[]>;
 };
 
+/** A card as another one's links show it, to someone who sees it. */
+export type LinkedCard = {
+  _id: string;
+  title: string;
+  own: Seen;
+  workflow: { _id: string; name: string };
+  column: Pick<Column, "name" | "stage">;
+};
+
+/** A link between two cards: its own id, and the card at its other end, when its reader sees it. */
+export type Link = { _id: string; card?: LinkedCard };
+
 /**
- * A `workflowColumnItems` resource, on the web: something a feature adds to a
- * column's menu, for those who may change the workflow (what happens when a card
- * enters it). Chosen, it opens its View: item `{ workflow, column }` (their
- * ids), hints `{ in }`.
+ * What `card.links` answers of a card: what each of its card fields points to, in order, and what
+ * points to it (`from`), latest first, each with the field it does so by; `more`: there are older
+ * ones.
+ */
+export type Links = {
+  to: (Link & { field: string })[];
+  from: (Link & { field?: string })[];
+  more?: true;
+};
+
+/** What `card.pointing` answers of several cards: what each points to, by its id. */
+export type Pointing = Record<string, Links["to"]>;
+
+/**
+ * A `workflowColumnItems` resource, on the web: what a feature sets for each
+ * column of a workflow (what happens when a card enters it), in the workflow's
+ * Setup, under the column, by its `title`. Its View takes item `{ workflow,
+ * column }` (their ids) and hints `{ in }`, where the person is (a space, or `*`).
  *
- * A column that has something of it shows its `icon` by its name, which opens
- * the same View, to everyone who sees the board: `marks` says which columns,
- * by id, and in a few words what each has ("2 actions"). It's asked as the
- * board is drawn, with the page's live reads.
+ * On the board, a column that has something of it shows its `icon` by its name,
+ * which opens Setup there: `marks` says which columns, by id, and in a few words
+ * what each has ("2 actions"). It's asked as the board is drawn, with the page's
+ * live reads; `place` is where the person is.
  */
 export type WorkflowColumnItem = {
   title: string;
@@ -164,17 +206,24 @@ export type WorkflowColumnItem = {
   icon?: IconName;
   /** Among what's added: lowest first. */
   order?: number;
-  marks?(workflow: Workflow, ctx: ViewContext): Record<string, string>;
+  marks?(workflow: Workflow, ctx: ViewContext, place: string): Record<string, string>;
 };
 
-/** A workflow's page; `space`, where the person is working (the sidebar marks it). */
-export const workflowPath = (workflow: string, space?: string, card?: string): string => {
-  const query = [
-    ...(space ? [`in=${encodeURIComponent(space)}`] : []),
-    ...(card ? [`card=${encodeURIComponent(card)}`] : []),
-  ];
-  return `/workflow/${encodeURIComponent(workflow)}${query.length ? `?${query.join("&")}` : ""}`;
+/** A workflow's page; `space`, where the person is working: its cards are the ones it sees. */
+export const workflowPath = (workflow: string, space?: string, card?: string): string =>
+  pathOf(workflow, { in: space === "*" ? undefined : space, card });
+
+/** A workflow's Setup, at one of its columns when given. */
+export const setupPath = (workflow: string, space?: string, column = ""): string =>
+  pathOf(workflow, { in: space === "*" ? undefined : space, setup: column });
+
+const pathOf = (workflow: string, query: Record<string, string | undefined>) => {
+  const said = Object.entries(query).flatMap(([key, value]) =>
+    value === undefined ? [] : [`${key}=${encodeURIComponent(value)}`]
+  );
+  return `/workflow/${encodeURIComponent(workflow)}${said.length ? `?${said.join("&")}` : ""}`;
 };
 
-/** A space's Workflows tab. */
-export const workflowsTab = (space: string) => `/space/${encodeURIComponent(space)}?tab=workflows`;
+/** The Workflows tab of a space, or of the org (`*`). */
+export const workflowsTab = (space: string) =>
+  space === "*" ? "/org?tab=workflows" : `/space/${encodeURIComponent(space)}?tab=workflows`;
