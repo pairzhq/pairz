@@ -1987,9 +1987,10 @@ export async function postgresStore(options: {
         };
         const first = await look();
         if (!first.done) {
+          // The little a new app starts with (which upgrades it needs none of) is indexed at once.
           const [{ grown }] = await run(
             writer,
-            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")}) AS grown`,
+            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")} OFFSET 1000) AS grown`,
           );
           if (grown) {
             // Over what's there already it may take minutes: every tenant works on meanwhile (but
