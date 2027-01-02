@@ -5,7 +5,7 @@
 import type { Message } from "../collections/message.ts";
 import { textTold } from "./message.ts";
 import type { Thread } from "../collections/thread.ts";
-import { idsIn, nameOf, withNames } from "../../spaces/contract.ts";
+import { ALL, idsIn, nameOf, placeOf, spacesOn, withNames } from "../../spaces/contract.ts";
 
 /** A conversation as `thread.recent` answers: with what it opens and ends with. */
 export type Recent = Thread & { first?: string; last?: string };
@@ -48,6 +48,16 @@ export function line(m: Message, names: Record<string, string> = {}): string {
 /** What a conversation code made is, beside its title: a chat's staff notes, what was held from one. */
 export const kindOf = (t: Pick<Thread, "about" | "held">) =>
   t.about ? ` (staff notes about ${t.about})` : t.held ? ` (held from ${t.held.from})` : "";
+
+/** Where else a conversation is than `here`, by its id: another space, several, or all of them. */
+export function elsewhere(t: Pick<Thread, "_id" | "in">, here: string | undefined): string {
+  if (!t.in || placeOf("thread", { _id: t._id, in: t.in }) === here) return "";
+  if (t.in.includes(ALL)) return " (all spaces see it)";
+  const spaces = spacesOn(t.in);
+  if (spaces.length > 1) return ` (seen by spaces ${spaces.join(", ")})`;
+  // A thread of a channel several spaces see says the channel.
+  return spaces[0]?.startsWith("thread:") ? " (several spaces see it)" : ` (in space ${spaces[0]})`;
+}
 
 /** Another space, by its id (your context lists them). */
 export type In = string;

@@ -1,14 +1,15 @@
 /**
- * MCP client's Views on the web: Integrations in three places (a space's
- * Plugins, the person's Settings, the org's page) and what a message can use,
- * over the composer. Each reads where it is from its hints, and draws one of
+ * MCP client's Views on the web: Integrations, on a place's page (the
+ * person's own, in their Personal space), and what a message can use, over
+ * the composer. Each reads where it is from its hints, and draws one of
  * the components beside it (lib/web/integrations.tsx, can-use.tsx).
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Page, Title } from "../../../../hosts/web/mod.ts";
-import { PERSONAL } from "../../../spaces/contract.ts";
+import { isPersonal, ORG, placePath, tabOf } from "../../../spaces/contract.ts";
+import { Glance } from "../../../spaces/contract.web.ts";
 import { CanUse, type SkillShown } from "./can-use.tsx";
+import { type Call, idOf, useHere } from "./here.ts";
 import { Integrations } from "./integrations.tsx";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
@@ -19,38 +20,20 @@ const style = <style href="mcp-client-web" precedence="pairz">{STYLE}</style>;
 const itemOf = (ctx: ViewContext<ReactNode>) =>
   typeof ctx.hints.item === "string" ? ctx.hints.item : undefined;
 
-/** Settings → Integrations (`connected-tools`): the person's own, and the org's. */
-export const mineView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
-  <Page
-    title={say("integrations")}
-    description={say("integrationsNote")}
-    icon="tool"
-    density={ctx.hints.mode === "panel" ? "panel" : "full"}
-  >
-    <Title text={say("integrations")} />
-    {style}
-    <Integrations
-      call={ctx.call}
-      place={{ mine: true }}
-      item={itemOf(ctx)}
-      compact={ctx.hints.mode === "panel"}
-    />
-  </Page>
-);
-
-/** A space's Plugins → Integrations (`mcp.space`, item `{ _id }`: the space). */
-export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  if (!space) return null;
-  // A Personal space is its person's alone: their accounts are Profile's, nothing to install.
-  const found = ctx.db.collection<{ kind?: string }>("space").findOne({ _id: space });
-  if (found.status === "loading") return null;
+/**
+ * Plugins → Integrations, on a place's page (`mcp.place`, item `{ _id }`): a space's, or the
+ * org's (`*`), which lists those of every space its reader sees, or of one that's picked.
+ */
+export const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
+  const { place: at, from } = tabOf(item, ctx);
+  if (!at) return null;
   return (
     <>
       {style}
       <Integrations
-        call={ctx.call}
-        place={found.value?.kind === PERSONAL ? { space, personal: true } : { space }}
+        ctx={ctx}
+        place={{ in: at, personal: isPersonal(at) }}
+        from={from}
         item={itemOf(ctx)}
         compact={ctx.hints.mode === "panel"}
       />
@@ -58,19 +41,39 @@ export const spaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
   );
 };
 
-/** Manage organization → Integrations (`mcp.org`): what's installed for everyone. */
-export const orgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
-  <>
-    {style}
-    <Integrations call={ctx.call} place={{ org: true }} item={itemOf(ctx)} />
-  </>
+/** How many integrations a glance names. */
+const NAMED = 5;
+
+/** Those all spaces see, at a glance on the org's Overview (`mcp.glance`); nothing with none. */
+export const glanceView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
+  <Everyones call={ctx.call} />
 );
+
+function Everyones({ call }: { call: Call }): ReactNode {
+  const rows = useHere(call, ORG).here?.integrations.filter((row) => row.in.includes(ORG)) ?? [];
+  const page = placePath(ORG, "tools");
+  return rows.length
+    ? (
+      <Glance
+        title={say("integrations")}
+        icon="tool"
+        count={rows.length}
+        href={page}
+        items={rows.slice(0, NAMED).map((row) => ({
+          key: idOf(row),
+          label: row.name,
+          href: `${page}&item=${encodeURIComponent(idOf(row))}`,
+        }))}
+      />
+    )
+    : null;
+}
 
 /** Over the composer (`mcp.composer`, chat's `composerNotes`): what this message can use here. */
 export const composerView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const skills = space ? skillsIn(ctx, space) : [];
-  if (skills === undefined) return null;
+  if (!space || skills === undefined) return null;
   const where = typeof ctx.hints.where === "string" ? ctx.hints.where : undefined;
   return (
     <>

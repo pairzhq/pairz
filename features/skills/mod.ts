@@ -5,6 +5,7 @@ import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
 import actionSkillCreate from "./actions/skill.create.ts";
 import actionSkillDelete from "./actions/skill.delete.ts";
+import actionSkillSeen from "./actions/skill.seen.ts";
 import actionSkillUpdate from "./actions/skill.update.ts";
 import collectionSkill from "./collections/skill.ts";
 import collectionSkillFile from "./collections/skillFile.ts";
@@ -24,16 +25,17 @@ export * from "./contract.ts";
  * - **From code**, the `skills` resource, plain objects:
  *   `skills: { planning: { description, instructions, files?: { "templates.md": "…" } } }`.
  *   The feature ships one, opt-in: `planning` (`resources: { skills: { planning } }`).
- * - **Made by people:** a space's skills (`skill`), which its managers make,
- *   change and delete (`skill.create`, `skill.update`, `skill.delete`) and
- *   everyone there, and their agents, use. Without the access feature, every
- *   skill is everyone's.
- * - **The org's own** (`in: "*"`), made by its owners and admins: kept once,
- *   and used in every space, by its people and the agents working for them.
- *   Someone from outside never reads one, nor does an agent answering them.
+ * - **Made by people** (`skill`), each kept once, with a list of the spaces
+ *   that see it: one, several, or all of them (`skill.create` takes the place
+ *   it's for, and `seen.set` changes the list). Who manages those spaces
+ *   makes, changes and deletes it (`skill.update`, `skill.delete`): for one
+ *   all spaces see, the org's owners and admins. Everyone there, and their
+ *   agents, use it; guests, one all spaces see only when it's marked for
+ *   them. Someone from outside never reads one, nor does an agent answering
+ *   them. A name is used once in a space.
  * - **What agents see:** each turn's system text lists the name and purpose
- *   of each skill the agent has in that conversation (the app's, the org's
- *   and its space's, by name, so the prompt cache holds until one changes), and
+ *   of each skill the agent has in that conversation (the app's, and those
+ *   everyone there sees, by name, so the prompt cache holds until one changes), and
  *   `read_skill { name, file? }` reads one when a task calls for it. An
  *   agent definition may name the skills it gets (`skills: ["planning"]`);
  *   without it, all of them.
@@ -83,8 +85,19 @@ export const skills: Feature = defineFeature({
             "maxItems": 200
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "instructions": {
             "type": "string",
@@ -118,6 +131,28 @@ export const skills: Feature = defineFeature({
         },
         "required": [
           "skill"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "skill.seen": {
+      ...actionSkillSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "in"
         ],
         "additionalProperties": false
       },
@@ -211,7 +246,10 @@ export const skills: Feature = defineFeature({
             }
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "name": {
             "type": "string"
@@ -227,6 +265,7 @@ export const skills: Feature = defineFeature({
           "at",
           "description",
           "files",
+          "in",
           "name",
           "size"
         ]
@@ -251,6 +290,7 @@ export const skills: Feature = defineFeature({
           }
         },
         "required": [
+          "in",
           "path",
           "skill",
           "text"

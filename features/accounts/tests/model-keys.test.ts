@@ -21,6 +21,7 @@ import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { accounts } from "../mod.ts";
 import { test } from "../../../testing/mod.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -56,6 +57,7 @@ async function setup(
       models,
       chat,
       spaces,
+      placed,
       identity,
       contacts,
       accounts,
@@ -105,9 +107,7 @@ async function setup(
     await rt.call("org.join", { person: "bob" });
     const { space } = await rt.call<{ space: string }>("space.personal", {}, { actor: ana });
     for (const agent of ["app", "chain"]) {
-      await rt.call("member.set", { space, member: { kind: "agent", id: agent }, role: "editor" }, {
-        actor: ana,
-      });
+      await works(rt, agent, space, ana);
     }
     await fn(rt, space);
   } finally {

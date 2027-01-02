@@ -20,6 +20,7 @@ import {
   Select,
   Tabs,
   Textarea,
+  useAct,
 } from "pairz/web";
 import { nameOf } from "pairz/features/spaces/contract";
 import {
@@ -35,7 +36,7 @@ import {
   type Terms,
   type Waiver,
 } from "./numbers.ts";
-import { type Call, type Org, useAct } from "./types.ts";
+import type { Call, Org } from "./types.ts";
 
 type Person = { person: string; name?: string; email?: string };
 type Doing = "plan" | "grant" | "waive" | "pay";
@@ -199,7 +200,7 @@ function PlanDialog({ open, state, org, call, close, onChanged }: Shared): React
   const [title, setTitle] = useState("");
   const [monthly, setMonthly] = useState("");
   const [seats, setSeats] = useState("");
-  const { busy, error, run, clear } = useAct();
+  const { busy, error, act, clear } = useAct();
   useEffect(() => {
     if (!open) return;
     setKind("listed");
@@ -220,7 +221,7 @@ function PlanDialog({ open, state, org, call, close, onChanged }: Shared): React
   const go = (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready || busy) return;
-    void run(async () => {
+    void act(async () => {
       await call(
         "billing.setPlan",
         kind === "listed" ? { name, ...(hadFixed ? { seats: null } : {}) } : {
@@ -347,7 +348,7 @@ function GrantDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
   const [typed, setTyped] = useState("");
   const [reason, setReason] = useState("");
   const [expires, setExpires] = useState("");
-  const { busy, error, run, clear } = useAct();
+  const { busy, error, act, clear } = useAct();
   useEffect(() => {
     if (!open) return;
     setWay("give");
@@ -361,7 +362,7 @@ function GrantDialog({ open, org, call, close, onChanged }: Shared): ReactNode {
   const go = (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready || busy) return;
-    void run(async () => {
+    void act(async () => {
       await call("billing.grant", {
         amount: way === "give" ? amount : -amount!,
         reason: reason.trim(),
@@ -461,7 +462,7 @@ function WaiveDialog(
   const [reason, setReason] = useState("");
   const [until, setUntil] = useState("");
   const [whose, setWhose] = useState<string[]>([]);
-  const { busy, error, run, clear } = useAct();
+  const { busy, error, act, clear } = useAct();
   useEffect(() => {
     if (!open) return;
     setWhat("usage");
@@ -474,7 +475,7 @@ function WaiveDialog(
   const go = (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready || busy) return;
-    void run(async () => {
+    void act(async () => {
       await call("billing.waive", {
         what,
         reason: reason.trim(),
@@ -564,9 +565,9 @@ function LiftDialog(
     what?: "usage" | "seats";
   },
 ): ReactNode {
-  const { busy, error, run } = useAct();
+  const { busy, error, act } = useAct();
   const go = () =>
-    void run(async () => {
+    void act(async () => {
       await call("billing.waive", { what: what!, lift: true });
       await onChanged();
       close();
@@ -620,7 +621,7 @@ function PayDialog({ open, state, org, call, close, onChanged }: Shared): ReactN
   const [rate, setRate] = useState("");
   const [fee, setFee] = useState("");
   const [note, setNote] = useState("");
-  const { busy, error, run, clear } = useAct();
+  const { busy, error, act, clear } = useAct();
   useEffect(() => {
     if (!open) return;
     setRef("");
@@ -652,7 +653,7 @@ function PayDialog({ open, state, org, call, close, onChanged }: Shared): ReactN
   const go = (event?: FormEvent) => {
     event?.preventDefault();
     if (!ready || busy) return;
-    void run(async () => {
+    void act(async () => {
       await call("billing.pay", {
         ref: ref.trim(),
         amount: refund ? -paid! : paid!,

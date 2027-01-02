@@ -9,11 +9,13 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import type { ShownCall, Thread } from "pairz/features/chat/contract";
+import { spaceIn } from "pairz/features/chat/contract";
 import { Button, Icon, Spinner } from "pairz/web";
 import type { Document } from "../../contract.ts";
 import { documentPath } from "../text.ts";
 import { Counts } from "./changes.tsx";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 /** What a write answered: the document, its version, and what changed. */
 type Wrote = {
@@ -63,7 +65,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
   const thread = typeof ctx.hints.thread === "string"
     ? ctx.db.collection<Thread>("thread").findOne({ _id: ctx.hints.thread }).value
     : undefined;
-  const space = thread?.in;
+  const space = spaceIn(thread);
   const id = output.match(/\/document\/([\w-]+)/)?.[1];
   const doc = id ? ctx.db.collection<Document>("document").findOne({ _id: id }).value : undefined;
   const style = <style href="documents-web" precedence="pairz">{STYLE}</style>;
@@ -74,17 +76,17 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
       : <b>{title}</b>;
 
   if (call.name === "list_documents") {
-    const many = output.match(/^Documents here \((\d+)\)/)?.[1];
+    const many = output.match(/^Documents here \((\d+\+?)\)/)?.[1];
     return (
       <span className="doc-step-line">
         {style}
         {running ? <Spinner size={13} /> : <Icon name="file" size={14} />}
         <span>
           {running
-            ? "Looking at this space's documents…"
+            ? say("stepListing")
             : many
-            ? `Looked at this space's documents (${many})`
-            : "Looked for documents here: there are none yet"}
+            ? say("stepListed", { count: many })
+            : say("stepListedNone")}
         </span>
       </span>
     );
@@ -102,13 +104,9 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
           : <Icon name={ok || running ? "file" : "alert"} size={14} />}
         <span>
           {running
-            ? (
-              <>
-                Reading <b>{named}</b>…
-              </>
-            )
+            ? say.nodes("stepReading", { title: <b>{named}</b> })
             : ok
-            ? <>Read {link(title)} · version {version}</>
+            ? say.nodes("stepRead", { title: link(title), version })
             : output}
         </span>
       </span>
@@ -116,18 +114,19 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
   }
 
   const verb = call.name === "append_document"
-    ? { doing: "Adding to", done: "Added to" }
+    ? { doing: "stepAdding", done: "stepAdded" } as const
     : call.name === "edit_document"
-    ? { doing: "Editing", done: "Edited" }
-    : { doing: str(call.input?.document) ? "Rewriting" : "Writing", done: "Rewrote" };
+    ? { doing: "stepEditing", done: "stepEdited" } as const
+    : {
+      doing: str(call.input?.document) ? "stepRewriting" : "stepWriting",
+      done: "stepRewrote",
+    } as const;
   if (running) {
     return (
       <span className="doc-step-line">
         {style}
         <Spinner size={13} />
-        <span>
-          {verb.doing} <b>{named || "a document"}</b>…
-        </span>
+        <span>{say.nodes(verb.doing, { title: <b>{named || say("aDocument")}</b> })}</span>
       </span>
     );
   }
@@ -137,7 +136,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
       <span className="doc-step-line" data-failed>
         {style}
         <Icon name="alert" size={14} />
-        <span>{output || "It didn't finish."}</span>
+        <span>{output || say("stepUnfinished")}</span>
       </span>
     );
   }
@@ -150,17 +149,19 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
       <span className="doc-step-text">
         <a href={documentPath(w.id, space)} className="doc-step-title">{doc?.title ?? w.title}</a>
         <span className="doc-step-what">
-          {w.made ? "Made it" : w.unchanged ? "No changes" : verb.done + " it"} · version{" "}
-          {w.version}
+          {say("atVersion", {
+            what: say(w.made ? "stepMade" : w.unchanged ? "stepUnchanged" : verb.done),
+            version: w.version,
+          })}
           {w.unchanged ? null : <Counts added={w.added} removed={w.removed} />}
-          {doc === null ? <span>· since deleted</span> : null}
+          {doc === null ? <span>{say("stepGone")}</span> : null}
         </span>
       </span>
       {doc === null
         ? null
         : (
           <Button size="sm" variant="outline" iconEnd="external" href={documentPath(w.id, space)}>
-            Open
+            {say("open")}
           </Button>
         )}
     </div>

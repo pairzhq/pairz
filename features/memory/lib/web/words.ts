@@ -8,7 +8,8 @@ export const say = defineWords("memory", {
     "What agents remember across chats. {star} Core memories are always in mind; the rest come up when they're relevant.",
   spaceIntro:
     "What agents learned in this space. {star} Core memories are always in mind; the rest come up when they're relevant.",
-  personalSpace: "Personal",
+  orgIntro:
+    "What agents learned in the org's spaces, and who sees each. {star} Core memories are always in mind; the rest come up when they're relevant.",
   // The list
   emptyTitle: "Nothing remembered yet",
   emptyBody:

@@ -2,6 +2,7 @@
 import { defineCollection, people } from "../../../runtime/mod.ts";
 import { LIMIT, readable, RELEVANT, type Scope } from "../lib/scope.ts";
 import { search } from "../lib/search.ts";
+import { seenIn } from "../../spaces/contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MemoryFields {
@@ -10,10 +11,9 @@ interface MemoryFields {
   about: string;
   // Always in mind, rather than recalled when relevant.
   core?: boolean;
-  // The space it was learned in (with the access feature): it lives there,
-  // and recalling it elsewhere (`recall` with `in`) carries that space, as
-  // reading anything does.
-  in?: string;
+  // Who sees it: whoever sees where it was learned (spaces' `Seen`), so it comes up by itself only
+  // where everyone does (lib/scope.ts).
+  in?: string[];
   // Who wrote it: an agent, or `memory` (the extractor).
   by: string;
   source?: { thread?: string; message?: string; [field: string]: unknown };
@@ -55,13 +55,16 @@ export default defineCollection<MemoryFields>({
         );
       },
     },
-    /** Everything remembered (not forgotten), newest first: everywhere, or learned in a space (`in`). */
+    /** Everything remembered (not forgotten), newest first: everywhere, or what a space sees (`in`; `*`, the org). */
     list: {
-      description: "Everything remembered, newest first: everywhere, or learned in a space",
+      description: "Everything remembered, newest first: everywhere, or what a space sees",
       allow: people,
       run: (memories, params = {}) => {
         const p = params as { limit?: number; in?: string };
-        return memories.find({ forgotten: { $exists: false }, ...(p.in ? { in: p.in } : {}) }, {
+        return memories.find({
+          forgotten: { $exists: false },
+          ...(p.in ? { in: seenIn(p.in) } : {}),
+        }, {
           sort: { at: -1 },
           limit: p.limit ?? 50,
         });

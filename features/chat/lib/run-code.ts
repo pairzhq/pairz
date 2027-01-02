@@ -3,7 +3,7 @@
  * Node and Deno alike. The code reaches nothing of the host: no network, no files, no
  * environment, no timers, no imports (there's no `fetch`, `Deno`, `process` or `require` in it).
  * Its one way out is `tools`, each call handed to the caller (`call`), which runs it as any
- * other: `await tools.read_board({ board: "Launch" })`.
+ * other: `await tools.read_workflow({ workflow: "Launch" })`.
  *
  * Each run gets its own WebAssembly instance, its memory capped (`memory`), and is thrown away
  * whole when it ends, however it ends: a runaway loop (interrupted at `ms`), a stop (`signal`),

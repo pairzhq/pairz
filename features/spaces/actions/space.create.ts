@@ -1,12 +1,12 @@
 /**
  * `space.create`: a new space (shared by default), managed by whoever makes
- * it, with the app's default agents working there. Not one the app declares
+ * it. The org's agents work there at once, as in every space. Not one the app declares
  * (see lib/declared.ts): those are the app's, made by `space.keep`.
  */
-import { defineAction, inPerson } from "../../../runtime/mod.ts";
-import { seat } from "../lib/agents.ts";
+import { defineAction, inPerson, invalid } from "../../../runtime/mod.ts";
 import { declaredOf } from "../lib/declared.ts";
 import { memberKey, orgRoleOf } from "../lib/reach.ts";
+import { isPersonal, spaceAt } from "../lib/seen.ts";
 
 export default defineAction({
   description: "Makes a space (a shared one, an org…); its maker manages it",
@@ -26,6 +26,12 @@ export default defineAction({
         code: "forbidden",
       });
     }
+    // What a list or a place means something else by (`*`, `-hr`, `thread:t1`), or Ana's Personal space.
+    if (input.id !== undefined && (!spaceAt(input.id) || isPersonal(input.id))) {
+      throw invalid(
+        `"${input.id}" can't be a space's id: it has no ":", and doesn't start with "-".`,
+      );
+    }
     const id = input.id ?? crypto.randomUUID();
     // Its maker manages it: a person, even through a key of theirs (which stays in its own space).
     const who = memberKey(person);
@@ -41,7 +47,6 @@ export default defineAction({
         _id: id,
         name: input.name,
         kind: input.kind ?? "shared",
-        ...await seat(tx, ctx, id),
       });
     });
     return { space: id };

@@ -14,7 +14,7 @@ const listed = (names: string[]) =>
  * those the mover doesn't reach, as others). Nothing drawn on, nothing said.
  */
 export function movingWords(
-  moving: Moving,
+  moving: Omit<Moving, "messages" | "files">,
   me: string,
   names: Record<string, string> = {},
 ): string {
@@ -22,7 +22,7 @@ export function movingWords(
     place.owner === me
       ? "your Personal space"
       : `${names[place.owner!] ?? "someone"}'s Personal space`;
-  const { to } = moving;
+  const to = moving.to!;
   const who = to.kind !== "personal"
     ? `Everyone in ${to.name} (${moving.people}) will see this whole conversation.`
     : to.owner === me

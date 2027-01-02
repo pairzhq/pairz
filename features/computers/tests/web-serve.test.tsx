@@ -10,6 +10,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
+import { addedOf } from "../../../hosts/web/mod.ts";
 import type { Preview } from "../collections/preview.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
@@ -17,7 +18,7 @@ import type { Job } from "../lib/workloads.ts";
 import type { Reached } from "../../spaces/contract.ts";
 import { AddChoices, AddDialog } from "../lib/web/add.tsx";
 import { Desks } from "../lib/web/desks.tsx";
-import { jobActionsOf, kindsOf } from "../lib/web/kinds.ts";
+import { blockedBy, kindByComputer, kindsOf, queryOf, titled } from "../lib/web/kinds.ts";
 import { JobServe, PreviewsTab, type Served } from "../lib/web/serve.tsx";
 import { PublishDialog, Published, typedName } from "../lib/web/publish.tsx";
 import { publishedUrls } from "../lib/hosts.ts";
@@ -85,6 +86,59 @@ const kinds = kindsOf({
   },
 });
 
+test("a kind that can't be made now says why, from its available query; otherwise it can", () => {
+  const kind = {
+    title: "Cloud computer",
+    mine: "cloudComputer.mine",
+    view: "cloud.computer",
+    add: {
+      view: "cloud.new",
+      title: "Use a cloud computer",
+      description: "…",
+      available: "cloudComputer.sizes",
+      unavailable: { admins: "Only admins.", default: "Not now." },
+    },
+  };
+  assertEquals(blockedBy(kind, { create: false, why: "admins" }), "Only admins.");
+  assertEquals(blockedBy(kind, { create: false, why: "budget" }), "Not now.");
+  assertEquals(blockedBy(kind, { create: true }), undefined);
+  // Still loading, or an app that doesn't say: it can be picked.
+  assertEquals(blockedBy(kind, undefined), undefined);
+  assertEquals(
+    blockedBy({ ...kind, add: { ...kind.add, available: undefined } }, { create: false }),
+    undefined,
+  );
+});
+
+test("kinds of computer: in their order, complete ones only, and which computers are of one", () => {
+  const kinds = kindsOf({
+    later: { title: "Later", mine: "later.mine", view: "later.computer", order: 20 },
+    cloud: {
+      title: "Cloud computer",
+      mine: "cloudComputer.mine",
+      view: "cloud.computer",
+      order: 10,
+    },
+    gone: null,
+    broken: { title: "No query", mine: "nodot", view: "x" },
+  });
+  assertEquals(kinds.map((k) => k.key), ["cloud", "later"]);
+  assertEquals(queryOf("cloudComputer.mine"), ["cloudComputer", "mine"]);
+  assertEquals([queryOf("a.b.c"), queryOf("nodot"), queryOf("x.")], [
+    ["a.b", "c"],
+    undefined,
+    undefined,
+  ]);
+  const of = kindByComputer(kinds, [[{ _id: "c1" }, { _id: "c2" }], undefined]);
+  assertEquals(Object.keys(of), ["c1", "c2"]);
+  assertEquals(of.c1.key, "cloud");
+  assertEquals(titled("Delete {name}?", "Build box"), "Delete Build box?");
+  assertEquals(
+    addedOf({ b: { view: "b", order: 2 }, a: { view: "a", order: 2 }, z: null }).map((a) => a.key),
+    ["a", "b"],
+  );
+});
+
 test("adding a computer: a kind the app adds or your own machine, as a choice", () => {
   assertEquals(kinds.map((k) => [k.key, k.view, k.add?.view, k.remove?.action]), [
     ["cloud", "cloud.computer", "cloud.new", "cloud.destroy"],
@@ -116,7 +170,6 @@ test("adding a computer: a kind the app adds or your own machine, as a choice", 
       space={space}
       desks={[]}
       mine={[]}
-      choose={() => {}}
       me="ana"
       call={() => Promise.resolve({} as never)}
       kinds={kinds}
@@ -140,7 +193,6 @@ test("adding a computer: a kind the app adds or your own machine, as a choice", 
       space={space}
       desks={[desk]}
       mine={[{ _id: "c1", owner: "ana", secret: "", online: false, at: "" } as Computer]}
-      choose={() => {}}
       me="ana"
       call={() => Promise.resolve({} as never)}
       kinds={kinds}
@@ -182,7 +234,7 @@ const served = (previews: Preview[]): Served => ({
   folder: "~/Computer/acme",
   previews,
   // An app's own action on a job (its `jobActions` resource): publishing it, as Compass's.
-  actions: jobActionsOf({ publish: { view: "app.publish", order: 10 } }),
+  actions: addedOf({ publish: { view: "app.publish", order: 10 } }),
 });
 
 test("a job that serves a port: its preview, before and after", () => {

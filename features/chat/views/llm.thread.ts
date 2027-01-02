@@ -11,6 +11,7 @@ import type { Message, Visible } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
 import { peopleIn, SEND, type Team } from "../lib/agents.ts";
 import { ageStart } from "../lib/lineage.ts";
+import { placeIn } from "../lib/chat-of.ts";
 import { placed } from "../lib/places.ts";
 import { sendTool, shownPeople } from "../lib/send.ts";
 import { namesIn, outsideOf } from "../../spaces/contract.ts";
@@ -84,7 +85,7 @@ export default function prompt(thread: Thread, ctx: ViewContext): Prompt {
   const all = seen?.value ?? [];
   // Who works where the thread is, what each is, and who in the conversation is an agent.
   const team = ctx.db.collection("thread").query<Team>("agents", {
-    ...(thread.in ? { in: thread.in } : {}),
+    ...(thread.in ? { in: placeIn(thread) } : {}),
     names: [name, ...all.flatMap((m) => [m.from, ...m.to])],
   }).value;
   // The agent as the turn found it, when a turn renders this (`hints.agent`); else as the team

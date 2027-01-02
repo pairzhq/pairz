@@ -2,7 +2,7 @@
 name: Checker
 description: Checks what the reader found against the review itself
 tools:
-  - read_board
+  - read_workflow
   - update_card
 ---
 

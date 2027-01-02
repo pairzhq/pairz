@@ -68,16 +68,8 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 2 Actions, people may call 1; agents, contacts and someone signed out may call none.
-
-| Action        | Person | Agent | Contact | Anyone | Key | Routine | What it does                     |
-| ------------- | ------ | ----- | ------- | ------ | --- | ------- | -------------------------------- |
-| `memory.move` | yes    | no    | no      | no     | no  | no      | Moves a memory to another space. |
-
-An agent works for a person, and calls what both may. A key calls only what its scope names. A
-routine is work done for a person, which they set going.
-
-Only the app's own code calls `memory.import`: its features, its schedules and the system.
+Only the app's own code calls its 1 Action, `memory.import`: its features, its schedules and the
+system. Nobody outside does.
 
 | Action the app calls | What it does                                                   |
 | -------------------- | -------------------------------------------------------------- |
@@ -85,10 +77,9 @@ Only the app's own code calls `memory.import`: its features, its schedules and t
 
 What each Action takes (`features.json` has each whole schema):
 
-| Action          | Required       | Optional |
-| --------------- | -------------- | -------- |
-| `memory.import` | `memories`     | `in`     |
-| `memory.move`   | `memory`, `to` |          |
+| Action          | Required   | Optional |
+| --------------- | ---------- | -------- |
+| `memory.import` | `memories` | `in`     |
 
 Agents act through its 3 tools, as whoever they work for:
 
@@ -127,7 +118,7 @@ You set it in `resources.memory`.
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## Listing
 

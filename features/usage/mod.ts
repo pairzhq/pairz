@@ -69,8 +69,8 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  *   names for what they're grouped by) and `usage.activity` (what was done,
  *   newest first: turns, computers' sessions, apps' days) give its owners,
  *   admins and finance everyone's, and anyone else their own, at their
- *   price (cost too for staff). Its web front end (`usageWeb`) is the org page's
- *   Usage section.
+ *   price (cost too for staff). Its web front end (`usageWeb`) is
+ *   Usage, in the org's Settings.
  * - **Names** for what tags point to (a space, a conversation, a computer)
  *   come from whoever owns it: the `usageNames` resource kind (a tag, the
  *   collection and the field naming it; see lib/names.ts), read as the
@@ -328,6 +328,10 @@ export const usage: Feature = defineFeature({
           "price": {},
           "space": {
             "type": "string"
+          },
+          "spaceIn": {
+            "type": "string",
+            "description": "For one of several spaces, a field of the event's data that says whose what it adds is: `doc.own`."
           },
           "type": {
             "type": "string",

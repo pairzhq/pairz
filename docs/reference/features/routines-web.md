@@ -17,9 +17,9 @@ import { routinesWeb } from "pairz/features/routines/web";
 
 ## How it works
 
-Routines' web front end, for the browser: a space's Routines tab (spaces' `spaceTabs`: each routine
-who it asks, when it runs next and how its last run went; "Run now", pausing and resuming from its
-row; a new one with a friendly schedule picker, or what starts it, from scratch or an example), a
+Routines' web front end, for the browser: a space's Routines tab (spaces' `tabs`: each routine who
+it asks, when it runs next and how its last run went; "Run now", pausing and resuming from its row;
+a new one with a friendly schedule picker, or what starts it, from scratch or an example), a
 routine's page (`/routine/<id>`: what it does, its next runs, its runs with their chats; changed in
 place, taken over when its maker left), the command palette's (the web shell's `palette`), and a
 routine an agent made from a conversation (chat's `toolViews` for `schedule_routine`). Add it beside
@@ -41,9 +41,9 @@ Nobody calls it: it has no Actions, tools or routes.
 
 Its Views show on the web.
 
-- **On the web:** `routine`, `routine.form`, `routine.new`, `routine.palette`, `routine.step`,
-  `routines`.
-- **What it adds to resources:** `palette` (`routines`), `spaceTabs` (`routines`), `toolViews`
+- **On the web:** `routine`, `routine.form`, `routine.has`, `routine.new`, `routine.palette`,
+  `routine.step`, `routines`.
+- **What it adds to resources:** `palette` (`routines`), `tabs` (`routines`), `toolViews`
   (`schedule_routine`).
 
 ## What it needs
@@ -55,7 +55,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`routines`](routines.md) and [`web-shell`](web-shell.md): add
 them too.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## Listing
 

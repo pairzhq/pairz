@@ -1,8 +1,10 @@
 /** Messages: what people and agents said, and agents' private steps (their tool calls). */
 import { type Collection, defineCollection, type Json, people } from "../../../runtime/mod.ts";
 import { PARKED, questionsTo } from "../lib/awaits.ts";
-import { rootOf } from "../lib/chat-of.ts";
-import { ALONE, lineage, SAID, SHOWN, TOLD } from "../lib/lineage.ts";
+import { placeIn, rootOf } from "../lib/chat-of.ts";
+import type { Thread } from "./thread.ts";
+import { ALL, isIn, seenIn } from "../../spaces/contract.ts";
+import { ALONE, DREW, lineage, SAID, SENT, SHOWN, TOLD } from "../lib/lineage.ts";
 import type { Integer, Step } from "../lib/types.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -61,7 +63,7 @@ interface MessageFields {
   failed?: boolean;
   // An answer with no words: its turn had nothing to say. Whoever asked is told so.
   silent?: boolean;
-  // The space its thread is in.
+  // Where its thread is (`placeIn`): its space, or, when several spaces see it, the thread itself.
   in?: string;
   // Files attached to it: what they are, and their id in the `file` collection.
   files?: {
@@ -131,6 +133,7 @@ export default defineCollection<MessageFields>({
   // window, its history's. The answer to a question, by what it answers; a turn's own, when its
   // turn runs again; what runs working in a thread sent (a person's next message there may answer
   // one of them).
+  // What a conversation drew on, before someone else sees it (`thread.moving`).
   // A space's files, newest first (its Files tab). What an agent sees of a thread, each part apart
   // (lib/lineage.ts), so no agent's read goes past another's steps; and the turns that wait for a
   // reply (lib/awaits.ts).
@@ -139,11 +142,13 @@ export default defineCollection<MessageFields>({
     ["replyTo"],
     ["turn"],
     ["home.thread", "at"],
-    ["in", "at"],
+    { fields: ["in", "at"], where: SENT },
+    { fields: ["at"], where: SENT },
     { fields: ["thread", "at"], where: SAID },
     { fields: ["thread", "from", "at"], where: ALONE },
     { fields: ["thread", "at"], where: TOLD },
     { fields: ["private"], where: PARKED },
+    { fields: ["thread"], where: DREW },
   ],
   queries: {
     /**
@@ -159,6 +164,33 @@ export default defineCollection<MessageFields>({
         return inherited
           ? lineage(ctx.db, thread, { limit: 1_000 })
           : messages.find({ thread }).sort({ at: 1 });
+      },
+    },
+    /**
+     * The messages with files sent in a space's conversations (`in`), or the
+     * org's (`*`), newest first, at most `limit` (200): what its Files list.
+     * Those of a conversation several spaces see say it, so a space's are
+     * found by the conversations it sees.
+     */
+    files: {
+      description: "The messages with files sent in a space's conversations, or the org's",
+      allow: people,
+      run: async (messages, asked, ctx) => {
+        const params = asked as { in: string; limit?: number };
+        const shared = params.in === ALL ? [] : await ctx.db.collection<Thread>("thread").find(
+          { "in.1": { $exists: true }, in: seenIn(params.in) },
+          { projection: { in: 1 } },
+        );
+        return await messages.find({
+          in: params.in === ALL
+            ? isIn(ALL)
+            : { $in: [...new Set([params.in, ALL, ...shared.map((t) => placeIn(t)!)])] },
+          ...SENT,
+        }, {
+          sort: { at: -1 },
+          limit: params.limit ?? 200,
+          projection: { thread: 1, from: 1, at: 1, files: 1, in: 1 },
+        });
       },
     },
     /**

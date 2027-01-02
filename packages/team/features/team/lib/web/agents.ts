@@ -60,7 +60,7 @@ export function found<A extends { id: string; name: string; description?: string
  * messaging others.
  */
 export function usualTools(known: Record<string, Agent>, offered: string[]): string[] {
-  const app = Object.values(known).filter((agent) => !agent.in);
+  const app = Object.values(known).filter((agent) => agent.from);
   const usual = app.find((agent) => agent.default) ?? app[0];
   const tools = (usual?.tools ?? []).filter((tool) => offered.includes(tool));
   return tools.length ? tools : offered.filter((tool) => tool === SEND);

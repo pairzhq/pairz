@@ -13,6 +13,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Avatar,
   Badge,
   Button,
@@ -33,6 +34,7 @@ import {
   Title,
 } from "../../../../hosts/web/mod.ts";
 import type { Team, Thread } from "../../../chat/contract.ts";
+import { threadPath } from "../../../chat/contract.ts";
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
 import { chatTitle } from "../routines.ts";
@@ -49,34 +51,54 @@ import {
   routinePath,
   routinesTab,
   standingOf,
-  threadPath,
   typed,
   whenSaid,
   WRONG,
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { nameOf, namesIn } from "../../../spaces/contract.ts";
+import { ALL, allSee, backTo, nameOf, namesIn, type Place } from "../../../spaces/contract.ts";
+import { placeName, SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
+import { placeIn } from "../places.ts";
 
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-const placeName = (p: Pick<Place, "name" | "kind">) => p.kind === "personal" ? "Personal" : p.name;
+/** Where a run was, as its row says it: the space's name; nothing for a chat they share. */
+const ranIn = (place: string, places: Place[]): string | undefined => {
+  const found = places.find((p) => p._id === place);
+  return found ? placeName(found) : place === ALL ? say("everySpace") : undefined;
+};
 
 export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = item._id ?? "";
   const found = ctx.db.collection<Routine>("routine").findOne({ _id: id }).value;
-  const space = found?.in;
-  const listed = space
-    ? ctx.db.collection("routine").query<Listed[]>("list", { in: space }).value
+  const query = (ctx.hints.query ?? {}) as Record<string, string>;
+  const editing = query.edit === "1";
+  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const at = found && places
+    ? backTo(found.in, query.in ?? ctx.hints.in, places) ?? ALL
     : undefined;
+  const listed = at
+    ? ctx.db.collection("routine").query<Listed[]>("list", { in: at, routine: id }).value
+    : undefined;
+  // The others it may run, wherever it does; and the one it runs.
+  const others = at && editing
+    ? ctx.db.collection("routine").query<Listed[]>("list", { in: at }).value
+      ?.filter((r) => r._id !== id && allSee(found!.in, r.in))
+    : [];
+  const other = found?.routine
+    ? ctx.db.collection<Routine>("routine").findOne({ _id: found.routine }).value
+    : null;
+  const runsIn = found && found.in.length > 1 || found?.in.includes(ALL)
+    ? ctx.db.collection("routine").query<string[]>("places", { routine: id }).value
+    : [];
   const runs = found
     ? ctx.db.collection("routine").query<RoutineRun[]>("runs", { routine: id, limit: 30 }).value
     : undefined;
-  const team = space
-    ? ctx.db.collection("thread").query<Team>("agents", { in: space }).value
+  const team = found
+    ? ctx.db.collection("thread").query<Team>("agents", {
+      in: placeIn(found),
+      names: found.agent ? [found.agent] : [],
+    }).value
     : undefined;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
   if (found === null) {
@@ -90,13 +112,16 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
           title="No routine here"
           action={<Button variant="primary" icon="home" href="/">Go home</Button>}
         >
-          It may have been deleted, or it's in a space you're not in.
+          It may have been deleted, or you can't see it.
         </EmptyState>
       </div>
     );
   }
   const routine = listed?.find((r) => r._id === id);
-  if (!found || !listed || !routine || !runs || !team || !places || !starts) {
+  if (
+    !found || !listed || !routine || !runs || !team || !places || !starts || !others || !runsIn ||
+    other === undefined
+  ) {
     return (
       <Page title={<Skeleton width={240} height={30} />} icon="refresh">
         {style}
@@ -107,8 +132,6 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
       </Page>
     );
   }
-  const place = places.find((p) => p._id === routine.in);
-  const query = (ctx.hints.query ?? {}) as Record<string, string>;
   // Who made it, and who started its runs, by name.
   const names = namesIn(ctx, [
     routine.by,
@@ -128,19 +151,21 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
       {style}
       <RoutinePage
         key={id}
+        ctx={ctx}
         routine={routine}
         runs={runs}
         titles={titles}
         team={team}
-        others={listed.filter((r) => r._id !== id)}
+        others={others}
+        other={other}
         starts={starts}
-        place={place}
-        manages={!!place?.can?.includes("manage")}
+        at={at!}
+        places={places}
+        runsIn={runsIn}
         me={ctx.viewer?.name}
-        editing={query.edit === "1" && routine.editable}
-        call={ctx.call}
+        editing={editing && routine.editable}
         names={names}
-        panels={panelsOf(ctx.resources.routinePanels)}
+        panels={addedOf<RoutinePanel>(ctx.resources.routinePanels)}
       />
     </>
   );
@@ -181,41 +206,42 @@ function wentSaid(run: RoutineRun, title?: string): string {
 const Json = ({ value }: { value?: Record<string, unknown> }): ReactNode =>
   value && Object.keys(value).length ? <pre className="routine-data">{typed(value)}</pre> : null;
 
-/** The Views a `routinePanels` resource draws on a routine's page, in order. */
-const panelsOf = (given: unknown) =>
-  Object.entries((given ?? {}) as Record<string, RoutinePanel | null>)
-    .flatMap(([key, panel]) => panel?.view ? [{ ...panel, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
-
 function RoutinePage(
   {
+    ctx,
     routine: r,
     runs,
     titles,
     team,
     others,
+    other,
     starts,
-    place,
-    manages,
+    at,
+    places,
+    runsIn,
     me,
     editing,
-    call,
     names,
     panels,
   }: {
+    ctx: ViewContext<ReactNode>;
     routine: Listed;
     runs: RoutineRun[];
     /** The names of its runs' own chats, by chat. */
     titles: Record<string, string>;
     team: Team;
-    /** The space's other routines. */
+    /** The others it may run, while it's changed. */
     others: Listed[];
+    /** The one it runs, if it does. */
+    other: Routine | null;
     starts: Starts[];
-    place?: Place;
-    manages: boolean;
+    /** Where its page goes back to: a space, or `"*"`, the org. */
+    at: string;
+    places: Place[];
+    /** Where it runs when it does, when that's more than one space. */
+    runsIn: string[];
     me?: string;
     editing: boolean;
-    call: Call;
     names: Record<string, string>;
     panels: (RoutinePanel & { key: string })[];
   },
@@ -228,7 +254,15 @@ function RoutinePage(
   const now = useNow();
   const here = localZone();
   const zone = "timezone" in r.schedule ? r.schedule.timezone : here;
-  const where = place ? placeName(place) : "its space";
+  const { call } = ctx;
+  const place = places.find((p) => p._id === at);
+  const where = place ? placeName(place) : at === ALL ? "The org" : "its space";
+  // It runs in several spaces, or all: each run says where.
+  const several = r.in.length > 1 || r.in.includes(ALL);
+  const shared = runsIn.some((one) => !places.some((p) => p._id === one));
+  // A chat opened from here is in the space its run was.
+  const chatIn = (place?: string) =>
+    place === ALL || places.some((p) => p._id === place) ? place : undefined;
   const standing = standingOf(r);
   const agent = r.agent ? team.agents[r.agent] : undefined;
   const agentName = agent?.name || r.agent;
@@ -236,14 +270,21 @@ function RoutinePage(
   const byEvent = r.schedule.kind === "event";
   const when = whenSaid(r.schedule, starts, { here });
   const next = r.paused ? [] : nextRuns(r.schedule, { from: now, count: 3, since: r.since });
-  const runsNow = others.find((other) => other._id === r.routine);
+  // Whether the person may take it over: they may change it, and it isn't theirs.
+  const manages = r.editable && r.by !== me;
+  // The one chat it posts in, here: the one it was made for, or its runs'.
+  const chat = r.thread ?? (several ? undefined : r.last?.thread);
   const maker = r.by === me ? "you" : nameOf(r.by, names);
   const act = async (what: string, action: string, input: Record<string, unknown>) => {
     setBusy(what);
     setSaid(undefined);
     try {
-      const done = await call<{ outcome?: string; thread?: string; error?: string }>(action, input);
-      if (action === "routine.run") {
+      const done = await call<
+        { outcome?: string; thread?: string; error?: string; places?: number }
+      >(action, input);
+      if (action === "routine.run" && done.places) {
+        setSaid({ tone: "success", text: say("ranPlaces", { count: done.places }) });
+      } else if (action === "routine.run") {
         setSaid(
           done.error ? { tone: "warning", text: done.error } : {
             tone: done.outcome === "waiting" ? "warning" : "success",
@@ -277,7 +318,7 @@ function RoutinePage(
           icon: "pause",
           onSelect: () => void act("pause", "routine.pause", { routine: r._id }),
         },
-      ...(r.left && manages && r.by !== me
+      ...(r.left && manages
         ? [{
           label: "Take it over",
           icon: "person" as const,
@@ -297,32 +338,58 @@ function RoutinePage(
     <Page
       icon="refresh"
       title={r.name}
-      back={{ href: routinesTab(r.in), label: `${where} · Routines` }}
+      back={{ href: routinesTab(at), label: `${where} · Routines` }}
       badges={standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
       description={when}
       actions={editing || !r.editable ? null : (
         <>
-          {byEvent ? null : (
-            <>
-              <Button
-                variant="primary"
-                icon="play"
-                className="routine-wide"
-                loading={busy === "run"}
-                onClick={() => void act("run", "routine.run", { routine: r._id })}
-              >
-                Run now
-              </Button>
-              <IconButton
-                icon="play"
-                label="Run now"
-                variant="primary"
-                className="routine-narrow"
-                loading={busy === "run"}
-                onClick={() => void act("run", "routine.run", { routine: r._id })}
+          <SeenBy ctx={ctx} on="routine" id={r._id} name={r.name} value={r.in} />
+          {byEvent ? null : runsIn.length > 1
+            ? (
+              <Menu
+                label={say("runIn")}
+                text="Run now"
+                align="end"
+                items={[
+                  {
+                    label: say("runEverywhere"),
+                    icon: "play",
+                    onSelect: () => void act("run", "routine.run", { routine: r._id }),
+                  },
+                  "separator",
+                  ...runsIn.flatMap((one) => {
+                    const space = places.find((p) => p._id === one);
+                    return space
+                      ? [{
+                        label: placeName(space),
+                        onSelect: () => void act("run", "routine.run", { routine: r._id, in: one }),
+                      }]
+                      : [];
+                  }),
+                ]}
               />
-            </>
-          )}
+            )
+            : (
+              <>
+                <Button
+                  variant="primary"
+                  icon="play"
+                  className="routine-wide"
+                  loading={busy === "run"}
+                  onClick={() => void act("run", "routine.run", { routine: r._id })}
+                >
+                  Run now
+                </Button>
+                <IconButton
+                  icon="play"
+                  label="Run now"
+                  variant="primary"
+                  className="routine-narrow"
+                  loading={busy === "run"}
+                  onClick={() => void act("run", "routine.run", { routine: r._id })}
+                />
+              </>
+            )}
           <Button icon="pencil" className="routine-wide" href={routinePath(r._id, true)}>
             Edit
           </Button>
@@ -342,8 +409,9 @@ function RoutinePage(
         ? (
           <Card className="routine-edit-card routine-page">
             <RoutineForm
-              space={r.in}
+              space={placeIn(r)}
               routine={r._id}
+              several={several}
               was={draftOf(r)}
               when={picking(zone, r.schedule)}
               agents={pickable(team)}
@@ -364,7 +432,7 @@ function RoutinePage(
                   role="status"
                   action={said.thread
                     ? (
-                      <Button size="sm" icon="chat" href={threadPath(said.thread, r.in)}>
+                      <Button size="sm" icon="chat" href={threadPath(said.thread, chatIn(at))}>
                         Open the chat
                       </Button>
                     )
@@ -378,8 +446,10 @@ function RoutinePage(
               ? (
                 <Notice
                   tone="destructive"
-                  title={`${maker === "you" ? "You" : maker} left ${where}`}
-                  action={manages && r.by !== me
+                  title={at === ALL
+                    ? `${maker === "you" ? "You" : maker} left`
+                    : `${maker === "you" ? "You" : maker} left ${where}`}
+                  action={manages
                     ? (
                       <Button
                         size="sm"
@@ -392,9 +462,9 @@ function RoutinePage(
                     )
                     : null}
                 >
-                  A routine sends as whoever made it, so this one can't run. {manages && r.by !== me
+                  A routine sends as whoever made it, so this one can't run. {manages
                     ? "Take it over to run it as you, or delete it."
-                    : "Someone who manages this space can take it over."}
+                    : "Someone who manages where it runs can take it over."}
                 </Notice>
               )
               : r.last?.outcome === "waiting"
@@ -404,7 +474,7 @@ function RoutinePage(
                   title={say("waiting")}
                   action={r.last.thread
                     ? (
-                      <Button size="sm" icon="chat" href={threadPath(r.last.thread, r.in)}>
+                      <Button size="sm" icon="chat" href={threadPath(r.last.thread, chatIn(at))}>
                         Open the chat
                       </Button>
                     )
@@ -506,8 +576,8 @@ function RoutinePage(
                     <>
                       <dt>{say("runs")}</dt>
                       <dd>
-                        {runsNow
-                          ? <a href={routinePath(runsNow._id)}>{runsNow.name}</a>
+                        {other
+                          ? <a href={routinePath(other._id)}>{other.name}</a>
                           : <span>{say("runsGone")}</span>}
                       </dd>
                     </>
@@ -538,17 +608,30 @@ function RoutinePage(
                       </span>
                     )}
                 </dd>
+                {several
+                  ? (
+                    <>
+                      <dt>{say("where")}</dt>
+                      <dd>
+                        <SeenTag value={r.in} />
+                        <span className="routine-note">
+                          {say(byEvent ? "whereEvent" : shared ? "whereShared" : "whereEach")}
+                        </span>
+                      </dd>
+                    </>
+                  )
+                  : null}
                 <dt>Posts</dt>
                 <dd>
                   {r.routine ? <span>{say("postsRoutine")}</span> : r.post === "same"
                     ? (
                       <span>
                         Always in the same chat
-                        {r.thread
+                        {chat
                           ? (
                             <>
                               {" · "}
-                              <a href={threadPath(r.thread, r.in)}>open it</a>
+                              <a href={threadPath(chat, chatIn(at))}>open it</a>
                             </>
                           )
                           : ", made on its first run"}
@@ -584,6 +667,7 @@ function RoutinePage(
                             {wentSaid(run, run.thread ? titles[run.thread] : undefined)}
                           </b>
                           <span>
+                            {several && ranIn(run.in, places) ? `${ranIn(run.in, places)} · ` : ""}
                             <Time at={run.at} long />
                             {run.by
                               ? ` · started by ${run.by === me ? "you" : nameOf(run.by, names)}`
@@ -621,7 +705,7 @@ function RoutinePage(
                                 size="sm"
                                 variant="ghost"
                                 iconEnd="chevron"
-                                href={threadPath(run.thread, r.in)}
+                                href={threadPath(run.thread, chatIn(run.in))}
                               >
                                 Chat
                               </Button>
@@ -649,7 +733,7 @@ function RoutinePage(
             routine={r._id}
             name={r.name}
             call={call}
-            deleted={() => go(routinesTab(r.in))}
+            deleted={() => go(routinesTab(at))}
           />
         )
         : null}

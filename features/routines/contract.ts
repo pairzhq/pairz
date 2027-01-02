@@ -6,7 +6,7 @@
  * settings);
  * a routine's page (`routinePath`); and a schedule as given, checked
  * (`normalize`: it throws what's wrong with one). The rest is reached by
- * name: its queries (`routine.list`, `routine.runs`, `routine.starts`), its Actions
+ * name: its queries (`routine.list`, `routine.runs`, `routine.places`, `routine.starts`), its Actions
  * (`routine.create`, `routine.update`, `routine.pause`, `routine.resume`,
  * `routine.delete`, `routine.run`, `routine.tools`) and the tools agents use
  * (`schedule_routine`, `list_routines`, `cancel_routine`). On the web, the
@@ -14,11 +14,16 @@
  * and the View `routine.form`, the form one is made and changed with, for a
  * feature that says what starts it (`RoutineFormHints`).
  */
-export type { Listed as ListedRoutine, Routine, Starts } from "./collections/routine.ts";
+export type {
+  Last as LastRun,
+  Listed as ListedRoutine,
+  Routine,
+  Starts,
+} from "./collections/routine.ts";
 export type { RoutineRun } from "./collections/routineRun.ts";
 import type { Schedule } from "./lib/schedule.ts";
 export type { Schedule };
-export type { Ref, RoutineEvent } from "./lib/about.ts";
+export type { Happened, Ref, RoutineEvent } from "./lib/about.ts";
 export { type Given as GivenSchedule, normalize } from "./lib/schedule.ts";
 export { type Call, routinePath } from "./lib/routines.ts";
 
@@ -27,10 +32,10 @@ export type RoutinePanel = { view: string; order?: number };
 
 /**
  * What the View `routine.form` takes (its item `{ _id }`: the routine to change; without, a new
- * one), where another feature says what starts it: a board's column, when a card enters it.
+ * one), where another feature says what starts it: a workflow's column, when a card enters it.
  */
 export type RoutineFormHints = {
-  /** The space it's in. */
+  /** Where a new one is made: a space, `"*"`, or the place of what starts it (spaces' `placeOf`). */
   in: string;
   /** What starts it, which the form then doesn't ask. */
   schedule: Extract<Schedule, { kind: "event" }>;

@@ -1,5 +1,6 @@
 /**
- * A space's chats (kind `chats`: its Chats tab, item `{ _id }`, the space):
+ * A space's chats (kind `chats`: its Chats tab, item `{ _id }`, the space), or
+ * the org's (`*`), each saying who else sees it:
  * the latest hundred, by when they were last written in (today, yesterday,
  * this week…), each with what it's called, what was said last, when, and
  * how long it is, and a menu to rename it, move it to another space or
@@ -23,14 +24,13 @@ import {
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
 import { channels, starterOf, threadsOf, type ThreadsSettings } from "../threads.ts";
-import { addStep, byName } from "./add.tsx";
+import { ALL, aroundOf, makesAt } from "../../../spaces/contract.ts";
+import { AddForSpaces, addStep, byName } from "./add.tsx";
 import { ChatRow, rowLatest } from "./chat-row.tsx";
 import { byDay, type Listed, matches } from "./listed.ts";
 import { Shelf } from "./shelf.tsx";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
-
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** How many a tab lists: the latest. */
 const LIMIT = 100;
@@ -38,7 +38,10 @@ const LIMIT = 100;
 type Space = { _id: string; name: string; kind: string };
 
 export const chatsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
+  // On the org's page, the space it's shown by, when one's chosen.
+  const space = typeof ctx.hints.space === "string"
+    ? ctx.hints.space
+    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
   const settings = threadsOf(ctx);
   if (space && channels(settings)) return namedView(space, settings, ctx);
   const threads = ctx.db.collection("thread").query<Listed[]>("recent", {
@@ -63,20 +66,20 @@ export const chatsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         space={space}
         compact={compact}
         full={threads.length >= LIMIT}
-        call={ctx.call}
+        ctx={ctx}
       />
     </>
   );
 };
 
 function Chats(
-  { threads, space, compact, full, call }: {
+  { threads, space, compact, full, ctx }: {
     threads: Listed[];
     space?: string;
     compact: boolean;
     /** There may be more than these. */
     full: boolean;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
   },
 ): ReactNode {
   const [search, setSearch] = useState("");
@@ -140,7 +143,8 @@ function Chats(
                   thread={t}
                   latest={rowLatest(t, shown)}
                   compact={compact}
-                  call={call}
+                  here={space}
+                  call={ctx.call}
                 />
               ))}
             </ul>
@@ -167,6 +171,7 @@ function namedView(
     channel: true,
   }).value;
   const found = ctx.db.collection<Space>("space").findOne({ _id: space }).value;
+  const around = space === ALL ? aroundOf(ctx) : undefined;
   const compact = ctx.hints.mode === "panel";
   const query = (ctx.hints.query ?? {}) as Record<string, unknown>;
   const style = <style href="chat-web" precedence="pairz">{STYLE}</style>;
@@ -184,19 +189,25 @@ function namedView(
       <Named
         named={byName(named)}
         space={space}
-        name={found?.kind === "personal" ? say("personal") : found?.name ?? ""}
+        name={space === ALL
+          ? say("allSpaces")
+          : found?.kind === "personal"
+          ? say("personal")
+          : found?.name ?? ""}
         personal={found?.kind === "personal"}
         settings={settings}
         compact={compact}
         adding={query.add === "1"}
-        call={ctx.call}
+        // In the org, whoever may add one in some space: who sees it is said as it's added.
+        may={space !== ALL || (!!around && makesAt(around, ALL))}
+        ctx={ctx}
       />
     </>
   );
 }
 
 function Named(
-  { named, space, name, personal, settings, compact, adding, call }: {
+  { named, space, name, personal, settings, compact, adding, may, ctx }: {
     named: Listed[];
     space: string;
     name: string;
@@ -205,19 +216,26 @@ function Named(
     compact: boolean;
     /** Asked to add one as it opens (`?add=1`: a space's header's "Add channel"). */
     adding: boolean;
-    call: Call;
+    /** Whether it's the reader's to add one here. */
+    may: boolean;
+    ctx: ViewContext<ReactNode>;
   },
 ): ReactNode {
   const [search, setSearch] = useState("");
   const [others, setOthers] = useState(false);
   const [open, setOpen] = useState(false);
   const searched = useDeferredValue(search);
-  const add = settings.create === "list"
-    ? () => openPalette(addStep({ space, name, personal, existing: named, call }))
+  const { call } = ctx;
+  const [asking, setAsking] = useState(false);
+  const add = settings.create === "list" && may
+    ? () =>
+      space === ALL
+        ? setAsking(true)
+        : openPalette(addStep({ space, name, personal, existing: named, call }))
     : undefined;
   // The space's starter, made the first time its list opens without it.
   const starter = settings.starter;
-  const missing = !!starter && !named.some((t) => t._id === starterOf(space));
+  const missing = !!starter && space !== ALL && !named.some((t) => t._id === starterOf(space));
   useEffect(() => {
     if (missing) {
       call("chat.open", { in: space, title: starter, channel: true, starter: true })
@@ -230,6 +248,7 @@ function Named(
   const shown = named.filter((t) => matches(t, search));
   return (
     <div className={`chats${compact ? " chats-compact" : ""}`}>
+      {asking ? <AddForSpaces ctx={ctx} existing={named} onClose={() => setAsking(false)} /> : null}
       <div className="chats-tools">
         <Input
           icon="search"
@@ -256,7 +275,14 @@ function Named(
               ? (
                 <ul className="chats-list">
                   {shown.map((t) => (
-                    <ChatRow key={t._id} thread={t} compact={compact} call={call} named />
+                    <ChatRow
+                      key={t._id}
+                      thread={t}
+                      compact={compact}
+                      here={space}
+                      call={call}
+                      named
+                    />
                   ))}
                 </ul>
               )
@@ -343,6 +369,7 @@ export const othersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
           thread={t}
           latest={rowLatest(t, shown)}
           compact={compact}
+          here={space}
           call={ctx.call}
           named
         />

@@ -1,6 +1,6 @@
 /**
  * Documents' web front end, for the browser: a space's Documents tab
- * (spaces' `spaceTabs`: its documents, a new one in a click, and, beside a
+ * (spaces' `tabs`: its documents, a new one in a click, and, beside a
  * chat, the same compact, a document opening there to read), a document's
  * page (`/document/<id>`: the title in place, a Markdown editor with
  * Write / Preview / Split, ⌘S saving each version, a draft kept in the

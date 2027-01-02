@@ -20,6 +20,8 @@ import {
   type Transaction,
   type Vector,
 } from "./store.ts";
+import { listRead } from "./lists.ts";
+import { type Entries, entriesOf } from "./memory-lists.ts";
 import { applyUpdate, check, matches, seedOf, sortAndPage } from "./mongo.ts";
 import { checkBlobId } from "./blobs.ts";
 import { pinned, reachOf, stamped, USAGE, usageRows } from "./usage-rows.ts";
@@ -44,6 +46,8 @@ export function memoryStore(): Store {
    */
   const places = new Map<string, Map<string, number>>();
   let placed = 0;
+  /** Each collection's indexes that hold a list, over its committed documents. */
+  const lists = new Map<string, Entries[]>();
   const edges = new Map<string, Edge>();
   const blobs = new Map<string, Blob>();
   // By collection, document and field.
@@ -115,14 +119,27 @@ export function memoryStore(): Store {
     const candidates = (collection: string, filter: Filter): Iterable<Doc> => {
       if (collection === USAGE) return used(filter);
       const ids = pinned(filter, "_id");
-      return ids ? byIds(collection, ids) : docsOf(collection);
+      if (ids) return byIds(collection, ids);
+      const read = through(collection, filter);
+      return read
+        ? [...read.index.among(read)].sort(([, a], [, b]) => a - b).map(([doc]) => doc)
+        : docsOf(collection);
     };
+    /** How a read goes through an index that holds a list, which has no document of the layer's. */
+    const through = (collection: string, filter: Filter, sort?: FindOptions["sort"]) =>
+      layer?.docs.get(collection)?.size
+        ? undefined
+        : listRead(lists.get(collection) ?? [], [], filter, sort);
     /**
      * What a filter matches, sorted and paged (the stored documents, not
      * copies); without a sort, it stops once the page is full.
      */
     const matching = (collection: string, filter: Filter = {}, options: FindOptions = {}) => {
       check(filter);
+      const read = options.limit === undefined
+        ? undefined
+        : through(collection, filter, options.sort);
+      if (read?.sorted) return read.index.page(read, filter, options);
       const enough = !options.sort && options.limit !== undefined
         ? (options.skip ?? 0) + options.limit
         : Infinity;
@@ -260,6 +277,13 @@ export function memoryStore(): Store {
           changes: found.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      async rewrite(collection, docs) {
+        for (const doc of docs) {
+          if (await exists(collection, doc._id)) {
+            staged(collection).set(doc._id, structuredClone(doc));
+          }
+        }
+      },
       clear(collection) {
         const docs = staged(collection);
         let had = 0;
@@ -367,6 +391,9 @@ export function memoryStore(): Store {
           const target = collections.get(collection)!;
           const order = places.get(collection)!;
           for (const [id, doc] of docs) {
+            for (const entries of lists.get(collection) ?? []) {
+              entries.put(id, doc ?? undefined, order.get(id) ?? placed + 1);
+            }
             if (!doc) {
               target.delete(id);
               order.delete(id);
@@ -404,6 +431,18 @@ export function memoryStore(): Store {
       const next = queue.then(run, run);
       queue = next.then(() => undefined, () => undefined);
       return next;
+    },
+    /** Only those that hold a list: the rest are read from every document, as ever. */
+    index(declared) {
+      lists.clear();
+      for (const [collection, specs] of Object.entries(declared)) {
+        const made = specs.filter((spec) => spec.fields.some((field) => field.list))
+          .map(entriesOf);
+        for (const [id, doc] of collections.get(collection) ?? []) {
+          for (const entries of made) entries.put(id, doc, places.get(collection)!.get(id)!);
+        }
+        lists.set(collection, made);
+      }
     },
     migrateActors(owner, rewrite) {
       const run = () => {

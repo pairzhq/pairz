@@ -1,2 +1,3 @@
-// A record lives in its space, or is the whole org's, read in each: those who manage it change it.
-export default { pluginInstall: { field: "space", write: "manage", org: true } };
+// An install says which spaces see it, and so have it: those who manage all of them change it. Its
+// parts go with it (plugin.seen).
+export default { pluginInstall: { write: "manage", list: true, seen: "plugin.seen" } };

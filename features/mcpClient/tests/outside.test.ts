@@ -24,6 +24,7 @@ import { computers } from "../../computers/mod.ts";
 import { memory } from "../../memory/mod.ts";
 import { routines } from "../../routines/mod.ts";
 import { ana, appWith, closing, PLAIN } from "./fixtures/app.ts";
+import { works } from "../../spaces/tests/placed.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
 const stores: Record<string, () => Store | Promise<Store>> = {
@@ -65,18 +66,6 @@ const notes = defineFeature({
       allow: () => true,
       run: async (ctx) =>
         (await ctx.db.collection<{ text: string }>("note").find({})).map((n) => n.text).sort(),
-    }),
-    "probe.seat": defineAction({
-      input: { type: "object" },
-      allow: () => true,
-      run: async (ctx, { space, agent }: { space: string; agent: string }) => {
-        await ctx.db.collection("member").insertOne({
-          _id: `${space}|agent:${agent}`,
-          member: `agent:${agent}`,
-          space,
-          role: "editor",
-        });
-      },
     }),
     // A tool run as chat runs it, whatever its caller is offered.
     "probe.tool": defineAction({
@@ -190,15 +179,11 @@ for (const [kind, store] of Object.entries(stores)) {
       // from outside), it reads nothing of it.
       assertEquals(
         await code(
-          app.rt.call("member.set", {
-            space: app.personal,
-            member: { kind: "agent", id: "mole" },
-            role: "editor",
-          }, { actor: ana }),
+          works(app.rt, "mole", app.personal, ana),
         ),
         "forbidden",
       );
-      await app.rt.call("probe.seat", { space: app.personal, agent: "mole" });
+      await works(app.rt, "mole", app.personal);
       assertEquals(await read("mole", "call read_notes"), 'heard: ["launch plan"]');
       assertEquals(
         await app.rt.call("probe.notes", {}, { actor: { ...MOLE, in: app.personal } }),

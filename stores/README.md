@@ -156,21 +156,34 @@ All stores support:
   document), `$count`, `$avg`, `$min` and `$max` (numbers below strings, as MongoDB orders them).
   SQL stores run the match and the group as one `GROUP BY`: only the groups come back.
 - **Indexes** declared on a collection (`indexes: [["at"], ["tags.tenant", "at"]]`), on fields its
-  schema types as scalars (strings, numbers, booleans), so they never hold arrays: filters on them
+  schema types as scalars (strings, numbers, booleans), or as one list of them: filters on a scalar
   (equality, `$in`, comparisons with a value of the field's type) use the index, in reads, updates
-  and deletes alike, and so do sorts on them (missing first, as MongoDB orders them). An array field
-  (`to: ["ana"]`) can't be indexed: find by a scalar beside it. SQL stores make them as partial
-  indexes, one collection each, as the store opens: a release that declares one makes it over the
-  documents already there on its first start, reading the table once (Postgres makes it while others
-  write, and the store opens once it's there). One may hold some documents only:
-  `{ fields: ["thread", "at"], where: { private: true } }`. A read whose filter has those conditions
-  goes past none of the others. They drop ones no longer declared (Postgres: from a schema of its
-  own; tenants sharing one may run another version of the app). SQLite keeps the statistics its
-  planner needs to prefer them to the primary key: gathered at open when missing, and again each
-  time the table about doubles; Postgres gathers its own. It keeps none for the fields of an index
-  that holds one collection, so the store asks for them (`CREATE STATISTICS`), for the fields a read
-  keeps to before the index's order. Until it has them (a new table, or a tenant that grew fast
-  since), its planner may read and sort more rows than an index would.
+  and deletes alike, and so do sorts on them (missing first, as MongoDB orders them). SQL stores
+  make them as partial indexes, one collection each, as the store opens: a release that declares one
+  makes it over the documents already there on its first start, reading the table once (Postgres
+  makes it while others write, and the store opens once it's there). One may hold some documents
+  only: `{ fields: ["thread", "at"], where: { private: true } }`. A read whose filter has those
+  conditions goes past none of the others. They drop ones no longer declared (Postgres: from a
+  schema of its own; tenants sharing one may run another version of the app). SQLite keeps the
+  statistics its planner needs to prefer them to the primary key: gathered at open when missing, and
+  again each time the table about doubles; Postgres gathers its own. It keeps none for the fields of
+  an index that holds one collection, so the store asks for them (`CREATE STATISTICS`), for the
+  fields a read keeps to before the index's order. Until it has them (a new table, or a tenant that
+  grew fast since), its planner may read and sort more rows than an index would.
+- **An index that holds a list** (`[["in", "at"]]`, `in: ["alpha", "beta"]`) has an entry for each
+  of its values (`runtime/lists.ts` says how a read uses one). No SQL index does that, so the SQL
+  stores keep the entries in a table of its own, `lx_…` (`sql/shared/lists.ts`), written in the same
+  statement or transaction as the document, whatever writes it. A page is found from each value's
+  latest entries, and only its own documents are read: on PostgreSQL 16, the latest 50 of a space
+  and of everyone's among 1,000, 10,000 and 100,000 documents takes 1.9, 1.8 and 1.5 ms (reading
+  them all: 3.7, 23 and 218), and on SQLite 0.3, 0.3 and 0.4 ms (2.8, 28 and 277). A document with
+  such an index costs more to insert: 2,000 bytes of PostgreSQL's log rather than 1,350, with 1.7
+  values each. Collections without one cost what they did. Entries are made from the documents and
+  never copied: an owner makes its tenant's as it starts when there are none (100,000 documents: 1.6
+  s on PostgreSQL, 0.7 on SQLite), or when whoever had the store before didn't keep them (an older
+  release, an app that didn't declare the index), which `lx_kept` tells by the epoch. After
+  maintenance SQL that changes documents they're made again too. The memory store keeps them in
+  order in memory.
 - **`writeConcern: { w: 0 }`** on updates, replaces and deletes: in a transaction the write goes
   with the commit, unacknowledged.
 
@@ -202,9 +215,11 @@ With MongoDB's semantics:
 - **`$gte: null`** and **`$lte: null`** match null and missing; `$gt: null` and `$lt: null` match
   nothing.
 
-Not supported: `$elemMatch` (but with one of `$in`, `$nin`, `$eq` or `$ne`, on scalars), `$all`,
-`$size`, `$type`, `$mod`, `$expr`, `$text`, `$where`, geospatial and bitwise operators. A filter
-using one fails in every store.
+- **`$elemMatch`** matches an array with one element of which all of it holds: `$in`, `$nin`, `$eq`
+  and `$ne` with scalars, and `$regex`.
+
+Not supported: anything else in `$elemMatch`, `$all`, `$size`, `$type`, `$mod`, `$expr`, `$text`,
+`$where`, geospatial and bitwise operators. A filter using one fails in every store.
 
 ### Text patterns
 

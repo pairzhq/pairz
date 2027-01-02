@@ -13,9 +13,9 @@
  * <LazyView kind="model.pick" item={{ value }} hints={{ action: "tiers.pick", input: { agent } }} />
  * ```
  */
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { message } from "pairz/web";
+import { useAct } from "pairz/web";
 import { ModelPicker, type Paid } from "./model-picker.tsx";
 import STYLE from "./style.css.ts";
 
@@ -48,20 +48,13 @@ export const modelPickView = (
 );
 
 function Pick({ value, pick, call }: { value: string; pick: ModelPick; call: Call }): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const choose = async (model: string) => {
     if (model === value) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       if (pick.onPick) await pick.onPick(model);
       else if (pick.action) await call(pick.action, { ...pick.input, model });
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <span className="model-pick" data-look={pick.look ?? "field"} aria-busy={busy || undefined}>

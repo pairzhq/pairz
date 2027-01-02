@@ -6,7 +6,7 @@
  * for, `memoryPeopleFor`), and writing one as an agent's `remember` does
  * (`keepMemory`: it updates the one it repeats). Features reach the rest by
  * name: its collections (`memory`, and its `core`, `list` and `relevant`
- * queries; `memoryProgress`), its Actions (`memory.move`, `memory.import`)
+ * queries; `memoryProgress`), its Action (`memory.import`)
  * and its tools (`remember`, `recall`, `forget`).
  */
 export type { Memory } from "./collections/memory.ts";

@@ -8,7 +8,7 @@
  * (./servers.ts), and all the rest is left out, each with why (./left.ts).
  *
  * What it writes is only ever those: whatever the folder says of prices,
- * boards, routines or tools of this app isn't read, so it can't be asked for.
+ * workflows, routines or tools of this app isn't read, so it can't be asked for.
  */
 import { failure } from "pairz";
 import {
@@ -96,7 +96,6 @@ const NOMATCH: Record<string, string[]> = {
   dependencies: [],
   userConfig: [],
   // A plugin written for this app: what it does by itself isn't brought from outside.
-  boards: [],
   routines: [],
   uses: [],
 };

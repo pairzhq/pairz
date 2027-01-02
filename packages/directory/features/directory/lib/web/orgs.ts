@@ -3,8 +3,7 @@
  * the signed-in person belongs to, when the app serves many behind one
  * address, and going between them. A server that serves one org has none of
  * this, and `useOrgs()` says so (`none`): the switcher then shows nothing.
- * The directory's front end (web.tsx: the switcher, the org page, staff's
- * console) is built on it; other features' front ends import it through the
+ * The directory's front end (web.tsx: the switcher, staff's console) is built on it; other features' front ends import it through the
  * directory's contract.ts.
  *
  * - `useOrgs()`: who's signed in, the org they're in, their orgs (the last

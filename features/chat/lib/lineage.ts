@@ -15,6 +15,12 @@ export const ALONE = { private: true };
 /** Of that, what an agent it's to reads too: that a turn ended with nothing to say. */
 export const TOLD = { ...ALONE, "to.0": { $exists: true } };
 
+/** What was sent with files in it: few, however much was said. */
+export const SENT = { files: { $exists: true }, private: { $ne: true } };
+
+/** Messages that say what other spaces they drew on: few, however much was said. */
+export const DREW = { "drew.0": { $exists: true } };
+
 /** What people read: all that's said, and agents' steps; not what an agent alone is told. */
 export const SHOWN = { $or: [SAID, { toolCalls: { $exists: true } }] };
 

@@ -69,6 +69,7 @@
  */
 import { type Context, defineAction, failure, linksOf, secretsOf } from "../../../runtime/mod.ts";
 import type { Ran, Step, Thread } from "../../chat/contract.ts";
+import { placeIn } from "../../chat/contract.ts";
 import { toolsOf, unfit } from "../../chat/contract.ts";
 import { sameCallOf, threadOf } from "../lib/keys.ts";
 import { appOnly, hintsOf, READ, type Server, serverOf } from "../lib/settings.ts";
@@ -183,7 +184,7 @@ export default defineAction({
     const past = [...calls, ...fresh ? chats : []].find((c) => (counts.get(c._id) ?? 0) >= c.most);
     if (past) return { text: past.say, isError: true, ran: false };
     if (typeof tool.offer === "function") {
-      const chat = there ?? { _id: thread, in: line.in, at: "" };
+      const chat = there ?? { _id: thread, in: [line.in], at: "" };
       if (!await offered(ctx, line, input.tool, chat)) {
         return { text: SAID.unoffered, isError: true, ran: false };
       }
@@ -221,7 +222,7 @@ export default defineAction({
 
     // The tool works where its conversation is (`ctx.in`): its line's space, or wherever its
     // people moved its chat.
-    const here = there?.in ?? line.in;
+    const here = placeIn(there) ?? line.in;
     const placed = here === ctx.in ? ctx : ctx.as({ ...ctx.actor!, in: here });
     // Input that doesn't fit the tool never runs, nor reaches the record: only its step's short
     // note of it is kept.
@@ -243,7 +244,7 @@ export default defineAction({
       // A try cut short after its step was written writes it again, the same; in the chat's space.
       await tx.db.collection("message").replaceOne({ _id: step }, {
         thread,
-        in: there?.in ?? line.in,
+        in: here,
         from: line.client,
         to: [],
         private: true,

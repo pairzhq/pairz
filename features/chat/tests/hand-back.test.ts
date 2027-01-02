@@ -23,6 +23,7 @@ import { contacts } from "../../contacts/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
 import { yesToShares } from "./yes.ts";
+import { leaves, placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -79,7 +80,7 @@ type Setup = {
 async function setup(fn: (s: Setup) => Promise<void>) {
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, app],
+    features: [models, chat, spaces, placed, identity, contacts, app],
   });
   try {
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
@@ -89,15 +90,8 @@ async function setup(fn: (s: Setup) => Promise<void>) {
     await rt.call("space.create", { id: "launch", name: "Launch" }, { actor: ana });
     await join(rt, "launch", bob, "editor", ana);
     await rt.call("space.create", { id: "research", name: "Research" }, { actor: ana });
-    await rt.call("member.set", {
-      space: "research",
-      member: { kind: "agent", id: "scout" },
-      role: "editor",
-    }, { actor: ana });
-    await rt.call("member.remove", {
-      space: "research",
-      member: { kind: "agent", id: "north" },
-    }, { actor: ana });
+    await works(rt, "scout", "research", ana);
+    await leaves(rt, "north", "research", ana);
     await fn({
       rt,
       personal,
@@ -187,7 +181,7 @@ test("Send it to me only: Ana gets it in her Personal space; Launch hears where 
     // In her Personal space: a conversation of its own, with the answer.
     const mine = `${asked.reply!.replace(/:reply$/, "")}:mine`;
     const chat = await s.rt.call<Thread | null>("test.thread", { id: mine });
-    assertEquals(chat?.in, s.personal);
+    assertEquals(chat?.in, [s.personal]);
     const answer = (await s.history(mine)).find((m) => m.from === "scout")!;
     assertStringIncludes(answer.text!, "scout heard");
     assertEquals([answer.in, answer.to], [s.personal, ["ana"]]);

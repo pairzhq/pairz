@@ -5,8 +5,8 @@
  * approval back, which stays listed with who took it back.
  */
 import { type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, ConfirmDialog, CopyButton, Field, Input, Time } from "pairz/web";
-import { ConsoleList, FormDialog, useAct, useAsked } from "./console-parts.tsx";
+import { Badge, Button, ConfirmDialog, CopyButton, Field, Input, Time, useAct } from "pairz/web";
+import { ConsoleList, FormDialog, useAsked } from "./console-parts.tsx";
 import {
   type ApprovedPlugin,
   approvedPlugins,
@@ -137,7 +137,7 @@ export function ApproveVersion(
       ready={!!(asked.plugin && asked.version && asked.hash)}
       busy={busy}
       error={error}
-      onSubmit={() => void act(() => approvePlugin(asked), onDone)}
+      onSubmit={() => void act(() => approvePlugin(asked).then(onDone))}
     >
       <div className="console-two">
         <Field label={say("pluginName")}>

@@ -29,7 +29,7 @@ export default defineAction({
     const about = asked.about ?? asked._id;
     const id = notesOf(about);
     if (asked.about || await threads.findOne({ _id: id })) return { thread: id, about };
-    if (!chat?.in || !(await sharedWith(ctx, "thread", chat._id)).length) {
+    if (!chat?.in || !(await sharedWith(`thread:${chat._id}`, ctx.as())).length) {
       throw failure(
         "invalid",
         "Only a chat shared outside its space keeps notes apart: everyone here sees it already.",

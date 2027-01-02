@@ -1,17 +1,17 @@
 /**
- * `agent.create`: makes an agent where they say (`in`), named after what it's
+ * `agent.create`: makes an agent where they say (`in`: a space, several, all), named after what it's
  * shown as (`Maya` is called `maya`; `maya-2` when that's taken), from the
  * app's tools and models, or from one the app declares (`from`, to start from
- * what it is). Who may make one where it belongs is the rules' business (with
- * the access feature: those who manage that space). One made for the org
- * (`in: "*"`), by its owners and admins, joins every space in use, and new
- * ones as they're made; it can work `like` one of the app's agents (that
- * one's model, where the app chooses). One from outside (`outside`, for good)
- * belongs to one space, never to the whole org.
+ * what it is). Who may make one there is the rules' business (with the
+ * access feature: those who manage that space, and it works there at once).
+ * One made for the org (`in: "*"`), by its owners and admins, works in every
+ * space, new ones too, and with their guests; it can work `like` one of the
+ * app's agents (that one's model, where the app chooses). One from outside
+ * (`outside`, for good) works in the spaces it's given, never in all.
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { joinEverywhere, ORG } from "pairz/features/spaces/contract";
+import { ALL, GUESTS, listFor } from "pairz/features/spaces/contract";
 import {
   type AgentFields,
   checked,
@@ -22,8 +22,12 @@ import {
   usualModel,
 } from "../lib/agents.ts";
 
+/** @minLength 1 */
+type Space = string;
+
 interface CreateInput extends AgentFields {
-  in?: string;
+  // A space's id, or `*`; or the list of where it works.
+  in?: Space | Space[];
   // One the app declares, to start from what it is.
   from?: string;
   // It comes from outside: held to less than the org's own, for good.
@@ -43,11 +47,16 @@ export default defineAction({
     const base = input.from ? agentsOf(ctx)[input.from] : undefined;
     if (input.from && !base) throw invalid(`No agent "${input.from}" to start from.`);
     const like = likeOf(ctx, input.like);
-    if (input.in === ORG) await runsTeam(ctx);
+    // With no spaces, every agent is everyone's.
+    const given = input.in ?? ALL;
+    // In all spaces, it works for their guests too, as the app's own do.
+    const list = given === ALL ? [ALL, GUESTS] : await listFor(ctx, given);
+    const everywhere = list.includes(ALL);
+    if (everywhere && ctx.resources.roster) await runsTeam(ctx);
     // One made like one from outside is from there too.
     const outside = input.outside === true || base?.outside === true;
-    if (outside && input.in === ORG) {
-      throw invalid("An agent from outside works in one space, not the whole org.");
+    if (outside && everywhere && ctx.resources.roster) {
+      throw invalid("An agent from outside works in the spaces it's given, not in all of them.");
     }
     const integrations = input.integrations === undefined
       ? base?.integrations
@@ -73,13 +82,11 @@ export default defineAction({
       ...(integrations ? { integrations } : {}),
       ...(outside ? { outside } : {}),
       ...(input.icon ? { icon: input.icon } : {}),
-      ...(input.in ? { in: input.in } : {}),
+      in: list,
       ...(like ? { like } : {}),
       ...(ctx.actor ? { by: `${ctx.actor.kind}:${ctx.actor.id}` } : {}),
       at: new Date().toISOString(),
     });
-    // The org's own works in every space.
-    if (input.in === ORG) await joinEverywhere(ctx, agent);
     return { agent };
   },
 });

@@ -5,10 +5,9 @@
  */
 import { type Context, forbidden, invalid } from "../../../runtime/mod.ts";
 import { may, must } from "./can.ts";
-import { declaredAgent } from "./declared.ts";
-import { docKey } from "./reach.ts";
+import { placeKey, type Seen } from "./seen.ts";
 
-// A member: a person, an agent or a key (`{ kind, id }`), or another space (`{ kind: "space", id }`).
+// A member: a person or a key (`{ kind, id }`), or another space (`{ kind: "space", id }`).
 // Open, as its schema always was.
 export type Who = { kind: string; id: string; [field: string]: unknown };
 
@@ -58,17 +57,10 @@ export async function manages(ctx: Context, space: string, on?: string): Promise
   const shared = Object.hasOwn(all, on) ? all[on] : undefined;
   const doc = shared ? await ctx.as().db.collection(on).findOne({ _id: space }) : null;
   if (!doc || !shared) throw forbidden(`No ${on} "${space}".`);
-  const key = docKey(on, space);
-  const home = String(doc[shared.field ?? "in"]);
-  if (!await may(ctx, "manage", space, on)) {
+  const key = placeKey(on, space);
+  const home = doc[shared.field ?? "in"] as string | Seen;
+  if (!await may(ctx, "manage", key)) {
     await must(ctx, "manage", home, `You don't manage "${home}".`);
   }
   return key;
-}
-
-/** Throws unless `member` may leave or change role in `space`: the app's own agents there stay. */
-export function appsOwn(ctx: Context, space: string, member: { kind: string; id: string }) {
-  if (member.kind === "agent" && declaredAgent(ctx, space, member.id)) {
-    throw forbidden(`${member.id} works here as the app declares: its settings keep it.`);
-  }
 }

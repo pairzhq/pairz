@@ -138,7 +138,7 @@ for (const [name, make] of Object.entries(stores)) {
       }, { actor: ana });
       assertEquals(
         [thread._id, thread.title, thread.in, thread.agents, thread.messages, thread.opened],
-        ["old-thread-1", "Launch plan", space, undefined, 4, "old-1"],
+        ["old-thread-1", "Launch plan", [space], undefined, 4, "old-1"],
       );
       assertEquals([thread.latest, thread.at], ["old-4", "2025-03-01T12:02:00.000Z"]);
       // Nobody outside the space reads any of it.
@@ -274,8 +274,8 @@ for (const [name, make] of Object.entries(stores)) {
       assertEquals(await runtime.call("memory.import", memories), { memories: 2 });
       const listed = await runtime.query<Memory[]>("memory.list", { in: space }, { actor: ana });
       assertEquals(listed.map((m) => [m._id, m.by, m.in, m.core ?? false, m.at, m.updated]), [
-        ["old-mem-2", "ana", space, true, "2025-02-03T13:00:00.000Z", "2025-02-04T10:00:00.000Z"],
-        ["old-mem-1", "lead", space, false, "2025-02-01T10:00:00.000Z", undefined],
+        ["old-mem-2", "ana", [space], true, "2025-02-03T13:00:00.000Z", "2025-02-04T10:00:00.000Z"],
+        ["old-mem-1", "lead", [space], false, "2025-02-01T10:00:00.000Z", undefined],
       ]);
       assertEquals(await runtime.query("memory.list", { in: space }, { actor: bob }), []);
       // Embedded as they're kept (recall by meaning finds only what has a vector), recalled where
@@ -284,7 +284,7 @@ for (const [name, make] of Object.entries(stores)) {
         agent: "lead",
         thread: "",
         people: ["ana"],
-        in: space,
+        in: [space],
         text: "what does the brand sell? ceramics",
       });
       assertEquals(found[0]?._id, "old-mem-1");

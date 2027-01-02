@@ -28,7 +28,8 @@ import {
   readsLarge,
 } from "./prices.ts";
 import { createExecutor, type Executor } from "./executor.ts";
-import { pendingUpgrades, upgradeCall, upgradeFailed, UPGRADES } from "./upgrades.ts";
+import { pendingUpgrades, upgradeFailed, UPGRADES } from "./upgrades.ts";
+import { reshape } from "./reshape.ts";
 import type { IndexSpec, ScalarType } from "./store.ts";
 import { createHypervisor, type Hypervisor, type HypervisorOptions } from "@oxian/oxian-js";
 import type {
@@ -496,6 +497,8 @@ export async function createOwner(
      * doesn't start where the app's `links` origin is public.
      */
     testMode?: boolean;
+    /** Told when what an older release stored is about to be made what this one reads. */
+    upgrading?: () => void;
   },
 ): Promise<Owner> {
   const { store } = options;
@@ -770,7 +773,8 @@ export async function createOwner(
     metrics,
   });
 
-  // Indexed fields must be scalars their schema types, so stores may compare them as such.
+  // Indexed fields must be scalars their schema types, or a list of them (one a index), so stores
+  // may compare them as such.
   const indexes = Object.fromEntries(
     Object.entries(registry.collections).filter(([name, def]) =>
       def.indexes?.length && !fleeting.has(name)
@@ -780,21 +784,29 @@ export async function createOwner(
       name,
       def.indexes!.map((index): IndexSpec => {
         const { fields, where } = Array.isArray(index) ? { fields: index } : index;
+        const typed = fields.map((path) => {
+          const field = path === "_id" ? undefined : indexedOf(def.schema, path);
+          if (!field) {
+            const absent = path === "_id" ? undefined : absentField(def.schema, path);
+            throw invalid(
+              absent
+                ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
+                  `${absent}. Add "${path}" to the schema, or index one of its fields`
+                : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
+                  `string, number or boolean, or a list of them`,
+            );
+          }
+          return { path, ...field };
+        });
+        const lists = typed.filter((field) => field.list);
+        if (lists.length > 1) {
+          throw invalid(
+            `Collection "${name}" indexes ${lists.map(({ path }) => `"${path}"`).join(" and ")} ` +
+              `together, which both hold a list: an index has one at most`,
+          );
+        }
         return {
-          fields: fields.map((path) => {
-            const type = path === "_id" ? undefined : scalarOf(def.schema, path);
-            if (!type) {
-              const absent = path === "_id" ? undefined : absentField(def.schema, path);
-              throw invalid(
-                absent
-                  ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
-                    `${absent}. Add "${path}" to the schema, or index one of its fields`
-                  : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
-                    `string, number or boolean`,
-              );
-            }
-            return { path, type };
-          }),
+          fields: typed,
           ...(where
             ? {
               where: {
@@ -821,7 +833,13 @@ export async function createOwner(
       ),
     ),
   );
-  await store.index?.(indexes);
+  // Documents older releases stored become what this one reads (reshape.ts), before anything does:
+  // their indexes too, which are made once, of what the documents are then.
+  const reshaped = await reshape(store, epoch, registry.reshapes, options.upgrading);
+  for (const [name, documents] of Object.entries(reshaped)) {
+    if (documents) console.log(JSON.stringify({ severity: "NOTICE", reshape: name, documents }));
+  }
+  const left = await store.index?.(indexes);
   // Actors stored before actors kept their facts are made as they are now, before anything runs
   // as one: what was written since the last start (an owner of before's too).
   const { unsupported, failed } = await migrateActors(store, epoch);
@@ -844,6 +862,7 @@ export async function createOwner(
   if (used.has("usage")) await moveUsage(store, epoch);
   // The upgrades this store hasn't done (upgrades.ts): they run before anything else (below).
   const upgrades = await pendingUpgrades(store, epoch, registry.upgrades);
+  if (upgrades.length) options.upgrading?.();
   /** While upgrades run: what they commit waits for Processors and timers until they're done. */
   let upgrading = false;
   /** The first event an upgrade committed: from it on, what recovery reads is new, not retried. */
@@ -1526,6 +1545,7 @@ export async function createOwner(
     reads = ruleReads,
     write?: WriteKind,
     changed?: string[],
+    docs?: Doc[],
   ): Promise<Filter | undefined> => {
     if (actor.kind === "system" || collection.startsWith(SYSTEM)) return undefined;
     const rules: Filter[] = [];
@@ -1537,6 +1557,7 @@ export async function createOwner(
           access,
           ...(write ? { write } : {}),
           ...(changed ? { changed } : {}),
+          ...(docs ? { docs } : {}),
           ...(filter ? { filter } : {}),
         },
         reads,
@@ -1706,7 +1727,16 @@ export async function createOwner(
             : op;
         }
         case "insert": {
-          const found = await rule(actor, "write", op.collection, undefined, reads, "insert");
+          const found = await rule(
+            actor,
+            "write",
+            op.collection,
+            undefined,
+            reads,
+            "insert",
+            undefined,
+            op.docs,
+          );
           if (found && op.docs.some((doc) => !matches(doc, found))) {
             throw forbidden(`That "${op.collection}" document would be out of your reach.`);
           }
@@ -3092,14 +3122,14 @@ export async function createOwner(
     };
     try {
       await executor.ready;
-      for (const action of upgrades) {
+      for (const { action, call } of upgrades) {
         try {
-          await begin(action, {}, upgradeCall(action), true);
+          await begin(action, {}, call, true);
         } catch (error) {
           throw upgradeFailed(action, error);
         }
         await commit((tx) =>
-          tx.insert(UPGRADES, [{ _id: action, at: new Date().toISOString() }], { ifAbsent: true })
+          tx.replace(UPGRADES, { _id: action }, { at: new Date().toISOString() }, { upsert: true })
         );
       }
     } catch (error) {
@@ -3150,6 +3180,15 @@ export async function createOwner(
   await timers.recover();
   arm();
   armSweep(clock.now());
+  // Its indexes over what's there already, while it works: gone on with as an owner next starts, if
+  // they fail or this one stops first.
+  left?.rest().catch((error) => {
+    if (draining.signal.aborted) return;
+    warn(
+      "making the store's indexes failed, so some reads are slower until the app starts again: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
+  });
 
   const api: Owner<string, string> = {
     maintenance: createMaintenance({
@@ -3460,17 +3499,44 @@ function absentField(schema: unknown, path: string): string | undefined {
   return undefined;
 }
 
-/** The scalar type a schema gives a dot path (through properties and additionalProperties), if one. */
-function scalarOf(schema: unknown, path: string): ScalarType | undefined {
-  let node = schema as Record<string, unknown> | undefined;
+/** The scalar type a schema gives a dot path, if one. */
+const scalarOf = (schema: unknown, path: string): ScalarType | undefined =>
+  scalar(at(schema, path));
+
+/** What an index holds a dot path as: a scalar of a type, or each value of a list of them. */
+function indexedOf(schema: unknown, path: string): { type: ScalarType; list?: true } | undefined {
+  const node = at(schema, path);
+  const type = scalar(node);
+  if (type) return { type };
+  const item = typesOf(node).join() === "array" ? scalar(node?.items as Node) : undefined;
+  return item && { type: item, list: true };
+}
+
+type Node = Record<string, unknown> | undefined;
+
+/** The schema of a dot path (through properties, additionalProperties and a list's items, by place). */
+function at(schema: unknown, path: string): Node {
+  let node = schema as Node;
   for (const key of path.split(".")) {
+    if (/^\d+$/.test(key) && typesOf(node).join() === "array") {
+      node = node?.items as Node;
+      continue;
+    }
     const properties = node?.properties as Record<string, unknown> | undefined;
     const more = node?.additionalProperties;
     node = (properties?.[key] ?? (more && typeof more === "object" ? more : undefined)) as
       | Record<string, unknown>
       | undefined;
   }
-  const types = [node?.type].flat().filter((type) => type && type !== "null");
+  return node;
+}
+
+/** The types a schema allows, but null. */
+const typesOf = (node: Node) => [node?.type].flat().filter((type) => type && type !== "null");
+
+/** The one scalar type a schema allows, if that's what it does. */
+function scalar(node: Node): ScalarType | undefined {
+  const types = typesOf(node);
   if (types.length !== 1) return undefined;
   const [type] = types;
   return type === "string"

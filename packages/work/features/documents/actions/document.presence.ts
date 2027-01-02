@@ -10,6 +10,7 @@ import { defineAction, people } from "pairz";
 import { presenceId, STALE_MS } from "../collections/documentPresence.ts";
 import type { Document } from "../collections/document.ts";
 import { keyOf } from "../lib/text.ts";
+import { placeIn } from "../lib/write.ts";
 
 export default defineAction({
   description: "Says who has a document open, and whether they're editing it",
@@ -32,7 +33,13 @@ export default defineAction({
     else {
       await presence.replaceOne(
         { _id },
-        { document: doc._id, in: doc.in, who, state: input.state, at: new Date().toISOString() },
+        {
+          document: doc._id,
+          in: placeIn(doc),
+          who,
+          state: input.state,
+          at: new Date().toISOString(),
+        },
         { upsert: true },
       );
     }

@@ -5,14 +5,12 @@
 import { defineWords } from "pairz/web/words";
 
 export const PHRASES = {
-  // In a column's menu, and by its mark
+  // Under a column in Setup, and by its mark on the board
   title: "When a card enters",
   count: { one: "one action", other: "{count} actions" },
 
   // What it does, with none yet
-  about: "What happens when a card is added to this column or moved into it, whoever does it.",
-  none: "Nothing yet.",
-  noneYours: "Nothing. Those who may change this board set it up.",
+  none: "Starts nothing.",
   add: "Add an action",
   another: "Add another",
 
@@ -42,7 +40,9 @@ export const PHRASES = {
   // Now, about a card
   runNow: "Run now",
   card: "About which card",
-  noCards: "There's no card on this board to run it about.",
+  noCards: "There's no card in this workflow to run it about.",
+  findCard: "Find a card",
+  noneFound: "No card has that",
   cardIn: "{title} ({column})",
   started: "It started.",
   openChat: "Open its chat",

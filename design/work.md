@@ -59,8 +59,8 @@ archiving, orgs. It gives `in` its meaning:
 
 - **Reach for work done for someone** (an agent's, a key's, or a person's done for them, `onBehalf`:
   a routine's, or a tool's acting as its agent's person) that is somewhere is **the person's reach ∩
-  the agent's memberships ∩ `in`, and what `in` draws on**, at most with the role `in` holds there
-  (a viewer of Marketing reads it, never writes it).
+  where the agent works ∩ `in`, and what `in` draws on**, at most with the role `in` holds there (a
+  viewer of Marketing reads it, never writes it).
 - **Ana's own Personal space is the exception:** only she sees what's said there, so her agents
   there reach all she does. That's where reaching across her spaces is safe, and it keeps "private
   chats reach across all your spaces". What they do there for her is hers, under her authority: what
@@ -92,8 +92,8 @@ reaches all they do. So Ana's Personal chat is her chief of staff, with her team
 her across her spaces:
 
 - **Tools take a space** (`in`, an id the `elsewhere` context lists): conversations
-  (`list_conversations`, `read_conversation`), boards, documents, routines, `recall`. `workIn` (in
-  chat's contract) checks it with `space.can`, so a refusal says what to do instead of reading
+  (`list_conversations`, `read_conversation`), workflows, documents, routines, `recall`. `workIn`
+  (in chat's contract) checks it with `space.can`, so a refusal says what to do instead of reading
   empty.
 - **`send_message`'s `thread`** says something in a conversation that's there already, in any space
   its person can write in: who answers there gets it, it says where it came from, and the answer
@@ -114,8 +114,8 @@ now keeps what rules work out (the runtime's `ReadContext.kept`), by a key and w
 reads matched, before or after: exactly when it could have changed.
 
 - **Reach is kept per who, for whom and where** (`reachKey`; a person's own on every page alike), an
-  agent's memberships and its person's reach apart, so they're worked out once for every place it
-  works. Lists of a reach (`where`) are made once.
+  agent's places and its person's reach apart, so they're worked out once for every place it works.
+  Lists of a reach (`where`) are made once.
 - **Nested answers** pass on what they read: Ana's memberships changing lets go of every agent's
   reach for her. A View observed for an actor reads what its rules read, kept or not, so it follows
   its reach as before.
@@ -175,19 +175,19 @@ machine agreed, medians within 3%.)
   | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
   | sessions and accounts | `session.end`, `account.connect`, `account.complete`, `account.callback`, `account.disconnect`, `modelKey.set/remove`                                                                                  |
   | who's where           | `space.create`, `space.leave`, `member.set`, `member.remove`, `invitation.*`, `request.*`, `org.role`, `org.remove`, `org.invite`, `org.uninvite`, `org.rename`                                        |
-  | showing to new eyes   | `share`, `chat.move`, `memory.move`, `app.publish`                                                                                                                                                     |
+  | showing to new eyes   | `share`, `seen.set`, `chat.move`, `app.publish`                                                                                                                                                        |
   | trust                 | `agent.create/update/delete`, `api_key.*`, `computer.code`, `computer.work`, `computer.approve`, `computer.allowOrigin`, `computer.forgetGrant`, `contact.forget`, `voice.block/unblock`, `whatsapp.*` |
   | money                 | `tiers.choose`, `tiers.pick`, `billing.setPlan/grant/waive/pay/budget/redeem/checkout/portal`                                                                                                          |
 
-  Everything else is `people` (or `peopleOrContacts`), boards and documents included: they said "a
-  person", which kept their own tools' agents out. Code that took the actor's id for its person's
+  Everything else is `people` (or `peopleOrContacts`), workflows and documents included: they said
+  "a person", which kept their own tools' agents out. Code that took the actor's id for its person's
   now asks `personOf`; an environment changes only by a manager of its space, whoever asks.
 
 ## Simplified
 
-- **Tools know where they are** (`ctx.in`): documents, boards, computers (`whereFor`, `whereAwake`,
-  `computer.allowed`, `preview`), cloud computers, apps, memory, skills, routines and an API's files
-  no longer read their chat to find its space.
+- **Tools know where they are** (`ctx.in`): documents, workflows, computers (`whereFor`,
+  `whereAwake`, `computer.allowed`, `preview`), cloud computers, apps, memory, skills, routines and
+  an API's files no longer read their chat to find its space.
 - **The mcp feature:** a listed tool without its `tool:<name>` View stops the app from starting (it
   was left out quietly, said once in the log); its security note now says what reaches past a
   contact (internal Actions, grants, unruled collections), since every `allow` is asked.

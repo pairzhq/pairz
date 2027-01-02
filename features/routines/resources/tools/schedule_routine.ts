@@ -7,12 +7,12 @@
  * causes it: the person says yes to that one first (chat's `ask`), each time.
  */
 import type { Infer } from "../../../../runtime/mod.ts";
-import { ask, tool } from "../../../chat/contract.ts";
+import { askPerson, tool } from "../../../chat/contract.ts";
 import type { Routine } from "../../collections/routine.ts";
 import { inOwnName, routinePath, started } from "../../lib/routines.ts";
 import { describe, type Given, normalize, type scheduleSchema } from "../../lib/schedule.ts";
 import { type In, line, offer, postsIn, whereFor } from "../../lib/tools.ts";
-import { nameOf, namesFor } from "../../../spaces/contract.ts";
+import { listOf, nameOf, namesFor } from "../../../spaces/contract.ts";
 
 export default tool({
   // A routine runs as its person, with nothing of who asked for it.
@@ -26,7 +26,8 @@ export default tool({
     "back in this chat (reminders, monitoring, anything that reads as one thread). Use post " +
     '"new" when each run is its own piece of work to open later (a daily analysis), and give ' +
     "chat_name. Tell them what you set up, and where it posts. In another space you can work " +
-    "in, give in (its id): a routine there starts a new chat there each run. It can also start " +
+    "in, give in (its id): a routine there starts a new chat there each run; * runs it once in every " +
+    "space, for who runs the org. It can also start " +
     "when something happens there (a card changes) instead of at a time: the person is asked " +
     "first. {card.title} in text is filled in from what started it.",
   run: async (input: {
@@ -52,21 +53,19 @@ export default tool({
     if ("missing" in where) return where.missing;
     // A routine elsewhere can't post in this chat, which isn't there: a new chat there each run.
     const fresh = input.post === "new" || !where.here;
-    const schedule = await started(ctx, where.space, normalize(input.schedule as Given));
+    const schedule = await started(
+      ctx,
+      await listOf(where.space, ctx),
+      normalize(input.schedule as Given),
+    );
     if (schedule.kind === "event") {
       const agent = input.agent ?? ctx.agent;
       const what = `${describe(schedule)}, ask @${agent}: ${input.text}`;
-      const let_ = await ask(ctx, {
-        owner: where.person,
-        for: where.person,
-        agent: ctx.agent,
-        thread: ctx.thread,
-        ...(ctx.in ? { in: ctx.in } : {}),
+      const let_ = await askPerson(ctx, where.person, {
         work: "routines",
         on: where.space,
         detail: what,
         text: `set up a routine: ${what}`,
-        answers: ["once", "deny"],
         doing: "set up a routine that starts by itself",
         question: `May I set up a routine that starts by itself, as you?\n${what}`,
       });

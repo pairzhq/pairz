@@ -17,6 +17,7 @@ import actionChatMove from "./actions/chat.move.ts";
 import actionChatNotes from "./actions/chat.notes.ts";
 import actionChatNotice from "./actions/chat.notice.ts";
 import actionChatOpen from "./actions/chat.open.ts";
+import actionChatPlace from "./actions/chat.place.ts";
 import actionChatPost from "./actions/chat.post.ts";
 import actionChatPrune from "./actions/chat.prune.ts";
 import actionChatQuiet from "./actions/chat.quiet.ts";
@@ -170,10 +171,14 @@ export * from "./contract.ts";
  *   else reads), and the message names it by id (`chat.send`): no call
  *   carries more than one file. Drafts not sent within a day go
  *   (`chat.prune`, hourly).
- * - A person moves a conversation to another space (`chat.move`), with
- *   everything in it; not while an agent is writing in it. Moving it is
- *   sharing it: front ends say first who'll see it there and what it drew
- *   on (`thread.moving`, from its messages' `drew`). An app's rules move one
+ * - A conversation says who sees it (`in`, spaces' lists): one space, several,
+ *   or all of them (`#general`). What's in it (messages, files) says its place
+ *   (`placeIn`): that space, `"*"`, or, when several see it, the conversation
+ *   itself. Who sees it changes through spaces' `seen.set`, or `chat.move`,
+ *   which shows it to another space instead, with everything in it
+ *   (`chat.place`); not while an agent is writing in it. That's sharing it:
+ *   front ends say first who'll see it, how much was said and what it drew on
+ *   (`thread.moving`, from its messages' `drew`). An app's rules move one
  *   on their own (a contact's chat to people, on an agent's reply) from a
  *   Processor that declares a grant (`as`): an agent's turn is a Processor
  *   (`turn.requested`), so its tools are a Processor's code, and in a chat
@@ -465,20 +470,44 @@ export const chat: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
-          "message": {
-            "type": "string"
-          },
           "reply": {
             "type": "string"
           },
-          "subthread": {
-            "type": "string"
+          "thread": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "thread": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message",
+                  "thread"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "_id",
+              "parent"
+            ],
+            "additionalProperties": {}
           }
         },
         "required": [
-          "message",
-          "reply",
-          "subthread"
+          "thread"
         ],
         "additionalProperties": false
       },
@@ -696,9 +725,6 @@ export const chat: Feature = defineFeature({
           "hops": {
             "type": "integer"
           },
-          "in": {
-            "type": "string"
-          },
           "of": {
             "type": "string"
           },
@@ -761,8 +787,19 @@ export const chat: Feature = defineFeature({
             "type": "boolean"
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "starter": {
             "type": "boolean"
@@ -780,6 +817,27 @@ export const chat: Feature = defineFeature({
         },
         "required": [
           "in"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "chat.place": {
+      ...actionChatPlace,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id"
         ],
         "additionalProperties": false
       },
@@ -2386,7 +2444,10 @@ export const chat: Feature = defineFeature({
             ]
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "latest": {
             "type": "string"
@@ -2410,6 +2471,25 @@ export const chat: Feature = defineFeature({
             "required": [
               "message",
               "thread"
+            ]
+          },
+          "showing": {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "integer"
+              },
+              "of": {
+                "type": "integer"
+              },
+              "since": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "done",
+              "of",
+              "since"
             ]
           },
           "starter": {

@@ -5,7 +5,8 @@
 // that the agent is at work (no words, no call, no broken call's reason, a provider's own); of one
 // that offers none (`open`: every step an answer), its words as they come.
 export default {
-  thread: {},
+  // Who sees one is a list (`seen.set`); what's in it says where it is, so it goes along (`chat.place`).
+  thread: { list: true, seen: "chat.place" },
   message: {
     drew: true,
     part: "thread",

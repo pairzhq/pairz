@@ -1,24 +1,23 @@
 /**
  * `mcp.here`: what an Integrations screen shows, in one call: each
  * integration and where it stands for the caller (lib/status.ts), and the
- * connections behind them, with their tools. With a space: the ones that work
- * there (the space's, the org's, the caller's personal ones) and whether the
- * caller manages it (`manage`, who installs there). Without: the caller's own,
- * wherever they work, and the org's; and `admin`, whether they install for the
- * whole org. And `callback`, the redirect URI to register an app's own client
- * with (for a server that registers none itself). Each integration says what
- * the caller lets agents do with it without asking (`allowed`). Never a token
- * or a secret.
+ * connections behind them, with their tools. At a place (`space`): those used
+ * there, and the caller's own, in their Personal space, which work wherever
+ * they are; in the org (`*`, or nowhere said), all they see but what's kept
+ * in Personal spaces. Whether the caller installs there (`manage`), and runs
+ * the org (`admin`). And `callback`, the redirect URI to register an app's own
+ * client with (for a server that registers none itself). Each integration says
+ * what the caller lets agents do with it without asking (`allowed`). Never a
+ * token or a secret.
  * Unrecorded.
  */
 import { defineAction, inPerson, personOf } from "../../../runtime/mod.ts";
-import { may, must, namesFor } from "../../spaces/contract.ts";
-import type { Connection } from "../collections/mcpConnection.ts";
+import { must, namesFor, ORG, type Seen, verbsAt } from "../../spaces/contract.ts";
 import type { McpReconnectReason, McpStatus, McpTool } from "../contract.ts";
 import { letBy } from "../lib/ask.ts";
-import { mayChange, servers } from "../lib/catalog.ts";
-import { ORG, runsTheOrg, SELF } from "../lib/policy.ts";
-import { connectionsFor, integrations } from "../lib/status.ts";
+import { mayChange } from "../lib/catalog.ts";
+import { runsTheOrg } from "../lib/policy.ts";
+import { foundAt, integrations } from "../lib/status.ts";
 import { appAddress, CALLBACK_PATH, settingsOf } from "../lib/settings.ts";
 
 export type McpHereRow = {
@@ -32,9 +31,8 @@ export type McpHereRow = {
   shared: boolean;
   mine: boolean;
   owner: { id: string; name: string };
-  /** Where it works: a space's id, `@` (personal), or `*` (the org's). */
-  in: string;
-  where: string;
+  /** Who sees it: its integration's list. */
+  in: Seen;
   tools: { as: string; name: string; title?: string; readOnly?: boolean }[];
   toolsOff: string[];
   off: string[];
@@ -55,24 +53,13 @@ export default defineAction({
     space?: string;
   }) => {
     const me = personOf(ctx.actor)!;
-    const { space } = input;
-    if (space) await must(ctx, "read", space, "You can't see that space.");
-    const found: Connection[] = await connectionsFor(ctx, space);
-    const spaceIds = [...new Set(found.map((d) => d.in).filter((i) => i !== SELF && i !== ORG))];
-    const spaceNames = new Map(
-      spaceIds.length
-        ? (await ctx.as().db.collection<{ _id: string; name?: string }>("space")
-          .find({ _id: { $in: spaceIds } })).map((s) => [s._id, s.name ?? "A space"])
-        : [],
-    );
+    const { space = ORG } = input;
+    if (space !== ORG) await must(ctx, "read", space, "You can't see that space.");
+    const at = await foundAt(ctx, space);
+    const { connections: found } = at;
     const owners = [...new Set(found.map((d) => d.person))];
     const names = await namesFor(ctx, owners).catch(() => ({} as Record<string, string>));
-    const ids = [...new Set(found.flatMap((d) => d.server ? [d.server] : []))];
-    const entries = new Map(
-      ids.length
-        ? (await servers(ctx).find({ _id: { $in: ids } })).map((e) => [e._id, e] as const)
-        : [],
-    );
+    const entries = new Map(at.entries.map((entry) => [entry._id, entry] as const));
     const editable = new Map<string, boolean>();
     for (const [id, entry] of entries) editable.set(id, await mayChange(ctx, entry));
     const rows: McpHereRow[] = found.map((doc) => ({
@@ -85,12 +72,7 @@ export default defineAction({
       shared: !!doc.shared,
       mine: doc.person === me,
       owner: { id: doc.person, name: names[doc.person] ?? doc.person },
-      in: doc.in,
-      where: doc.in === SELF
-        ? "Personal"
-        : doc.in === ORG
-        ? "Your organization"
-        : spaceNames.get(doc.in) ?? "A space",
+      in: entries.get(doc.server ?? "")?.in ?? doc.in,
       tools: ((doc.tools ?? []) as McpTool[]).map((t) => ({
         as: t.as,
         name: t.name,
@@ -114,19 +96,16 @@ export default defineAction({
       })(),
     }));
     rows.sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name));
-    const catalog = (await ctx.call<{ space: string }[]>("mcp.servers", {}))
-      .filter((entry) => !space || entry.space === space || entry.space === ORG);
     const callback = appAddress(settingsOf(ctx), CALLBACK_PATH);
     const lets = await letBy(ctx);
     return {
-      integrations: (await integrations(ctx, space, found)).map((row) => {
+      integrations: (await integrations(ctx, at)).map((row) => {
         const allowed = lets.get(row.server ?? row.connection!);
         return allowed ? { ...row, allowed } : row;
       }),
       connections: rows,
-      manage: space ? await may(ctx, "manage", space) : false,
+      manage: (await verbsAt(ctx, space)).has("manage"),
       admin: await runsTheOrg(ctx),
-      catalog,
       ...(callback ? { callback } : {}),
     };
   },

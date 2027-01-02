@@ -68,6 +68,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.agentsHere` | Agents here |
 | `chat.agentsIn` | Agents in {space} |
 | `chat.allChats` | All chats |
+| `chat.allSpaces` | All spaces |
 | `chat.alsoSendTo` | Also send to {name} |
 | `chat.alsoSendToThread` | Also send to “{name}” |
 | `chat.anotherSpace` | another space |
@@ -82,6 +83,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.answerOrigin` | Yes, for this {kind} |
 | `chat.answerRoutine` | Yes, for this routine |
 | `chat.answers` | Answers |
+| `chat.answersLabel` | Answers when nobody is named |
 | `chat.answerStayed` | The answer stayed where it was written. |
 | `chat.answersWhereSeen` | {agents} will answer here, where {name} can read it. To look something up just for your team, ask in staff notes. |
 | `chat.answerThread` | Yes, for this conversation |
@@ -123,6 +125,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.coversSend` | send to {place} |
 | `chat.create` | Create |
 | `chat.deleteRecording` | Delete recording |
+| `chat.details` | Details |
 | `chat.doingPost` | post this to {place} |
 | `chat.doingPostAnswer` | post its answer in {place} |
 | `chat.doingSend` | send this to {place} |
@@ -133,15 +136,16 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.endedSilent` | Ended without a reply |
 | `chat.everyoneHere` | Agents and people here |
 | `chat.everyoneIn` | Agents and people in {space} |
+| `chat.fileCount` | one: {count} file sent / other: {count} files sent |
 | `chat.files` | Files |
-| `chat.filesAbout` | Files sent in this space's conversations, by people or agents. Each opens the message it came with. |
+| `chat.filesAbout` | Files sent in conversations here, by people or agents. Each opens the message it came with. |
 | `chat.filesAnyone` | Anyone |
 | `chat.filesEverywhere` | Every conversation |
 | `chat.filesFilters` | Filter files |
 | `chat.filesIn` | Conversation |
 | `chat.filesNoMatch` | No files match. |
 | `chat.filesNone` | No files yet |
-| `chat.filesNoneAbout` | Files sent in this space's conversations show up here, each with the message it came with. |
+| `chat.filesNoneAbout` | Files sent in conversations show up here, each with the message it came with. |
 | `chat.filesSearch` | Search files |
 | `chat.filesSent` | {who} in {where} |
 | `chat.filesSentBy` | Sent by |
@@ -197,6 +201,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.messaged` | Messaged {names} |
 | `chat.messageNobody` | No agent will answer this: @name asks one |
 | `chat.messages` | Messages |
+| `chat.messagesLabel` | Messages |
 | `chat.messageTheAgents` | Message the agents |
 | `chat.messaging` | Messaging {names} |
 | `chat.micBlocked` | Microphone access is blocked. Allow it for this site in your browser's settings, then try again. |
@@ -250,9 +255,11 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.notInSpaceBody` | Chats here are for its members. Pick one of your spaces to start one, or ask someone here to invite you. |
 | `chat.notYourSpaceTitle` | Not your space |
 | `chat.ofMinutes` | one: , of {count} minute at most / other: , of {count} minutes at most |
+| `chat.onlyRead` | You can read here, and not write. |
 | `chat.open` | Open {name} |
 | `chat.openChat` | Open chat |
 | `chat.openConversation` | Open conversation |
+| `chat.openDetails` | Who sees it, and more |
 | `chat.openNamed` | Open “{title}”, already here |
 | `chat.openNotes` | Open staff notes |
 | `chat.openSpace` | Open {space} |
@@ -301,8 +308,13 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.rowMore` | {title}: more |
 | `chat.searchChats` | one: Search {count} chat / other: Search {count} chats |
 | `chat.searchChatsLabel` | Search chats |
+| `chat.seenAsAbove` | Seen by whoever sees the conversation it's in. |
+| `chat.seenAsChat` | Seen by your team, wherever the chat they're about is. |
 | `chat.seenByMembers` | one: Its one member will see it. / other: Its {count} members will see it. |
 | `chat.seenByName` | {name} will see it. |
+| `chat.seenLabel` | Seen by |
+| `chat.seenStarter` | It's where its space opens, so it stays there. |
+| `chat.seenWithOutside` | Someone outside the org is in it, so it stays in its space. |
 | `chat.send` | Send |
 | `chat.sendAudioOnly` | Send audio only |
 | `chat.sendMessage` | Send a message |
@@ -312,6 +324,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.sendToNameNow` | Send to {name} |
 | `chat.sentTo` | Sent to {name} |
 | `chat.sharedWith` | Shared with {name} |
+| `chat.showingDrew` | {what}, some of it drawn from {spaces} |
+| `chat.showingProgress` | Its messages are on their way to who sees it now: {done} of {of}. |
 | `chat.showTranscript` | Show transcript |
 | `chat.showWork` | one: Show work ({count} step, {took}) / other: Show work ({count} steps, {took}) |
 | `chat.sideThread` | side thread |
@@ -388,6 +402,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.wouldDo` | What it would do |
 | `chat.wouldPost` | What {agent} would post |
 | `chat.wouldSend` | What {agent} would send |
+| `chat.writesTo` | {who}: everyone there sees what you write here |
+| `chat.writesToAll` | Everyone in the org sees what you write here |
 | `chat.writing` | writing |
 | `chat.writingLabel` | {name}, writing |
 | `chat.writingReply` | writing… |
@@ -403,6 +419,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 
 | Key | English |
 |---|---|
+| `computers.addComputer` | Add a computer |
+| `computers.addWhere` | Add a computer to which space? |
 | `computers.antigravityCli` | Antigravity |
 | `computers.antigravityTitle` | Google AI plan, through Antigravity |
 | `computers.appGone` | That app isn't published anymore. |
@@ -470,7 +488,70 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.done` | Done |
 | `computers.dropTitle` | Drop to upload |
 | `computers.dropTo` | To {folder} on {computer} |
-| `computers.environmentsTab` | Environments |
+| `computers.envAbout` | Jobs and shells on {space}'s computers start with those given to computers, the agents' too; its published apps get them all. |
+| `computers.envAboutOrg` | Jobs and shells on a space's computers, the agents' too, and its published apps start with what that space has. Personal spaces have only their own. |
+| `computers.envAdd` | Add a variable |
+| `computers.envAddIt` | Add it |
+| `computers.envApps` | Apps only |
+| `computers.envAppsOnly` | Only published apps get it |
+| `computers.envBoth` | Computers and apps |
+| `computers.envChange` | Change {name} |
+| `computers.envCopy` | Copy {name}'s value |
+| `computers.envCount` | one: One variable. / other: {count} variables. |
+| `computers.envCountSecret` | {count} variables, {secrets} secret. |
+| `computers.envCountSecrets` | one: One variable, secret. / other: {count} variables, all secret. |
+| `computers.envEmpty` | empty |
+| `computers.envExposed` | Any process on {whose} computers can read it |
+| `computers.envFor` | For {whose} computers and apps. |
+| `computers.envGive` | Give it to {whose} computers |
+| `computers.envGiveAbout` | Jobs and shells started there get it, the agents' too. Published apps always do, and start again with each change. |
+| `computers.envGiven` | Jobs and shells on {whose} computers get it, and their apps |
+| `computers.envKept` | Sealed: leave this empty to keep it, or type a new one. |
+| `computers.envKeptEnding` | Sealed, ending {end}: leave this empty to keep it, or type a new one. |
+| `computers.envKeptValue` | •••••••• (kept as it is) |
+| `computers.envLimit` | Only published apps are given it. They run on {whose} computers, so a command there that goes looking for it can still find it. |
+| `computers.envList` | {space}'s variables |
+| `computers.envListOrg` | Every space's variables |
+| `computers.envName` | Name |
+| `computers.envNameDigit` | A name can't start with a digit. |
+| `computers.envNameKept` | Its name stays as it is: to rename it, add it again under the new one. |
+| `computers.envNameless` | It needs a name. |
+| `computers.envNameOnly` | Capital letters, digits and _ only. |
+| `computers.envNameRead` | As programs read it: {name} |
+| `computers.envNew` | New variable |
+| `computers.envNone` | No variables yet |
+| `computers.envNoneAbout` | Give this space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names. |
+| `computers.envNoneAboutOrg` | Give every space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names. |
+| `computers.envOpen` | Anyone in the space can see it. |
+| `computers.envOpenSpaces` | Anyone in the spaces that have it can see it. |
+| `computers.envPaste` | Paste the secret |
+| `computers.envPersonal` | your Personal space |
+| `computers.envReads` | You can see {space}'s variables, and which secrets it has; those who manage it change them. |
+| `computers.envReadsOrg` | You can see your spaces' variables, and which secrets they have; those who manage each space change its own, and the org's owners and admins, what all spaces have. |
+| `computers.envRemove` | Remove {name} |
+| `computers.envRemoveAbout` | Jobs and shells started from now on won't have it; those running keep it. Published apps that had it start again without it. |
+| `computers.envRemoveAsk` | Remove {name}? |
+| `computers.envRemoveFrom` | It goes from {whose} computers and apps. To take it off one space, change who sees it instead. |
+| `computers.envRemoveIt` | Remove |
+| `computers.envRisk` | Any process on {whose} computers can read it, an agent's command too, and could print it. Leave it off the computers if only apps need it. |
+| `computers.envSave` | Save |
+| `computers.envSealed` | A secret: sealed, never shown |
+| `computers.envSealing` | Sealed when it's saved: no one sees it again, not even you. |
+| `computers.envSecret` | Secret |
+| `computers.envSecretAbout` | Sealed, never shown again; agents see only its name. |
+| `computers.envSecretEnding` | A secret, ending {end} |
+| `computers.envSecretRead` | A secret |
+| `computers.envSeenAbout` | its value, which anything that runs in those spaces can read |
+| `computers.envTaken` | There's a {name} already: change that one. |
+| `computers.envValue` | Value |
+| `computers.envValueNeeded` | Type its value. |
+| `computers.envWhich` | Which spaces have it |
+| `computers.envWhichAbout` | Anything that runs in those spaces can read it, secret or not. |
+| `computers.envWhose` | {space}'s |
+| `computers.envWhoseAll` | every space's |
+| `computers.envWhoseTheirs` | its spaces' |
+| `computers.envWhoseThis` | this space's |
+| `computers.envYou` | you |
 | `computers.failInstall` | {cli} didn't install on {computer}. What its installer said is below. |
 | `computers.failShared` | {computer} is shared with others' agents, so plans can't run on it. |
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
@@ -492,6 +573,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.filesUpTo` | Up to {folder} |
 | `computers.filesViewOnly` | Only {owner} changes files on {computer} here. You can open and download them. |
 | `computers.filesWhere` | Where in the folder |
+| `computers.findSpace` | Find a space |
 | `computers.fix` | Fix |
 | `computers.flowConnected` | Connected |
 | `computers.flowDone` | Your agents now run on {plans}. |
@@ -526,6 +608,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.openApp` | Open in Apps |
 | `computers.openSignIn` | Open the sign-in page |
 | `computers.openTerminal` | Open {computer}'s terminal |
+| `computers.orgNone` | No computers yet |
+| `computers.orgNoneAbout` | A computer is in a space, where its agents run commands, files and jobs on it. Add one, and say which space it's for. |
 | `computers.orInstall` | Or install it from {computer}'s terminal, then check again: |
 | `computers.output` | What {cli} says |
 | `computers.paletteConnect` | Connect your {plan} |
@@ -551,7 +635,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.publishName` | Name |
 | `computers.publishNameHint` | 3 to 40 lowercase letters, digits and hyphens. |
 | `computers.publishTitle` | Publish under a name |
+| `computers.putHere` | Put it in your Personal space |
 | `computers.recommended` | Recommended |
+| `computers.rename` | Rename… |
+| `computers.renameNew` | Its new name |
+| `computers.renameTitle` | Rename {computer} |
+| `computers.renameTo` | Rename it “{name}” |
 | `computers.replace` | Replace |
 | `computers.replaceAll` | one: Do the same for the other file that's already there / other: Do the same for the other {count} files that are already there |
 | `computers.replaceFolderText` | A file can't replace a folder. Upload yours beside it under another name, or skip it. |
@@ -561,10 +650,12 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.replaceThere` | The one there: {size}, changed {time} |
 | `computers.replaceTitle` | Replace “{name}”? |
 | `computers.replaceYours` | Yours: {size}, changed {time} |
-| `computers.seenAt` | last seen {time} |
 | `computers.send` | Send |
+| `computers.shareKeptWarning` | {space}'s members, and the agents working for them, run commands, start jobs and change files on {computer}. They work in a folder of their own, but can read the rest of it, its other spaces' folders too. It all runs as you: share it with people you trust. |
 | `computers.shareOwnWarning` | Agents in {space} run on {computer} as you: they can read everything you can on it, including your own sign-ins (Claude Code, Codex, SSH keys). Share it only with people you trust. |
 | `computers.shareSignedIn` | {computer} is signed in to your {plan}. Sign out of it first: a computer shared with others can't keep plan sign-ins. |
+| `computers.shareWith` | Share with another space… |
+| `computers.shareWithTitle` | Share {computer} with… |
 | `computers.signOutFailed` | Couldn't sign out of {computer}: {why} |
 | `computers.signOutOn` | Sign out on {computer} |
 | `computers.signOutServer` | Disconnect {plan} |
@@ -623,6 +714,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.uploadWaiting` | Waiting for {computer}… |
 | `computers.uploadWaking` | Waking {computer}… |
 | `computers.useCloud` | Use a cloud computer |
+| `computers.variablesTab` | Variables |
 | `computers.welcomeConnect` | Connect them |
 | `computers.welcomeLater` | You can connect them later, in Your AI. |
 | `computers.welcomeNone` | None of these |
@@ -632,11 +724,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.whereLocal` | On this computer |
 | `computers.whereLocalAbout` | Free. Works while this computer is on. Needs one line in your terminal, once. |
 | `computers.whereNone` | Open this page on your computer to connect it. |
-| `computers.yoursAbout` | Where your plans run, and your agents' work. |
-| `computers.yoursNone` | No computer yet. A plan that runs through its app needs one: connecting it sets one up for you. |
+| `computers.yoursAlsoIn` | Also in {spaces} |
+| `computers.yoursIn` | In {spaces} |
 | `computers.yoursServes` | Runs {plans} |
 | `computers.yoursServesNone` | No plans signed in here |
-| `computers.yoursTitle` | Your computers |
 
 ## host
 
@@ -683,7 +774,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.apiKey` | It uses an API key instead of a sign-in |
 | `mcpClient.apiKeyField` | API key |
 | `mcpClient.approve` | Approve |
-| `mcpClient.askedBy` | {name} asked, for {space} |
+| `mcpClient.askedBy` | {name} asked |
 | `mcpClient.cancel` | Cancel |
 | `mcpClient.canUse` | one: Can use {count} / other: Can use {count} |
 | `mcpClient.canUseNote` | For this message: the integrations and skills here, and as whom each acts. |
@@ -722,15 +813,13 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.emptyOrgMember` | Your organization's admins install integrations for everyone. |
 | `mcpClient.emptyOrgTitle` | Nothing installed for everyone yet |
 | `mcpClient.emptySpaceManager` | Install the apps this space works in. Choose whether each person signs in, the space shares one account, or nobody signs in. |
-| `mcpClient.emptySpaceMember` | A manager of this space installs integrations. Your own apps, from Profile, work here too. |
+| `mcpClient.emptySpaceMember` | A manager of this space installs integrations. Your own, from your Personal space, work here too. |
 | `mcpClient.emptySpaceTitle` | No integrations in this space yet |
-| `mcpClient.everyone` | Everyone in your organization |
 | `mcpClient.existingNote` | Connected before integrations were installed: it works until you approve or decline it. |
 | `mcpClient.failedAction` | That didn't work. Try again. |
 | `mcpClient.finishSignIn` | Finish sign-in |
 | `mcpClient.howUsed` | How it's used |
 | `mcpClient.inSideThread` | in a side thread |
-| `mcpClient.inSpace` | In {space} |
 | `mcpClient.install` | Install |
 | `mcpClient.installedNote` | {name} is installed. Everyone it's for can connect their own account now. |
 | `mcpClient.installFailed` | Couldn't install it. Check the address, and that it's an MCP server. |
@@ -739,11 +828,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.installNote` | Its address is its MCP server's. Choose how people use it; you can change it later. |
 | `mcpClient.installTitle` | Install an integration |
 | `mcpClient.integrations` | Integrations |
-| `mcpClient.integrationsNote` | Apps your agents use: installed for everyone, for a space, or connected with your own account. |
 | `mcpClient.keyNote` | It takes an API key. Make one in the app, and paste it here. |
 | `mcpClient.keyTitle` | Connect {name} with your key |
 | `mcpClient.loadFailed` | Integrations couldn't load. Try again in a moment. |
-| `mcpClient.mineIntro` | Your accounts, and what's installed for everyone. Only your turns use your sign-in. |
+| `mcpClient.mineIntro` | Your accounts, which work wherever you do, and what's installed for everyone. Only your turns use your sign-in. |
 | `mcpClient.modeEach` | Each person signs in |
 | `mcpClient.modeEachLets` | Everyone connects their own account. Agents act as whoever asked. |
 | `mcpClient.modeNone` | No sign-in |
@@ -760,12 +848,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.notFound` | That integration isn't here anymore. |
 | `mcpClient.noTools` | No tools listed |
 | `mcpClient.open` | Open {name} |
-| `mcpClient.openAccounts` | Open your accounts |
-| `mcpClient.orgIntro` | Integrations for everyone in your organization, in every space. Only its owners and admins change these. |
+| `mcpClient.orgIntro` | The integrations of your organization's spaces, and who sees each. Only its owners and admins change what all spaces see. |
 | `mcpClient.pendingNote` | Your organization approves new integrations first. It's waiting for an admin; it can be connected once they say yes. |
-| `mcpClient.personal` | Personal |
-| `mcpClient.personalNote` | There's nothing to install here: it's just you. Your accounts live in Settings → Integrations, and work here and in any space that installs the integration. |
-| `mcpClient.personalTitle` | Personal uses your own accounts |
 | `mcpClient.policyAllowed` | Space managers install them freely |
 | `mcpClient.policyApproval` | An admin approves each one first |
 | `mcpClient.policyHint` | Whether a space's managers install integrations for their space. |
@@ -780,6 +864,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.saved` | Saved |
 | `mcpClient.sealedHint` | Kept sealed; nobody sees it again, agents included. |
 | `mcpClient.search` | Search integrations |
+| `mcpClient.seenGuests` | Agents use it for guests in any of your spaces too. Where each person signs in, they do so with an account of their own. |
 | `mcpClient.serverAddress` | Server address |
 | `mcpClient.serverAddressHint` | The app's MCP address, like https://mcp.linear.app/mcp |
 | `mcpClient.setUp` | Set up |
@@ -852,8 +937,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `memory.noCore` | No core memories yet. |
 | `memory.noMatch` | No memories match “{search}”. |
 | `memory.notedFromChat` | Noted from the chat |
+| `memory.orgIntro` | What agents learned in the org's spaces, and who sees each. {star} Core memories are always in mind; the rest come up when they're relevant. |
 | `memory.pageIntro` | What agents remember across chats. {star} Core memories are always in mind; the rest come up when they're relevant. |
-| `memory.personalSpace` | Personal |
 | `memory.searchMemories` | Search memories |
 | `memory.spaceIntro` | What agents learned in this space. {star} Core memories are always in mind; the rest come up when they're relevant. |
 | `memory.startChat` | Start a chat |
@@ -911,30 +996,36 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | Key | English |
 |---|---|
 | `routines.changedKeep` | It's fine |
-| `routines.changedTheirs` | Someone else changed what it does. It runs as {name}, without their Personal space or their own apps until they say it's fine. |
-| `routines.changedYours` | {name} changed what it does. It runs as you, without your Personal space or your own apps until you say it's fine. |
+| `routines.changedTheirs` | Someone else changed what it does, or where. It runs as {name}, without their Personal space or their own apps until they say it's fine. |
+| `routines.changedYours` | {name} changed what it does, or where. It runs as you, without your Personal space or your own apps until you say it's fine. |
 | `routines.does` | What it does |
 | `routines.doesAsk` | Ask an agent |
 | `routines.doesRoutine` | Run another routine |
 | `routines.doesTool` | Use a tool |
+| `routines.everySpace` | All spaces |
 | `routines.fills` | {example} is filled in from what started it. |
 | `routines.filter` | Only when |
 | `routines.filterNote` | A filter on what happened, as JSON; empty, every one. {example} is a card entering a column. |
 | `routines.filterWrong` | That filter isn't JSON: {why} |
 | `routines.formGone` | This routine was deleted. |
 | `routines.kindEvent` | When something happens |
+| `routines.newFor` | New routine in {place} |
+| `routines.newRoutine` | New routine |
 | `routines.offNote` | Saved paused: it runs once it's resumed. |
 | `routines.on` | On |
 | `routines.onEvent` | When: {events} |
 | `routines.onEventFiltered` | When: {events} (only those that match) |
 | `routines.onNote` | It runs from the next time that happens. |
 | `routines.or` | {one}, or {other} |
+| `routines.orgIntro` | Routines that run in every space, and those of the spaces you're in. |
+| `routines.orgNone` | One made here runs in the spaces you say, once in each, in a chat there. |
 | `routines.parts` | Fill in |
 | `routines.pausedFor` | Paused {when}: {why} |
 | `routines.postCard` | One chat for each |
 | `routines.postCardNote` | What starts it has a chat of its own, and its next runs go there. |
 | `routines.postsCard` | In one chat for each that starts it, like “{name}” |
 | `routines.postsRoutine` | Where the routine it runs posts |
+| `routines.ranPlaces` | It's starting in {count} spaces, one after another. |
 | `routines.ranRoutine` | The routine it runs started. |
 | `routines.ranTool` | Its tool ran. |
 | `routines.ranWaiting` | It waits for someone's yes, in its chat. |
@@ -943,17 +1034,21 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.routinePick` | Pick the routine. |
 | `routines.runAgain` | Run again |
 | `routines.runDone` | Done |
+| `routines.runEverywhere` | Every space it runs in |
+| `routines.runIn` | Run it now in |
 | `routines.runRefused` | Didn't go |
 | `routines.runRefusedTimes` | one: Didn't start, once / other: Didn't start, {count} times |
 | `routines.runRunning` | Running |
 | `routines.runs` | Runs |
 | `routines.runsGone` | a routine that's gone |
+| `routines.runsIn` | It runs once in each, in a chat there. |
 | `routines.runsRoutine` | runs another routine |
 | `routines.startedBy` | started by: {event} |
 | `routines.startedByRoutine` | started by another routine |
 | `routines.startsOn` | What starts it |
 | `routines.startsOnHere` | Only what happens in this space does, whoever does it. |
 | `routines.startsOnNone` | Pick at least one. |
+| `routines.startsOnSeveral` | What happens in any of its spaces does, whoever does it: it runs there, once. |
 | `routines.tab` | Routines |
 | `routines.toolInput` | What it's given |
 | `routines.toolInputNoFields` | As JSON. |
@@ -968,6 +1063,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.waiting` | Waiting on a yes |
 | `routines.waitingNote` | Its tool needs someone's yes: the run goes on once they answer, in its chat. |
 | `routines.waitsForEvent` | It runs when that happens. |
+| `routines.where` | Where |
+| `routines.whereEach` | Once in each space that sees it, in a chat there. |
+| `routines.whereEvent` | Where what starts it is, once. |
+| `routines.whereShared` | Once for all of them, in the chat they share. |
 
 ## shell
 
@@ -1044,28 +1143,26 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | Key | English |
 |---|---|
 | `spaces.aboutLabel` | About |
-| `spaces.acrossOrg` | Across the org |
-| `spaces.acrossOrgHint` | The org's other spaces: you reach them by running it, not as a member |
 | `spaces.addAgent` | Add an agent |
 | `spaces.addAgentAbout` | Agents work for whoever asks them, and reach only what that person can. |
 | `spaces.addAgentTitle` | Add an agent to {name} |
 | `spaces.addNamed` | Add a chat |
 | `spaces.addSend` | one: Add {who} and send / other: Add them and send |
-| `spaces.agentEditorLets` | Answers chats here, and adds notes, memories and files |
+| `spaces.agentGuests` | Guests can ask it, in their spaces' chats |
+| `spaces.agentNowhere` | Works in no space |
 | `spaces.agents` | Agents |
+| `spaces.agentsAboutOrg` | Each works in the spaces it says, for whoever asks it, and reaches only what that person can. |
 | `spaces.agentsAboutPersonal` | They work here for you. The default responder answers; @name asks another. |
 | `spaces.agentsAboutShared` | They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another. |
 | `spaces.agentsCount` | one: {count} agent / other: {count} agents |
-| `spaces.agentViewerLets` | Reads what's here for chats elsewhere; doesn't answer here |
-| `spaces.anAgent` | An agent |
 | `spaces.anRole` | an {role} |
 | `spaces.answersAbout` | Answers in every chat here that doesn't have its own. Anyone can still ask another agent with @name. |
+| `spaces.answersAboutOrg` | Answers in channels several spaces see, and in spaces that chose no one of their own. |
 | `spaces.answersLabel` | The space's default responder |
+| `spaces.answersLabelOrg` | The org's default responder |
 | `spaces.answersNone` | No agent works here: chats here have no one to answer them. |
 | `spaces.answersNow` | {name} is the default responder here now. |
 | `spaces.answersNowNone` | No agent answers here now, unless one is asked with @name. |
-| `spaces.answersViewersOnly` | Its agents only read here (viewers): make one an editor, in Members, to answer chats. |
-| `spaces.appAgent` | One of the app's agents |
 | `spaces.archiveAbout` | When the work here is done: everything stays as it was, and readable, and the space is listed apart, under Archived. Restore it any time. |
 | `spaces.archiveApartLead` | It's listed apart, |
 | `spaces.archiveApartRest` | under Archived in the sidebar, and agents in other spaces' chats stop looking in it. |
@@ -1088,27 +1185,31 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.askedByWhy` | {by} asked for them: “{reason}” |
 | `spaces.askedWhy` | They asked: “{reason}” |
 | `spaces.askManagersAdd` | one: Your message wasn't sent. Ask someone who manages {where} to add it, or send it without the @. / other: Your message wasn't sent. Ask someone who manages {where} to add them, or send it without the @. |
-| `spaces.askManagersEditor` | one: Your message wasn't sent. Ask someone who manages {where} to make it an editor, or send it without the @. / other: Your message wasn't sent. Ask someone who manages {where} to make them editors, or send it without the @. |
+| `spaces.asOrg` | As the org |
+| `spaces.asOrgNow` | As the org: {name} |
 | `spaces.atMost` | At most {count} characters |
 | `spaces.byAs` | By {by} · as {role} |
+| `spaces.bySpace` | Show what one space sees |
 | `spaces.cancel` | Cancel |
 | `spaces.copyOrgId` | Copy the org's id |
 | `spaces.copySpaceId` | Copy the space's id |
+| `spaces.create` | Create |
 | `spaces.createGroup` | Create |
 | `spaces.createNamed` | Create “{name}” |
 | `spaces.decline` | Decline |
 | `spaces.declineInvitation` | Decline the invitation to {name} |
 | `spaces.details` | Details |
 | `spaces.done` | Done |
-| `spaces.edit` | Edit {name} |
 | `spaces.emailPlaceholder` | name@example.com |
 | `spaces.general` | General |
 | `spaces.goHome` | Go home |
 | `spaces.heirHint` | They become its manager there. Spaces others manage too stay as they are. |
 | `spaces.heirLabel` | Shared spaces only they manage go to |
+| `spaces.heldBack` | {tab} is for this org's owners and admins. Ask one of them if you need something changed there. |
 | `spaces.hideIn` | Hide what's in {name} |
 | `spaces.hideWhat` | Hide {name}'s {what} |
 | `spaces.id` | Id |
+| `spaces.inTheOrg` | In the organization |
 | `spaces.invitations` | Invitations |
 | `spaces.invitationsWaiting` | one: {count} invitation to a space / other: {count} invitations to spaces |
 | `spaces.invitationTo` | Invitation to {name} |
@@ -1145,6 +1246,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.keysPick` | personal |
 | `spaces.keysRestore` | unarchive archived |
 | `spaces.kind` | Kind |
+| `spaces.kindApp` | The app's only one |
 | `spaces.kindPeople` | People |
 | `spaces.kindPersonal` | Personal: yours alone |
 | `spaces.kindTeam` | Team |
@@ -1159,14 +1261,15 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.letIn` | Let in |
 | `spaces.listMore` | {rest} and {last} |
 | `spaces.listPair` | {first} and {second} |
-| `spaces.madeElsewhere` | Made in another space |
-| `spaces.madeIn` | Made in {space} |
 | `spaces.makeAnswer` | Make it the default responder |
-| `spaces.makeEditorsSend` | one: Make {who} an editor and send / other: Make them editors and send |
+| `spaces.makeAnswerOrg` | Make it the org's default responder |
 | `spaces.makeSpace` | Make the space |
 | `spaces.managersAdd` | Those who manage {name} add people to it. |
 | `spaces.managersAddThis` | Those who manage this space add people to it. |
 | `spaces.managersChange` | Those who manage {name} change its settings. |
+| `spaces.memberAlso` | Also in {spaces} |
+| `spaces.memberIn` | In {spaces} |
+| `spaces.memberNowhere` | In no space yet |
 | `spaces.members` | Members |
 | `spaces.membersNamed` | Members: {names} |
 | `spaces.membersPersonal` | Personal is yours alone: you, and the agents that work for you. To work with others, make a shared space (New space, in the sidebar) and invite them there. |
@@ -1188,19 +1291,34 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.newSpaceNote` | A shared space, to work in with others: you'll manage it, and invite them. |
 | `spaces.noAgent` | No agent |
 | `spaces.noAgents` | No agent works here yet: chats here have no one to answer them. |
+| `spaces.noMemberNamed` | Nobody here matches “{search}”. |
+| `spaces.noSpaceNamed` | No space here matches “{search}”. |
+| `spaces.noSpaces` | No shared spaces yet |
+| `spaces.noSpacesAbout` | A space is where people and agents work on something together. |
 | `spaces.nothingHere` | Nothing here yet |
-| `spaces.nothingHereAbout` | This app adds nothing to a space's page. |
+| `spaces.nothingHereAbout` | This app adds nothing to this page. |
 | `spaces.nothingSent` | Nothing was sent: it named someone who doesn't answer here. |
+| `spaces.notIn` | You're not in it |
+| `spaces.notInHint` | You reach it by running the org, not as a member |
 | `spaces.notInSpace` | You're not in this space |
 | `spaces.notInSpaceAbout` | It's for its members. Someone who manages it can invite you; your spaces are in the sidebar. |
 | `spaces.notNow` | Not now |
 | `spaces.notWorkingTitle` | one: {who} doesn't work in {where} / other: {who} don't work in {where} |
+| `spaces.notYourOrg` | You work here as a guest |
+| `spaces.notYourOrgAbout` | This page is for the organization's own people. The spaces you're invited to are in the sidebar. |
 | `spaces.notYourSpace` | Not your space |
 | `spaces.ok` | OK |
 | `spaces.onlyOwner` | The org's only owner: make someone else an owner first |
-| `spaces.onlyReadsTitle` | one: {who} only reads {where} / other: {who} only read {where} |
 | `spaces.openPage` | Open {name}'s page |
+| `spaces.orgAboutMember` | {name}'s spaces, and what they share. |
+| `spaces.orgAboutPersonal` | Just you, and what you make alone. |
+| `spaces.orgAboutRuns` | {name}'s spaces, its people, and how it's set up. |
+| `spaces.orgAboutStaff` | You're here as platform staff: what you do is on {name}'s record. |
+| `spaces.organization` | Organization |
+| `spaces.orgHint` | {name}: everything its spaces share |
 | `spaces.orgInvited` | one: Invited {emails} to {org}. They'll join once they accept, signed in with that email. / other: Invited {emails} to {org}. Each joins once they accept, signed in with that email. |
+| `spaces.orgJoinBySpace` | People join by being invited to a space: invite them from the space's page. |
+| `spaces.orgNameApp` | This app serves one organization, so it goes by the app's name. |
 | `spaces.orgNameLabel` | The org's name |
 | `spaces.orgNameOthers` | Its owners change its name. |
 | `spaces.orgNameOwner` | What everyone in it sees it as: in the switcher, and when they're invited. |
@@ -1208,20 +1326,20 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.orgPersonalAlone` | A personal org is yours alone. To work with others, make a team org (New organization, in the switcher) and invite them there. |
 | `spaces.orgRoleLine` | {role} {lets}. |
 | `spaces.orgSaved` | Saved. Everyone in it sees the new name. |
+| `spaces.overview` | Overview |
 | `spaces.panelLabel` | {name}, beside this chat |
 | `spaces.panelMissing` | This chat's space isn't one of yours. |
 | `spaces.partsOf` | {title}: its parts |
 | `spaces.people` | People |
 | `spaces.peopleCount` | one: {count} person / other: {count} people |
-| `spaces.person` | Person |
 | `spaces.personal` | Personal |
 | `spaces.personalAbout` | Yours alone, with your agents. To work with others, make a shared space. |
 | `spaces.personalAlone` | Personal is yours alone. To work with others, make a shared space and invite them there. |
 | `spaces.personalHint` | Personal: just you and your agents |
+| `spaces.personalOrg` | Personal org |
 | `spaces.removedHanded` | one: {who} is out of {org}. A space only they managed went on: {spaces}. / other: {who} is out of {org}. {count} spaces only they managed went on: {spaces}. |
 | `spaces.removedPlain` | {who} is out of {org}. |
 | `spaces.removeFromOrg` | Remove from the org… |
-| `spaces.removeFromSpace` | Remove from this space |
 | `spaces.removeMeansOut` | They're signed out of {org} at once, wherever they are, and leave every space in it. |
 | `spaces.removeMeansPersonal` | Their Personal space stays, as it is: the org's owners and admins still reach it. |
 | `spaces.removeNamed` | Remove {name} |
@@ -1237,14 +1355,60 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.restoreNamed` | Restore {name} |
 | `spaces.roleEditor` | Editor |
 | `spaces.roleEditorLets` | Reads, chats and adds things here |
+| `spaces.roleIn` | {role} in {space} |
 | `spaces.roleManager` | Manager |
 | `spaces.roleManagerLets` | Also invites people, and renames the space |
 | `spaces.roleOf` | {name}'s role |
+| `spaces.roleOfIn` | {name}'s role in {space} |
 | `spaces.roles` | Roles |
 | `spaces.roleViewer` | Viewer |
 | `spaces.roleViewerLets` | Reads what's here |
 | `spaces.save` | Save |
 | `spaces.saved` | Saved. |
+| `spaces.searchMembers` | Search people and agents |
+| `spaces.searchSpaces` | Search spaces |
+| `spaces.seeAll` | See all |
+| `spaces.seeAllOf` | See all: {title} |
+| `spaces.seenAll` | All spaces |
+| `spaces.seenAllBut` | All but {spaces} |
+| `spaces.seenAllButUnseen` | All but {count} you can't see |
+| `spaces.seenAllNew` | All spaces, and new ones |
+| `spaces.seenAllOnly` | This is for all spaces, not for some. |
+| `spaces.seenAllWho` | Only the org's owners and admins say what all spaces see. |
+| `spaces.seenAlso` | They'll also see what's in it already: {what}. |
+| `spaces.seenAndGuests` | one:  and {count} guest / other:  and {count} guests |
+| `spaces.seenBack` | To put it back, ask someone who manages every space that sees it. |
+| `spaces.seenBackAll` | To put it back, ask one of the org's owners or admins. |
+| `spaces.seenBy` | Seen by |
+| `spaces.seenByChange` | Seen by {who}. Change it |
+| `spaces.seenByWho` | Seen by {who} |
+| `spaces.seenCounting` | Counting who will see it… |
+| `spaces.seenGains` | one: {spaces}: {count} person will see it{guests}. / other: {spaces}: {count} people will see it{guests}. |
+| `spaces.seenGainsAll` | one: Everyone in the org will see it: {count} person{guests}, and whoever joins. / other: Everyone in the org will see it: {count} people{guests}, and whoever joins. |
+| `spaces.seenGainsMost` | one: {count} person{guests} will see it, and whoever joins. / other: {count} people{guests} will see it, and whoever joins. |
+| `spaces.seenGainsYou` | Only you will see it. |
+| `spaces.seenGuestsMean` | People from outside the org, in any of its spaces, can read it. |
+| `spaces.seenGuestsOf` | Guests of {space} too |
+| `spaces.seenGuestsToo` | Guests too |
+| `spaces.seenKeepOn` | Keep {space} on |
+| `spaces.seenLeaveOut` | Untick a space to leave it out |
+| `spaces.seenLocked` | You don't manage this space, so you can't change it here. |
+| `spaces.seenLost` | one: {spaces} won't see it any more. / other: {spaces} won't see it any more. |
+| `spaces.seenMore` | one: {count} more space / other: {count} more spaces |
+| `spaces.seenNoGuests` | This stays with the org's own people. |
+| `spaces.seenNowhere` | No space |
+| `spaces.seenOfThemGuests` | one: , {count} of them a guest / other: , {count} of them guests |
+| `spaces.seenOnlyYou` | Only you, in your Personal space |
+| `spaces.seenOthers` | Spaces where you can't do this aren't listed. |
+| `spaces.seenPickOne` | Pick at least one space. |
+| `spaces.seenSome` | Only these spaces |
+| `spaces.seenSomeOnly` | This is for the spaces you pick, not for all of them. |
+| `spaces.seenTakeOff` | Take {space} off |
+| `spaces.seenTitle` | Who sees “{name}” |
+| `spaces.seenUnseen` | one: {count} space you're not in / other: {count} spaces you're not in |
+| `spaces.seenWhich` | Which spaces |
+| `spaces.seenWithGuests` | {who}, guests too |
+| `spaces.seenWithGuestsOf` | {who}, and the guests of {spaces} |
 | `spaces.seesAsAdmin` | As an admin, you reach everything in {org}: every space, Personal ones included, with their conversations, agents, computers and memories. It's there so you can help, and hand work over when someone leaves. People's Personal spaces are still theirs. |
 | `spaces.seesAsOwner` | As an owner, you reach everything in {org}: every space, Personal ones included, with their conversations, agents, computers and memories. It's there so you can help, and hand work over when someone leaves. People's Personal spaces are still theirs. |
 | `spaces.seesOwners` | What owners and admins can see |
@@ -1258,29 +1422,37 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.space` | Space |
 | `spaces.spaceMembersIn` | A space whose members are in this one |
 | `spaces.spaceNameLabel` | The space's name |
+| `spaces.spacesActive` | In use |
+| `spaces.spacesArchived` | Archived |
 | `spaces.spacesDrawing` | Spaces drawing on it |
 | `spaces.spacesGroup` | Spaces |
+| `spaces.spacesPersonal` | Personal spaces |
 | `spaces.spacesUnder` | {title}: spaces |
 | `spaces.staff` | Staff |
+| `spaces.staffAccess` | Staff access |
 | `spaces.staffRole` | Platform staff: you reach all of it, and what you do here is on its record, as yours. |
 | `spaces.stay` | Stay |
 | `spaces.tabIn` | {name} · {tab} |
 | `spaces.tabsOf` | {name}'s tabs |
 | `spaces.takeBack` | Take back |
 | `spaces.takeBackTo` | Take back the invitation to {email} |
-| `spaces.takeOut` | Take {name} out |
+| `spaces.takeOutHere` | Take out of {space} |
+| `spaces.takeOutOf` | Take {name} out of {space} |
+| `spaces.teamOrg` | Team org |
 | `spaces.theirEmail` | Their email |
 | `spaces.theirPersonal` | {name}'s Personal |
 | `spaces.theirRole` | Their role |
 | `spaces.thisSpace` | This space |
 | `spaces.turnDown` | Turn down |
 | `spaces.view` | View {name} |
-| `spaces.waitingAdd` | one: Your message is waiting: add it to {where}, as an editor, and it goes as it is. / other: Your message is waiting: add them to {where}, as editors, and it goes as it is. |
-| `spaces.waitingReads` | one: Your message is waiting: as an editor, it answers here too, and it goes as it is. / other: Your message is waiting: as editors, they answer here too, and it goes as it is. |
+| `spaces.waitingAdd` | one: Your message is waiting: add it to {where}, and it goes as it is. / other: Your message is waiting: add them to {where}, and it goes as it is. |
+| `spaces.waitingCount` | one: {count} waiting to join / other: {count} waiting to join |
 | `spaces.waitingToJoin` | Waiting to join |
+| `spaces.whichSpaces` | Which spaces |
 | `spaces.whoToAdd` | Who to add |
 | `spaces.workBoth` | {people} and {agents} work here. |
 | `spaces.workPeopleOnly` | one: {count} person works here; no agent does yet. / other: {count} people work here; no agent does yet. |
+| `spaces.worksIn` | Where it works |
 | `spaces.you` | You |
 | `spaces.youNamed` | You ({name}) |
 | `spaces.youreHere` | You're here |
@@ -1526,6 +1698,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.space` | Space |
 | `usage.spaceNotReached` | A space you don't reach |
 | `usage.spaceNotRecorded` | Space not recorded |
+| `usage.spaceOrg` | The org's own |
 | `usage.spend` | Spend |
 | `usage.spendBy` | Spend by |
 | `usage.spentByYouIn` | spent by you in {month} |
@@ -1535,6 +1708,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.staffCostMargin` | Cost and margin: staff only |
 | `usage.staffOnly` | Staff only |
 | `usage.stillToCome` | Still to come |
+| `usage.tab` | Usage |
 | `usage.theRest` | The rest |
 | `usage.thisMonth` | This month |
 | `usage.time` | Time |

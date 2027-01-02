@@ -17,7 +17,7 @@ export function held(plugin: Plugin, app: Pick<App, "kept">): Problem[] {
     ...(manifest.prices === undefined
       ? []
       : [{ at: `${at}prices`, message: "a plugin from outside has no prices" }]),
-    ...(["boards", "routines", "uses"] as const).filter((part) => manifest[part] !== undefined)
+    ...(["workflows", "routines", "uses"] as const).filter((part) => manifest[part] !== undefined)
       .map((part) => ({ at: `${at}${part}`, message: `a plugin from outside brings no ${part}` })),
     ...(manifest.where?.includes("org")
       ? [{ at: `${at}where`, message: "a plugin from outside is for one space" }]

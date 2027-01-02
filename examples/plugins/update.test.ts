@@ -1,7 +1,7 @@
 /**
  * Another version of a plugin, and taking one away, on every store: what
  * nobody changed is replaced and what someone did stays, theirs to swap for
- * the plugin's own; more access or a new price asks first; boards and cards
+ * the plugin's own; more access or a new price asks first; workflows and cards
  * outlast it all; and either one, stopped anywhere, changes nothing.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
@@ -51,16 +51,16 @@ for (const [store, make] of Object.entries(stores)) {
     const old = await at(open, first);
     const space = await spaceOf(old, ana);
     const { parts } = await install(old, space);
-    const [board, skill] = [parts.boards!.jobs, parts.skills!.triage];
+    const [workflow, skill] = [parts.workflows!.jobs, parts.skills!.triage];
     // Hers now: the skill's words, a column she added, one she took off, and a card.
     await old.call("skill.update", { skill, instructions: "My own way." }, { actor: ana });
-    const [toDo, , review, finished] = (await one(old, "board", board))!.columns as Row[];
-    await old.call("board.update", {
-      board,
+    const [toDo, , review, finished] = (await one(old, "workflow", workflow))!.columns as Row[];
+    await old.call("workflow.update", {
+      workflow,
       name: "Our reviews",
       columns: [toDo, { name: "Blocked" }, review, finished],
     }, { actor: ana });
-    const kept = await card(old, board);
+    const kept = await card(old, workflow);
     const rules = (await everything(old, "priceRule")).map((rule) => rule._id).sort();
     assertEquals((await get(old, space)).update, undefined);
     await old.close();
@@ -73,13 +73,13 @@ for (const [store, make] of Object.entries(stores)) {
       const { adds, changes, drops, keeps, asks, version } = before.update!;
       assertEquals([version, asks], ["1.1.0", undefined], "a lower price asks nothing");
       assertEquals(names(adds), ["agents/writer"]);
-      assertEquals(names(changes), ["agents/reader", "boards/jobs", "routines/weekly-summary"]);
+      assertEquals(names(changes), ["agents/reader", "routines/weekly-summary", "workflows/jobs"]);
       assertEquals(names(drops), ["agents/checker"]);
       assertEquals(names(keeps), ["skills/triage"]);
 
       const after = await update(rt, space);
       assertEquals([after.state, after.version], ["installed", "1.1.0"]);
-      assertEquals(after.parts.boards!.jobs, board);
+      assertEquals(after.parts.workflows!.jobs, workflow);
       assertEquals(await here(rt, space), ["assistant", "reader", "writer"]);
       assertEquals((await everything(rt, "agent")).map((a) => a._id).sort(), ["reader", "writer"]);
       const reader = String((await one(rt, "agent", "reader"))!.instructions);
@@ -87,13 +87,13 @@ for (const [store, make] of Object.entries(stores)) {
       assertStringIncludes(reader, "@writer");
       assertStringIncludes(
         String((await one(rt, "agent", "writer"))!.instructions),
-        `@reader read, on ${board}.`,
+        `@reader read, on ${workflow}.`,
       );
       const [routine] = await everything(rt, "routine");
-      assertEquals([routine.text, !!routine.paused], [`Say what changed, from ${board}.`, true]);
+      assertEquals([routine.text, !!routine.paused], [`Say what changed, from ${workflow}.`, true]);
 
-      // Her board: what this version brings, where it says, and nothing she did undone.
-      const now = await one(rt, "board", board);
+      // Her workflow: what this version brings, where it says, and nothing she did undone.
+      const now = await one(rt, "workflow", workflow);
       assertEquals(now!.name, "Our reviews");
       assertEquals(columnsOf(now), ["to-do", "asked", "blocked", "in-review", "done", "sent"]);
       assertEquals((now!.fields as Row[]).map(({ id, type }) => [id, type]), [["page", "link"]]);
@@ -137,7 +137,7 @@ for (const [store, make] of Object.entries(stores)) {
     await old.close();
     const more = changed({
       "agents/reader.md": readers("\nBe brief.\n").replace("tools: ", "tools: delete_nothing, ")
-        .replace("delete_nothing", "list_boards"),
+        .replace("delete_nothing", "list_workflows"),
     }, {
       version: "2.0.0",
       prices: [{ ...done, price: 6 }, { ...done, name: "second", title: "Another", price: 1 }],
@@ -146,7 +146,7 @@ for (const [store, make] of Object.entries(stores)) {
     try {
       const rev = (await recordOf(rt)).updated;
       const { asks } = (await get(rt, space)).update!;
-      assertEquals(asks!.tools, ["list_boards"]);
+      assertEquals(asks!.tools, ["list_workflows"]);
       assertEquals(asks!.charges.map(({ now, before }) => [now.name, before?.price, now.price]), [
         ["done", 5, 6],
         ["second", undefined, 1],
@@ -156,7 +156,7 @@ for (const [store, make] of Object.entries(stores)) {
       for (const confirm of [undefined, "1.0.0"]) {
         const refused = await failed(update(rt, space, { ...(confirm ? { confirm } : {}) }));
         assertEquals(refused.code, "needs_confirm");
-        assertStringIncludes(refused.message, "- it uses the tool list_boards");
+        assertStringIncludes(refused.message, "- it uses the tool list_workflows");
         assertStringIncludes(refused.message, "- it changes a price: A finished review: 6");
         assertStringIncludes(refused.message, "- it has a new price: Another: 1");
         assertStringIncludes(refused.message, "Confirm version 2.0.0");
@@ -176,7 +176,7 @@ for (const [store, make] of Object.entries(stores)) {
     }
   });
 
-  test(`${store}: removed, what it added goes and what people did stays; it comes back to its board`, async () => {
+  test(`${store}: removed, what it added goes and what people did stays; it comes back to its workflow`, async () => {
     const rt = await at(make(), first, "last");
     try {
       const space = await spaceOf(rt, ana);
@@ -185,8 +185,8 @@ for (const [store, make] of Object.entries(stores)) {
       const other = await spaceOf(rt, ana, "Other");
       const elsewhere = await install(rt, other);
       const { parts } = await install(rt, space);
-      const board = parts.boards!.jobs;
-      const kept = await card(rt, board);
+      const workflow = parts.workflows!.jobs;
+      const kept = await card(rt, workflow);
       await rt.call("agent.update", { agent: parts.agents!.checker, instructions: "My words." }, {
         actor: ana,
       });
@@ -209,26 +209,27 @@ for (const [store, make] of Object.entries(stores)) {
           elsewhere.parts.agents!.reader,
         ].sort(),
       );
-      assertEquals(await here(rt, space), ["assistant", parts.agents!.checker]);
-      assertEquals((await everything(rt, "routine")).map((r) => r.in), [other]);
-      assertEquals((await everything(rt, "skill")).map((s) => s.in), [other]);
-      assertEquals((await one(rt, "card", kept))!.board, board, "the cards stay");
+      assertEquals(await here(rt, space), ["assistant", parts.agents!.checker, "helper"]);
+      assertEquals((await everything(rt, "routine")).flatMap((r) => r.in), [other]);
+      assertEquals((await everything(rt, "skill")).flatMap((s) => s.in), [other]);
+      assertEquals((await one(rt, "card", kept))!.workflow, workflow, "the cards stay");
       assertEquals((await get(rt, space)).state, "offered");
       assertEquals((await get(rt, other)).state, "installed");
       assertEquals((await failed(remove(rt, space))).code, "not_found");
 
-      // Again: the board it left, put away meanwhile, with its card, and prices by the same names.
-      await rt.call("board.update", { board, archived: true }, { actor: ana });
+      // Again: the workflow it left, put away meanwhile, with its card, and prices by the same
+      // names.
+      await rt.call("workflow.update", { workflow, archived: true }, { actor: ana });
       const again = await install(rt, space);
-      assertEquals(again.parts.boards!.jobs, board);
-      const back = await one(rt, "board", board);
+      assertEquals(again.parts.workflows!.jobs, workflow);
+      const back = await one(rt, "workflow", workflow);
       assertEquals([back!.archived, columnsOf(back).length], [undefined, 4]);
       const rule = await one(rt, "priceRule", `reviews@${space}/done`);
-      assertEquals((rule!.where as Row)["doc.board"], board);
-      // And where the board is gone too, another one.
+      assertEquals((rule!.where as Row)["doc.workflow"], workflow);
+      // And where the workflow is gone too, another one.
       await remove(rt, space, { discard: ["agents/checker"] });
-      await rt.call("board.delete", { board }, { actor: ana });
-      assert((await install(rt, space)).parts.boards!.jobs !== board);
+      await rt.call("workflow.delete", { workflow }, { actor: ana });
+      assert((await install(rt, space)).parts.workflows!.jobs !== workflow);
     } finally {
       await rt.close();
     }
@@ -258,10 +259,22 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals([seen.manage, seen.update, seen.edited], [false, undefined, []]);
       const both = await Promise.all([update(rt, space), update(rt, space)]);
       assertEquals(both.map(({ version }) => version), ["1.1.0", "1.1.0"]);
-      assertEquals(await counts(rt), { agents: 2, skills: 1, boards: 1, routines: 1, installs: 1 });
+      assertEquals(await counts(rt), {
+        agents: 2,
+        skills: 1,
+        workflows: 1,
+        routines: 1,
+        installs: 1,
+      });
       const gone = await Promise.allSettled([remove(rt, space), remove(rt, space)]);
       assertEquals(gone.filter(({ status }) => status === "fulfilled").length, 1);
-      assertEquals(await counts(rt), { agents: 0, skills: 0, boards: 1, routines: 0, installs: 1 });
+      assertEquals(await counts(rt), {
+        agents: 0,
+        skills: 0,
+        workflows: 1,
+        routines: 0,
+        installs: 1,
+      });
       assertEquals(await everything(rt, "priceRule"), []);
     } finally {
       await rt.close();
@@ -308,7 +321,7 @@ test("what two plugins of a space use goes with the last of them", async () => {
   const bare = {
     skills: [],
     agents: [],
-    boards: [],
+    workflows: [],
     routines: [],
     answers: undefined,
     start: undefined,

@@ -7,19 +7,21 @@
  * where its folder is; what waits for a yes, from whom, and where they
  * answer (for platform staff, on a computer that isn't theirs: all of it,
  * from its owner, each time); and the space's environment its shell and jobs
- * have, by name.
+ * have, by name. Where more than one space sees the conversation, that
+ * there's no computer there, and what to do.
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { personOf } from "../../../../runtime/mod.ts";
-import { agentsShown, type Thread } from "../../../chat/contract.ts";
+import { agentsShown, placeIn, type Thread } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import { OS_NAMES } from "../../lib/program/release.ts";
+import { hadIn } from "../../lib/env-places.ts";
 import { tools } from "../../lib/tools.ts";
 import { settingsOf } from "../../lib/settings.ts";
 import type { ComputerWake } from "../../lib/wake.ts";
-import { answererOf, staffOn, stateOf } from "../../lib/where.ts";
-import { nameOf, namesIn, outsideOf } from "../../../spaces/contract.ts";
+import { answererOf, NO_ONE_SPACE, staffOn, stateOf } from "../../lib/where.ts";
+import { nameOf, namesIn, outsideOf, spaceAt } from "../../../spaces/contract.ts";
 
 const ASKED = { terminal: "run commands", jobs: "start jobs", writes: "write or edit files" };
 
@@ -84,8 +86,11 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
       }`
       : "";
   const person = personOf(ctx.actor);
-  if (!person || !thread.in) return undefined;
-  const desks = ctx.db.collection<Desk>("desk").find({ in: thread.in }, {
+  // Where the conversation is.
+  const place = placeIn(thread);
+  if (!person || !place) return undefined;
+  if (!spaceAt(place)) return NO_ONE_SPACE;
+  const desks = ctx.db.collection<Desk>("desk").find({ in: place }, {
     sort: { seen: -1 },
   });
   if (desks.status !== "ready") return undefined;
@@ -178,7 +183,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
         `returned (or their no). Reading files, listing and searching need no yes.`,
       ]
       : []),
-    ...environment(ctx, thread.in),
+    ...environment(ctx, place),
   ].join("\n");
 };
 
@@ -187,7 +192,10 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
  * the agent's shell and jobs already have.
  */
 function environment(ctx: ViewContext, space: string): string[] {
-  const vars = ctx.db.collection<EnvVar>("envVar").find({ space, app: { $exists: false } }, {
+  const vars = ctx.db.collection<EnvVar>("envVar").find({
+    ...hadIn([space]),
+    app: { $exists: false },
+  }, {
     sort: { name: 1 },
   });
   if (vars.status !== "ready") return [];

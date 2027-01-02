@@ -43,6 +43,7 @@ import type { Mention } from "../../collections/mention.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
+import { placeIn, seenOf, usedAt } from "../chat-of.ts";
 import { notesOf } from "../notes.ts";
 import type {
   ComposerControl,
@@ -58,6 +59,7 @@ import { drawnLatest } from "./archive.tsx";
 import { ArchivedNote } from "./archived-note.tsx";
 import { notesOpen, setNotesOpen } from "./lane.ts";
 import { Header, type Someone } from "./header.tsx";
+import { pageIn, threadPath } from "./here.ts";
 import { Missing } from "./missing.tsx";
 import {
   type Lane,
@@ -66,7 +68,6 @@ import {
   NotesSwitch,
   NotesToggle,
   OnlyTeam,
-  pathOf,
   WithNotes,
 } from "./notes-lane.tsx";
 import { threadTitle } from "./listed.ts";
@@ -79,7 +80,15 @@ import { waitingOn } from "./waiting.ts";
 import { foldWork } from "./work.ts";
 import { byAgent, names } from "./who.ts";
 import { say } from "./words.ts";
-import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
+import {
+  ALL,
+  nameOf,
+  namesIn,
+  picturesIn,
+  type Seen as SeenList,
+  spaceAt,
+} from "../../../spaces/contract.ts";
+import { SeenTag, useAlone } from "../../../spaces/contract.web.ts";
 import { DELEGATED } from "../types.ts";
 import { channels, threadsOf } from "../threads.ts";
 import { rememberLast } from "./add.tsx";
@@ -127,6 +136,8 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
       </>
     );
   }
+  // The space its page is in: its own, or, when more see it, where the reader came from.
+  const at = pageIn(thread, here);
   // Who's outside its space: this chat's, or, for notes, the chat's they're about.
   const outside = outsideIn(ctx, thread.about ?? t._id);
   const shared = !!outside && !thread.about;
@@ -143,7 +154,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
     ? {
       chat: t._id,
       name: outside.name,
-      ...(thread.in ? { in: thread.in } : {}),
+      ...(at ? { in: at } : {}),
       ...(notes ? { notes: notes._id } : {}),
     }
     : undefined;
@@ -152,11 +163,11 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
   const withNotes = lane ? drawnLatest(ctx, t._id, true) : drawn;
   // Its address, with no thread open; folded, the thread the address opens beside it (one of its
   // own: the way down to it ends here), and the way down.
-  const page = pathOf(t._id, thread.in ?? here);
+  const page = threadPath(t._id, at);
   const asked = folded ? openIn(ctx.hints.query) : undefined;
   const trail = asked ? trailOf(ctx, asked) : undefined;
   const open = asked && (!trail || trail.chat === t._id) ? asked : undefined;
-  const { main, title, people, space, responder } = talk(ctx, {
+  const { main, title, people, space, seen, responder, reads } = talk(ctx, {
     id: t._id,
     thread,
     ...(folded ? { folded: true, beside: page, ...(open ? { open } : {}) } : {}),
@@ -185,15 +196,17 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
   return (
     <section className="chat" aria-label={say("conversation")}>
       <style href="chat-web" precedence="pairz">{STYLE}</style>
-      {settings.landing === "last" && thread.in && !thread.about && !thread.held &&
+      {settings.landing === "last" && at && !thread.about && !thread.held &&
           !thread.fork && (!channels(settings) || thread.channel)
-        ? <Remember space={thread.in} thread={t._id} />
+        ? <Remember space={at} thread={t._id} />
         : null}
       <Header
         title={title.length > 90 ? `${title.slice(0, 88)}…` : title}
         thread={t._id}
         space={space}
+        seen={seen}
         people={people}
+        reads={reads}
         {...(settings.create === "header" ? { fresh } : {})}
         named={channels(settings)}
         channel={!!thread.channel}
@@ -210,7 +223,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
           ...(lane?.notes
             ? { notes: () => setNotesOpen(me, true) }
             : thread.about
-            ? { open: pathOf(thread.about, thread.in) }
+            ? { open: threadPath(thread.about, at) }
             : {}),
         }}
       />
@@ -218,7 +231,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         ? (
           <NotesBanner
             name={outside?.name ?? say("yourContact")}
-            href={pathOf(thread.about, thread.in)}
+            href={threadPath(thread.about, at)}
           />
         )
         : null}
@@ -230,7 +243,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         aside={folded
           ? {
             page,
-            ...(thread.in ? { in: thread.in } : {}),
+            ...(at ? { in: at } : {}),
             name: hashed(title, thread),
             ...(open ? { open } : {}),
             steps: trail?.steps ?? [],
@@ -239,7 +252,7 @@ export const conversationView = (t: { _id?: string }, ctx: ViewContext<ReactNode
         threads={folded
           ? {
             chat: t._id,
-            ...(thread.in ? { in: thread.in } : {}),
+            ...(at ? { in: at } : {}),
             beside: page,
             name: hashed(title, thread),
           }
@@ -280,7 +293,7 @@ export type Talk = {
   id: string;
   /** Its document; null for notes not made yet. */
   thread: Thread | null;
-  /** Its space, until there's a document to say (the chat's, for its notes). */
+  /** Where it is (its place), until there's a document to say (the chat's, for its notes). */
   in?: string;
   /** Until there's a document, the conversation it will answer as (notes': their chat). */
   as?: string;
@@ -329,12 +342,19 @@ export function talk(
   title: string;
   people: Someone[];
   space?: Space;
+  /** Who sees it, when more than one space does. */
+  seen?: ReactNode;
   /** Who answers there by default, by name; undefined while it's read. */
   responder?: string[];
+  /** They read here and don't write. */
+  reads?: boolean;
 } {
   const me = ctx.viewer?.name ?? "";
   const { id, thread } = o;
-  const within = thread?.in ?? o.in;
+  const within = placeIn(thread) ?? o.first?.in ?? o.in;
+  // For other front ends' Views: its space, or the org, when more than one sees it.
+  const { space: at } = usedAt(within);
+  const alone = spaceAt(within);
   const read = thread
     ? ctx.db.collection<Message>("message").query<Message[]>("conversation", {
       thread: id,
@@ -370,9 +390,13 @@ export function talk(
       }).value ?? []
       : []).map((m) => m._id),
   );
-  const space = within
-    ? ctx.db.collection<Space>("space").findOne({ _id: within }).value ?? undefined
+  const space = alone
+    ? ctx.db.collection<Space>("space").findOne({ _id: alone }).value ?? undefined
     : undefined;
+  const list = within && !alone
+    ? thread ? seenOf(ctx, thread) : seenOf(ctx, { in: [within] })
+    : undefined;
+  const seen = list ? <SeenTag value={list} /> : undefined;
   // Who answers in its space, and here by default, and what each is; and its people, for `@`.
   const team = ctx.db.collection("thread").query<Team>("agents", {
     ...(within ? { in: within } : {}),
@@ -448,6 +472,9 @@ export function talk(
     ? added.filter((entry): entry is ConversationView & { view: string } => !!entry.view)
     : [];
   const hooks = added.filter((entry) => entry.beforeSend);
+  // Who sees what's written here, when it's more than a space: said where it's typed.
+  const note = o.note ??
+    (list ? <WritesTo list={list} /> : undefined);
   const made = o.made ?? (() => Promise.resolve(id));
 
   // A turn's steps fold into its answer, or into one row while it goes on.
@@ -474,7 +501,7 @@ export function talk(
                   ? {
                     folded: true,
                     ...(replies ? { replies } : {}),
-                    ...(m.thread === id && !m.private ? { reply: true } : {}),
+                    ...(m.thread === id && !m.private && !team?.reads ? { reply: true } : {}),
                     ...(o.beside ? { beside: o.beside } : {}),
                   }
                   : {}),
@@ -498,56 +525,66 @@ export function talk(
             <Over
               entries={over}
               thread={id}
-              space={within}
+              space={at}
               side={subthreads.filter((sub) => sub !== o.open)}
               live={busy}
             />
           </div>
         )
         : null}
-      <Composer
-        attach={async (file) =>
-          ctx.call<{ id: string }>("chat.attach", { ...file, thread: await made() })}
-        send={async (text, files, options) => {
-          await ctx.call("chat.send", {
-            thread: await made(),
-            ...(text ? { text } : {}),
-            ...(files.length ? { files } : {}),
-            ...options,
-            ...o.sendWith?.(),
-          });
-        }}
-        working={working.map((name) => who[name]?.name ?? name)}
-        stop={() => ctx.call("chat.stop", { thread: id })}
-        placeholder={o.placeholder ?? addressed}
-        agents={team ? mentionable(team) : undefined}
-        people={mentionablePeople(mates, faces)}
-        usual={usual}
-        {...(asking ? { asking } : {})}
-        where={space ? space.kind === "personal" ? say("personal") : space.name : undefined}
-        refusals={ctx.resources.refusals as Record<string, RefusalView | null> | undefined}
-        notes={ctx.resources.composerNotes as Record<string, ComposerNote | null> | undefined}
-        controls={ctx.resources.composerControls as
-          | Record<string, ComposerControl | null>
-          | undefined}
-        place={{ thread: id, ...(within ? { in: within } : {}) }}
-        {...(o.note ? { note: o.note } : {})}
-        {...(o.mentionNote ? { mentionNote: o.mentionNote } : {})}
-        {...(o.autoFocus !== undefined ? { autoFocus: o.autoFocus } : {})}
-        {...(hooks.length
-          ? {
-            before: (sending: Omit<Sending, "thread" | "in">) =>
-              beforeSend(
-                hooks,
-                { thread: id, ...(within ? { in: within } : {}), ...sending },
-                ctx.call,
-              ),
-          }
-          : {})}
-      />
+      {team?.reads ? <OnlyRead /> : (
+        <Composer
+          attach={async (file) =>
+            ctx.call<{ id: string }>("chat.attach", { ...file, thread: await made() })}
+          send={async (text, files, options) => {
+            await ctx.call("chat.send", {
+              thread: await made(),
+              ...(text ? { text } : {}),
+              ...(files.length ? { files } : {}),
+              ...options,
+              ...o.sendWith?.(),
+            });
+          }}
+          working={working.map((name) => who[name]?.name ?? name)}
+          stop={() => ctx.call("chat.stop", { thread: id })}
+          placeholder={o.placeholder ?? addressed}
+          agents={team ? mentionable(team) : undefined}
+          people={mentionablePeople(mates, faces)}
+          usual={usual}
+          {...(asking ? { asking } : {})}
+          where={space ? space.kind === "personal" ? say("personal") : space.name : undefined}
+          refusals={ctx.resources.refusals as Record<string, RefusalView | null> | undefined}
+          notes={ctx.resources.composerNotes as Record<string, ComposerNote | null> | undefined}
+          controls={ctx.resources.composerControls as
+            | Record<string, ComposerControl | null>
+            | undefined}
+          place={{ thread: id, ...(at ? { in: at } : {}) }}
+          {...(note ? { note } : {})}
+          {...(o.mentionNote ? { mentionNote: o.mentionNote } : {})}
+          {...(o.autoFocus !== undefined ? { autoFocus: o.autoFocus } : {})}
+          {...(hooks.length
+            ? {
+              before: (sending: Omit<Sending, "thread" | "in">) =>
+                beforeSend(
+                  hooks,
+                  { thread: id, ...(at ? { in: at } : {}), ...sending },
+                  ctx.call,
+                ),
+            }
+            : {})}
+        />
+      )}
     </>
   );
-  return { main, title, people, ...(space ? { space } : {}), ...(team ? { responder } : {}) };
+  return {
+    main,
+    title,
+    people,
+    ...(space ? { space } : {}),
+    ...(seen ? { seen } : {}),
+    ...(team ? { responder } : {}),
+    ...(team?.reads ? { reads: true } : {}),
+  };
 }
 
 /**
@@ -583,6 +620,26 @@ function repliesUnder(
   }));
 }
 
+/** Who sees what's written here, over where it's typed; nothing where there's nobody else to say. */
+function WritesTo({ list }: { list: SeenList }): ReactNode {
+  if (useAlone(list)) return null;
+  return (
+    <span className="chat-shared">
+      {list.join() === ALL
+        ? say("writesToAll")
+        : say.nodes("writesTo", { who: <SeenTag value={list} /> })}
+    </span>
+  );
+}
+
+/** In place of where they'd type, for whoever only reads there: a guest, where all spaces write. */
+const OnlyRead = (): ReactNode => (
+  <p className="chat-only-read" role="note">
+    <Icon name="eye" size={14} />
+    {say("onlyRead")}
+  </p>
+);
+
 /** A channel's name as a thread's lane says it is in: "#launch". */
 const hashed = (title: string, thread: Thread): string => thread.channel ? `#${title}` : title;
 
@@ -606,8 +663,10 @@ function threadPage(
   const top = trail?.chat ?? thread?.parent?.thread ?? message?.thread;
   const chat = top ? ctx.db.collection<Thread>("thread").findOne({ _id: top }).value : undefined;
   const name = chat ? hashed(threadTitle(chat) ?? say("thisChat"), chat) : say("thisChat");
-  const within = thread?.in ?? message?.in ?? chat?.in;
-  const { main, people, space, responder } = threadTalk(ctx, {
+  const within = placeIn(thread) ?? message?.in ?? placeIn(chat);
+  const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
+  const at = pageIn(thread ?? chat, here);
+  const { main, people, space, seen, responder, reads } = threadTalk(ctx, {
     root,
     thread,
     ...(within ? { in: within } : {}),
@@ -621,7 +680,9 @@ function threadPage(
         title={threadName(thread, message, 88)}
         thread={id}
         space={space}
+        seen={seen}
         people={people}
+        reads={reads}
         hangs
         made={!!thread}
         call={ctx.call}
@@ -629,13 +690,13 @@ function threadPage(
         {...(top ? { threads: { chat: top, who: ctx.viewer?.name ?? "" } } : {})}
       />
       <ThreadBanner
-        chat={{ name, href: top ? pathOf(top, within) : "/" }}
-        steps={steps.map((step) => ({ ...step, href: pathOf(step.thread, within) }))}
+        chat={{ name, href: top ? threadPath(top, at) : "/" }}
+        steps={steps.map((step) => ({ ...step, href: threadPath(step.thread, at) }))}
       />
       {chat?.archived ? <ArchivedNote thread={chat._id} call={ctx.call} /> : null}
       <WithNotes
         who={ctx.viewer?.name ?? ""}
-        {...(top ? { threads: { chat: top, ...(within ? { in: within } : {}), name } } : {})}
+        {...(top ? { threads: { chat: top, ...(at ? { in: at } : {}), name } } : {})}
       >
         {main}
       </WithNotes>

@@ -1,8 +1,7 @@
 /**
  * The directory's front end, its logic: the browser's orgs (a server with
  * many answers them, one with one org answers none; an org changed in the
- * page asks again), the org page's sections (from the features that add them)
- * in order and for whom, someone's standing in a word, and staff's console
+ * page asks again), someone's standing in a word, and staff's console
  * searched and filtered, with its gift codes and partners.
  */
 import { assert, assertEquals } from "@std/assert";
@@ -10,58 +9,9 @@ import { orgsChanged } from "pairz/features/web-shell/contract";
 import { asStaff, currentOrg, loadOrgs, orgName, type Orgs, refreshOrgs } from "../lib/web/orgs.ts";
 import { codeStatus, newCodeOf } from "../lib/web/codes.ts";
 import { formOf, linkOf, partnerAsked, termsSaid } from "../lib/web/partners.ts";
-import {
-  chosenSection,
-  consoleList,
-  consoleTotals,
-  SCHEMA,
-  sectionsOf,
-  standingName,
-} from "../lib/web/lists.ts";
+import { consoleList, consoleTotals, SCHEMA, standingName } from "../lib/web/lists.ts";
 import { approvable, monthSaid } from "../lib/web/payouts.ts";
 import { test } from "pairz/testing";
-
-const SECTIONS = {
-  usage: { title: "Usage", view: "usage.org", order: 30 },
-  about: { title: "About", view: "org.about", order: 10 },
-  members: {
-    title: "Members",
-    view: "org.members",
-    order: 20,
-    roles: ["owner", "admin", "member"],
-  },
-  billing: { title: "Billing", view: "billing.org", order: 40, roles: ["owner"] },
-  gone: null,
-  broken: { title: "Nothing" },
-};
-
-test("the org page's sections, in order, for whom they are; staff see them all", () => {
-  const keys = (role: string | null, staff = false) =>
-    sectionsOf(SECTIONS, { role, staff }).map((s) => s.key);
-  assertEquals(keys("owner"), ["about", "members", "usage", "billing"]);
-  assertEquals(keys("member"), ["about", "members", "usage"]);
-  assertEquals(keys("guest"), ["about", "usage"]);
-  assertEquals(keys(null, true), ["about", "members", "usage", "billing"]);
-  assertEquals(sectionsOf(undefined, { role: "owner", staff: false }), []);
-  const shown = sectionsOf(SECTIONS, { role: "member", staff: false });
-  assertEquals(chosenSection(shown, "members")?.key, "members");
-  assertEquals(chosenSection(shown, "billing")?.key, "about");
-});
-
-test("a section only some orgs have shows once this one says it does, to staff too", () => {
-  const sections = {
-    about: { title: "About", view: "org.about" },
-    partner: { title: "Partner", view: "partner.org", roles: ["owner"], when: "partner.is" },
-  };
-  const keys = (has?: Record<string, boolean>, role = "owner", staff = false) =>
-    sectionsOf(sections, { role, staff }, has).map((s) => s.key);
-  assertEquals(keys(), ["about"], "not asked yet");
-  assertEquals(keys({ "partner.is": false }), ["about"]);
-  assertEquals(keys({ "partner.is": false }, "member", true), ["about"]);
-  assertEquals(keys({ "partner.is": true }), ["about", "partner"]);
-  assertEquals(keys({ "partner.is": true }, "member"), ["about"]);
-  assertEquals(keys({ "partner.is": true }, "member", true), ["about", "partner"]);
-});
 
 test("payouts in the console: what's approved is what's due to those who can be paid", () => {
   const partner = (name: string, pays: number, can = true) => ({

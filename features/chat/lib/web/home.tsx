@@ -26,7 +26,8 @@ import { type ReactNode, useEffect } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { EmptyState, go, Icon, Logo, Skeleton, Title } from "../../../../hosts/web/mod.ts";
 import { channels, threadsOf, type ThreadsSettings } from "../threads.ts";
-import { lastIn, threadPath } from "./add.tsx";
+import { lastIn } from "./add.tsx";
+import { threadPath } from "./here.ts";
 import type { Listed } from "./listed.ts";
 import type { Team } from "../agents.ts";
 import { picturesIn } from "../../../spaces/contract.ts";
@@ -100,6 +101,7 @@ export const homeView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => 
     ? ctx.db.collection("thread").query<Listed[]>("recent", {
       limit: 100,
       in: here,
+      named: true,
       ...(channels(settings) ? { channel: true } : {}),
     }).value
     : undefined;
@@ -172,11 +174,7 @@ export const homeView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => 
               ...(files.length ? { files } : {}),
               ...options,
             });
-            go(
-              `/thread/${encodeURIComponent(sent.thread)}${
-                here ? `?in=${encodeURIComponent(here)}` : ""
-              }`,
-            );
+            go(threadPath(sent.thread, here));
           }}
           placeholder={say("homePlaceholder")}
           suggestions={suggestions}

@@ -6,6 +6,7 @@ export type { AppName, LocalQuery, ViewName } from "./names.ts";
 export * from "./define.ts";
 export { createRuntime, type Runtime } from "./runtime.ts";
 export { type Runtimes, runtimes, toUnit } from "./runtimes.ts";
+export { navigating, openingPage, waitingPage } from "./opening.ts";
 export {
   atPath,
   byCookie,
@@ -163,6 +164,8 @@ export {
   TIMERS,
   type When,
 } from "./schedules.ts";
+export { type Reshape, unshape } from "./reshape.ts";
+export { undoUpgrade } from "./upgrades.ts";
 export { type BlobRef, type Blobs, checkBlobId } from "./blobs.ts";
 /** A JSON Schema check, as the runtime runs them: throws `invalid` with where it failed. */
 export { compile as validator } from "./registry.ts";

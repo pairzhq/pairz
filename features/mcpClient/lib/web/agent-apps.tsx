@@ -16,8 +16,10 @@ import {
   Notice,
   Radio,
   Skeleton,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Agent } from "../../../chat/contract.ts";
+import { only, ORG } from "../../../spaces/contract.ts";
 import type { McpIntegration } from "../../contract.ts";
 import { type Call, problemOf, useHere } from "./here.ts";
 import STYLE from "./style.css.ts";
@@ -33,8 +35,8 @@ export const agentView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
     save?: (integrations: string[] | null) => Promise<unknown>;
   };
   if (!agent) return null;
-  // Where it belongs says what there is to use; one of the org's, what's installed for everyone.
-  const space = agent.in && agent.in !== "*" ? agent.in : undefined;
+  // Where it works says what there is to use: a space's, or, in several, all the person sees.
+  const space = only(agent.in ?? []) ?? ORG;
   return (
     <>
       <style href="mcp-client-web" precedence="pairz">{STYLE}</style>
@@ -46,7 +48,7 @@ export const agentView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =>
 export function AgentApps(
   { agent, space, call, save }: {
     agent: Pick<Agent, "integrations" | "outside">;
-    space?: string;
+    space: string;
     call: Call;
     /** Keeps what's chosen; none, and it only shows. */
     save?: (integrations: string[] | null) => Promise<unknown>;
@@ -54,8 +56,10 @@ export function AgentApps(
 ): ReactNode {
   const { here, failed } = useHere(call, space);
   const [draft, setDraft] = useState<string[] | null>();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
+  const { busy, error: problem, act } = useAct(
+    undefined,
+    (error) => problemOf(error, say("failedAction")),
+  );
   if (failed) return <Notice tone="warning">{failed}</Notice>;
   if (!here) return <Skeleton height={48} radius="xl" />;
   const rows = here.integrations;
@@ -66,16 +70,10 @@ export function AgentApps(
   // Installed elsewhere, or someone's own: kept as they are, counted.
   const others = (chosen?.length ?? 0) - listed.length;
   const keep = async () => {
-    setBusy(true);
-    setProblem(undefined);
-    try {
+    await act(async () => {
       await save!(draft!);
       setDraft(undefined);
-    } catch (error) {
-      setProblem(problemOf(error, say("failedAction")));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   const toggle = (id: string, on: boolean) =>
     setDraft((was) => on ? [...(was ?? []), id] : (was ?? []).filter((one) => one !== id));

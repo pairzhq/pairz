@@ -3,14 +3,13 @@
 // file, and run `pairz gen --package --runtime runtime/mod.ts` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
-import resourceOrgSettings from "./resources/web/orgSettings.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import viewUsageOrg from "./views/web/usage.org.ts";
 
 export * from "./contract.ts";
 
 /**
- * Usage's web front end: where the app serves many orgs, the org page's
- * Usage section (the web shell's `orgSettings`): what was spent in the
+ * Usage's web front end: Usage, in the org's Settings (spaces' `tabs`): what was spent in the
  * billing month, against the budget and the credits left (`billing.state`,
  * when the credits feature is there) and the same point of the month
  * before; day by day and ranked by kind, space, person, agent or model;
@@ -23,7 +22,7 @@ export const usageWeb: Feature = defineFeature({
   name: "usage-web",
   ...feature,
   resources: {
-    "orgSettings": resourceOrgSettings,
+    "tabs": resourceTabs,
   },
   views: {
     "usage.org": viewUsageOrg,

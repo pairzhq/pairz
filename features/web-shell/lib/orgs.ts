@@ -1,11 +1,10 @@
 /**
  * Orgs in the shell: the person's standing in the org they're in (spaces'
- * `org.me`), a role and what it lets, the shape of the org page's sections
- * (the `orgSettings` resource), and the `orgs` slot, which the front end
- * that knows the app's orgs fills (`@pairz/directory`'s `directoryWeb`):
- * the shell knows none itself.
+ * `org.me`), a role and what it lets, the org they're in as it shows, and
+ * the `orgs` slot, which the front end that knows the app's orgs fills
+ * (`@pairz/directory`'s `directoryWeb`): the shell knows none itself.
  */
-import type { IconName, PaletteGroup } from "../../../hosts/web/mod.ts";
+import type { PaletteGroup } from "../../../hosts/web/mod.ts";
 import { say } from "./web/words.ts";
 
 /**
@@ -85,21 +84,18 @@ export const seesOrgUsage = (standing: Standing | undefined): boolean =>
   runs(standing) || standing?.role === "finance";
 
 /**
- * An `orgSettings` resource: a section of the org's page, from the feature it
- * belongs to. Its View gets item `{ _id }` (the org's id) and hints `{ org,
- * role, staff, mode: "page" }`. `roles`: the org roles it shows to (every
- * one, unless given); platform staff see every section. `when`: an Action
- * that says whether this org has it at all (`{}` → true), asked once as the
- * page opens; a section it says no to shows to nobody, staff included.
+ * The org the person is in, as its page and the sidebar show it: one of the app's (their own,
+ * `personal`, or a `team`'s), or, where the app serves one, the app itself (`app`), by its name.
  */
-export type OrgSection = {
-  title: string;
-  view: string;
-  icon?: IconName;
-  order?: number;
-  roles?: string[];
-  when?: string;
-};
+export type OrgHere = { id: string; name: string; kind: "personal" | "team" | "app" };
+
+/**
+ * Whether the org's page is theirs: anyone's in it (platform staff too), but its guests', who
+ * work only in the spaces they're invited to. In an app of one org nobody need have a role.
+ */
+export const inOrg = (standing: Standing | undefined): boolean =>
+  !!standing &&
+  (standing.staff || (standing.role ? standing.role !== "guest" : !standing.org));
 
 /** How the shell calls Actions. */
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -120,8 +116,8 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
  *   drawer, on a phone): what going between orgs shows over the page.
  * - `use`: what the shell's own parts list for the person's orgs, kept
  *   current: a React hook the frame calls on every draw, given how it calls
- *   Actions. Their email under their name, and groups in the command palette
- *   (the org's own pages are the switcher's to link, not their menu's).
+ *   Actions. Their email under their name, groups in the command palette,
+ *   and the org they're in, for its page and its row in the sidebar (spaces').
  *   Nothing while it doesn't know yet, or where the server serves one org:
  *   the top of the sidebar is then the app's whole logo, as without the slot.
  *
@@ -144,6 +140,8 @@ export type OrgsShown = {
   email?: string | null;
   /** Groups in the command palette (switching, invitations, a new org). */
   palette?: PaletteGroup[];
+  /** The org they're in, by the name it has now. */
+  org?: OrgHere;
 };
 
 /** The `orgs` resource as given, or nothing where it names no switcher. */

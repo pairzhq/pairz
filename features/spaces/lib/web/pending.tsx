@@ -1,59 +1,68 @@
 /**
- * A space's invitations not yet accepted, for those who manage it: each
- * email, the role it's for, who invited them and when, and taking it back
- * (`invitation.decline`, as a manager). Nothing waiting, nothing shows.
+ * Invitations not yet accepted, to a space or the org, for those who may take them back: each
+ * email, the role it's for (and the space, where more than one is listed), who invited them and
+ * when. Nothing waiting, nothing shows.
  */
-import { type ReactNode, useState } from "react";
-import { Badge, Button, Card, Icon, message, Time } from "../../../../hosts/web/mod.ts";
+import type { ReactNode } from "react";
+import { Badge, Button, Card, Icon, Time, useAct } from "../../../../hosts/web/mod.ts";
 import type { Invitation } from "../../contract.ts";
 import { roleName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-export function Pending(
-  { invitations, me, call, heading = "h3", names = {} }: {
-    invitations: Invitation[];
+/** One waiting: to whom, as what, who asked them when, and taking it back. */
+export type Waiting = {
+  id: string;
+  email: string;
+  role: string;
+  note: ReactNode;
+  takeBack(): Promise<unknown>;
+};
+
+/** A space's invitations, as they're listed; `where`: the space's name, where several are. */
+export const waitingIn = (
+  invitations: Invitation[],
+  { me, call, names, where }: {
     me?: string;
     call: Call;
-    heading?: "h3" | "h4";
     /** People by name (`namesIn`): who invited them. */
-    names?: Record<string, string>;
+    names: Record<string, string>;
+    where?: (space: string) => string;
   },
-): ReactNode {
-  if (!invitations.length) return null;
-  const Heading = heading;
+): Waiting[] =>
+  invitations.map((i) => {
+    const by = whoOf(i.by, names);
+    const time = <Time at={i.at} long />;
+    return {
+      id: i._id,
+      email: i.email,
+      role: where
+        ? say("roleIn", { role: roleName(i.role), space: where(i.space) })
+        : roleName(i.role),
+      note: by.id === me
+        ? say.nodes("invitedByYou", { time })
+        : say.nodes("invitedBy", { by: by.name, time }),
+      takeBack: () => call("invitation.decline", { invitation: i._id }),
+    };
+  });
+
+export function Pending({ waiting }: { waiting: Waiting[] }): ReactNode {
+  if (!waiting.length) return null;
   return (
     <section className="space-section" aria-label={say("invitedNotJoined")}>
-      <Heading className="space-section-title">
-        {say("invitedHeading")} <span className="space-count">{invitations.length}</span>
-      </Heading>
+      <h3 className="space-section-title">
+        {say("invitedHeading")} <span className="space-count">{waiting.length}</span>
+      </h3>
       <ul className="space-rows">
-        {invitations.map((i) => (
-          <Row
-            key={i._id}
-            invitation={i}
-            me={me}
-            call={call}
-            names={names}
-          />
-        ))}
+        {waiting.map((one) => <Row key={one.id} {...one} />)}
       </ul>
     </section>
   );
 }
 
-function Row(
-  { invitation: i, me, call, names }: {
-    invitation: Invitation;
-    me?: string;
-    call: Call;
-    names: Record<string, string>;
-  },
-) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const by = whoOf(i.by, names);
+function Row({ email, role, note, takeBack }: Waiting) {
+  const { busy, error, act } = useAct();
   return (
     <Card as="li" padding="none" className="space-row space-row-invited">
       <span className="space-row-mark space-row-mail">
@@ -61,31 +70,18 @@ function Row(
       </span>
       <div className="space-row-text">
         <p className="space-row-name">
-          <span className="space-row-email">{i.email}</span>
-          <Badge variant="outline">{roleName(i.role)}</Badge>
+          <span className="space-row-email">{email}</span>
+          <Badge variant="outline">{role}</Badge>
         </p>
-        <p className="space-row-what">
-          {error ?? (by.id === me
-            ? say.nodes("invitedByYou", { time: <Time at={i.at} long /> })
-            : say.nodes("invitedBy", { by: by.name, time: <Time at={i.at} long /> }))}
-        </p>
+        <p className="space-row-what">{error ?? note}</p>
       </div>
       <div className="space-row-end">
         <Button
           size="sm"
           variant="ghost"
           loading={busy}
-          aria-label={say("takeBackTo", { email: i.email })}
-          onClick={async () => {
-            setBusy(true);
-            setError(undefined);
-            try {
-              await call("invitation.decline", { invitation: i._id });
-            } catch (e) {
-              setError(message(e));
-              setBusy(false);
-            }
-          }}
+          aria-label={say("takeBackTo", { email })}
+          onClick={() => void act(takeBack, true)}
         >
           {say("takeBack")}
         </Button>

@@ -21,6 +21,9 @@ export type Bind = (value: unknown) => string;
 
 export type Comparison = "$gt" | "$gte" | "$lt" | "$lte";
 
+/** What `$elemMatch` asks of one element: one (or none) of some scalars, or a string with a pattern. */
+export type ElementAsk = { among: unknown[]; not: boolean } | { pattern: Pattern };
+
 /** How one SQL engine expresses each leaf. Every predicate must be non-NULL. */
 export type Dialect = {
   /** The bound form of a dot path. Numeric segments index arrays. */
@@ -34,11 +37,8 @@ export type Dialect = {
    * is the same whatever their number.
    */
   among(path: unknown, type: ScalarType, values: unknown[], bind: Bind): string;
-  /**
-   * Whether the field is an array with an element that is (`$in`, `$eq`) or
-   * isn't (`$nin`, `$ne`) one of `values`, bound as one.
-   */
-  elemMatch(path: unknown, op: "$in" | "$nin", values: unknown[], bind: Bind): string;
+  /** Whether the field is an array with one element of which all these hold. */
+  elemMatch(path: unknown, asks: ElementAsk[], bind: Bind): string;
   /** Whether an indexed scalar's expression is one of `values` (all of `type`), bound as one. */
   oneOf(expression: string, type: ScalarType, values: unknown[], bind: Bind): string;
   order(path: unknown, direction: 1 | -1, bind: Bind): string;
@@ -51,10 +51,10 @@ export type Dialect = {
   /** A value bound for comparison with a scalar expression of its type. */
   operand(type: ScalarType, value: unknown, bind: Bind): string;
   /**
-   * An indexed field in ORDER BY, as its index holds it, so the index can
+   * An indexed field's expression in ORDER BY, as its index holds it, so the index can
    * serve the order: null and missing first, as MongoDB orders them.
    */
-  sorted(field: string, type: ScalarType, direction: 1 | -1): string;
+  sorted(expression: string, direction: 1 | -1): string;
   /**
    * Whether the field is a string matching the pattern somewhere (or, for an
    * array, one of its strings is), as runtime/pattern.ts matches it.
@@ -130,9 +130,18 @@ function test(field: string, condition: unknown, c: Context): string {
       case "$exists":
         return dialect.exists(field, Boolean(arg));
       case "$elemMatch": {
-        const [[inner, values]] = Object.entries(arg as Record<string, unknown>);
-        const among = inner === "$in" || inner === "$eq" ? "$in" : "$nin";
-        return dialect.elemMatch(path, among, [values].flat(), bind);
+        const asks = arg as Record<string, unknown>;
+        if (!Object.keys(asks).length) throw unsupported("$elemMatch: {}");
+        return dialect.elemMatch(
+          path,
+          Object.entries(asks).flatMap(([op, value]): ElementAsk[] => {
+            if (op === "$options") return [];
+            if (op === "$regex") return [{ pattern: pattern(value, asks.$options) }];
+            if (!["$in", "$eq", "$nin", "$ne"].includes(op)) throw unsupported(op);
+            return [{ among: [value].flat(), not: op === "$nin" || op === "$ne" }];
+          }),
+          bind,
+        );
       }
       // `_id` compares as its document holds it: the key's own order may not be code points'.
       case "$gt":
@@ -214,10 +223,16 @@ export const partial = (filter: Filter, dialect: Dialect, scalars: Scalars): str
     );
   }, scalars);
 
-/** Each indexed field and its type, those its indexes' `where` asks too. */
+/**
+ * Each indexed field that holds a scalar and its type, those its indexes' `where` asks too. (One
+ * that holds a list is found by its own entries: lists.ts.)
+ */
 export const scalarsOf = (specs: IndexSpec[]): Scalars =>
   new Map(
-    specs.flatMap((spec) => [...spec.fields, ...spec.where?.fields ?? []])
+    specs.flatMap((spec) => [
+      ...spec.fields.filter((field) => !field.list),
+      ...spec.where?.fields ?? [],
+    ])
       .map(({ path, type }) => [path, type] as const),
   );
 
@@ -256,7 +271,9 @@ export function page(
   const order = Object.entries(options.sort ?? {}).map(([field, direction]) => {
     const type = scalars?.get(field);
     const dir = direction === -1 ? -1 : 1;
-    return type ? dialect.sorted(field, type, dir) : dialect.order(dialect.path(field), dir, bind);
+    return type
+      ? dialect.sorted(dialect.scalar(field, type), dir)
+      : dialect.order(dialect.path(field), dir, bind);
   });
   let sql = ` ORDER BY ${[...order, `${dialect.natural} ASC`].join(", ")}`;
   if (options.limit !== undefined || options.skip) {

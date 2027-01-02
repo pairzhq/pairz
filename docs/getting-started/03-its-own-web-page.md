@@ -100,19 +100,19 @@ the theme's: a `theme` resource changes it for every screen, with no stylesheet.
 
 ### The page
 
-The tab itself is a resource of the bookings feature, `resources/web/spaceTabs.ts`:
+The tab itself is a resource of the bookings feature, `resources/web/tabs.ts`:
 
 ```ts
 /** A Bookings tab on a space's page, beside its chats: spaces' front end reads it. */
 export default {
-  bookings: { title: "Bookings", view: "panel:bookings", icon: "note", order: 15 },
+  bookings: { title: "Bookings", view: "panel:bookings", icon: "note", order: 15, for: "space" },
 };
 ```
 
-`spaceTabs` is a resource kind of Pairz's spaces front end: one entry puts a Bookings tab on every
-space's page, and spaces never imports bookings. It's read in the browser, so it's in
-`resources/web/`: the compiler puts what's there, with the Views of `views/web/`, in the feature's
-`web.ts`, the browser's entry point, and the server never loads it.
+`tabs` is a resource kind of Pairz's spaces front end: one entry puts a Bookings tab on every
+space's page (`for: "space"`: not on the org's), and spaces never imports bookings. It's read in the
+browser, so it's in `resources/web/`: the compiler puts what's there, with the Views of
+`views/web/`, in the feature's `web.ts`, the browser's entry point, and the server never loads it.
 
 `front.ts` lists the front ends the browser runs: Pairz's web shell (the sidebar, a page per
 address, sign-in), chat's and spaces' front ends, the bookings feature's own (`web.ts`), and what

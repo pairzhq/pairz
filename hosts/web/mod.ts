@@ -52,7 +52,8 @@ export {
   useRefresh,
 } from "./surface.ts";
 export { LazyView } from "./lazy.tsx";
-export { useOutputs } from "./outputs.ts";
+export { addedOf } from "./added.ts";
+export { useOutputs, useSharedOutput } from "./outputs.ts";
 export {
   addressQuery,
   ItemBack,
@@ -69,6 +70,7 @@ export {
 export { Palette } from "./palette/palette.tsx";
 export {
   closePalette,
+  confirmStep,
   openPalette,
   type PaletteControl,
   type PaletteDialog,
@@ -107,6 +109,7 @@ export { TagsInput } from "./toolkit/tags-input.tsx";
 export { MultiPicker, Picker, type PickerOption } from "./toolkit/picker.tsx";
 export { FileInput } from "./toolkit/file-input.tsx";
 export { RowsEditor } from "./toolkit/rows-editor.tsx";
+export { useAct } from "./toolkit/act.ts";
 // Forms whose parts (another feature's View too) take part in one save.
 export {
   Form,

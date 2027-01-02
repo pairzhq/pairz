@@ -4,7 +4,7 @@
  *
  * - **This agent**, on an agent's page: ask it, make it the default responder
  *   where the person is, add it to another space they manage, change it
- *   or delete it (those who manage where it belongs).
+ *   or delete it (those who manage every space it works in).
  * - **This space:** add an agent to it (the invite surface's Agents, in a
  *   dialog), for those who manage it; while searching, have one of its
  *   agents its default responder.
@@ -19,14 +19,22 @@ import { Avatar, go, type PaletteControl, type PaletteGroup, type PaletteItem } 
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { deleteStep, spaceStep } from "./agent-steps.tsx";
 import { agentPath, shownAs } from "./agents.ts";
-import { managed, manages, type Place, placeName, placePath } from "./places.ts";
+import { mayChange } from "../for-person.ts";
+import {
+  around,
+  elsewhere,
+  managed,
+  manages,
+  type Place,
+  placeName,
+  theirsIn,
+  worksIn,
+} from "./places.ts";
+import { joining, ORG, placePath } from "pairz/features/spaces/contract";
 import { say } from "./words.ts";
 
 /** How many agents show with nothing typed, and while searching. */
 const SHOWN = { idle: 4, searching: 8 };
-
-/** The agent page open, and where it's a member: what its own items need. */
-type Seat = { _id: string; space: string; role: string; on?: string };
 
 export const agentPaletteView = (
   _: unknown,
@@ -36,15 +44,13 @@ export const agentPaletteView = (
   const space = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const page = (ctx.hints.page ?? {}) as { kind?: string; id?: string };
   const open = page.kind === "agent" ? page.id : undefined;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const its = around(ctx);
   const known = ctx.db.collection("agent").query<Record<string, Agent>>("known", {}).value;
   const roster = space
     ? ctx.db.collection("thread").query<Team>("agents", { in: space }).value
     : { here: [], default: [], people: [], agents: {} };
-  const seats = open
-    ? ctx.db.collection<Seat>("member").find({ member: `agent:${open}` }).value
-    : [];
-  if (!places || !known || !roster || !seats) return null;
+  if (!its || !known || !roster) return null;
+  const { places } = its;
   const call = ctx.call;
   const here = places.find((p) => p._id === space);
   const mine = managed(places);
@@ -68,12 +74,10 @@ export const agentPaletteView = (
   if (open && known[open]) {
     const agent = known[open];
     const { name } = shownAs(open, agent);
-    const home = agent.in ? places.find((p) => p._id === agent.in) : undefined;
-    const working = seats.filter((s) => !s.on);
-    const seatHere = here && working.find((s) => s.space === here._id);
-    const elsewhere = mine.filter((p) => !working.some((s) => s.space === p._id));
+    const working = places.filter((p) => worksIn(agent, p));
+    const others = elsewhere(agent, its);
     const items: PaletteItem[] = [];
-    if (here && seatHere?.role === "editor" && manages(here) && here.agent !== open) {
+    if (here && worksIn(agent, here) && manages(here) && here.agent !== open) {
       items.push({
         key: "agent:answers",
         label: say("makeNamedAnswerIn", { name, place: placeName(here) }),
@@ -82,7 +86,7 @@ export const agentPaletteView = (
         run: () => call("space.agent", { space: here._id, agent: open }),
       });
     }
-    if (elsewhere.length) {
+    if (others.length) {
       items.push({
         key: "agent:add-to",
         label: say("addNamedTo", { name }),
@@ -91,17 +95,17 @@ export const agentPaletteView = (
         step: spaceStep({
           title: say("addToTitle", { name }),
           note: say("addNamedNote"),
-          places: elsewhere,
+          places: others,
           pick: (place) =>
-            call("member.set", {
-              space: place._id,
-              member: { kind: "agent", id: open },
-              role: "editor",
+            call("seen.set", {
+              on: "agent",
+              id: open,
+              in: joining(agent.in ?? [], place._id),
             }),
         }),
       });
     }
-    if (home && manages(home)) {
+    if (mayChange(theirsIn(its), agent)) {
       items.push({
         key: "agent:edit",
         label: say("editNamed", { name }),
@@ -109,20 +113,23 @@ export const agentPaletteView = (
         keywords: [say("keywordChange"), say("keywordInstructions"), say("keywordRename")],
         href: agentPath(open, true),
       });
-      items.push({
-        key: "agent:delete",
-        label: say("deleteMenu", { name }),
-        icon: "trash",
-        tone: "destructive",
-        step: deleteStep({
-          agent: open,
-          name,
-          call,
-          after: () => go(placePath(home._id, "members")),
-        }),
-      });
+      // One of the app's is taken out of its spaces on its page.
+      if (!agent.from) {
+        items.push({
+          key: "agent:delete",
+          label: say("deleteMenu", { name }),
+          icon: "trash",
+          tone: "destructive",
+          step: deleteStep({
+            agent: open,
+            name,
+            call,
+            after: () => go(placePath(working[0]?._id ?? ORG, "members")),
+          }),
+        });
+      }
     }
-    if (!agent.in && mine.length) {
+    if (agent.from && mine.length) {
       items.push({
         key: "agent:from",
         label: say("startNewFrom", { name }),

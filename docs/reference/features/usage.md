@@ -51,7 +51,7 @@ Uses live on the events of the work that made them (`Event.usage`), and nowhere 
 - **Across an org** (where the app serves many): `usage.org` (totals, with names for what they're
   grouped by) and `usage.activity` (what was done, newest first: turns, computers' sessions, apps'
   days) give its owners, admins and finance everyone's, and anyone else their own, at their price
-  (cost too for staff). Its web front end (`usageWeb`) is the org page's Usage section.
+  (cost too for staff). Its web front end (`usageWeb`) is Usage, in the org's Settings.
 - **Names** for what tags point to (a space, a conversation, a computer) come from whoever owns it:
   the `usageNames` resource kind (a tag, the collection and the field naming it; see lib/names.ts),
   read as the caller. A tag nobody names shows as its id.
@@ -67,7 +67,7 @@ It keeps 4 collections, 1 of them on the record.
 
 | Collection    | Kept as                                  | Fields                                                                                                                                                                       |
 | ------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priceRule`   | documents                                | `cost`, `install`, `installedAt`, `max`, `on`, `once`, `order`, `plugin`, `price`, `space`, `type`, `use`, `where`                                                           |
+| `priceRule`   | documents                                | `cost`, `install`, `installedAt`, `max`, `on`, `once`, `order`, `plugin`, `price`, `space`, `spaceIn`, `type`, `use`, `where`                                                |
 | `usage`       | what events used, read and never written | `at`, `catalog`, `clashes`, `corrects`, `cost`, `costs`, `event`, `failed`, `price`, `prices`, `quantities`, `rated`, `rule`, `saved`, `subject`, `tags`, `type`, `unpriced` |
 | `usageClosed` | documents                                | `at`, `groups`, `records`, `shape`, `uncharged`                                                                                                                              |
 | `usageRollup` | documents                                | `catalog`, `corrects`, `cost`, `costs`, `day`, `failed`, `n`, `price`, `prices`, `quantities`, `saved`, `subject`, `tags`, `type`, `unpriced`                                |
@@ -142,7 +142,7 @@ features fill.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## What it does on its own
 

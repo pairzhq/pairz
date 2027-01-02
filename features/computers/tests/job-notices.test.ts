@@ -16,6 +16,7 @@ import { type Actor, createRuntime, defineAction, defineFeature } from "../../..
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import models from "../../models/mod.ts";
 import { chat, type ToolContext } from "../../chat/mod.ts";
+import { placeIn } from "../../chat/contract.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
@@ -61,9 +62,9 @@ const app = defineFeature({
       allow: () => true,
       run: async (ctx, input) =>
         tools[input.tool!].run(input.input ?? {}, {
-          ...await ctx.as().db.collection<{ in?: string }>("thread")
+          ...await ctx.as().db.collection<{ _id: string; in?: string[] }>("thread")
             .findOne({ _id: input.thread! })
-            .then((t) => t?.in ? ctx.as({ ...ctx.actor!, in: t.in }) : ctx),
+            .then((t) => t?.in ? ctx.as({ ...ctx.actor!, in: placeIn(t) }) : ctx),
           agent: "assistant",
           thread: input.thread!,
           trigger: "test",
@@ -307,6 +308,10 @@ test({
       const runs = join(tempDir(), "runs.txt");
       const retried = { command: `echo ran >> ${runs}; sleep 30`, name: "retried" };
       await tool<Job>("start_job", retried, true, "retried-call");
+      await until(
+        () => readFile(runs, "utf8").then((ran) => ran === "ran\n", () => false),
+        "it ran",
+      );
       await computer.stop();
       await until(async () => (await mine())[0]?.online === false, "it went");
       assertEquals((await told("long")).length, 0, "not while it's away");

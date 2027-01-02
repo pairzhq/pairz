@@ -8,10 +8,10 @@ order: 13
 # Plugins
 
 A plugin is things that go together, installed in a space in one step: a skill, the agents that
-follow it, the board they work on, the routines that start them. It's a folder of text. Making one
-takes no code, and an app writes none for any one of them.
+follow it, the workflow they work on, the routines that start them. It's a folder of text. Making
+one takes no code, and an app writes none for any one of them.
 
-This guide builds a plugin that reads customers' reviews and keeps a board of what to fix. It's
+This guide builds a plugin that reads customers' reviews and keeps a workflow of what to fix. It's
 whole in [examples/plugins](https://github.com/pairzhq/pairz/tree/main/examples/plugins), with the
 app that offers it and its tests.
 
@@ -34,11 +34,11 @@ reviews/
   "name": "reviews",
   "version": "1.0.0",
   "title": "Reviews",
-  "description": "Reads what customers write, checks it, and keeps a board of what to fix.",
+  "description": "Reads what customers write, checks it, and keeps a workflow of what to fix.",
   "where": ["space"],
   "skills": ["triage"],
   "agents": ["reader", "checker"],
-  "boards": [
+  "workflows": [
     { "key": "jobs", "name": "Reviews", "columns": ["To do", "Reading", "In review", "Done"] }
   ],
   "routines": [
@@ -46,11 +46,11 @@ reviews/
       "name": "Weekly summary",
       "schedule": { "kind": "weekly", "days": [1], "time": "09:00", "timezone": "UTC" },
       "agent": "reader",
-      "text": "Say what customers wrote about most last week, from the board {{board.jobs}}."
+      "text": "Say what customers wrote about most last week, from the workflow {{workflow.jobs}}."
     }
   ],
   "answers": "reader",
-  "start": "Paste a review and ask {{agent.reader}} to add it to the board."
+  "start": "Paste a review and ask {{agent.reader}} to add it to the workflow."
 }
 ```
 
@@ -65,7 +65,7 @@ reviews/
 | `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                                                                                                |
 | `uses`                         | agents the app has already, by name: they join the space                                                                                                                       |
 | `integrations`                 | MCP servers: `name`, `url` (https), `tools`, `mode`, who signs in (`each`, the default, `space`, `none`), and `header`, where a key goes when it isn't `Authorization: Bearer` |
-| `boards`                       | `key`, `name`, `description`, `columns`, and `fields` where boards have them                                                                                                   |
+| `workflows`                    | `key`, `name`, `description`, `columns`, and `fields` where workflows have them                                                                                                |
 | `routines`                     | what `routine.create` takes, and `key`                                                                                                                                         |
 | `answers`                      | the agent to talk to first: one of its own, or of `uses`                                                                                                                       |
 | `start`                        | what to do first, for whoever installed it                                                                                                                                     |
@@ -81,20 +81,21 @@ each person signs in to it, or a manager of the space does for everyone. Work th
 ---
 name: Reader
 description: Reads a review and says what it asks for
-tools: create_card, read_board, move_card, read_skill
+tools: create_card, read_workflow, move_card, read_skill
 ---
 
-You read what customers write. Follow the skill {{skill.triage}}, and add a card to the board
-{{board.jobs}} for each thing to fix.
+You read what customers write. Follow the skill {{skill.triage}}, and add a card to the workflow
+{{workflow.jobs}} for each thing to fix.
 ```
 
 Its front matter has `name`, `description`, `tools`, `icon`, `model`, `effort` and `like` (the app's
 agent whose model it takes). `tools` are tools the app has, by name, and what follows the front
 matter is its instructions.
 
-### A board's fields
+### A workflow's fields
 
-Where boards have fields of their own, a plugin says a board's as `board.create` takes them:
+Where workflows have fields of their own, a plugin says a workflow's as `workflow.create` takes
+them:
 
 ```json
 {
@@ -126,7 +127,7 @@ Where the app's routines start on events, a column can do something:
   "schedule": {
     "kind": "event",
     "on": "card.updated",
-    "where": { "doc.board": "{{board.jobs}}", "doc.column": "reading" }
+    "where": { "doc.workflow": "{{workflow.jobs}}", "doc.column": "reading" }
   },
   "agent": "reader",
   "text": "Read this review and fill in its card.",
@@ -141,7 +142,7 @@ gives them, in double braces:
 
 | In a text or a filter | What it becomes                                                            |
 | --------------------- | -------------------------------------------------------------------------- |
-| `{{board.jobs}}`      | the board's id                                                             |
+| `{{workflow.jobs}}`   | the workflow's id                                                          |
 | `{{agent.checker}}`   | what the agent is called by: `checker`, or `checker-2` where one was there |
 | `{{skill.triage}}`    | the skill's name there                                                     |
 | `{{routine.weekly}}`  | the routine's id                                                           |
@@ -170,7 +171,7 @@ defineFeature({ name: "app", resources: { plugins: { reviews } } });
 `readPlugin` reads a folder on the machine. For files kept anywhere else (a bucket, a repository),
 `pluginOf(files)` takes them as text, by path. Both give the same plain data.
 
-What a plugin may bring follows what the app has: agents with `@pairz/team`, boards with
+What a plugin may bring follows what the app has: agents with `@pairz/team`, workflows with
 `@pairz/work`, and skills, routines and integrations with Pairz's `skills`, `routines` and
 `mcpClient`. A plugin with a part the app can't make isn't installed, and says which.
 
@@ -191,8 +192,8 @@ test("the plugins we offer can be installed", async () => {
 
 ```
 agents/reader.md: this app has no tool "fly"
-plugin.json: boards[0].columns: two are called "Done"
-plugin.json: routines[0].text: nothing in the plugin is called {{board.job}}
+plugin.json: workflows[0].columns: two are called "Done"
+plugin.json: routines[0].text: nothing in the plugin is called {{workflow.job}}
 ```
 
 It looks for:
@@ -200,11 +201,12 @@ It looks for:
 - fields the format doesn't have, files that are missing, and files `plugin.json` doesn't name;
 - tools, agents and events the app doesn't have;
 - parts the app would refuse: each is held to the input of the Action that makes it;
-- names in braces nobody answers to, and columns and fields the plugin's boards don't have;
-- a card's routine that says no board, and routines that end up running themselves;
+- names in braces nobody answers to, and columns and fields the plugin's workflows don't have;
+- a card's routine that says no workflow, and routines that end up running themselves;
 - [prices](#prices) that can't work.
 
-An install runs the same check first, and makes nothing when it finds something.
+An install runs the same check first, and makes nothing when it finds something. A plugin made up to
+rc.134, when workflows went by `board`, is told what to write now, wherever it says it.
 
 ## Installing it
 
@@ -217,7 +219,7 @@ const { state, parts, start, answers } = await runtime.call("plugin.install", {
   plugin: "reviews",
   space,
 }, { actor: ana });
-// parts: { boards: { jobs: "b5f…" }, agents: { reader: "reader", checker: "checker-2" }, … }
+// parts: { workflows: { jobs: "b5f…" }, agents: { reader: "reader", checker: "checker-2" }, … }
 ```
 
 - **As the person installing.** Each part is made with the Action they'd call by hand, so a plugin
@@ -227,19 +229,17 @@ const { state, parts, start, answers } = await runtime.call("plugin.install", {
   They run as that person.
 - **All of it, or nothing.** An install is one transaction: when a server restarts or an Action
   refuses halfway, nothing of it is there. So are an update and a removal, and two at once are one
-  after the other. The whole org's is changed a space at a time, each in a transaction of its own,
-  so chats go on meanwhile. One that stops halfway leaves every space whole, on one version or the
-  other, and goes on when it's asked again.
+  after the other.
 - **An integration nobody signs in to** (`"mode": "none"`) is asked for its tools right after. One
   that doesn't answer, or asks for a sign-in after all, is installed and says so in Integrations.
 - **What was there is used as it is.** An integration the space has already, or an agent that works
   there already, isn't added again.
 - **Installed twice, it stays as it is.**
 
-The record is a document of `pluginInstall`, read by whoever reads the space. It has the version, a
-hash of the plugin's files, who installed it, and the id of each part.
+The record is a document of `pluginInstall`, read by whoever is in a space that has it. It has the
+version, a hash of the plugin's files, who installed it, and the id of each part.
 
-After that, the parts are the space's: its people change them as any other board or agent.
+After that, the parts are the space's: its people change them as any other workflow or agent.
 
 ## Another version
 
@@ -258,8 +258,8 @@ await runtime.call("plugin.update", { plugin: "reviews", space }, { actor: ana }
   `{ plugin, space, take: ["skills/triage"] }`. `plugin.get` has them in `offers`.
 - **New parts are added, and those it dropped go,** unless someone changed them: then they're the
   space's own from then on.
-- **A board only gains.** New columns, fields and options are added where the plugin says, whoever
-  changed the board. Nothing is taken off it, and one its people took off stays off.
+- **A workflow only gains.** New columns, fields and options are added where the plugin says,
+  whoever changed the workflow. Nothing is taken off it, and one its people took off stays off.
 - **More access, or a price, asks first.** A version that uses another tool, brings another of the
   app's agents, reaches another service, more of its tools or with one account for everyone, starts
   a routine on another event or at other times, or has a price that's new or higher, is refused with
@@ -281,14 +281,14 @@ const { kept } = await runtime.call("plugin.remove", { plugin: "reviews", space 
 - **What it added goes:** its prices first, so nothing is charged meanwhile, then its routines,
   agents, skills and integrations. An agent or an integration that was there before it stays, and so
   does one that another plugin of the space uses, until that one goes too.
-- **What people did stays:** boards with their cards, documents, and chats.
+- **What people did stays:** workflows with their cards, documents, and chats.
 - **An agent or a skill someone changed stays too,** as the space's own, and `kept` names it. To
   take it away with the rest, name it in `discard`:
   `{ plugin, space, discard: ["agents/checker"] }`. The page asks for each one, and keeps them
   unless told not to.
 - **It works for a plugin the app no longer offers.**
 
-Installed there again, a plugin finds the board it left, with its cards, and adds what's missing.
+Installed there again, a plugin finds the workflow it left, with its cards, and adds what's missing.
 One that was archived is brought back, and one that was deleted is made again. Its prices have the
 ids they had, so cards that were charged for aren't charged again.
 
@@ -299,60 +299,42 @@ press.
 
 ## For the whole org
 
-A plugin with `"org"` in `where` is installed for every space at once, by the org's owners and
-admins:
+A plugin is installed once, for the spaces on its list: one, several or, with `"org"` in `where`,
+all of them and those to come. Whoever installs it manages each; for all, they run the org:
 
 ```ts
+await runtime.call("plugin.install", { plugin: "reviews", space: [kitchen, shop] }, { actor: ana });
 await runtime.call("plugin.install", { plugin: "reviews", space: "*" }, { actor: owner });
 ```
 
-Its record is `reviews@org`. What the org can share is kept once, and each space has its own of the
-rest:
+What it brings is made once, for the same spaces: its skills, its agents, its integrations, one
+workflow where each space has its own cards, and routines that run once in each. On the org's page,
+installing one asks who it's for, and the list shows who has each.
 
-| Kept once, for every space                                                             | Each space's own, once it turns the plugin on |
-| -------------------------------------------------------------------------------------- | --------------------------------------------- |
-| its skills, read by the agents of every space                                          | its boards                                    |
-| its agents, and the app's it `uses`, which work in every space in use and each new one | its routines                                  |
-| its integrations, added to the org                                                     | its prices                                    |
+- **Who has it changes** on its screen ("Seen by"), or with
+  `seen.set { on: "pluginInstall", id, in }`, by those who manage every space that has it, before
+  and after. Its parts go with it. One of them that somebody gave a list of its own keeps that. Who
+  manages one space may take it off theirs alone.
+- **A space has a plugin once.** Where some have one of their own, an install for more spaces is
+  refused, and says which. Two installs of a plugin, in different spaces, are two: each is updated
+  and taken away by itself.
+- **For all spaces, a workflow is said by its name in a skill or an agent:** `{{workflow.jobs}}`
+  becomes `Reviews`, since a space that's left out may have one of its own, and the same agents. In
+  a routine and a price, and for the spaces you name, it's the id.
+- **What's charged for a card is its own space's.** What its agents use has the plugin's price in
+  the spaces that have it, and the usual one anywhere else.
+- **Its `answers` agent** is the default responder where nobody was chosen (nor no agent).
+- **Guests too,** when its list says so (`["*", "*guests"]`): its skills are read for them.
+- **An integration's `mode`** is `each` or `none` for all spaces. One account for a space (`space`)
+  is for the spaces you name.
 
-Its `answers` agent is the default responder where nobody was chosen (nor no agent). Someone from
-outside, in a chat shared with them, reads none of its skills.
+An agent of the app's that it `uses` works in its spaces besides those where it did, and only there
+once the plugin is gone.
 
-A plugin with boards, routines or prices waits in each space to be turned on, by those who manage
-it, with the same Action. On its page the button says "Turn on here":
-
-```ts
-await runtime.call("plugin.install", { plugin: "reviews", space }, { actor: ana });
-```
-
-That record, `reviews@<space>`, hangs from the org's (`under`). Taking it away there turns the
-plugin off in that space alone: its routines and prices go, its board and its cards stay, and its
-agents still work there, at the usual price.
-
-- **In a skill or an agent, a board is said by its name.** Each space has a board of its own, so
-  `{{board.jobs}}` becomes `Reviews` there, and the agent finds the one where it's working.
-  `{{routine.weekly}}` is its name too. In a routine and a price, they're the ids of that space's.
-- **An integration's `mode` is `each` or `none`.** One account for a space (`space`) has no space to
-  be in.
-- **Another version comes to the whole org at once.** The org's owners and admins update it, and
-  every space that turned it on is updated with it. What someone changed in a space stays, and is
-  offered there. A space can't go ahead of the org.
-- **Taken away, it leaves every space,** the prices of all of them first.
-- **A space that's put away** isn't changed, except that its prices go with the rest. Once it's
-  brought back, those who manage it update it, or take away what's left.
-- **A Personal space is a space like any other:** the agents work there, and there's a board only
-  once the plugin is turned on there, by its person, or an owner or admin of the org, who manage
-  every space.
-- **A plugin is the org's, or some spaces' own, never both.** Where a space has installed it by
-  itself, the org's install is refused, and says which. Once the org has it, a space turns on the
-  org's.
-
-The record says which of the app's agents the plugin brings to the org's team (`team`). When the
-org's owners take one off (`agent.delete`), the org's own document of that agent says so, as for any
-agent of the app's. It stays off if the plugin is taken away and installed again, until
-`agent.restore` or `agent.reset` puts it back.
-
-In a front end, `pluginsWeb` adds Plugins to the org's page, for its owners and admins.
+**From before 1.0.0-rc.136,** when each space turned on what the whole org had: what a space had
+turned on is that space's own install, with its workflow, cards, routines and prices as they were,
+and the org's is for the others. Its page says what it hasn't added yet ("Add the rest"): press it,
+and the other spaces have the workflow and the routines too.
 
 ## From outside
 
@@ -403,7 +385,7 @@ out, and said:
 | hooks, a skill's or an agent's own too                                       | left out. If one could stop something, it's said that the protection is gone        |
 | `bin/`, themes, monitors, language servers, `.app.json`                      | left out                                                                            |
 | pictures, links to other files, files over 500 kB, a skill of over 200 files | left out                                                                            |
-| `prices`, `boards`, `routines`, `uses`                                       | left out: one from outside has none                                                 |
+| `prices`, `workflows`, `routines`, `uses`                                    | left out: one from outside has none                                                 |
 
 Its name gets the hash of where it's from (`review-kit-3f9a1c2b`), so two sources can't pass for
 each other, nor for a plugin of the app's. Its version gets the commit.
@@ -422,7 +404,7 @@ await runtime.call("plugin.approve", {
   import: id,
   digest: waiting.digest,
   integrations: [{ name: "tickets", tools: ["find"] }],
-  agents: [{ name: "checker", tools: ["read_board"] }],
+  agents: [{ name: "checker", tools: ["read_workflow"] }],
 }, { actor: owner });
 ```
 
@@ -516,12 +498,12 @@ page shows, and its agents arrive.
 - **A partner's comes first.** In an org made from
   [a partner's link](many-orgs.md#partners-and-their-links), it's the partner's plugin instead, when
   the app offers it and that version is approved for the partner. Otherwise it's the app's.
-- **For the whole org when it can be.** In the first space someone makes, usually their Personal
-  one, it's turned on as that person, when each space has its own of something. One that only a
-  space takes is installed there, and its agent answers there. Its agents work in no other space, so
-  a partner's like that comes with the app's own plugin beside it, for the whole org: every other
-  space has someone to answer. (The app's own, when it's only for a space, leaves the others with no
-  agents: give it `"org"` in `where`.)
+- **For the whole org when it can be,** its guests included. Its routines come once somebody who
+  runs the org is there, since they run as somebody. One that only a space takes is installed in the
+  first space someone makes, usually their Personal one, and its agent answers there. Its agents
+  work in no other space, so a partner's like that comes with the app's own plugin beside it, for
+  the whole org: every other space has someone to answer. (The app's own, when it's only for a
+  space, leaves the others with no agents: give it `"org"` in `where`.)
 - **Chosen once.** One that fails is tried again with the same plugin, after a moment or as the org
   opens again.
 - **An org from before gets none by itself,** nor does someone joining an org.
@@ -584,7 +566,7 @@ A price is a rule over events, in data:
       "title": "A finished review",
       "on": ["card.created", "card.updated"],
       "where": {
-        "doc.board": "{{board.jobs}}",
+        "doc.workflow": "{{workflow.jobs}}",
         "doc.column": "done",
         "$or": [{ "changed": { "$exists": false } }, { "changed": "column" }]
       },
@@ -616,7 +598,7 @@ rule reads `$doc.…`, the document the event is about (`$doc.fields.pages`). On
 `$cost` and `$price`, as they were before the rule, and what the entry holds (`$use.quantities.…`),
 and then has a `max`.
 
-A rule is tied to the plugin: to one of its boards (`doc.board`), or to its own agents
+A rule is tied to the plugin: to one of its workflows (`doc.workflow`), or to its own agents
 (`tags.agent`). Nobody installs a plugin that prices the rest of their work.
 
 **Who may charge.** The plugins an app offers in its own `plugins` resource may set prices. One
@@ -625,7 +607,7 @@ of its files. With
 [`@pairz/directory`](https://github.com/pairzhq/pairz/tree/main/packages/directory), staff do that
 in the console (`pluginApproved`). When nobody can say, it isn't installed.
 
-**On its board.** A column or a field that a price reads isn't taken off without asking: whoever
+**On its workflow.** A column or a field that a price reads isn't taken off without asking: whoever
 does it is told which plugin's prices use it. Renaming one changes nothing, since a price holds its
 id.
 

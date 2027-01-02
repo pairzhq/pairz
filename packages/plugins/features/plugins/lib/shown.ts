@@ -1,24 +1,23 @@
 /**
  * A plugin as screens show it (`plugin.list`, `plugin.get`), in plain data:
  * what it adds, what it reaches and what it charges, from what it says of
- * itself; and where it stands in the space, from its install record. What a
+ * itself; and where it stands in the place, from its install record. What a
  * price costs the business is never among it.
  */
 import type { Context } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { ORG } from "pairz/features/spaces/contract";
-import type { Install, Listed, Shown, State } from "../contract.ts";
+import { ALL, ORG, seenIn, spacesOn } from "pairz/features/spaces/contract";
+import type { Install, Listed, Shown } from "../contract.ts";
 import { idsOf } from "./ids.ts";
 import { problemsOf, startOf } from "./install.ts";
 import { KINDS } from "./kinds.ts";
-import { changes, notThere, pluginsIn } from "./offered.ts";
-import { inSpaces, spacesOf } from "./org.ts";
+import { changes, notThere, offeredTo, pluginsOf } from "./offered.ts";
 import { brought } from "./outside/imports.ts";
 import type { Plugin } from "./plugin.ts";
-import { digestOf, installId, installsIn } from "./record.ts";
+import { installAt, installId, installsIn } from "./record.ts";
 import { editedOf } from "./remove.ts";
 import { chargesOf, toolsUsed } from "./terms.ts";
-import { updateOf } from "./update.ts";
+import { behind, updateOf } from "./update.ts";
 
 const countOf = (plugin: Plugin) =>
   KINDS.map((kind) => [kind.kind, kind.parts(plugin).length] as const).filter(([, n]) => n);
@@ -35,123 +34,108 @@ const head = (plugin: Plugin, space: string) => ({
   plugin: plugin.manifest.name,
   version: plugin.manifest.version,
   ...headOf(plugin),
-  ...(plugin.outside ? { outside: installId(plugin.manifest.name, space) } : {}),
+  ...(plugin.outside ? { outside: installId(plugin.manifest.name, [space]) } : {}),
 });
 
-/** A plugin where someone looks: its record there, and the whole org's, which everyone may know. */
-type Here = { own?: Install; org?: Install };
+const standing = (record?: Install | null) =>
+  record
+    ? { state: "installed" as const, in: record.in, version: record.version }
+    : { state: "offered" as const };
 
-/** Where each plugin stands in a space, or in the whole org (`*`), by name. */
-async function standingIn(ctx: Context, space: string): Promise<Map<string, Here>> {
-  const own = await installsIn(ctx, { space });
-  const org = space === ORG ? own : await installsIn(ctx.as(), { space: ORG });
-  const all = new Map<string, Here>();
-  const keep = (records: Install[], as: keyof Here) => {
-    for (const record of records) {
-      all.set(record.plugin, { ...all.get(record.plugin), [as]: record });
-    }
+/** A row of a list, of a plugin as the app offers it; or as its record says it, once it doesn't. */
+async function rowOf(
+  plugin: Plugin | undefined,
+  space: string,
+  record?: Install,
+): Promise<Listed> {
+  if (plugin) {
+    return {
+      ...head(plugin, space),
+      ...standing(record),
+      adds: Object.fromEntries(countOf(plugin)),
+      charges: chargesOf(plugin.manifest).length > 0,
+      ...(record && await behind(plugin, record) ? { newer: true } : {}),
+    };
+  }
+  const { plugin: name, title, parts } = record!;
+  return {
+    plugin: name,
+    title,
+    ...standing(record),
+    version: record!.version,
+    adds: Object.fromEntries(
+      Object.entries(parts).map(([kind, its]) => [kind, Object.keys(its).length]),
+    ),
+    charges: false,
   };
-  keep(own, "own");
-  keep(org, "org");
-  return all;
 }
+
+/** The plugins that may be installed somewhere: in `*`, for whichever spaces someone says. */
+const offeredIn = async (ctx: Context, space: string): Promise<Plugin[]> =>
+  space === ORG ? pluginsOf(ctx) : [...pluginsOf(ctx, "space"), ...await brought(ctx, space)];
 
 /**
- * The record that says how a plugin stands: the place's own, else the whole
- * org's, unless the space has parts of its own to turn on.
+ * The plugins of a place: those installed there, and those the app offers that aren't. In the org
+ * (`*`), every install its reader sees, and what could be for more spaces than have it.
  */
-const sayingSo = (plugin: Plugin | undefined, { own, org }: Here = {}): Install | undefined =>
-  own ?? (plugin && inSpaces(plugin) ? undefined : org);
-
-const standing = (record: Install | undefined, { org }: Here = {}) => ({
-  state: (record?.state ?? "offered") as State,
-  ...(record ? { version: record.version } : {}),
-  ...(org && (!record || record === org || record.under) ? { everywhere: true as const } : {}),
-});
-
-/** Whether another version is this place's to have: a space has the whole org's once the org does. */
-const newerHere = async (plugin: Plugin, record: Install, { org }: Here = {}) => {
-  const digest = await digestOf(plugin);
-  return record.digest !== digest && (!record.under || org?.digest === digest);
-};
-
-const installed = (record?: Install) => record?.state === "installed" ? record : undefined;
-
-/** The plugins of a space: those the app offers, and any installed that it no longer does. */
-export async function listed(ctx: Context, space: string): Promise<Listed[]> {
-  const here = await standingIn(ctx, space);
-  const orgs = [...here].flatMap(([name, { org }]) => org ? [name] : []);
-  const all = await Promise.all(
-    [...pluginsIn(ctx, space, orgs), ...await brought(ctx, space)].map(
-      async (plugin): Promise<Listed> => {
-        const its = here.get(plugin.manifest.name);
-        const record = sayingSo(plugin, its);
-        const newer = its?.own && installed(record) && await newerHere(plugin, record!, its);
-        return {
-          ...head(plugin, space),
-          ...standing(record, its),
-          adds: Object.fromEntries(countOf(plugin)),
-          charges: chargesOf(plugin.manifest).length > 0,
-          ...(newer ? { newer: true } : {}),
-        };
-      },
-    ),
+export async function listed(ctx: Context, place: string): Promise<Listed[]> {
+  const records = await installsIn(ctx, { in: seenIn(place) });
+  const here = await Promise.all(records.map(async (record) =>
+    await rowOf(
+      await offeredTo(ctx, record.plugin, record.in),
+      place === ORG ? record.in[0] : place,
+      record,
+    )
+  ));
+  const has = (name: string) =>
+    records.some((one) => one.plugin === name && (place !== ORG || one.in.includes(ALL)));
+  const others = await Promise.all(
+    (await offeredIn(ctx, place)).filter(({ manifest }) => !has(manifest.name))
+      .map((plugin) => rowOf(plugin, place)),
   );
-  const gone = [...here].flatMap(([name, its]): Listed[] => {
-    const record = sayingSo(undefined, its);
-    if (!record || all.some(({ plugin }) => plugin === name)) return [];
-    return [{
-      plugin: name,
-      title: record.title,
-      ...standing(record, its),
-      version: record.version,
-      adds: Object.fromEntries(
-        Object.entries(record.parts).map(([kind, parts]) => [kind, Object.keys(parts).length]),
-      ),
-      charges: false,
-    }];
-  });
-  return [...all, ...gone].sort((a, b) => a.title.localeCompare(b.title));
+  return [...here, ...others].sort((a, b) =>
+    a.title.localeCompare(b.title) || Number(!a.in) - Number(!b.in)
+  );
 }
 
-/** The spaces one of the whole org's is on in, by name. */
-async function namesIn(ctx: Context, record: Install): Promise<string[]> {
-  const spaces = (await spacesOf(ctx, record._id)).map((one) => one.space);
-  const found = await ctx.db.collection<{ name: string }>("space").find({ _id: { $in: spaces } });
-  return found.map((space) => space.name).sort((a, b) => a.localeCompare(b));
-}
-
-/** One plugin whole, in a space. */
+/** One plugin whole: as it stands in a space, or, in `*`, for all of them. */
 export async function shown(ctx: Context, name: string, space: string): Promise<Shown> {
-  const here = (await standingIn(ctx, space)).get(name);
-  const plugin = pluginsIn(ctx, space, here?.org ? [name] : [])
-    .find(({ manifest }) => manifest.name === name) ?? (await brought(ctx, space, name))[0];
-  const record = sayingSo(plugin, here);
-  // Of the whole org's, a space changes only what's its own.
-  const manage = (!record || record === here?.own) && await changes(ctx, space);
-  const newer = !!plugin && !!installed(record) && await newerHere(plugin, record!, here);
-  const edited = manage && installed(record) ? await editedOf(ctx, record!) : [];
-  const spaces = manage && record?.scope === "org" ? { spaces: await namesIn(ctx, record) } : {};
+  const record = await installAt(ctx, name, space) ?? undefined;
+  const plugin = record
+    ? await offeredTo(ctx, name, record.in)
+    : (await offeredIn(ctx, space)).find(({ manifest }) => manifest.name === name);
+  const manage = await changes(ctx, record?.in ?? [space]);
+  const edited = manage && record ? await editedOf(ctx, record) : [];
+  const taken = space === ORG && !record
+    ? (await installsIn(ctx, { plugin: name })).flatMap((one) => spacesOn(one.in))
+    : [];
+  const its = {
+    ...(taken.length ? { taken } : {}),
+    ...(record ? { install: record._id } : {}),
+    manage,
+    edited,
+  };
   if (!plugin) {
     if (!record) throw notThere(`No plugin called "${name}" here.`);
-    const [one] = (await listed(ctx, space)).filter((each) => each.plugin === name);
-    const { adds: _, charges: __, newer: ___, ...rest } = one;
+    const { adds: _, charges: __, ...row } = await rowOf(undefined, space, record);
     return {
-      ...rest,
-      manage,
+      ...row,
+      ...its,
       offered: false,
-      adds: { skills: [], agents: [], boards: [], routines: [] },
+      where: [],
+      adds: { skills: [], agents: [], workflows: [], routines: [] },
       reaches: { integrations: [], tools: [], agents: [] },
       charges: [],
       problems: [],
       offers: [],
-      edited,
-      ...spaces,
     };
   }
   const { manifest, agents, skills } = plugin;
-  const there = { ...record?.parts, ...here?.org?.parts };
-  const id = (kind: "skills" | "agents" | "boards" | "routines" | "integrations", key: string) => {
+  const there = record?.parts ?? {};
+  const id = (
+    kind: "skills" | "agents" | "workflows" | "routines" | "integrations",
+    key: string,
+  ) => {
     const made = there[kind]?.[key];
     return made === undefined ? {} : { id: made };
   };
@@ -161,13 +145,14 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
   const answering = answers === undefined
     ? undefined
     : there.agents?.[answers] ?? there.uses?.[answers];
-  const start = record?.state === "installed" ? await startOf(ctx, plugin, record) : undefined;
+  const start = record && await startOf(ctx, plugin, record);
   const nameOf = (agent: string) => known[agent]?.name ?? agent[0].toUpperCase() + agent.slice(1);
   return {
     ...head(plugin, space),
-    ...standing(record, here),
-    manage,
+    ...standing(record),
+    ...its,
     offered: true,
+    where: manifest.where,
     adds: {
       skills: (manifest.skills ?? []).filter((key) => Object.hasOwn(skills, key)).map((key) => ({
         name: key,
@@ -181,14 +166,14 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
         tools: agents[key].tools ?? [],
         ...id("agents", key),
       })),
-      boards: (manifest.boards ?? []).map(({ key, name, columns, fields = [] }) => {
+      workflows: (manifest.workflows ?? []).map(({ key, name, columns, fields = [] }) => {
         const names = fields.map((field) => field.name);
         const ids = idsOf(names, "field");
         return {
           name,
           columns,
           fields: names.map((name, i) => ({ id: ids[i], name })),
-          ...id("boards", key),
+          ...id("workflows", key),
         };
       }),
       routines: KINDS.find((kind) => kind.kind === "routines")!.parts(plugin)
@@ -205,12 +190,8 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
       agents: (manifest.uses ?? []).map(nameOf),
     },
     charges: chargesOf(manifest),
-    ...(manage && installed(record) && (newer || record!.digest === await digestOf(plugin))
-      ? await updateOf(ctx, plugin, record!)
-      : { offers: [] }),
-    edited,
-    ...spaces,
-    problems: manage && (!installed(record) || newer)
+    ...(manage && record ? await updateOf(ctx, plugin, record) : { offers: [] }),
+    problems: manage && (!record || await behind(plugin, record))
       ? (await problemsOf(ctx, plugin)).map(({ at, message }) => `${at}: ${message}`)
       : [],
     ...(start ? { start } : {}),

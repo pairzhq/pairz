@@ -4,6 +4,7 @@ export default {
   "chat.addNamedTitle": "A new channel in {space}",
   "chat.addNamedPlaceholder": "Its name: what it's for (design, launch, support…)",
   "chat.addNamedNote": "Everyone in {space} sees it, and its agents work there.",
+  "chat.seenAsAbove": "Seen by whoever sees the channel it's in.",
   "chat.addNamedNotePersonal": "Only you see it.",
   "chat.addNamedTo": "Add “{title}”",
   "chat.openNamed": "Open “{title}”, already here",

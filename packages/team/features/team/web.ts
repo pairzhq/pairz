@@ -6,7 +6,6 @@ import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSpaceInvite from "./resources/web/spaceInvite.ts";
 import viewAgentAdd from "./views/web/agent.add.tsx";
-import viewAgentOrg from "./views/web/agent.org.tsx";
 import viewAgentPalette from "./views/web/agent.palette.tsx";
 import viewAgent from "./views/web/agent.tsx";
 import viewModelPick from "./views/web/model.pick.tsx";
@@ -15,11 +14,11 @@ export * from "./contract.ts";
 
 /**
  * Team's web front end, for the browser: making and changing agents. Each
- * agent has a page (`/agent/<id>`, kind `agent`): who it is, where it works
- * among the person's spaces, what it's told; changed in place and deleted
- * by those who manage where it belongs, the app's own read only (a manager
- * starts a new one from it). Adding an agent to a space (`agent.add`: one
- * the person has met, or a new one made there, its instructions written
+ * agent has a page (`/agent/<id>`, kind `agent`): who it is, where it works,
+ * what it's told; changed in place and deleted by those who manage every
+ * space it works in, the app's by who runs the org (a manager starts a new
+ * one from it). Adding an agent to a space, or to all of them (`agent.add`:
+ * one the person has met, or a new one made there, its instructions written
  * for them if they like) is the Agents tab of spaces' invite surface
  * (spaces' `spaceInvite` resource, named here; Personal spaces too). In
  * the command palette (`agent.palette`): agents to go to, adding one,
@@ -42,7 +41,6 @@ export const teamWeb: Feature = defineFeature({
   },
   views: {
     "agent.add": viewAgentAdd,
-    "agent.org": viewAgentOrg,
     "agent.palette": viewAgentPalette,
     "agent": viewAgent,
     "model.pick": viewModelPick,

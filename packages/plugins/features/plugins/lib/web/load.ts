@@ -11,7 +11,7 @@ export type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** What tells when a space's installs changed enough to ask again: which there are, and their state. */
 export const stampOf = (records: Install[] = []): string =>
-  records.map(({ _id, state, version }) => [_id, state, version].join()).sort()
+  records.map(({ _id, state, version, in: list }) => [_id, state, version, ...list].join()).sort()
     .join(";");
 
 /** A refusal's words, else that it didn't work. */

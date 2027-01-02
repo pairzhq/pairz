@@ -10,6 +10,7 @@
  * menu, a space's list, the palette.
  */
 import { go, LazyView, type PaletteStep, Skeleton } from "../../../../hosts/web/mod.ts";
+import { threadPath } from "./here.ts";
 import { shortened } from "./plain.ts";
 import { say } from "./words.ts";
 
@@ -71,7 +72,7 @@ function confirmStep(
           icon: "move",
           run: async () => {
             await call("chat.move", { thread, to: to._id });
-            if (open) go(`/thread/${encodeURIComponent(thread)}?in=${encodeURIComponent(to._id)}`);
+            if (open) go(threadPath(thread, to._id));
           },
         },
         {

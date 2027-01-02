@@ -9,6 +9,7 @@
  * kind's View says so, and wakes it (at once, as its page opens: `wake`).
  * Its previews show either way: they're the app's to tell, not its.
  */
+import { placeName } from "../../../spaces/contract.web.ts";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   CodeBlock,
@@ -79,9 +80,6 @@ function useViewing(
     };
   }, [desk, online]);
 }
-
-/** A space as the picker says it: Personal, or the space's name. */
-export const spaceName = (p: Space) => p.kind === "personal" ? "Personal" : p.name;
 
 export function Workspace(
   {
@@ -219,7 +217,7 @@ export function Workspace(
                 {sorted.length
                   ? sorted.map((d) => {
                     const p = named.get(d.in);
-                    return <option key={d._id} value={d._id}>{p ? spaceName(p) : d.folder}</option>;
+                    return <option key={d._id} value={d._id}>{p ? placeName(p) : d.folder}</option>;
                   })
                   : <option value="">In no space yet</option>}
               </Select>
@@ -247,7 +245,7 @@ export function Workspace(
                       computer={computer}
                       {...(theirs ? { theirs } : {})}
                       space={space}
-                      spaceName={chosen ? spaceName(chosen) : "this space"}
+                      spaceName={chosen ? placeName(chosen) : "this space"}
                       folder={folder}
                       work={work}
                       active={tab === "terminal"}

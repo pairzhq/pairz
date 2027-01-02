@@ -51,17 +51,17 @@ Nobody calls it: it has no Actions, tools or routes.
 
 It has no Views: it shows nowhere on its own.
 
-- **What it adds to resources:** `spaceSidebar` (`chats`), `spaceTabs` (`chats`), `threads`
-  (`create`, `landing`, `named`, `replies`, `starter`), `words` (`chat.addNamed`,
-  `chat.addNamedNote`, `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`,
-  `chat.addNamedTitle`, `chat.addNamedTo`, `chat.allChats`, `chat.archiveThisChat`,
-  `chat.archivedNone`, `chat.archivedTitle`, `chat.chatMore`, `chat.chats`, `chat.inThisChat`,
-  `chat.keptNamed`, `chat.landing`, `chat.latestChats`, `chat.missingTitle`, `chat.moreChats`,
-  `chat.moveThisChat`, `chat.namedList`, `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`,
-  `chat.noChatsTitle`, `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`,
-  `chat.otherThreadsNote`, `chat.renamePlaceholder`, `chat.renameThisChat`,
-  `chat.responderThisChat`, `chat.restoreThisChat`, `chat.searchChats`, `chat.searchChatsLabel`,
-  `chat.thisChat`, `chat.thisChatGroup`, `spaces.addNamed`, `spaces.answersAbout`).
+- **What it adds to resources:** `spaceSidebar` (`chats`), `tabs` (`chats`), `threads` (`create`,
+  `landing`, `named`, `replies`, `starter`), `words` (`chat.addNamed`, `chat.addNamedNote`,
+  `chat.addNamedNotePersonal`, `chat.addNamedPlaceholder`, `chat.addNamedTitle`, `chat.addNamedTo`,
+  `chat.allChats`, `chat.archiveThisChat`, `chat.archivedNone`, `chat.archivedTitle`,
+  `chat.chatMore`, `chat.chats`, `chat.inThisChat`, `chat.keptNamed`, `chat.landing`,
+  `chat.latestChats`, `chat.missingTitle`, `chat.moreChats`, `chat.moveThisChat`, `chat.namedList`,
+  `chat.newChat`, `chat.noChatsBody`, `chat.noChatsMatch`, `chat.noChatsTitle`, `chat.noChatsYet`,
+  `chat.openNamed`, `chat.otherThreads`, `chat.otherThreadsNote`, `chat.renamePlaceholder`,
+  `chat.renameThisChat`, `chat.responderThisChat`, `chat.restoreThisChat`, `chat.searchChats`,
+  `chat.searchChatsLabel`, `chat.seenAsAbove`, `chat.thisChat`, `chat.thisChatGroup`,
+  `spaces.addNamed`, `spaces.answersAbout`).
 
 ## What it needs
 
@@ -71,7 +71,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## Listing
 

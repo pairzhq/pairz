@@ -1,6 +1,6 @@
 /**
- * `routine.update`: changes a routine, by its maker or a manager of its
- * space: what it's called, what it does (what it sends and to whom, the tool
+ * `routine.update`: changes a routine, by its maker or who manages all its
+ * spaces: what it's called, what it does (what it sends and to whom, the tool
  * it calls, the routine it runs), when, where it posts. A new
  * schedule resets its timer (still as its maker); posting somewhere else
  * starts from a new chat. `adopt` (a manager, for a routine whose maker
@@ -20,7 +20,7 @@ import {
   editable,
   forbidden,
   inOwnName,
-  invalid,
+  manages,
   posted,
   type RoutineInput,
   started,
@@ -29,7 +29,7 @@ import {
   worked,
 } from "../lib/routines.ts";
 import { type Given, normalize } from "../lib/schedule.ts";
-import { may } from "../../spaces/contract.ts";
+import { placeIn } from "../lib/places.ts";
 
 /** What a routine does, and what it works on: what a yes given for it is about. */
 const doing = (r: Routine) =>
@@ -65,8 +65,8 @@ export default defineAction({
     const me = personOf(ctx.actor)!;
     const adopt = input.adopt === true && found.by !== me;
     if (adopt) {
-      if (!await may(ctx, "manage", found.in)) {
-        throw forbidden("Only those who manage this space take a routine over.");
+      if (!await manages(ctx, found)) {
+        throw forbidden("Only those who manage where a routine runs take it over.");
       }
     }
     const schedule = input.schedule
@@ -79,6 +79,7 @@ export default defineAction({
     const work: Work = asks || input.tool || input.runs || again
       ? await worked(
         ctx,
+        placeIn(found),
         found.in,
         {
           ...(asks ? { text: input.text ?? found.text, agent: input.agent ?? found.agent } : {}),
@@ -134,7 +135,7 @@ export default defineAction({
       ...(gone.length ? { $unset: Object.fromEntries(gone) } : {}),
       ...(did ? { $inc: { rev: 1 } } : {}),
     });
-    if (!done.matchedCount) throw invalid("No such routine here: it may have been deleted.");
+    if (!done.matchedCount) throw forbidden("You can't write where this routine runs.");
     if (rearm) await arm(ctx, next);
     return { routine: found._id, ...when };
   },

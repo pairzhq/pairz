@@ -83,10 +83,6 @@ export const gist = (text: string | undefined, max = 180) => {
   return line.length > max ? line.slice(0, max - 1).trimEnd() + "…" : line;
 };
 
-/** Where a chat opens in the app. */
-export const chatUrl = (thread: string, space?: string) =>
-  `/thread/${encodeURIComponent(thread)}${space ? `?in=${encodeURIComponent(space)}` : ""}`;
-
 /** Older than this, an event's notification is too late to send. */
 const FRESH = 5 * 60_000;
 

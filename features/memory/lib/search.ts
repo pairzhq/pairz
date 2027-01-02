@@ -1,6 +1,15 @@
 /** Finding memories (by meaning and words) and keeping them (updating what they repeat). */
-import type { Context, ReadContext } from "../../../runtime/mod.ts";
-import type { ToolContext } from "../../chat/contract.ts";
+import { type Context, grant, type ReadContext } from "../../../runtime/mod.ts";
+import { type ToolContext, usedAt } from "../../chat/contract.ts";
+import {
+  ALL,
+  listOf,
+  must,
+  mustCoverChange,
+  only,
+  type Seen,
+  spaceAt,
+} from "../../spaces/contract.ts";
 import type { Memory } from "../collections/memory.ts";
 import { settingsOf, vectors } from "./settings.ts";
 import { now, overlap, readable, SAME, type Scope, shortId, words } from "./scope.ts";
@@ -34,7 +43,7 @@ export async function search(
   const queries = texts.map(words);
   const found = await vectors(ctx, texts, {
     thread: scope.thread,
-    ...(scope.in ? { space: scope.in } : {}),
+    ...usedBy(scope.in),
   });
   // Each memory, at its closest: by meaning to any of the texts, plus the words it shares with it.
   const best = new Map<string, Scored>();
@@ -57,26 +66,31 @@ export async function search(
     .slice(0, limit);
 }
 
+/** Where usage says it was: the one space that sees it, or the org. */
+const usedBy = (list?: Seen) => usedAt(list && (only(list) ?? ALL));
+
 /**
  * Writes a memory, or updates the one it repeats (as similar as `SAME`, or
  * named by `id`). Returns what it did, in words for the agent.
  */
 export async function keep(
-  ctx: Pick<Context, "db" | "resources" | "call">,
+  ctx: Pick<Context, "db" | "resources" | "call" | "as" | "actor">,
   entry: {
     text: string;
     about: string;
     core?: boolean;
     by: string;
     source?: Memory["source"];
+    /** Where it's learned (`ctx.in`, a message's `in`): whoever sees that sees it. */
     in?: string;
   },
   id?: string,
 ): Promise<string> {
   const memories = ctx.db.collection<Memory>("memory");
+  const list = entry.in ? await listOf(entry.in, ctx.as()) : undefined;
   const [embedding] = await vectors(ctx, [entry.text], {
     ...(entry.source?.thread ? { thread: entry.source.thread } : {}),
-    ...(entry.in ? { space: entry.in } : {}),
+    ...usedAt(entry.in),
   }) ?? [];
   const embedded = embedding ? { embedding } : settingsOf(ctx).embedder ? { unembedded: true } : {};
   let existing: Memory | null = id
@@ -86,11 +100,11 @@ export async function keep(
   if (!existing) {
     existing = embedding
       ? (await memories.nearest(embedding, {
-        // The same thing, learned in the same space: what's learned here stays here.
+        // The same thing, seen by the same: what's learned here stays here.
         filter: {
           about: entry.about,
           forgotten: { $exists: false },
-          ...(entry.in ? { in: entry.in } : {}),
+          ...(list ? { in: list } : {}),
         },
         limit: 1,
       })).find((m) => m._score >= SAME) ?? null
@@ -98,7 +112,7 @@ export async function keep(
         about: entry.about,
         text: entry.text,
         forgotten: { $exists: false },
-        ...(entry.in ? { in: entry.in } : {}),
+        ...(list ? { in: list } : {}),
       });
   }
   if (existing) {
@@ -107,7 +121,9 @@ export async function keep(
     ) {
       return `Already remembered [${existing._id}].`;
     }
-    await memories.updateOne({ _id: existing._id }, {
+    // One more people see than are here: its person says yes first.
+    await mustCoverChange(ctx as Context, existing.in ?? [], entry.text);
+    const { matchedCount } = await memories.updateOne({ _id: existing._id }, {
       $set: {
         text: entry.text,
         was: existing.text,
@@ -118,17 +134,23 @@ export async function keep(
       // What it said before is no longer what it's found by.
       $unset: embedding ? { unembedded: "" } : { embedding: "" },
     });
+    if (!matchedCount) return `Not changed: [${existing._id}] isn't yours to change here.`;
     return `Updated [${existing._id}]; it said: "${existing.text}".`;
   }
   const _id = shortId();
-  await memories.insertOne({
+  // What several spaces see is made by who may in each of them, but what's learned where they talk
+  // is everyone's there, as what they say is: whoever may write there has it kept.
+  const wide = !!entry.in && !spaceAt(entry.in);
+  if (wide) await must(ctx as Context, "write", entry.in!, "You can only read here.");
+  const kept = wide ? ctx.as(grant("memory.keep")).db.collection<Memory>("memory") : memories;
+  await kept.insertOne({
     _id,
     text: entry.text,
     about: entry.about,
     ...(entry.core ? { core: true } : {}),
     by: entry.by,
     ...(entry.source ? { source: entry.source } : {}),
-    ...(entry.in ? { in: entry.in } : {}),
+    ...(list ? { in: list } : {}),
     at: now(),
     ...embedded,
   } as Memory);

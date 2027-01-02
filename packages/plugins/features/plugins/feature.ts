@@ -1,5 +1,5 @@
 /**
- * Plugins: skills, agents, integrations, boards and routines that go
+ * Plugins: skills, agents, integrations, workflows and routines that go
  * together, installed in a space in one step, and what using them costs. A
  * plugin is a folder of text (`plugin.json`, `skills/`, `agents/`), so
  * making one takes no code, and an app writes none for any one of them.
@@ -16,12 +16,12 @@
  *   nobody changed is replaced, what someone did stays, with the plugin's own
  *   beside it to take; and one that reaches or charges more than what was
  *   agreed to waits for a yes to that version.
- * - **`plugin.remove`** takes away what it added, prices first. Boards, cards,
+ * - **`plugin.remove`** takes away what it added, prices first. Workflows, cards,
  *   documents and chats stay, and an agent or a skill someone changed.
- * - **For the whole org** (`plugin.install` in `*`, by its owners and
- *   admins): its skills and integrations are kept once, and its agents, with
- *   the app's it uses, work in every space and join new ones. A space turns
- *   it on for what it has its own of: its boards, routines and prices.
+ * - **For several spaces, or the whole org** (`plugin.install` in `*`, by
+ *   its owners and admins): one install, with one workflow where each space
+ *   has its own cards, and routines that run in each. Who has it changes with
+ *   `seen.set` (`plugin.seen`), and what it brought goes with it.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
  *   offers it and it's approved for them (and the app's beside it, when the
@@ -35,26 +35,27 @@
  *   registry, to one space. It waits for the org's owners and admins, who
  *   read it whole (`plugin.imported`) and say yes to that exact copy, naming
  *   the tools it may use (`plugin.approve`), or no (`plugin.refuse`). Then
- *   it's installed like any other: with no prices, boards or routines, its
+ *   it's installed like any other: with no prices, workflows or routines, its
  *   agents held to less for good. A newer version, found each day or by
  *   `plugin.check`, waits the same way.
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
- * - **The record** (`pluginInstall`) keeps the version and each part's id, in
- *   its space, and only these Actions write it.
+ * - **The record** (`pluginInstall`) keeps who has it, the version and each
+ *   part's id, and only these Actions write it.
  *
  * What a plugin may bring follows what the app has: agents with
- * `@pairz/team`, boards with `@pairz/work`, skills, routines and
+ * `@pairz/team`, workflows with `@pairz/work`, skills, routines and
  * integrations with Pairz's. One that needs what isn't there says so, and
  * isn't installed.
  *
  * Its front end is `pluginsWeb` (`@pairz/plugins/web`).
  *
  * ```ts
- * features: [models, chat, ...access, skills, routines, team, boards, plugins, app]
+ * features: [models, chat, ...access, skills, routines, team, workflows, plugins, app]
  * ```
  */
 import { byCollection, type Feature, forbidden, type Guard } from "pairz";
+import { reshapes } from "./lib/upgrade.ts";
 import type { PluginDefaults, Plugins } from "./contract.ts";
 
 /** Nobody reads or writes it from outside: Actions do, and say how to ask. */
@@ -80,7 +81,8 @@ export default {
     pluginStart: actionsOnly("Ask plugin.started what the org started with."),
   }),
   // Before a new org's timer: one with something on its record isn't new.
-  upgrades: ["plugin.before"],
+  upgrades: ["plugin.before", "plugin.upgradeInstalls"],
+  reshapes,
   // Offered by the name it's known by everywhere, so it's found by it.
   check({ resources }) {
     for (const [name, plugin] of Object.entries((resources.plugins ?? {}) as Plugins)) {

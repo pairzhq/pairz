@@ -77,7 +77,9 @@ test("serve: while it waits for the lease, requests are told it's starting; then
     try {
       let page: Awaited<ReturnType<typeof ask>> = "closed";
       for (let i = 0; i < 100 && page === "closed"; i++) {
-        page = await ask(`http://127.0.0.1:${port}/`, { headers: { accept: "text/html" } });
+        // As a browser opening a page (Node's fetch says "cors" of itself, whatever it asks for).
+        const headers = { accept: "text/html", "sec-fetch-dest": "document" };
+        page = await ask(`http://127.0.0.1:${port}/`, { headers });
         if (page === "closed") await sleep(50);
       }
       assert(page !== "closed", "it listens while it waits");

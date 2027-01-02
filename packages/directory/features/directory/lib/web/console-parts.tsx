@@ -1,7 +1,6 @@
 /**
- * What the console's tabs have in common, and the org page's Partner section:
- * asking the directory for what one lists (`useAsked`), doing something and
- * saying why it failed (`useAct`), a list with its wait, its retry and its
+ * What the console's tabs have in common, and Partner in the org's Settings:
+ * asking the directory for what one lists (`useAsked`), a list with its wait, its retry and its
  * empty state (`ConsoleList`), and a small form in a dialog (`FormDialog`).
  */
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -28,31 +27,6 @@ export function useAsked<T>(ready: boolean, ask: () => Promise<T>) {
     if (ready) void load();
   }, [ready]);
   return { answer, error, loading, load, setError };
-}
-
-/**
- * Doing something in a dialog: busy while it goes, and why it failed if it does (`said` puts it in
- * words). Another `subject` (what the dialog is about, or whether it's open) starts afresh.
- */
-export function useAct(subject: unknown, said: (error: unknown) => string = message) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    setBusy(false);
-    setError(undefined);
-  }, [subject]);
-  const act = async (run: () => Promise<unknown>, then: () => void) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await run();
-      then();
-    } catch (e) {
-      setError(said(e));
-      setBusy(false);
-    }
-  };
-  return { busy, error, act };
 }
 
 /** Why something failed, where it was tried. */

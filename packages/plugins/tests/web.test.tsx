@@ -8,8 +8,18 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setWords } from "pairz/web";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
+import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
-import type { Imported, ImportLeftWhy, Listed, Offer, Shown, Update } from "../contract.ts";
+import type {
+  Imported,
+  ImportLeftWhy,
+  Install,
+  Listed,
+  Offer,
+  Shown,
+  Update,
+} from "../contract.ts";
+import { pluginsWeb } from "../web.tsx";
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
 import { Asked } from "../features/plugins/lib/web/changing.tsx";
@@ -29,7 +39,7 @@ const listed: Listed = {
   description: "Zyx",
   version: "1.0.0",
   state: "offered",
-  adds: { agents: 2, skills: 1, boards: 1, routines: 1, integrations: 1, uses: 1 },
+  adds: { agents: 2, skills: 1, workflows: 1, routines: 1, integrations: 1, uses: 1 },
   charges: true,
 };
 
@@ -42,10 +52,11 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   state: "offered",
   manage: true,
   offered: true,
+  where: ["space", "org"],
   adds: {
     skills: [{ name: "triage", description: "Zyx" }],
     agents: [{ name: "Rex", description: "Zyx", tools: ["peek"] }],
-    boards: [{ name: "Jobs", columns: ["A", "B"], fields: [{ id: "pages", name: "Pp" }] }],
+    workflows: [{ name: "Jobs", columns: ["A", "B"], fields: [{ id: "pages", name: "Pp" }] }],
     routines: [{ name: "Vw" }],
   },
   reaches: {
@@ -113,6 +124,14 @@ const UPDATE: Update = {
     ],
     usual: [{ name: "b", title: "Bb", price: 0, per: "use" }],
   },
+};
+/** What the version it has hasn't added yet. */
+const REST: Update = {
+  version: "1.0.0",
+  adds: [{ part: "workflows/jobs", kind: "workflows", name: "Jobs" }],
+  changes: [],
+  drops: [],
+  keeps: [],
 };
 const OFFERS: Offer[] = [
   {
@@ -283,7 +302,7 @@ test("one from outside is read whole before a yes, as text, with what nobody see
 
 test("one from outside says so to everyone, whatever it calls itself", () => {
   assertStringIncludes(screen({ outside: "zz@s1", manage: false }), "From outside");
-  const list = (one: Listed) => html(<PluginList plugins={[one]} space="s1" />);
+  const list = (one: Listed) => html(<PluginList plugins={[one]} page="s1" />);
   assertStringIncludes(list({ ...listed, outside: "zz@s1" }), "From outside");
   assertFalse(list(listed).includes("From outside"));
 });
@@ -310,7 +329,7 @@ test("what a plugin says of itself shows in the app's words, where it gives them
     };
     for (
       const [drawn, words, times] of [
-        [html(<PluginList plugins={[listed]} space="s1" />), "Descreve", 1],
+        [html(<PluginList plugins={[listed]} page="s1" />), "Descreve", 1],
         [html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />), "Descreve", 1],
         // Its own, its agent's and its skill's.
         [screen(THERE), "Descreve", 3],
@@ -334,8 +353,8 @@ test("with every word replaced, plugins show no English of their own", () => {
   const restore = setWords(pseudoWords("plugins"));
   try {
     const all = [
-      html(<PluginList plugins={[listed]} space="*" />),
-      html(<PluginList plugins={[]} space="s1" />),
+      html(<PluginList plugins={[listed]} page="*" />),
+      html(<PluginList plugins={[]} page="s1" />),
       screen(),
       screen({ manage: false }),
       screen({ problems: ["X"] }),
@@ -347,12 +366,11 @@ test("with every word replaced, plugins show no English of their own", () => {
       screen({ ...THERE, offers: OFFERS }, "X"),
       html(
         <PluginList
-          plugins={[{ ...listed, state: "installed", newer: true }, {
+          plugins={[{ ...listed, state: "installed", in: ["s1"], newer: true }, {
             ...listed,
             plugin: "b",
-            everywhere: true,
           }]}
-          space="s1"
+          page="s1"
         />,
       ),
       screen({ outside: "zz@s1" }),
@@ -389,13 +407,10 @@ test("with every word replaced, plugins show no English of their own", () => {
         />,
       ),
       screen({ charges: [], reaches: { integrations: [], tools: [], agents: [] } }),
-      screen({ ...THERE, everywhere: true }),
-      screen({ ...THERE, everywhere: true, manage: false }),
-      screen({ everywhere: true }),
-      screen({ everywhere: true, manage: false }),
+      screen({ ...THERE, in: ["*"], manage: false }),
+      screen({ ...THERE, in: ["s1", "s2"], manage: false }),
+      screen({ ...THERE, update: REST }),
       screen({ manage: false }, undefined, "*"),
-      screen({ ...THERE, spaces: [] }, undefined, "*"),
-      screen({ ...THERE, spaces: ["A", "B"] }, undefined, "*"),
       html(<Choices plugins={[listed]} onPick={() => Promise.resolve()} />),
       html(<StartedWith started={{ plugins: [], others: [] }} call={never} />),
       html(
@@ -422,11 +437,10 @@ test("with every word replaced, plugins show no English of their own", () => {
         "reaches",
         "charges",
         "ask",
-        "everywhere",
         "introOrg",
-        "notOnHere",
         "orgChanges",
-        "onNowhere",
+        "othersChange",
+        "restNote",
         "startWith",
         "others",
       ]
@@ -439,10 +453,13 @@ test("with every word replaced, plugins show no English of their own", () => {
 });
 
 test("a plugin's numbers read as people say them", () => {
-  assertEquals(counted({ agents: 2, boards: 1, skills: 1 }), "2 agents, 1 skill, and 1 board");
+  assertEquals(
+    counted({ agents: 2, workflows: 1, skills: 1 }),
+    "2 agents, 1 skill, and 1 workflow",
+  );
   assertEquals(counted({ routines: 1, prices: 2 }), "1 routine");
   const { adds, charges } = shown();
-  assertEquals(charges.map((one) => chargeSaid(one, adds.boards)), [
+  assertEquals(charges.map((one) => chargeSaid(one, adds.workflows)), [
     "$5.00 + Pp × $0.40 for each one, at most $20.00",
     "No charge",
     "Follows what was used",
@@ -491,24 +508,22 @@ test("an installed one changes from its screen, by those who manage the space", 
   assertStringIncludes(beside, "Bring it back");
 });
 
-test("the whole org's: what a space turns on, who changes the rest, and where it's on", () => {
-  const ready = screen({ everywhere: true });
-  assertStringIncludes(ready, "Ready to turn on here");
-  assertStringIncludes(ready, ">Turn on here<");
+test("one that other spaces have too: who changes it, what it has still to add, and its pages", () => {
+  const all = screen({ ...THERE, in: ["*"], manage: false });
+  assertStringIncludes(all, "All spaces have it. The org&#x27;s owners and admins change it.");
+  assertFalse(all.includes(">Remove<"));
   assertStringIncludes(
-    screen({ everywhere: true, manage: false }),
-    "The whole org has it. Those who manage this space turn it on here.",
+    screen({ ...THERE, in: ["s1", "s2"], manage: false }),
+    "Other spaces have it too. Those who manage all of them change it.",
   );
-  assertStringIncludes(screen({ ...THERE, everywhere: true }), ">Turn off here<");
-  // Nothing of it is the space's own: only the org changes it.
-  const kept = screen({ ...THERE, everywhere: true, manage: false });
-  assertStringIncludes(kept, "Its owners and admins change it.");
-  assertFalse(kept.includes(">Turn off here<"));
+  assertFalse(screen({ ...THERE, in: ["s1"], manage: false }).includes("have it"));
+  const rest = screen({ ...THERE, in: ["*"], update: REST });
+  assertStringIncludes(rest, "It hasn&#x27;t added all it has: Jobs (Workflow).");
+  assertStringIncludes(rest, ">Add the rest<");
   const org = screen(
     {
       ...THERE,
-      everywhere: true,
-      spaces: ["Kitchen", "Shop"],
+      in: ["*"],
       reaches: {
         ...shown().reaches,
         integrations: [{ ...shown().reaches.integrations[0], id: "srv" }],
@@ -517,12 +532,31 @@ test("the whole org's: what a space turns on, who changes the rest, and where it
     undefined,
     "*",
   );
-  for (
-    const words of [
-      "On in Kitchen and Shop",
-      ">Remove<",
-      'href="/?to=rex"',
-      'href="/org?tab=integrations&amp;item=srv"',
-    ]
-  ) assertStringIncludes(org, words);
+  for (const words of [">Remove<", 'href="/?to=rex"', 'href="/org?tab=tools&amp;item=srv"']) {
+    assertStringIncludes(org, words);
+  }
+});
+
+test("at a glance on the org's Overview: what all spaces have, the latest first; nothing with none", () => {
+  const glance = pluginsWeb.views!["plugins.glance"]!;
+  const drawn = (records: Partial<Install>[]) => {
+    const asked: unknown[] = [];
+    const ctx = {
+      db: {
+        collection: () => ({
+          find: (...given: unknown[]) => {
+            asked.push(given);
+            return { status: "ready", value: records };
+          },
+        }),
+      },
+    } as unknown as ViewContext<ReactNode>;
+    return { markup: html(glance({ _id: "*" }, ctx) as ReactNode), asked };
+  };
+  const at = "2026-11-01T00:00:00.000Z";
+  const { markup, asked } = drawn([{ _id: "r1", plugin: "reviews", title: "Reviews", at }]);
+  assertEquals(asked, [[{ in: "*", state: "installed" }, { sort: { at: -1 } }]]);
+  assertStringIncludes(markup, 'href="/org?tab=plugins&amp;item=reviews"');
+  assertStringIncludes(markup, "Reviews");
+  assertEquals(drawn([]).markup, "");
 });

@@ -12,7 +12,7 @@ import { type Actor, defineAction } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import { deskIn } from "../lib/desks.ts";
 import { hash, secret } from "../lib/secret.ts";
-import { may, nameOf, namesFor } from "../../spaces/contract.ts";
+import { may, nameOf, namesFor, spaceAt } from "../../spaces/contract.ts";
 
 export default defineAction({
   // No `allow`: only the system (another feature's Action) makes computers this way.
@@ -26,7 +26,7 @@ export default defineAction({
     const owner: Actor = { kind: "person", id: input.owner };
     const space = input.in ??
       (await ctx.as(owner).call<{ space: string }>("space.personal", {})).space;
-    if (input.in && !await may(ctx.as(owner), "write", space)) {
+    if (input.in && !(spaceAt(space) && await may(ctx.as(owner), "write", space))) {
       const named = nameOf(input.owner, await namesFor(ctx, [input.owner]));
       throw Object.assign(new Error(`${named} can't work in this space.`), {
         code: "forbidden",

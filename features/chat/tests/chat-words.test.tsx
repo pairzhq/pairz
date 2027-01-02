@@ -47,7 +47,7 @@ const thread = (id: string, more: Partial<Listed> = {}): Listed =>
     _id: id,
     title: "Plan the week",
     at,
-    in: "s1",
+    in: ["s1"],
     agents: ["maya"],
     messages: 3,
     last: "Sounds good",

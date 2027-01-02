@@ -16,14 +16,11 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.addAnAgentNote` | Agents work for whoever asks them, and reach only what that person can. |
 | `team.addAnAgentTitle` | Add an agent to {place} |
 | `team.addAnAgentTo` | Add an agent to {place}… |
-| `team.addNamedNote` | It works there at once, as an editor. |
+| `team.addNamedNote` | It works there at once. |
 | `team.addNamedTo` | Add {name} to a space… |
-| `team.addsAs` | Adds as |
-| `team.addToNote` | It works there at once, as an editor: it answers chats there and adds to them. |
+| `team.addToNote` | It works there at once: it answers chats there and adds to them. |
 | `team.addToSpace` | Add to a space |
 | `team.addToSpaceMenu` | Add to a space… |
-| `team.addToTeam` | Add to the team |
-| `team.addToTeamNamed` | Add {name} to the team |
 | `team.addToTitle` | Add {name} to… |
 | `team.agentsYouKnow` | Agents you know |
 | `team.allProviders` | All providers |
@@ -34,8 +31,8 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.archivedSpace` | {place} is archived: restore it to add agents. |
 | `team.askAgent` | Ask {name} |
 | `team.askHandle` | Ask {handle} in any chat here. |
-| `team.back` | Back |
-| `team.belongsHint` | {lets}. It belongs to {place}: those who manage it change it. |
+| `team.backToApps` | Back to as the app has it |
+| `team.belongsHint` | It works in {place}: those who manage it change it. |
 | `team.calledIn` | Called {handle} in chats |
 | `team.cancel` | Cancel |
 | `team.change` | Change |
@@ -73,6 +70,7 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.editNamed` | Edit {name} |
 | `team.effort` | {effort} effort |
 | `team.emoji` | Emoji |
+| `team.everySpace` | every space |
 | `team.fieldDoes` | What should it do? |
 | `team.fieldName` | Name |
 | `team.fillMyself` | Fill it in myself |
@@ -81,9 +79,11 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.findSpace` | Find a space |
 | `team.fromOutside` | From outside |
 | `team.goHome` | Go home |
+| `team.guestsAsk` | Guests can ask it, in their spaces' chats |
 | `team.instructions` | Instructions |
 | `team.instructionsEmptyHint` | Say its name and what it should do, and it can write them for you. |
 | `team.instructionsHint` | What it's told every time it works: who it is, what it does, and how it answers. |
+| `team.isReady` | {name} is ready |
 | `team.justYou` | Just you |
 | `team.keepsHandle` | It keeps its name in chats, @{handle}, whatever it's shown as. |
 | `team.keyNote` | Encrypted, and never shown again. All of this org's agents use it for {provider}, and {provider} charges your account. |
@@ -107,19 +107,16 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.kindLabel` | Kind of work |
 | `team.kindLike` | {kind} · like {agents} |
 | `team.knownIntro` | Agents you know, from the app and your spaces |
+| `team.knownIntroAll` | An agent you add here works in every space, and answers guests there too. |
 | `team.listEnd` | {rest} and {last} |
 | `team.listJoin` | ,  |
-| `team.madeElsewhere` | Made elsewhere |
-| `team.madeIn` | Made in {place} |
-| `team.madeInOther` | Made in another space |
 | `team.makeAnother` | Make another |
 | `team.makeAnswer` | Make it the default responder |
 | `team.makeAnswerIn` | Make it the default responder in {place} |
 | `team.makeNamedAnswer` | Make {name} the default responder |
 | `team.makeNamedAnswerIn` | Make {name} the default responder in {place} |
 | `team.managersAdd` | Those who manage {place} add agents to it. |
-| `team.managersChangeIt` | Those who manage {place} change it. |
-| `team.managersChangeItElsewhere` | Those who manage the space it belongs to change it. |
+| `team.managersChangeIt` | Those who manage every space it works in change it. |
 | `team.mediaAudio` | Audio |
 | `team.mediaImage` | Images |
 | `team.mediaPdf` | PDFs |
@@ -153,10 +150,8 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.notYourSpace` | This space isn't one of yours. |
 | `team.oneOfApps` | One of the app's agents |
 | `team.openPage` | Open its page |
-| `team.orgForm` | A new agent for the org |
-| `team.orgJoins` | It joins every space in the org, and every new one. |
 | `team.orgKey` | This org's key {hint} |
-| `team.orgsTeam` | Your org's team |
+| `team.orgsAgents` | The org's agents |
 | `team.otherEmoji` | Other |
 | `team.paidConnect` | Connect {plans} to use |
 | `team.paidCredits` | Credits · {price} |
@@ -174,19 +169,14 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.priceOwnKey` | No credits used: your key, at {price} |
 | `team.providerModels` | one: {count} model / other: {count} models |
 | `team.providers` | Providers |
-| `team.readsOnly` | It reads what's here for chats where it's an editor; it doesn't answer here. |
 | `team.readyToUse` | Ready to use |
 | `team.reasoning` | Reasoning |
 | `team.remove` | Remove |
-| `team.removeButton` | Remove |
-| `team.removeFromTeamMenu` | Remove from the team… |
-| `team.removeTeamTitle` | Remove {name} from the team? |
 | `team.replace` | Replace |
 | `team.responder` | Default responder |
 | `team.responderHere` | Default responder here |
+| `team.responderIn` | It's the default responder in {places}. |
 | `team.rewriteForMe` | Rewrite them for me |
-| `team.roleEditor` | Editor |
-| `team.roleViewer` | Viewer |
 | `team.save` | Save |
 | `team.saveChanges` | Save changes |
 | `team.sayNameFirst` | Say its name and what it should do first |
@@ -200,14 +190,16 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.startFromShort` | Start from it |
 | `team.startingFrom` | Starting from {name}. |
 | `team.startNewFrom` | Start a new agent from {name}… |
-| `team.teamAddBack` | You can add it back under Organization settings › Agents. |
-| `team.teamDeleted` | It's deleted: its instructions are gone. |
-| `team.teamLeaves` | {bold}, and won't join new ones. |
-| `team.teamLeavesBold` | It leaves every space in the org |
-| `team.teamSaidStays` | What it already said stays in its chats. |
+| `team.takeOutBack` | It can work again wherever you say, from this page or a space's Members. |
+| `team.takeOutButton` | Take it out |
+| `team.takeOutLeaves` | {bold}, and doesn't work in new ones. |
+| `team.takeOutLeavesBold` | It leaves every space in the org |
+| `team.takeOutMenu` | Take it out of every space… |
+| `team.takeOutSaid` | What it already said stays in its chats. |
+| `team.takeOutTitle` | Take {name} out of every space? |
 | `team.thinks` | Thinks |
 | `team.tierModel` | Its model comes from the tier each chat runs on. Change the tiers' models under {place}. |
-| `team.tierModelPlace` | Organization settings › Agents |
+| `team.tierModelPlace` | Organization settings › Models |
 | `team.tools` | Tools |
 | `team.toolsAll` | All |
 | `team.toolsChoose` | Choose |
@@ -221,10 +213,8 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.usesAppKey` | Uses the app's key |
 | `team.withOwnKey` | With your own key |
 | `team.worksHere` | @{id} · works here |
-| `team.worksIn` | Works in {count} |
-| `team.worksInAs` | Works in {place} as |
+| `team.worksIn` | Where it works |
 | `team.worksNow` | {name} works in {place} now |
-| `team.worksNowhere` | It doesn't work in any of your spaces. |
 | `team.worksNowNames` | one: {names} works in {place} now. / other: {names} work in {place} now. |
 | `team.writeForMe` | Write them for me |
 | `team.writingFor` | Writing {name}'s instructions… |
@@ -238,11 +228,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | Key | English |
 |---|---|
 | `tiers.add` | Add |
-| `tiers.addAgent` | Add an agent |
-| `tiers.addAgentAbout` | It works in every space in {org}, and every new one. |
-| `tiers.addAgentAboutMine` | It works in every space of yours, and every new one. |
-| `tiers.addAgentTitle` | Add an agent to the team |
-| `tiers.addBack` | Add back |
 | `tiers.addBackTier` | Add back {tier} |
 | `tiers.addFallback` | Add a fallback |
 | `tiers.addKind` | Add a kind of work |
@@ -255,7 +240,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.backToPlan` | Back to your plan's default |
 | `tiers.badgeChanged` | Changed |
 | `tiers.badgeDefault` | Default |
-| `tiers.badgeOrgs` | Your org's |
 | `tiers.badgePlan` | Plan's |
 | `tiers.badgeYours` | Yours |
 | `tiers.billing` | Billing |
@@ -287,7 +271,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.deleteTier` | Delete |
 | `tiers.doneSaid` | New chats use {tier} from now on. |
 | `tiers.duplicate` | Duplicate… |
-| `tiers.edit` | Edit |
 | `tiers.effortHigh` | high effort |
 | `tiers.effortLow` | low effort |
 | `tiers.effortMax` | max effort |
@@ -327,7 +310,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.noCreditsMore` | Choose a plan or add credits for your agents to start working. |
 | `tiers.noFallback` | Nothing: if it fails, the reply fails. |
 | `tiers.noPlanFallback` | None: the agent's own models on credits. |
-| `tiers.notOnTeam` | Not on your team |
 | `tiers.nowMore` | Anyone can switch a chat's tier as they write, and spaces can set their own. |
 | `tiers.nowOrg` | New chats use {tier}, your org's default. |
 | `tiers.nowPlan` | New chats use {tier}, your plan's default. |
@@ -335,7 +317,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.onlyRunnersFixed` | Only the org's owners and admins change these, and every chat runs on the default. |
 | `tiers.onlyRunnersHere` | Only the org's owners and admins change these. You can switch a chat's tier as you write. |
 | `tiers.onPlans` | on your plans · model $0 |
-| `tiers.onTier` | {model} on {tier} |
 | `tiers.ownersChoose` | Your org's owners and admins choose this. |
 | `tiers.perMessage` | a message |
 | `tiers.perReply` | a reply |
@@ -351,12 +332,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.providerChatgpt` | your ChatGPT plan |
 | `tiers.recommended` | Recommended |
 | `tiers.remove` | Remove |
-| `tiers.removeBack` | You can add it back from this page. |
-| `tiers.removeDeletes` | This deletes it. |
-| `tiers.removeFromTeam` | Remove from the team |
-| `tiers.removeSaid` | {name} leaves every space in {org} and won't join new ones. What it already said stays in its chats. |
-| `tiers.removeSaidMine` | {name} leaves every space of yours and won't join new ones. What it already said stays in its chats. |
-| `tiers.removeTitle` | Remove {name} from the team? |
 | `tiers.replies` | one: {count} reply / other: {count} replies |
 | `tiers.save` | Save |
 | `tiers.spaceAsOrg` | As the org's default. |
@@ -366,11 +341,9 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.spaceStartsOn` | New chats here start on {tier} |
 | `tiers.spaceSwitch` | Anyone can switch a chat's tier as they write. |
 | `tiers.startsFrom` | Starts from |
+| `tiers.tab` | Models |
 | `tiers.takeAway` | Take away |
 | `tiers.takenAway` | Taken away: |
-| `tiers.teamAbout` | Every space in {org} starts with these agents. Each does a kind of work, and the tier gives it its model. |
-| `tiers.teamAboutMine` | Every space of yours starts with these agents. Each does a kind of work, and the tier gives it its model. |
-| `tiers.teamTitle` | Your team |
 | `tiers.then` | then {names} |
 | `tiers.tierModels` | {tier}'s models |
 | `tiers.tierMore` | {tier}: more |

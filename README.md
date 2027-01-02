@@ -151,7 +151,7 @@ ana sees: Tue 10:00, Wed 15:00
 
 ## Install and run
 
-Start a new app with `npx pairz@1.0.0-rc.135 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.136 init orders`. The starter includes the compiler, a
 feature, a web page and tests. [Start an app](docs/guides/the-compiler.md#start-an-app).
 
 To add the runtime to an existing project:
@@ -159,7 +159,7 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.135   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.136   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
@@ -172,7 +172,7 @@ Save the example as `salon.ts`, and run it with an OpenAI key:
 OPENAI_API_KEY=sk-… node salon.ts    # or bun salon.ts, or deno run -A salon.ts
 ```
 
-On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.135"`) so the
+On Deno, map the name `pairz` in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.136"`) so the
 imports read the same everywhere. Pairz runs on Node 24+, Deno 2.9+ and Bun, and it's built on web
 standards, for the browser too. Cloudflare Workers runs it with each unit's owner in a Durable
 Object (`pairz/workers`).
@@ -281,12 +281,12 @@ beside it (`pairz/features/chat/web`).
   it.
 - **Compute:** `computers`, people's own machines, where agents run commands once their person says
   yes.
-- **Product packages,** released with Pairz at its version: `@pairz/work` has `boards` for kanban
+- **Product packages,** released with Pairz at its version: `@pairz/work` has `workflows` for kanban
   and `documents` for Markdown whose saves are versions that merge. `@pairz/team` lets people make
-  agents (`team`) and pick their models (`tiers`). `@pairz/plugins` installs agents, skills, boards
-  and routines in a space in one step (`plugins`). `@pairz/directory` puts many orgs behind one
-  address. `@pairz/billing` stops an org at what it can spend (`credits`), and takes its payments
-  (`stripe`, `stripeWebhook`).
+  agents (`team`) and pick their models (`tiers`). `@pairz/plugins` installs agents, skills,
+  workflows and routines in a space in one step (`plugins`). `@pairz/directory` puts many orgs
+  behind one address. `@pairz/billing` stops an org at what it can spend (`credits`), and takes its
+  payments (`stripe`, `stripeWebhook`).
 - **Stores:** `memoryStore`, `sqliteStore` and `postgresStore`. One conformance suite holds them to
   the same behavior, so moving from memory to PostgreSQL changes one line. Blobs stay in the store,
   or go to files with `fileBlobs`, a bucket with `httpBlobs` or Google Cloud Storage with

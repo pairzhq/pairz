@@ -16,14 +16,14 @@ TypeScript modules.
 On Node 24 or newer:
 
 ```sh
-npx pairz@1.0.0-rc.135 init orders
+npx pairz@1.0.0-rc.136 init orders
 cd orders
 npm run dev
 ```
 
 `pairz init [dir]` uses an empty directory (the current one by default) and names the app after it:
 `init orders` makes the `orders` package. The app depends on the Pairz that made it or a later
-compatible one (`"pairz": "^1.0.0-rc.135"`). It installs the app's npm dependencies and runs the
+compatible one (`"pairz": "^1.0.0-rc.136"`). It installs the app's npm dependencies and runs the
 compiler. Open the address the server prints and sign in by name on this machine. The example shows
 how many orders await shipment. It uses an in-memory store.
 
@@ -56,18 +56,18 @@ Keep named queries with the collection they read.
 | `views/tool/ship_order.ts`       | Text View `tool:ship_order`                                                          |
 | `views/web/screen/orders.tsx`    | Web View `screen:orders`                                                             |
 | `views/terminal/orders.ts`       | Terminal View `orders`                                                               |
-| `resources/web/spaceTabs.ts`     | `resources.spaceTabs` of `orders-web`, which only the browser reads                  |
+| `resources/web/tabs.ts`          | `resources.tabs` of `orders-web`, which only the browser reads                       |
 | `resources/terminal/commands.ts` | `resources.commands` of `orders-terminal`                                            |
 | `feature.ts`                     | The feature's own fields, including `requires`, `guard`, `who`, `check` and `labels` |
 | `feature.web.ts`                 | `orders-web`'s own fields, such as `requires: ["web-shell"]`                         |
 
 An Action's filename has a dot in it (`order.ship.ts`). A View or a resource in a host's folder
 (`web/`, `terminal/`) goes only to the feature the compiler builds for that host (`orders-web`,
-`orders-terminal`). Put a resource that only the browser reads there: a space's tabs (`spaceTabs`),
-the command palette (`palette`), a conversation's tool Views (`toolViews`), `suggestions` and
-`welcome`. The server never loads it, and the app needs no feature of its own for it. A host's
-feature takes its own fields from `feature.web.ts` or `feature.terminal.ts`, as the server's does
-from `feature.ts`: a front end that draws in another feature's front end says so there
+`orders-terminal`). Put a resource that only the browser reads there: a page's tabs (`tabs`), the
+command palette (`palette`), a conversation's tool Views (`toolViews`), `suggestions` and `welcome`.
+The server never loads it, and the app needs no feature of its own for it. A host's feature takes
+its own fields from `feature.web.ts` or `feature.terminal.ts`, as the server's does from
+`feature.ts`: a front end that draws in another feature's front end says so there
 (`requires: ["web-shell"]`). A folder under a View's host supplies a colon in its name, including on
 Windows, and a folder under `routes/` a segment of its path: `routes/orders/open.ts` is the Route at
 `/orders/open`. A Route's file or folder named `[name]` is a parameter, `[...name]` the rest of the
@@ -414,7 +414,7 @@ resources. The compiler itself loads the declaration modules and calls `features
 handlers. Node loads the app's `tsx.ts` loader when present. Bun and Deno load TSX directly.
 
 Run `npx pairz gen` in an npm app. On Deno the entry is
-`deno run -A jsr:@pairz/pairz@1.0.0-rc.135/gen`. Pass `--check`, `--watch`, `--eject` or
+`deno run -A jsr:@pairz/pairz@1.0.0-rc.136/gen`. Pass `--check`, `--watch`, `--eject` or
 `init [dir]` after the entry. A JSR app maps `pairz` to the same JSR version in `deno.json`; it uses
 the same `package.json` imports for generated modules.
 
@@ -436,13 +436,15 @@ runs offline: the model on `"fake/echo"`, mail on the `console` adapter. Agents 
 
 `web.ts` holds a feature's `views/web/` Views and its `resources/web/` resources, and `terminal.ts`
 its `views/terminal/` and `resources/terminal/` ones. Everything else goes to `mod.ts`, the
-server's. A resource front ends read in the browser, such as spaces' `spaceTabs` and chat's
-`suggestions` and `welcome`, goes in `resources/web/`. `features/orders/resources/web/spaceTabs.ts`:
+server's. A resource front ends read in the browser, such as spaces' `tabs` and chat's `suggestions`
+and `welcome`, goes in `resources/web/`. `features/orders/resources/web/tabs.ts`:
 
 ```ts
 // A tab on each space's page (with spaces' front end), showing the `orders.space` View of
-// `views/web/orders.space.tsx`.
-export default { orders: { title: "Orders", view: "orders.space", icon: "file", order: 30 } };
+// `views/web/orders.space.tsx`. Without `for`, it's on the org's page too, for the whole org.
+export default {
+  orders: { title: "Orders", view: "orders.space", icon: "file", order: 30, for: "space" },
+};
 ```
 
 The browser gets it with the feature's `web.ts`: the app writes no feature of its own for it.
@@ -860,7 +862,7 @@ export { default } from "./add_task.ts";
 
 `resources/shared.ts`, `resources/agents.ts` and `feature.ts`. An agent gets the tools it lists in
 `tools`, and those that offer themselves (a tool's `offer`: every agent, some, or where it says).
-Some tools of Pairz's standard features offer themselves where they apply (boards', documents',
+Some tools of Pairz's standard features offer themselves where they apply (workflows', documents',
 memory's, routines', skills'), others are listed like an app's own (a computer's `terminal`, chat's
 `read_conversation`, webTools'); each feature's reference page says which:
 

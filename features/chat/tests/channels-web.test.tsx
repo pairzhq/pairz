@@ -68,7 +68,7 @@ const thread = (id: string, more: Partial<Listed> = {}): Listed =>
     _id: id,
     title: id,
     at,
-    in: "s1",
+    in: ["s1"],
     agents: [],
     messages: 2,
     ...more,
@@ -123,6 +123,7 @@ test("by default, nothing changes: New chat in the sidebar, on the rail and in a
   assertEquals(itemsOf(header).map((i) => i.label), [
     "Rename…",
     "Move to another space…",
+    "Details",
     "New chat",
   ]);
 });
@@ -144,7 +145,7 @@ test("with channels: no New chat in the sidebar, the rail or a channel's header"
   const drawn = html(header);
   assert(!drawn.includes("New chat"), drawn);
   // Its starter is neither moved nor archived: it's where the space opens.
-  assertEquals(itemsOf(header).map((i) => i.label), ["Rename…"]);
+  assertEquals(itemsOf(header).map((i) => i.label), ["Rename…", "Details"]);
   // Another channel is.
   const launch = Header({
     title: "launch",
@@ -158,6 +159,7 @@ test("with channels: no New chat in the sidebar, the rail or a channel's header"
   assertEquals(itemsOf(launch).map((i) => i.label), [
     "Rename…",
     "Move to another space…",
+    "Details",
     "Archive",
   ]);
 });
@@ -180,7 +182,9 @@ test("with channels, under a space: its channels by name, the starter first, the
     const before = viewCtx(CHATS, rows);
     recentView({ _id: "s1" }, before.ctx);
     assert(
-      before.asked.some((a) => JSON.stringify(a) === '["thread","recent",{"limit":5,"in":"s1"}]'),
+      before.asked.some((a) =>
+        JSON.stringify(a) === '["thread","recent",{"limit":5,"in":"s1","named":true}]'
+      ),
     );
   } finally {
     setWords({});
@@ -304,7 +308,7 @@ test("in Portuguese: canais", () => {
     // Channels drops the space's Chats tab, and Portuguese doesn't bring it back:
     // the channels live in the sidebar, as "canais".
     const resources = resourcesOf([chatWeb, chatChannels, chatChannelsPtBr]);
-    assertEquals((resources.spaceTabs as Record<string, unknown> | undefined)?.chats, undefined);
+    assertEquals((resources.tabs as Record<string, unknown> | undefined)?.chats, undefined);
     assertEquals(
       (resources.spaceSidebar as Record<string, { title: string }>).chats.title,
       "canais",

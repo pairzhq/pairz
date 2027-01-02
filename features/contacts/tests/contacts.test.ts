@@ -41,6 +41,7 @@ import { usage } from "../../usage/mod.ts";
 import { openTo, test, TEST_ACTOR, testWho, ticketFor } from "../../../testing/mod.ts";
 import { attached } from "../../chat/tests/fixtures/files.ts";
 import requestAccess from "../../spaces/resources/tools/request_access.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -148,7 +149,7 @@ const probe = defineFeature({
       run: (ctx, input: { in: string }) =>
         ctx.db.collection("memory").insertOne({
           _id: crypto.randomUUID(),
-          in: input.in,
+          in: [input.in],
           text: "Our margin is 12%",
           about: "everyone",
           by: "lead",
@@ -209,7 +210,7 @@ async function setup(fn: (s: Setup) => Promise<void>) {
   financeId = undefined;
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, memory, spaces, identity, contacts, probe, app],
+    features: [models, chat, memory, spaces, placed, identity, contacts, probe, app],
   });
   try {
     const { space: shop } = await runtime.call<{ space: string }>("space.create", {
@@ -621,11 +622,7 @@ test("staff's agents in a contact's chat read only what everyone there reaches, 
 
 test("a contact talks with whom its chat is with: naming another agent there changes nothing", async () => {
   await setup(async ({ runtime, shop, carla, carlas }) => {
-    await runtime.call("member.set", {
-      space: shop,
-      member: { kind: "agent", id: "ops" },
-      role: "editor",
-    }, { actor: ana });
+    await works(runtime, "ops", shop, ana);
     const { message } = await runtime.call<{ message: string }>("chat.send", {
       thread: carlas,
       text: "@ops open the books",
@@ -642,14 +639,14 @@ test("a contact talks with whom its chat is with: naming another agent there cha
 
 test("a document shared on its own is never a space; memories and people stay out of reach", async () => {
   await setup(async ({ runtime, shop, staff, carla, dani, read }) => {
-    // Bob sees Ana's chat on its own: he may read that chat, not a space of its key.
+    // Bob sees Ana's chat on its own: he may read that chat, not its space.
     await runtime.call("member.set", { space: staff, on: "thread", member: bob, role: "viewer" }, {
       actor: ana,
     });
     const can = (space: string) =>
       runtime.call<{ can: boolean }>("space.can", { space, verb: "read" }, { actor: bob })
         .then((r) => r.can);
-    assertEquals(await can(`thread:${staff}`), false);
+    assertEquals(await can(`thread:${staff}`), true);
     assertEquals(await can(shop), false);
     // A memory of the shop, and a person whose id is a contact's: neither reaches a contact.
     await runtime.call("test.remember", { in: shop });
@@ -721,7 +718,7 @@ test("a contact's own write, from its page or over REST, is refused as a write: 
   });
   const runtime = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, notes, testWho],
+    features: [models, chat, spaces, placed, identity, contacts, notes, testWho],
     transports: [{ type: "in-process", config: { topic } }],
   });
   const carla: Actor = { kind: "contact", id: "c-carla-01" };

@@ -5,13 +5,15 @@
  * for, unless the computer's owner keeps that to themselves, or the work is
  * platform staff's on a computer that isn't theirs: see `staffOn`). Agents
  * use a space's computers only in its conversations, and none when it has
- * none.
+ * none. A desk, and its folder, are one space's, so where more than one
+ * space sees the conversation there's none to use: what's in one's folder
+ * would be read out to the others.
  */
 import type { Actor, Context } from "../../../runtime/mod.ts";
 import { personOf, principalOf } from "../../../runtime/mod.ts";
 import type { Desk } from "../collections/desk.ts";
 import type { Scope } from "./workloads.ts";
-import { nameOf, namesFor } from "../../spaces/contract.ts";
+import { nameOf, namesFor, spaceAt } from "../../spaces/contract.ts";
 
 /** Where work goes: the desk, whom it's for, its scope, and how many computers the space has. */
 export type Where = {
@@ -20,6 +22,11 @@ export type Where = {
   scope: Scope;
   computers?: number;
 };
+
+/** What an agent is told where more than one space sees the conversation. */
+export const NO_ONE_SPACE = "There's no computer in this conversation: more than one space sees " +
+  "it, and a computer works for one space at a time, in that space's own folder. Do what needs " +
+  "one in a conversation of the space that has the computer, and say so to your person.";
 
 /** The desks a space's agents may use, the one they use first. */
 export async function desksIn(ctx: Context, space: string): Promise<Desk[]> {
@@ -93,6 +100,7 @@ export async function whereFor(
   if (!space) {
     return { missing: "This conversation isn't in a space, so there's no computer here." };
   }
+  if (!spaceAt(space)) return { missing: NO_ONE_SPACE };
   // Read as whoever acts: work somewhere its person doesn't reach has no computer there.
   if (!await ctx.db.collection("space").findOne({ _id: space }, { projection: { _id: 1 } })) {
     return { missing: "There's no computer for this conversation: it isn't one of yours." };

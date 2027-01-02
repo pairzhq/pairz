@@ -12,43 +12,33 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import {
-  go,
-  type PaletteGroup,
-  type PaletteItem,
-  type PaletteStep,
-} from "../../../../hosts/web/mod.ts";
+import { confirmStep, go, type PaletteGroup, type PaletteItem } from "../../../../hosts/web/mod.ts";
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import { localZone } from "../schedule.ts";
-import { routinePath, routinesTab, threadPath, whenSaid } from "./routines.ts";
+import { routinePath, routinesTab, whenSaid } from "./routines.ts";
+import { threadPath } from "../../../chat/contract.ts";
+import { say } from "./words.ts";
+import { ALL, aroundOf, backTo, makesAt } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-const placeName = (p: Pick<Place, "name" | "kind">) => p.kind === "personal" ? "Personal" : p.name;
 
 /** Deleting a routine, once they've read what it means; then its space's routines. */
-const deleteStep = (r: Routine, call: Call): PaletteStep => ({
-  title: `Delete “${r.name}”?`,
-  confirm: true,
-  note: "It stops running, and its runs go. The chats it posted in stay.",
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "routine:delete",
-        label: "Delete it",
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("routine.delete", { routine: r._id });
-          go(routinesTab(r.in));
-        },
+const deleteStep = (r: Routine, at: string, call: Call) =>
+  confirmStep({
+    key: "routine:delete",
+    title: `Delete “${r.name}”?`,
+    note: "It stops running, and its runs go. The chats it posted in stay.",
+    yes: {
+      label: "Delete it",
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("routine.delete", { routine: r._id });
+        go(routinesTab(at));
       },
-      { key: "routine:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 export const routinePaletteView = (
   _: unknown,
@@ -59,14 +49,15 @@ export const routinePaletteView = (
   const opened = page.kind === "routine" && page.id
     ? ctx.db.collection<Routine>("routine").findOne({ _id: page.id }).value
     : null;
-  const here = opened?.in ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const around = aroundOf(ctx);
+  const asked = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
+  const here = opened && around ? backTo(opened.in, asked, around.places) ?? ALL : asked;
   const listed = here
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: here }).value
     : [];
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
-  if (opened === undefined || !places || !listed || !starts) return null;
-  const place = places.find((p) => p._id === here);
+  if (opened === undefined || !around || !listed || !starts) return null;
+  const place = around.places.find((p) => p._id === here);
   const zone = localZone();
   const groups: PaletteGroup[] = [];
   const open = opened ? listed.find((r) => r._id === opened._id) : undefined;
@@ -111,7 +102,7 @@ export const routinePaletteView = (
         key: "routine:chat",
         label: "Open its last chat",
         icon: "chat",
-        href: threadPath(open.last.thread, open.in),
+        href: threadPath(open.last.thread, place?._id),
       });
     }
     if (open.editable) {
@@ -120,13 +111,13 @@ export const routinePaletteView = (
         label: "Delete it…",
         icon: "trash",
         tone: "destructive",
-        step: deleteStep(open, ctx.call),
+        step: deleteStep(open, here!, ctx.call),
       });
     }
     groups.push({ title: "This routine", order: 10, items });
-  } else if (here && place) {
+  } else if (here && (place || here === ALL)) {
     groups.push({
-      title: "This space",
+      title: place ? "This space" : "The org",
       order: 10,
       items: [{
         key: "routine:tab",
@@ -153,7 +144,7 @@ export const routinePaletteView = (
       })),
     });
   }
-  if (here && place && place.can?.includes("write") && !place.archived) {
+  if (here && makesAt(around, here)) {
     groups.push({
       title: "Create",
       order: 40,
@@ -161,11 +152,11 @@ export const routinePaletteView = (
         key: "routine:new",
         label: "New routine…",
         icon: "refresh",
-        description: placeName(place),
+        ...(place ? { description: placeName(place) } : {}),
         keywords: ["routine", "schedule", "recurring", "every", "remind", "cron"],
         run: (palette) =>
           palette.dialog({
-            title: `New routine in ${placeName(place)}`,
+            title: place ? say("newFor", { place: placeName(place) }) : say("newRoutine"),
             description: "It asks an agent here on a schedule, as you.",
             view: "routine.new",
             item: { _id: here },

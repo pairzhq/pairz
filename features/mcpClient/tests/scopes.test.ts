@@ -48,6 +48,7 @@ import { test, TEST_ACTOR, testWho } from "../../../testing/mod.ts";
 import { mcpClient, type McpConnected, type McpPending } from "../mod.ts";
 import type { McpIntegration } from "../contract.ts";
 import { plainMcp } from "./fixtures/plainMcp.ts";
+import { placed, works } from "../../spaces/tests/placed.ts";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana"); // the org's owner
@@ -273,6 +274,7 @@ async function setup(
       models,
       chat,
       spaces,
+      placed,
       identity,
       contacts,
       accounts,
@@ -588,11 +590,7 @@ for (const [kind, store] of Object.entries(stores)) {
         }, { actor: who });
         resumeConnections.set(who.id, connection);
       }
-      await rt.call("member.set", {
-        space: launch,
-        member: { kind: "agent", id: "runner" },
-        role: "editor",
-      });
+      await works(rt, "runner", launch);
       const say = async (actor: Actor, text: string, thread?: string, replyTo?: string) => {
         const said = await rt.call<{ thread: string }>("chat.send", {
           ...(thread ? { thread } : { in: launch, to: ["runner"] }),
@@ -984,7 +982,7 @@ for (const [kind, store] of Object.entries(stores)) {
           mine: boolean;
           shared: boolean;
           owner: { id: string };
-          where: string;
+          in: string[];
           tools: { name: string; readOnly?: boolean }[];
         }[];
         manage: boolean;
@@ -998,11 +996,14 @@ for (const [kind, store] of Object.entries(stores)) {
       const tools = bobSees.connections[0].tools;
       assertEquals(tools.find((t) => t.name === "note")?.readOnly, false);
       assertEquals(tools.find((t) => t.name === "whoami")?.readOnly, true);
-      const anaSees = await rt.call<Here>("mcp.here", {}, { actor: ana });
+      const anaSees = await rt.call<Here>("mcp.here", { space: launch }, { actor: ana });
       assertEquals(
-        anaSees.connections.map((c) => [c.connection, c.where]).sort(),
-        [[here.connection, "Launch"], [mine.connection, "Personal"]].sort(),
+        anaSees.connections.map((c) => [c.connection, ...c.in]).sort(),
+        [[here.connection, launch], [mine.connection, "personal:ana"]].sort(),
       );
+      // The org's page has what its spaces see, not what's in anyone's Personal space.
+      const all = await rt.call<Here>("mcp.here", { space: "*" }, { actor: ana });
+      assertEquals(all.connections.map((c) => c.connection), [here.connection]);
       assertEquals(
         (await rt.call<Here>("mcp.here", { space: launch }, { actor: ana })).manage,
         true,
@@ -1345,11 +1346,7 @@ for (const [kind, store] of Object.entries(stores)) {
         await code(run(rt, launch, "gus", CALL, { name: "pay_refund_payment" })),
         "not_offered",
       );
-      await rt.call("member.set", {
-        space: launch,
-        member: { kind: "agent", id: "runner" },
-        role: "editor",
-      });
+      await works(rt, "runner", launch);
       for (const [who, token] of tokens) {
         const { routine } = await rt.call<{ routine: string }>("routine.create", {
           in: launch,
@@ -1396,11 +1393,7 @@ for (const [kind, store] of Object.entries(stores)) {
       for (const [who, token] of [[ana, "anas-token"], [bob, "bobs-token"]] as const) {
         await rt.call("mcp.connect", { server, token }, { actor: who });
       }
-      await rt.call("member.set", {
-        space: launch,
-        member: { kind: "agent", id: "runner" },
-        role: "editor",
-      });
+      await works(rt, "runner", launch);
       for (const [who, token] of [[bob, "bobs-token"], [ana, "anas-token"]] as const) {
         const { routine } = await rt.call<{ routine: string }>("routine.create", {
           in: launch,
@@ -1483,7 +1476,7 @@ for (const [kind, store] of Object.entries(stores)) {
       );
       const after = await rt.call<{ connections: { name: string; status: string }[] }>(
         "mcp.here",
-        {},
+        { space: "personal:ana" },
         { actor: ana },
       );
       assertEquals(
@@ -1525,7 +1518,10 @@ for (const [kind, store] of Object.entries(stores)) {
     try {
       type Row = { connection: string; name: string; status: string; reason?: string };
       const rows = async () =>
-        (await rt.call<{ connections: Row[] }>("mcp.here", {}, { actor: ana })).connections;
+        (await rt.call<{ connections: Row[] }>("mcp.here", { space: "personal:ana" }, {
+          actor: ana,
+        }))
+          .connections;
       // No client of its own, at a server that registers none: said, and nothing kept as connected.
       const said = await rt.call("mcp.connect", { url: LISTS_OPENLY, name: "gmail" }, {
         actor: ana,
@@ -1584,7 +1580,10 @@ for (const [kind, store] of Object.entries(stores)) {
         hasSecret?: boolean;
       };
       const rows = async (actor: Actor) =>
-        (await rt.call<{ connections: Row[] }>("mcp.here", {}, { actor })).connections;
+        (await rt.call<{ connections: Row[] }>("mcp.here", { space: `personal:${actor.id}` }, {
+          actor,
+        }))
+          .connections;
       const signIn = async (started: McpConnected, code: string) => {
         const at = new URL(started.authorize!);
         const before = reached.length;

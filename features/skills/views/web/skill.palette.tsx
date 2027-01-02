@@ -11,42 +11,30 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import {
-  go,
-  type PaletteGroup,
-  type PaletteItem,
-  type PaletteStep,
-} from "../../../../hosts/web/mod.ts";
+import { confirmStep, go, type PaletteGroup, type PaletteItem } from "../../../../hosts/web/mod.ts";
 import type { Shown } from "../../lib/skills.ts";
 import { skillPath, skillsTab } from "../../lib/web/skills.ts";
+import { mayIn, type Place } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-const placeName = (p: Pick<Place, "name" | "kind">) => p.kind === "personal" ? "Personal" : p.name;
 
 /** Deleting a skill, once they've read what it means; then its space's skills. */
-const deleteStep = (skill: Shown, space: string, call: Call): PaletteStep => ({
-  title: `Delete ${skill.name}?`,
-  confirm: true,
-  note: "Agents here no longer see it. Chats that used it stay as they are.",
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "skill:delete",
-        label: `Delete ${skill.name}`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("skill.delete", { skill: skill._id });
-          go(skillsTab(space));
-        },
+const deleteStep = (skill: Shown, space: string, call: Call) =>
+  confirmStep({
+    key: "skill:delete",
+    title: `Delete ${skill.name}?`,
+    note: "Agents here no longer see it. Chats that used it stay as they are.",
+    yes: {
+      label: `Delete ${skill.name}`,
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("skill.delete", { skill: skill._id });
+        go(skillsTab(space));
       },
-      { key: "skill:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 const skillPaletteView = (
   _: unknown,
@@ -59,12 +47,14 @@ const skillPaletteView = (
   const listed = ctx.db.collection("skill").query<Shown[]>("list", here ? { in: here } : {}).value;
   if (!places || !listed) return null;
   const place = places.find((p) => p._id === here);
-  const manage = !!place?.can?.includes("manage") && !place.archived;
+  const manage = mayIn(place, "manage");
+  // Only this space's: one others see too is changed on its page, by who may in each.
+  const own = (s: Shown) => manage && s.in?.join() === here;
   const groups: PaletteGroup[] = [];
   const open = page.kind === "skill" ? listed.find((s) => s._id === page.id) : undefined;
   if (open && here) {
     const items: PaletteItem[] = [];
-    if (manage && open.source === "space") {
+    if (own(open)) {
       items.push({
         key: "skill:edit",
         label: `Edit ${open.name}`,
@@ -75,11 +65,11 @@ const skillPaletteView = (
     }
     items.push({
       key: "skill:all",
-      label: `${placeName(place!)}'s skills`,
+      label: place ? `${placeName(place)}'s skills` : "Skills",
       icon: "tool",
       href: skillsTab(here),
     });
-    if (manage && open.source === "space") {
+    if (own(open)) {
       items.push({
         key: "skill:delete-step",
         label: `Delete ${open.name}…`,

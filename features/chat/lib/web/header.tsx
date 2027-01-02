@@ -1,5 +1,6 @@
 /**
- * A chat's header: what it's about, the space it's in (a link to its page),
+ * A chat's header: what it's about, the space it's in (a link to its page), or
+ * who sees it, when more do (its details, which say more, details.tsx),
  * and who's in it (agents as they're named, with their emoji); what the
  * chat offers beside it (`tools`: its staff notes' button); its menu, to
  * rename it, choose who answers there by default (responder.tsx), list its
@@ -25,6 +26,7 @@ import {
   Title,
 } from "../../../../hosts/web/mod.ts";
 import { archiveItem, type Archiving } from "./archive.tsx";
+import { Details, detailsItem, showDetails } from "./details.tsx";
 import { moveStep } from "./move.tsx";
 import { renameItem } from "./rename.tsx";
 import { responderItem } from "./responder.tsx";
@@ -41,6 +43,7 @@ export function Header(
     title,
     thread,
     space,
+    seen,
     people,
     fresh,
     call,
@@ -53,10 +56,13 @@ export function Header(
     made = true,
     responder,
     threads,
+    reads = false,
   }: {
     title: string;
     thread: string;
     space?: { _id: string; name: string; kind: string };
+    /** Who sees it, in a few words, when more than one space does: its details say more. */
+    seen?: ReactNode;
     people: Someone[];
     /** Where a new chat starts; none where people don't start them from a chat (channels). */
     fresh?: string;
@@ -74,6 +80,8 @@ export function Header(
     responder?: string[];
     /** Its threads, listed beside it from its menu. Without it, they aren't. */
     threads?: Threads;
+    /** They read here and don't write: its menu keeps what reading takes, and changes nothing. */
+    reads?: boolean;
     call: Call;
     /** Before its menu: what the chat offers beside it (its staff notes' button). */
     tools?: ReactNode;
@@ -87,10 +95,10 @@ export function Header(
   const shown = people.slice(0, 4);
   const personal = space?.kind === "personal";
   const items = [
-    ...(made ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
-    ...(responder ? [responderItem(thread, responder)] : []),
+    ...(made && !reads ? [renameItem({ thread, title, call, channel: named && !hangs })] : []),
+    ...(responder && !reads ? [responderItem(thread, responder)] : []),
     ...(threads ? [threadsItem(threads)] : []),
-    ...(starter || hangs ? [] : [
+    ...(starter || hangs || reads ? [] : [
       {
         label: say("moveToSpace"),
         icon: "move" as const,
@@ -98,7 +106,8 @@ export function Header(
           openPalette(moveStep({ thread, title, from: space?._id, call, open: true })),
       },
     ]),
-    ...(archive && !starter ? [archiveItem({ ...archive, thread, call })] : []),
+    ...(made ? [detailsItem(thread)] : []),
+    ...(archive && !starter && !reads ? [archiveItem({ ...archive, thread, call })] : []),
     ...(fresh ? [{ label: say("newChat"), icon: "compose" as const, href: fresh }] : []),
   ];
   return (
@@ -121,6 +130,17 @@ export function Header(
               {personal ? null : <Avatar name={space.name} kind="space" size={14} />}
               {personal ? say("personal") : space.name}
             </Chip>
+          )
+          : seen
+          ? (
+            <button
+              type="button"
+              className="chat-seen"
+              title={say("openDetails")}
+              onClick={() => showDetails(thread)}
+            >
+              {seen}
+            </button>
           )
           : null}
       </div>
@@ -164,6 +184,7 @@ export function Header(
         )
         : null}
       {items.length ? <Menu label={say("chatMore")} align="end" items={items} /> : null}
+      {made ? <Details thread={thread} title={title} /> : null}
     </header>
   );
 }

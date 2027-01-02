@@ -1,10 +1,12 @@
 /**
- * A space's skills (kind `skills`: its Skills tab, item `{ _id }`, the
- * space): those made there, then the org's own and the app's, each by its name, what it's
- * for and its files, opening its page. Those who manage the space write a
- * new one (from a SKILL.md, or field by field) and change or delete theirs
- * from each one's menu; everyone else reads them. With none at all, it says
- * what a skill is, and how to make one. In a side panel, the same, compact.
+ * A place's skills (kind `skills`: the Skills tab, item `{ _id }`, a space,
+ * or `*`, the org, which lists those of every space its reader sees): those
+ * some spaces see, those all do, and the app's, each by its name, what it's
+ * for, its files and who sees it, opening its page. Those who manage the
+ * place write a new one (from a SKILL.md, or field by field) and change or
+ * delete theirs from each one's menu; everyone else reads them. With none at
+ * all, it says what a skill is, and how to make one. In a side panel, the
+ * same, compact.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -25,25 +27,23 @@ import {
 import type { Shown } from "../../lib/skills.ts";
 import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
-import { blank, matches, skillPath } from "../../lib/web/skills.ts";
+import { blank, matches, skillPath, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
+import { type Around, aroundOf, makesAt, ORG, tabOf } from "../../../spaces/contract.ts";
+import { placeName, SeenTag } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-/** What a space is called where it shows: yours is "Personal". */
-const placeName = (p: Pick<Place, "name" | "kind">) => p.kind === "personal" ? "Personal" : p.name;
 
 /** Past this many, a search shows. */
 const SEARCHED = 6;
 
 const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  const listed = ctx.db.collection("skill").query<Shown[]>("list", { in: space }).value;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const { place, from } = tabOf(item, ctx);
+  const listed = ctx.db.collection("skill").query<Shown[]>("list", { in: from }).value;
+  const around = aroundOf(ctx);
   const compact = ctx.hints.mode === "panel";
   const style = <style href="skills-web" precedence="pairz">{STYLE}</style>;
-  if (!listed || !places) {
+  if (!listed || !around) {
     return (
       <div className="skills" aria-busy="true">
         {style}
@@ -51,39 +51,44 @@ const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactN
       </div>
     );
   }
-  const place = places.find((p) => p._id === space);
   return (
     <>
       {style}
       <Skills
-        space={space}
-        where={place ? placeName(place) : "this space"}
-        manage={!!place?.can?.includes("manage") && !place.archived}
+        ctx={ctx}
+        space={place}
+        here={from}
+        around={around}
         skills={listed}
         compact={compact}
-        call={ctx.call}
       />
     </>
   );
 };
 
 function Skills(
-  { space, where, manage, skills, compact, call }: {
+  { ctx, space, here, around, skills, compact }: {
+    ctx: ViewContext<ReactNode>;
     space: string;
-    /** The space's name, as it's shown. */
-    where: string;
-    manage: boolean;
+    /** Whose are listed: the place's, or, in the org, a space's that's picked. */
+    here: string;
+    around: Around;
     skills: Shown[];
     compact: boolean;
-    call: Call;
   },
 ): ReactNode {
+  const call: Call = ctx.call;
+  const org = space === ORG;
+  const place = around.places.find((p) => p._id === space);
+  // Its name, as it's shown.
+  const where = org ? "a space" : place ? placeName(place) : "this space";
+  const manage = makesAt(around, space, "manage");
   const [search, setSearch] = useState("");
   const [writing, setWriting] = useState(false);
   const [deleting, setDeleting] = useState<Shown>();
   const shown = skills.filter((s) => matches(s, search));
   const made = shown.filter((s) => s.source === "space");
-  const org = shown.filter((s) => s.source === "org");
+  const everywhere = shown.filter((s) => s.source === "org");
   const app = shown.filter((s) => s.source === "app");
   const write = () => setWriting(true);
   const form = (
@@ -91,7 +96,7 @@ function Skills(
       open={writing}
       onClose={() => setWriting(false)}
       size="lg"
-      title={`New skill in ${where}`}
+      title={org ? "New skill" : `New skill in ${where}`}
       description="Agents here see its name and what it's for, and read the rest when a task fits."
     >
       {writing
@@ -99,7 +104,7 @@ function Skills(
           <SkillForm
             space={space}
             was={blank()}
-            call={call}
+            ctx={ctx}
             compact
             done={(skill) => {
               setWriting(false);
@@ -151,7 +156,7 @@ function Skills(
   const row = (s: Shown) => {
     const items: (MenuItem | "separator")[] = [
       { label: "Open", icon: "external", href: skillPath(s._id, space) },
-      ...(manage && s.source === "space"
+      ...(s.in && theirs(s.in, around)
         ? [
           { label: "Edit", icon: "pencil" as const, href: skillPath(s._id, space, true) },
           "separator" as const,
@@ -175,6 +180,7 @@ function Skills(
             <span className="skills-row-what">{s.description}</span>
           </span>
           <span className="skills-row-meta">
+            {s.in ? <SeenTag value={s.in} here={here} /> : null}
             {s.files.length
               ? <span>{s.files.length} file{s.files.length === 1 ? "" : "s"}</span>
               : <span>Instructions only</span>}
@@ -188,13 +194,30 @@ function Skills(
     );
   };
 
+  const add = (
+    <button type="button" className="skills-add" onClick={write}>
+      <span className="skills-add-plus">
+        <Icon name="plus" size={16} />
+      </span>
+      <span className="skills-row-text">
+        <span className="skills-add-say">
+          Write a skill of your own
+        </span>
+        <span className="skills-row-what">
+          Or bring a SKILL.md you have: drop it in, upload its folder, or paste it.
+        </span>
+      </span>
+    </button>
+  );
+
   return (
     <div className={`skills${compact ? " skills-compact" : ""}`}>
       {compact ? null : (
         <div className="skills-head">
           <p className="skills-intro">
-            Know-how agents read only when a task needs it. Each agent here sees these names and
-            what they're for.
+            Know-how agents read only when a task needs it. {org
+              ? "Agents see the names of those their space sees, and what they're for."
+              : "Each agent here sees these names and what they're for."}
           </p>
           {manage
             ? (
@@ -225,35 +248,22 @@ function Skills(
           </div>
         )
         : null}
-      {made.length || (!search && manage)
+      {made.length || (!search && manage && !org)
         ? (
-          <section className="skills-group" aria-label={`Made in ${where}`}>
-            <h3>Made in {where}</h3>
-            {made.length
-              ? <ul className="skills-list">{made.map(row)}</ul>
-              : (
-                <button type="button" className="skills-add" onClick={write}>
-                  <span className="skills-add-plus">
-                    <Icon name="plus" size={16} />
-                  </span>
-                  <span className="skills-row-text">
-                    <span className="skills-add-say">Write a skill of your own</span>
-                    <span className="skills-row-what">
-                      Or bring a SKILL.md you have: drop it in, upload its folder, or paste it.
-                    </span>
-                  </span>
-                </button>
-              )}
+          <section
+            className="skills-group"
+            aria-label={org ? "In some spaces" : `Made in ${where}`}
+          >
+            <h3>{org ? "In some spaces" : `Made in ${where}`}</h3>
+            {made.length ? <ul className="skills-list">{made.map(row)}</ul> : add}
           </section>
         )
         : null}
-      {org.length
+      {everywhere.length || (!search && manage && org && !made.length)
         ? (
-          <section className="skills-group" aria-label="In every space">
-            <h3>
-              In every space <Badge variant="outline">The org's</Badge>
-            </h3>
-            <ul className="skills-list">{org.map(row)}</ul>
+          <section className="skills-group" aria-label="In all spaces">
+            <h3>In all spaces</h3>
+            {everywhere.length ? <ul className="skills-list">{everywhere.map(row)}</ul> : add}
           </section>
         )
         : null}
@@ -276,7 +286,6 @@ function Skills(
             onClose={() => setDeleting(undefined)}
             skill={deleting._id}
             name={deleting.name}
-            space={where}
             call={call}
           />
         )

@@ -3,7 +3,7 @@
  * integrations, boards, routines and what using them costs), installed in a
  * space in one step. One feature, `plugins`, beside Pairz's `chat` and
  * `spaces`, which it requires; what a plugin may bring follows what else the
- * app has: `@pairz/team` for agents, `@pairz/work` for boards.
+ * app has: `@pairz/team` for agents, `@pairz/work` for workflows.
  *
  * ```ts
  * import { plugins } from "@pairz/plugins";

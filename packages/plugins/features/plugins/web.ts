@@ -3,12 +3,12 @@
 // file, and run `pairz gen --package` (`--check` fails while it's stale).
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
-import resourceOrgSettings from "./resources/web/orgSettings.ts";
+import resourceOverview from "./resources/web/overview.ts";
 import resourceSpaceStarts from "./resources/web/spaceStarts.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceWelcome from "./resources/web/welcome.ts";
-import viewPluginsOrg from "./views/web/plugins.org.tsx";
-import viewPluginsSpace from "./views/web/plugins.space.tsx";
+import viewPluginsGlance from "./views/web/plugins.glance.tsx";
+import viewPluginsPlace from "./views/web/plugins.place.tsx";
 import viewPluginsStart from "./views/web/plugins.start.tsx";
 import viewPluginsWelcome from "./views/web/plugins.welcome.tsx";
 
@@ -16,16 +16,16 @@ export * from "./contract.ts";
 
 /**
  * Plugins' web front end, for the browser: a space's Plugins (spaces'
- * `spaceTabs`), with its skills and integrations as sections, which their
+ * `tabs`), with its skills and integrations as sections, which their
  * own features put there (`under: "plugins"`). The list says what each plugin
  * brings and where it stands; one opens on its own screen in place (`?item=`,
  * the web shell's items), with what it adds, reaches and charges. Those who
  * manage the space install it there, after a dialog that shows its prices;
  * once it's installed the screen
  * says what to do first and whom to ask. Every plugin has the same screens.
- * The org's page has the same list (the web shell's `orgSettings`), for its
- * owners and admins: installed there, one is the whole org's, and a space
- * turns on what it has its own of. Two more ask at the right moment: a new space, once it's named, may start
+ * The org's page has the same list, for everyone in it, and its owners and
+ * admins install there: one is then the whole org's, and a space turns on
+ * what it has its own of. Two more ask at the right moment: a new space, once it's named, may start
  * with one (spaces' `spaceStarts`), and chat's `welcome` has a step on what
  * the org started with: who came with it, what to do first, and the others
  * there are. An app says that step in its own words by patching its title:
@@ -44,14 +44,14 @@ export const pluginsWeb: Feature = defineFeature({
   name: "plugins-web",
   ...feature,
   resources: {
-    "orgSettings": resourceOrgSettings,
+    "overview": resourceOverview,
     "spaceStarts": resourceSpaceStarts,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "welcome": resourceWelcome,
   },
   views: {
-    "plugins.org": viewPluginsOrg,
-    "plugins.space": viewPluginsSpace,
+    "plugins.glance": viewPluginsGlance,
+    "plugins.place": viewPluginsPlace,
     "plugins.start": viewPluginsStart,
     "plugins.welcome": viewPluginsWelcome,
   },

@@ -156,8 +156,8 @@ export const LAYERS: Record<string, Placed | "skip"> = {
   usageWeb: standard,
   usageTerminal: standard,
   // Packages of their own.
-  boards: work,
-  boardsWeb: work,
+  workflows: work,
+  workflowsWeb: work,
   columnActions: work,
   columnActionsWeb: work,
   documents: work,

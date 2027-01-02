@@ -18,7 +18,7 @@ export default defineAction({
     await unpublish(ctx, found);
     const system = ctx.as().db;
     await system.collection("preview").deleteOne({ _id: found._id });
-    await system.collection("envVar").deleteMany({ space: found.space, app: found._id });
+    await system.collection("envVar").deleteMany({ in: found.space, app: found._id });
     const hosts = hostsOf(ctx);
     await hosts.releaseName?.(found._id);
     // Claimed by host before labels were names, on the domain of then.

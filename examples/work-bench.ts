@@ -55,7 +55,7 @@ const latest = (notes: { find: (...a: unknown[]) => unknown }, space?: string, l
 const app = defineFeature({
   name: "bench",
   // Notes keep labels: what a turn read elsewhere goes with what it writes (design/access.md).
-  resources: { shared: { note: { labels: true } } },
+  resources: { shared: { note: { labels: true } }, agents: { north: { default: true } } },
   collections: {
     note: defineCollection({
       schema: { type: "object", properties: { in: text, at: text, text }, required: ["in"] },
@@ -70,6 +70,15 @@ const app = defineFeature({
     }),
   },
   actions: {
+    // The spaces themselves: an agent works in those there are.
+    "bench.spaces": defineAction({
+      run: async (ctx) => {
+        const ids = Array.from({ length: SPACES }, (_, i) => `p${i}`);
+        await ctx.db.collection("space").insertMany(
+          ids.map((_id) => ({ _id, name: _id, kind: "shared" })),
+        );
+      },
+    }),
     "bench.fill": defineAction({
       input: { type: "object", properties: { from: { type: "number" } }, required: ["from"] },
       run: async (ctx, { from }) => {
@@ -131,16 +140,19 @@ const app = defineFeature({
 
 const runtime = await createRuntime({ store, features: [spaces, identity, contacts, app] });
 try {
+  await runtime.call("bench.spaces");
   for (let from = 0; from < SPACES * NOTES; from += 5_000) {
     await runtime.call("bench.fill", { from });
   }
   // The person in 500 spaces (every other one); the agent in all of them, as core agents are.
   await runtime.call("bench.join", { member: "person:ana", n: MINE, step: 2 });
-  await runtime.call("bench.join", { member: "agent:north", n: SPACES, step: 1 });
   await runtime.idle();
 
   const time = async (label: string, run: (i: number) => Promise<unknown>) => {
-    for (let i = 0; i < 20; i++) await run(-1 - i);
+    for (let i = 0; i < 20; i++) {
+      const found = await run(-1 - i);
+      if (Array.isArray(found) && !found.length) throw new Error(`${label}: read nothing`);
+    }
     const runs: number[] = [];
     for (let i = 0; i < RUNS; i++) {
       const t = performance.now();

@@ -2,16 +2,17 @@
  * Spaces and their members, as the web says them: a space's name (yours is
  * "Personal"), spaces in the sidebar's order, those archived apart, those
  * something can move to, who a member is (`person:ana`, `agent:maya`, a
- * space drawing on this one), members in the order a list shows them and
- * by kind, what each role lets (an agent's, its own words), and an
- * invitation in words.
+ * space drawing on this one), what each role lets (an agent's, its own words),
+ * an invitation in words, and what chat says of agents.
  */
-import type { Member, Reached, Space } from "../../contract.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
+import type { Counted, Member, Reached, Space } from "../../contract.ts";
 import { nameOf } from "../names.ts";
+import type { Seen } from "../seen.ts";
 import { say } from "./words.ts";
 
 /** Someone, as a space's name says them: their name, else an email's name part. */
-const short = (person: string, names: Record<string, string>) => {
+const short = (person: string, names: Record<string, string>): string => {
   const name = nameOf(person, names);
   return name.includes("@") ? name.split("@")[0] : name;
 };
@@ -25,7 +26,7 @@ export const spaceName = (
   space: Pick<Space, "name" | "kind" | "owner">,
   viewer?: string,
   names: Record<string, string> = {},
-) =>
+): string =>
   space.kind !== "personal"
     ? space.name
     : viewer && space.owner && space.owner !== viewer
@@ -107,36 +108,6 @@ export const ROLES = [
   },
 ] as const;
 
-/**
- * The roles an agent works in (never manager), editor first, each with what
- * it lets: an editor answers chats there and adds to what's there; a viewer
- * only reads it, for chats where it's an editor. Labels are read when shown,
- * so they follow the app's words.
- */
-export const AGENT_ROLES: readonly [
-  { readonly value: "editor"; readonly label: string; readonly lets: string },
-  { readonly value: "viewer"; readonly label: string; readonly lets: string },
-] = [
-  {
-    value: "editor",
-    get label() {
-      return say("roleEditor");
-    },
-    get lets() {
-      return say("agentEditorLets");
-    },
-  },
-  {
-    value: "viewer",
-    get label() {
-      return say("roleViewer");
-    },
-    get lets() {
-      return say("agentViewerLets");
-    },
-  },
-] as const;
-
 /** A role with its article, as a sentence says it: "an editor", "a viewer". */
 export const aRole = (role: string) => {
   const name = roleName(role).toLowerCase();
@@ -168,42 +139,23 @@ export const invitedNote = (emails: string[]) =>
 export const roleName = (role: string) =>
   ROLES.find((r) => r.value === role)?.label ?? role[0]?.toUpperCase() + role.slice(1);
 
-/** Members as a list shows them: you, then people by name, then agents, then spaces. */
-export function byMember(
-  members: Member[],
-  me?: string,
-  names: Record<string, string> = {},
-): Member[] {
-  const rank = (m: Member) => {
-    const who = whoOf(m.member);
-    if (who.kind === "person") return who.id === me ? 0 : 1;
-    return who.kind === "agent" ? 2 : 3;
-  };
-  return [...members].sort((a, b) =>
-    rank(a) - rank(b) ||
-    whoOf(a.member, names).name.localeCompare(whoOf(b.member, names).name, undefined, {
-      sensitivity: "base",
-    })
-  );
-}
-
-/**
- * Members by kind, as the Members tab lists them: people, agents, and spaces
- * drawing on this one. Others (developer keys) are other front ends' to show.
- */
-export function byKind(
-  members: Member[],
-): { people: Member[]; agents: Member[]; spaces: Member[] } {
-  const of = (kind: string) => members.filter((m) => whoOf(m.member).kind === kind);
-  return { people: of("person"), agents: of("agent"), spaces: of("space") };
-}
-
 /** The people among them. */
 export const peopleIn = (members: Member[]) =>
   members.filter((m) => whoOf(m.member).kind === "person");
 
-/** Whether `key` is the only one who manages the space: then they can't leave it unmanaged. */
-export const lastManager = (members: Member[], key: string) => {
-  const managers = members.filter((m) => m.role === "manager" && !m.on);
-  return managers.length === 1 && managers[0].member === key;
+/** What chat's `thread.agents` says of an agent: what it's shown as, does, where it works, and whether the app declares it. */
+export type AgentShown = {
+  name?: string;
+  icon?: string;
+  description?: string;
+  in?: Seen;
+  from?: "app" | "changed";
 };
+
+/** Who answers in a space, as `thread.agents` says, and what each agent asked about is. */
+export type Roster = { here: string[]; default: string[]; agents: Record<string, AgentShown> };
+
+/** Whether agents work in a space, or in any the person reads. */
+export const worked = ({ db }: Pick<ViewContext, "db">, space?: string): boolean =>
+  !!db.collection("member").query<Counted[]>("counts", space ? { in: space } : {}).value
+    ?.some((one) => one.agents);

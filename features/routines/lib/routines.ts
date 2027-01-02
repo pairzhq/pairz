@@ -13,7 +13,7 @@ import { SEND, sourcedTools, type Team, type Tool, toolsOf } from "../../chat/co
 import type { Routine } from "../collections/routine.ts";
 import { type About, calledOf, eventsOf, filled, names } from "./about.ts";
 import { localOf, nextRuns, type Schedule, type scheduleSchema, whenOf } from "./schedule.ts";
-import { may, nameOf, namesFor } from "../../spaces/contract.ts";
+import { ALL, allSee, nameOf, namesFor, type Seen, verbsAt } from "../../spaces/contract.ts";
 
 /** Routines' refusals, in words for whoever asked, a model included (public failures). */
 export const invalid = (message: string) => failure("invalid", message, { public: true });
@@ -112,9 +112,12 @@ export type ById = {
   routine: string;
 };
 
-/** Which chat a run about something posts in, where there's one for each document: its own. */
-export const keyOf = ({ post }: Pick<Routine, "post">, about: About): string | undefined =>
-  post === "card" ? about.ref?.id : undefined;
+/** Which chat a run posts in, where there's one for each space (`place`), or for each document. */
+export const keyOf = (
+  { post }: Pick<Routine, "post">,
+  place: string,
+  about?: About,
+): string | undefined => post === "same" ? place : post === "card" ? about?.ref?.id : undefined;
 
 /** The timer that runs a routine. */
 export const timerOf = (routine: string) => `routine:${routine}`;
@@ -126,36 +129,52 @@ export const asMaker = (ctx: Context, by: string): Context =>
     : ctx.as({ kind: "person", id: by });
 
 /**
- * A routine the caller may change: theirs, or one in a space they manage.
+ * A routine the caller may change: theirs, or one that only runs in spaces they manage.
  * Throws `invalid` when they can't see it, `forbidden` when they may only look.
  */
 export async function editable(ctx: Context, id: string): Promise<Routine> {
   const found = await ctx.db.collection<Routine>("routine").findOne({ _id: id });
   if (!found) throw invalid("No such routine here: it may have been deleted.");
-  if (found.by !== personOf(ctx.actor) && !await may(ctx, "manage", found.in)) {
+  if (found.by !== personOf(ctx.actor) && !await manages(ctx, found)) {
     const maker = nameOf(found.by, await namesFor(ctx, [found.by]));
     throw forbidden(
-      `Only ${maker}, who made "${found.name}", or those who manage its space change it.`,
+      `Only ${maker}, who made "${found.name}", or those who manage ${
+        found.in.includes(ALL) ? "the org" : found.in.length > 1 ? "all its spaces" : "its space"
+      } change it.`,
     );
   }
   return found;
 }
 
+/** Whether the caller manages every space a routine runs in. */
+export const manages = async (ctx: Context, routine: Pick<Routine, "in">): Promise<boolean> =>
+  (await verbsAt(ctx, routine.in)).has("manage");
+
 const teamIn = (ctx: Pick<Context, "db">, space: string) =>
   ctx.db.collection("thread").query<Team>("agents", { in: space });
+
+/** What's in every one of several: of each one's names, those all of them have. */
+export const inAll = <T>(each: Record<string, T>[]): Record<string, T> =>
+  Object.fromEntries(
+    Object.entries(each[0] ?? {}).filter(([name]) => each.every((one) => Object.hasOwn(one, name))),
+  );
 
 /**
  * The tools a routine may call in a space, as whoever sets it up could have an
  * agent do: those of the agents that answer there, and those the person's
  * connected servers offer (`ctx` acts as them, there). Never `send_message`,
  * which only a turn sends with. `event`: as work an event starts has them, with
- * none of the person's own apps.
+ * none of the person's own apps. In several spaces, those each of them has.
  */
 export async function toolsIn(
   ctx: Context,
-  space: string,
+  places: string | string[],
   event = false,
 ): Promise<Record<string, Tool>> {
+  if (typeof places !== "string") {
+    return inAll(await Promise.all(places.map((place) => toolsIn(ctx, place, event))));
+  }
+  const space = places;
   const team = await teamIn(ctx, space);
   const listed = new Set(team.here.flatMap((agent) => team.agents[agent]?.tools ?? []));
   const offered = (tool: Tool, name: string) =>
@@ -186,12 +205,13 @@ export const ownApp = (tool: string) =>
 export type Work = Pick<Routine, "text" | "agent" | "tool" | "routine">;
 
 /**
- * What a routine does, checked against what's in its space (`self`: the routine itself), as when
- * it runs (`schedule`) has it.
+ * What a routine seen by `list` does, checked against what's where it works (`place`: its space,
+ * or its own, for what all its spaces have; or each of them, for one being made), as when it runs (`schedule`) has it. `self`: the routine itself.
  */
 export async function worked(
   ctx: Context,
-  space: string,
+  place: string | string[],
+  list: Seen,
   work: Work,
   schedule: Schedule,
   self?: string,
@@ -204,9 +224,9 @@ export async function worked(
   }
   if (work.tool) {
     const { name, input = {} } = work.tool;
-    const tools = await toolsIn(ctx, space, schedule.kind === "event");
+    const tools = await toolsIn(ctx, place, schedule.kind === "event");
     if (!Object.hasOwn(tools, name)) {
-      const own = schedule.kind === "event" && Object.hasOwn(await toolsIn(ctx, space), name);
+      const own = schedule.kind === "event" && Object.hasOwn(await toolsIn(ctx, place), name);
       throw invalid(
         own ? ownApp(name) : `No tool "${name}" here: none of this space's agents has it.`,
       );
@@ -224,16 +244,25 @@ export async function worked(
   if (work.routine) {
     if (work.routine === self) throw invalid("A routine doesn't run itself.");
     const other = await ctx.db.collection<Routine>("routine").findOne({ _id: work.routine });
-    if (other?.in !== space) throw invalid("No such routine in this space to run.");
+    if (!other || !allSee(list, other.in)) {
+      throw invalid(
+        list.length > 1
+          ? "No such routine to run everywhere this one does."
+          : "No such routine in this space to run.",
+      );
+    }
     return { routine: work.routine };
   }
   if (!work.text?.trim() || !work.agent) {
     throw invalid("Say what it asks (text), and whom (agent).");
   }
-  const { here } = await teamIn(ctx, space);
-  if (!here.includes(work.agent)) {
+  const teams = await Promise.all([place].flat().map((one) => teamIn(ctx, one)));
+  const { agent } = work;
+  if (!teams.length || !teams.every(({ here }) => here.includes(agent))) {
     throw invalid(
-      `${work.agent} doesn't answer in this space: add it as an editor first, or pick another.`,
+      list.length > 1 || list.includes(ALL)
+        ? `${work.agent} doesn't answer in every space this runs in: pick one that does.`
+        : `${work.agent} doesn't answer in this space: add it as an editor first, or pick another.`,
     );
   }
   return { text: work.text.trim(), agent: work.agent };
@@ -243,7 +272,7 @@ export async function worked(
  * Throws unless what a schedule waits for can happen: the app lets each event it names start a
  * routine (`routineEvents`), and none of them says that what it answers to is `gone`.
  */
-export async function started(ctx: Context, space: string, schedule: Schedule): Promise<Schedule> {
+export async function started(ctx: Context, list: Seen, schedule: Schedule): Promise<Schedule> {
   if (schedule.kind !== "event") return schedule;
   const events = eventsOf(ctx.resources);
   const known = Object.entries(events).flatMap(([type, e]) => e ? [type] : []);
@@ -256,7 +285,7 @@ export async function started(ctx: Context, space: string, schedule: Schedule): 
     );
   }
   for (const gone of new Set(schedule.on.map((type) => events[type]?.gone))) {
-    const why = await gone?.({ in: space, schedule }, ctx);
+    const why = await gone?.({ in: list, schedule }, ctx);
     if (why) throw invalid(`${why} Bring it back, or change what starts the routine.`);
   }
   return schedule;

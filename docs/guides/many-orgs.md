@@ -64,12 +64,13 @@ const page = [
 ];
 
 // Each org's runtime, opened on its first use, closed after 30 minutes nobody used it.
-const orgs = runtimes(async (id) => {
+const orgs = runtimes(async (id, upgrading) => {
   const org = await dir.query<OrgInfo | null>("org.info", { org: id });
   if (!org) return undefined;
   return await createRuntime({
     store: await storeOf(org),
     features: [...features, ...page, directoryMember(dir, org)],
+    upgrading, // So the page people wait at says why, when a new release moves what's stored.
   });
 });
 
@@ -297,7 +298,9 @@ Whatever has one address for every org lives in the directory's runtime. Stripe'
 app's own pool of hosted computers connects to (the computer program's pool mode).
 
 In the browser, `directoryWeb` (from `@pairz/directory/web`) fills the web shell's `orgs` slot: the
-org switcher, the org's page and staff's console. Without it, the shell shows no orgs.
+org switcher and staff's console. Without it, the shell shows no orgs. The org's page, `/org`, is
+spaces' (`spacesWeb`), in an app of one org too: a space's page, of the whole org. Its tabs are the
+`tabs` resource's, and what's set for the org is in its Settings (`/org?tab=billing`).
 
 ## Examples
 

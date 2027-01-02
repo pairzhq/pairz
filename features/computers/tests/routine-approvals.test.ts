@@ -314,13 +314,6 @@ test("where a computer's owner answers, the yes is theirs, and only theirs", asy
       name: "Launch",
     }, { actor: ana });
     await join(s.rt, launch, bob, "editor", ana);
-    await s.rt.call(
-      "space.addMember",
-      { space: launch, member: "agent:assistant", role: "editor" },
-      {
-        actor: ana,
-      },
-    ).catch(() => {});
     await s.rt.call("computer.share", { computer: desk.computer, in: launch, answers: "owner" }, {
       actor: ana,
     });

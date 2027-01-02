@@ -14,7 +14,7 @@ feature Pairz ships has [a page of its own](reference/features.md), read from th
 
 ## Install
 
-Start a new app with `npx pairz@1.0.0-rc.135 init orders`. The starter includes the compiler, a
+Start a new app with `npx pairz@1.0.0-rc.136 init orders`. The starter includes the compiler, a
 feature, a web page and tests. Its `package.json` names the app `orders-app` whatever its folder,
 and pins `pairz` to the exact version that made it.
 [Start an app](guides/the-compiler.md#start-an-app).
@@ -24,18 +24,18 @@ To add the runtime to an existing project:
 ```sh
 npm install pairz@next                      # Node 24+ (npm, pnpm, yarn)
 bun add pairz@next                          # Bun
-deno add jsr:@pairz/pairz@^1.0.0-rc.135   # Deno 2.9+ (or `deno add npm:pairz@next`)
+deno add jsr:@pairz/pairz@^1.0.0-rc.136   # Deno 2.9+ (or `deno add npm:pairz@next`)
 ```
 
 Until 1.0, the release candidates are on npm's `next` tag, and a plain `npm install pairz` or
 `deno add jsr:@pairz/pairz` gets an older version. At 1.0, stable installs drop `@next` and the
 version.
 
-On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.135"`), and the imports
+On Deno, map the name in `deno.json` (`"pairz": "jsr:@pairz/pairz@^1.0.0-rc.136"`), and the imports
 read the same everywhere. 3 pieces need a package of their own, installed beside it: `esbuild` to
 bundle the page's code on Node (`bundle`), `@electric-sql/pglite` for PostgreSQL in the process, and
 `@types/react` for the front ends' types. A product's features are packages of their own too, at
-Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.135`): see
+Pairz's version (`npm install @pairz/work@next`, `deno add jsr:@pairz/work@^1.0.0-rc.136`): see
 [Product packages](#product-packages).
 
 ## Entry points
@@ -107,17 +107,17 @@ that feature and what it imports, and nothing else. By what they're for:
 ## Product packages
 
 What a product does its own way, rather than what every app needs, is a package of its own, released
-with Pairz at its version: `@pairz/work@1.0.0-rc.135` goes with `pairz@1.0.0-rc.135`. Each has the
+with Pairz at its version: `@pairz/work@1.0.0-rc.136` goes with `pairz@1.0.0-rc.136`. Each has the
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
-| Package            | What it has                                                                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@pairz/work`      | `boards` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `columnActionsWeb`, `documentsWeb` |
-| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                          |
-| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                         |
-| `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                              |
-| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                   |
+| Package            | What it has                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/work`      | `workflows` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `workflowsWeb`, `columnActionsWeb`, `documentsWeb` |
+| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, staff's console                                                                                |
+| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                               |
+| `@pairz/plugins`   | `plugins`: agents, skills, workflows and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                                 |
+| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                         |
 
 They import Pairz by its entry points alone, as an app's own features would. Their collections,
 Actions, events, Views and resources keep the names they had inside Pairz, so an app's data stays as
@@ -170,10 +170,10 @@ Each way in says where its work is:
 A host calling for someone says where too: `runtime.call(action, input, { actor: { ...ana, in } })`,
 or a client's `call(action, input, { in })`. What a page says is recorded, never proved, and a
 person's own reach isn't narrowed by it. An agent's reach is: its person's reach, within the spaces
-the agent is a member of, within `in` and what `in` draws on. In the person's own Personal space,
-their agents reach all they do, and what they write elsewhere for them there is theirs (no labels
-from there). Tools that take a space (`in`) work there: check it with `workIn` from the agents'
-contract. The access feature keeps that rule
+the agent works in, within `in` and what `in` draws on. In the person's own Personal space, their
+agents reach all they do, and what they write elsewhere for them there is theirs (no labels from
+there). Tools that take a space (`in`) work there: check it with `workIn` from the agents' contract.
+The access feature keeps that rule
 ([design](https://github.com/pairzhq/pairz/blob/main/design/work.md)).
 
 From `pairz`:
@@ -332,7 +332,7 @@ uses its feature's default, or is the system's when there is none. No actor emit
 An app is a set of features that a runtime runs: `app.ts` lists them in order, and `createRuntime`
 takes the list (`features`). A feature is an area of the app, its data, rules, Actions and screens,
 made of the six primitives. Pairz ships standard features (`chat`, `spaces`, `mcp`…), `@pairz/*`
-packages ship product features (`boards`, `documents`…), and an app writes its own. The runtime
+packages ship product features (`workflows`, `documents`…), and an app writes its own. The runtime
 treats them all alike.
 
 A feature is a plain object. `defineFeature` only types it.
@@ -390,18 +390,18 @@ A schema says what a document is, and every write keeps to it. Generated object 
 One written by hand names each field and its type, says what's required, and closes itself
 (`additionalProperties: false`).
 
-| Field     | What it does                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave                                        |
-| `queries` | named reads: a function, or `{ allow?, description?, input?, run }` for actors from outside                                    |
-| `vectors` | fields holding embeddings, kept as the store's vectors and searched with `nearest`                                             |
-| `indexes` | lists of scalar fields to find by (`[["thread", "at"]]`), made as the store opens; of some documents only: `{ fields, where }` |
-| `private` | fields only trusted code reads: an actor's queries and Views get the documents without them                                    |
-| `records` | `true`: a ledger, appended to and never changed, whose documents are their own record                                          |
-| `durable` | `false`: kept in the owner's memory, never in the store, with no events                                                        |
-| `events`  | `false`: its writes record no events                                                                                           |
-| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it                                       |
-| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved                                        |
+| Field     | What it does                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave                                             |
+| `queries` | named reads: a function, or `{ allow?, description?, input?, run }` for actors from outside                                         |
+| `vectors` | fields holding embeddings, kept as the store's vectors and searched with `nearest`                                                  |
+| `indexes` | lists of fields to find by (`[["thread", "at"]]`), one of which [may hold a list](#indexes-on-a-list); of some: `{ fields, where }` |
+| `private` | fields only trusted code reads: an actor's queries and Views get the documents without them                                         |
+| `records` | `true`: a ledger, appended to and never changed, whose documents are their own record                                               |
+| `durable` | `false`: kept in the owner's memory, never in the store, with no events                                                             |
+| `events`  | `false`: its writes record no events                                                                                                |
+| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it                                            |
+| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved                                             |
 
 `ctx.db.collection(name)` has `insertOne`, `insertMany`, `find` (a cursor), `findOne`,
 `countDocuments`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`, `aggregate`,
@@ -457,6 +457,27 @@ Action whose input or result holds a secret says so in its own `private`: the lo
 without it, and a result that had one is kept whole apart (`sys.results`), so a retry answers with
 all of it. Maintenance SQL goes around all of this: it reads the store as it is, and records each
 write's statement and params, so a secret is written through an Action, never through SQL.
+
+#### Indexes on a list
+
+An index may have one field that holds a list (`spaces: string[]`). It keeps an entry for each of
+the list's values, as MongoDB's does:
+
+```ts
+defineCollection<Note>({ indexes: [["spaces", "at"]] });
+// The latest 50 of Alpha's, or everyone's: as quick among 100,000 notes as among 1,000.
+ctx.db.collection("note").find({ spaces: { $in: ["alpha", "*"] } }).sort({ at: -1 }).limit(50);
+```
+
+- Put first what reads keep to one value, then the list, then what they sort by:
+  `["board", "spaces", "at"]`. Each value costs a write an entry (about 400 bytes of PostgreSQL's
+  log).
+- It serves equality and `$in` on the list, in `$and` too, or in every branch of a `$or`; whatever
+  else is asked (`$ne`, `$nin`, another field) is asked of those it finds, one by one. Where another
+  index, on scalars, narrows a read as much, that one serves it.
+- A place in a list is a scalar (`"spaces.1"`, what's second). To find the few whose list has two or
+  more, hold only those: `{ fields: ["at"], where: { "spaces.1": { $exists: true } } }`, read with
+  `{ "spaces.1": { $exists: true } }`.
 
 ### Actions
 
@@ -832,7 +853,7 @@ elements in the terminal, React in the browser. A name says what it shows (`book
   offers itself (chat's `tool({ offer })`: `true` for every agent, a list of agents, or a function
   of the agent and thread, which also keeps it from an agent that lists it where it says no). An
   app's own tool is listed unless it says `offer`. Of the features Pairz and its packages ship,
-  boards', documents', memory's, history's, routines', skills', spaces' and voice's tools offer
+  workflows', documents', memory's, history's, routines', skills', spaces' and voice's tools offer
   themselves where they apply; computers', chat's conversation tools, webTools', openapi's and
   team's are listed. Each feature's reference page says whom its tools are offered to.
 - **Adapters** are implementations of a port, by port and name: `llm.openai`, `embeddings.hash`,
@@ -944,12 +965,12 @@ REST API at `/api/`) and features' routes. Hosts only listen: `Deno.serve(runtim
 - **`shared` first.** Name a collection in the access feature's `shared` resource, and its rules
   cover it: each document lives `in` a space (`field` says where else), `part` ties one to another
   shared document (a booking to its chat, `{ booking: { part: "thread" } }`), `write: "manage"`
-  keeps writes to the space's managers, and with `org: true` a document kept in `"*"` is read in
-  every space by the org's own people and agents. What `shared` can't say goes in the feature's
-  `guard` (in `feature.ts`): `byCollection({ sale: …, item: … })`, a rule for each collection it
-  rules and none for any other, its larger rules in `lib/guards/<collection>.ts`. Don't filter by
-  who's asking inside an Action (`find({ owner: ctx.actor.id })`): it holds on that one path only,
-  and for an agent `ctx.actor.id` is the agent's.
+  keeps writes to the space's managers, and `list: true` is for one that several spaces, or all, may
+  see (`in`, a list). What `shared` can't say goes in the feature's `guard` (in `feature.ts`):
+  `byCollection({ sale: …, item: … })`, a rule for each collection it rules and none for any other,
+  its larger rules in `lib/guards/<collection>.ts`. Don't filter by who's asking inside an Action
+  (`find({ owner: ctx.actor.id })`): it holds on that one path only, and for an agent `ctx.actor.id`
+  is the agent's.
 - **`guard(actor, { collection, access, write?, changed?, filter, direct? }, ctx)`** returns the
   filter an actor's documents must match. Reads and deletes reach only what matches it. Inserts, and
   what updates leave, must match it. An upsert's new document takes its filter's equalities and the
@@ -1112,12 +1133,14 @@ The rest of `pairz`:
   first use and closed when idle. Its `fetch(request, unit?)` sends a request to its unit's runtime,
   sockets included, with the base it came under: the unit given, else the first `unitOf` finds
   (`atPath(prefix)`, `byHost(find)`, `byCookie(name, at?)`, or any
-  `(request) => { id, base } | id`), a 404 for none. `toUnit(request, unitOf, send)` is that work
-  for any `send`, `setUnit(request, unit)` says a request's unit and base for a host of its own,
-  `units.disconnect(actor)` ends an actor in every unit open, and `UNIT_ID` is what an id read from
-  a request may be ([many stores](guides/many-stores.md), [many orgs](guides/many-orgs.md)).
-  `createOwner` and `createExecutor` place the owner and its executors apart
-  ([topology](architecture/topology.md)).
+  `(request) => { id, base } | id`), a 404 for none. A page waits 2 seconds for one that's opening,
+  then says so and asks again by itself (`units.opening`); `open(id, upgrading)` gets what to pass
+  to `createRuntime`, so it says why when what an older release stored is being moved.
+  `toUnit(request, unitOf, send)` is that work for any `send`, `setUnit(request, unit)` says a
+  request's unit and base for a host of its own, `units.disconnect(actor)` ends an actor in every
+  unit open, and `UNIT_ID` is what an id read from a request may be
+  ([many stores](guides/many-stores.md), [many orgs](guides/many-orgs.md)). `createOwner` and
+  `createExecutor` place the owner and its executors apart ([topology](architecture/topology.md)).
 - **The client:** `connect(url, { key?, over?, features? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **The REST API:** `/api/`, answered by `runtime.fetch`. Its reads take `GET`, or `QUERY` with
@@ -1275,6 +1298,19 @@ upgrades: ["notes.upgradeTags", "notes.upgradeLinks"],
 - **Failing:** one that fails stops the owner from opening. `createRuntime` throws `upgrade_failed`
   with the upgrade and its error, and nothing else ran. It runs again, as the same call, as the
   owner next starts: its Action must be safe to run again.
+- **Only a shape:** when documents change shape alone (a field that holds a list now, a collection's
+  name), a reshape does it, as a pure function:
+  `reshapes: { "note.seen": { collection, doc, back } }`. The owner makes each one before upgrades,
+  a page at a time, so it's never held whole and goes on from where it was if it's stopped. Nothing
+  records it.
+- **While it takes:** people wait at a page that says so, when `createRuntime` is given the
+  `upgrading` that `runtimes` and `serve` give to what opens it.
+- **Going back:** a release whose reshapes have `back` can be undone for the one before it to start
+  on the store again, with the app stopped. `goBack(store, features)`, from `pairz/features/spaces`,
+  does all of it for a store: who sees each thing, where agents work, and every reshape (`unshape`).
+  It answers what fewer see now (`narrowed`). Stopped halfway, call it again. An older release
+  started without it finds nothing under the names it knows: nothing is lost, so stop it and go
+  back.
 - **Declared:** an upgrade names an Action a feature declares, once: an unknown one, or one named
   twice, stops the runtime from starting. Let operators in (`allow: isMaintenance`) to run it again,
   or dry first.
@@ -1506,8 +1542,8 @@ and `reference/features.json` has the same as data.
 
 From the [product packages](#product-packages):
 
-- **`@pairz/work`:** [`boards`](reference/features/boards.md)
-  ([web](reference/features/boards-web.md)), [`documents`](reference/features/documents.md)
+- **`@pairz/work`:** [`workflows`](reference/features/workflows.md)
+  ([web](reference/features/workflows-web.md)), [`documents`](reference/features/documents.md)
   ([web](reference/features/documents-web.md)).
 - **`@pairz/team`:** [`team`](reference/features/team.md) ([web](reference/features/team-web.md)),
   [`tiers`](reference/features/tiers.md) ([web](reference/features/tiers-web.md)).
@@ -1534,8 +1570,8 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [Start an app](guides/the-compiler.md#start-an-app).
 - Assemble features from declarations → `pairz gen` →
   [The files and their names](guides/the-compiler.md#the-files-and-their-names).
-- Declare what the browser reads besides Views (`spaceTabs`, `suggestions`, `welcome`) →
-  `resources/web/` →
+- Declare what the browser reads besides Views (`tabs`, `suggestions`, `welcome`) → `resources/web/`
+  →
   [What the browser reads besides Views](guides/the-compiler.md#what-the-browser-reads-besides-views).
 - Load only one host's declarations → `#pairz/features/<name>/web.ts` →
   [Load a feature](guides/the-compiler.md#load-a-feature).
@@ -1803,7 +1839,7 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [A test, on the plan](guides/agents-on-peoples-plans.md#a-test-on-the-plan).
 - Show a person's plans, what each pays for → Your AI, `accountSections` (`plans: true`),
   `planList`, `models.plans` → [Your AI](guides/agents-on-peoples-plans.md#your-ai).
-- Show a person's computers → `/computers` (`computers`), `computer.yours` →
+- Show a person's computers → `computer.space`, in their Personal space →
   [Your computers](guides/agents-on-peoples-plans.md#your-computers).
 - Ask about plans in the app's welcome → `computer.plans.welcome` →
   [Your AI](guides/agents-on-peoples-plans.md#your-ai).

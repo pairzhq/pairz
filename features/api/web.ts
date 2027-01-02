@@ -6,7 +6,7 @@ import feature from "./feature.web.ts";
 import resourceApiPresets from "./resources/web/apiPresets.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSpaceMembers from "./resources/web/spaceMembers.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import viewApiKeys from "./views/web/api.keys.ts";
 import viewApiMembers from "./views/web/api.members.tsx";
 import viewApiPalette from "./views/web/api.palette.ts";
@@ -15,7 +15,7 @@ export * from "./contract.ts";
 
 /**
  * The developer API's web front end, for the browser: a space's API tab
- * (spaces' `spaceTabs`), where a person makes keys for their code there,
+ * (spaces' `tabs`), where a person makes keys for their code there,
  * picking what each may use from presets (the `apiPresets` resource) or one
  * by one, sees its secret once, follows when each was last used, reads each
  * one's reference and revokes it; with what to paste in a terminal to try
@@ -34,7 +34,7 @@ export const apiWeb: Feature = defineFeature({
     "apiPresets": resourceApiPresets,
     "palette": resourcePalette,
     "spaceMembers": resourceSpaceMembers,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
   },
   views: {
     "api.keys": viewApiKeys,

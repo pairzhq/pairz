@@ -34,10 +34,14 @@ const dir = await createRuntime({
     }),
   ],
 });
-const orgs = runtimes(async (id) => {
+const orgs = runtimes(async (id, upgrading) => {
   const org = await dir.query("org.info", { org: id });
   return org &&
-    await createRuntime({ store: storeOf(org), features: [...app, directoryMember(dir, org)] });
+    await createRuntime({
+      store: storeOf(org),
+      features: [...app, directoryMember(dir, org)],
+      upgrading, // Says why on the page people wait at, when a new release moves what's stored.
+    });
 });
 Deno.serve(dir.fetch);
 ```
@@ -46,9 +50,9 @@ With `mcpRegistry: {}` among its settings, it keeps a copy of the MCP registry's
 each hour, for the orgs' people to search as they bring a server from outside (`@pairz/plugins`).
 
 In the browser, `directoryWeb` fills the web shell's `orgs` slot: the org switcher at the top of the
-sidebar (on the rail, the sidebar folded, the org's face under the app's mark), going between orgs,
-the org's page (`/org`, its sections the `orgSettings` resource's) and staff's console (`/console`).
-Without it, the shell has no switcher:
+sidebar (on the rail, the sidebar folded, the org's face under the app's mark), going between orgs
+and staff's console (`/console`). The org's page (`/org`) is spaces' (`spacesWeb`); an org that's a
+partner has Partner in its Settings there. Without it, the shell has no switcher:
 
 ```ts
 import { directoryWeb } from "@pairz/directory/web";

@@ -22,7 +22,7 @@ const input = ({ said: { key: _, agent, routine, ...said } }: Its, { names }: Pl
 /** As it's made. */
 const made = (part: Its, place: Place) => ({
   ...input(part, place),
-  in: place.space,
+  in: place.in,
   paused: !place.running,
 });
 
@@ -44,6 +44,7 @@ function chained(all: RoutineSaid[], from: RoutineSaid, seen: RoutineSaid[] = []
 
 export const routines: PartKind<Its> = {
   kind: "routines",
+  of: "routine",
   on: (app) => !!app.actions["routine.create"],
   // One that runs another is made after it.
   parts: ({ manifest: { routines = [] } }) =>
@@ -92,13 +93,13 @@ export const routines: PartKind<Its> = {
     }
     lookAt(
       where,
-      manifest.boards ?? [],
+      manifest.workflows ?? [],
       names,
       (at, message) => tell(`.schedule.where${at}`, message),
     );
-    // Its space's events are the ones it's for: a filter on a board keeps it to the plugin's.
-    if (types.some((type) => type.startsWith("card.")) && !heldTo(where, "doc.board").length) {
-      tell(".schedule.where", 'say which board: "doc.board": "{{board.<key>}}"');
+    // Its space's events are the ones it's for: a filter on a workflow keeps it to the plugin's.
+    if (types.some((type) => type.startsWith("card.")) && !heldTo(where, "doc.workflow").length) {
+      tell(".schedule.where", 'say which workflow: "doc.workflow": "{{workflow.<key>}}"');
     }
   },
   create: async (ctx, part, place) => ({

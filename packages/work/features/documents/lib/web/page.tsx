@@ -11,7 +11,8 @@
  *   takes them; with something, it says who saved what, and whether saving
  *   will merge (changes to other lines) or clash (the same lines), and lets
  *   the person settle it before they save.
- * - **Who's here:** others with it open, and who's editing, in its header.
+ * - **Who's here:** others with it open, and who's editing, in its header;
+ *   and who sees it, changed there by who may (spaces' `SeenBy`).
  * - **A clash** on saving (`conflict`): the conflict screen (conflict.tsx).
  * - **History** (a drawer, history.tsx): every version, its changes, and
  *   restoring one. Copying its link, downloading its Markdown, deleting it,
@@ -19,6 +20,8 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
+import { ALL, backTo, type Place } from "pairz/features/spaces/contract";
+import { placeName, SeenBy } from "pairz/features/spaces/web";
 import {
   Badge,
   Button,
@@ -41,8 +44,9 @@ import {
   Time,
   Title,
   Tooltip,
+  useAct,
 } from "pairz/web";
-import type { Document, Presence } from "../../contract.ts";
+import type { Document, Presence, Rights } from "../../contract.ts";
 import { merge, mergeField } from "../merge.ts";
 import { documentsTab, kb, UNTITLED } from "../text.ts";
 import { Conflict, type Sides } from "./conflict.tsx";
@@ -53,20 +57,18 @@ import { wordsIn } from "./format.ts";
 import { RESTORED } from "./history.tsx";
 import {
   type Call,
-  count,
   type Known,
   MOD,
   modded,
-  type Place,
-  placeName,
   said,
+  saidFor,
   shownAs,
   useNow,
   whoIn,
-  writes,
 } from "./people.tsx";
 import { hereNow, named, Present, usePresence } from "./presence.tsx";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 const style = <style href="documents-web" precedence="pairz">{STYLE}</style>;
 
@@ -75,6 +77,7 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
   const doc = ctx.db.collection<Document>("document").findOne({ _id: id }).value;
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const can = ctx.db.collection("document").query<Rights>("rights", { document: id }).value;
   const presence = ctx.db.collection<Presence>("documentPresence").find({ document: id }).value;
   const known = whoIn(ctx, [
     doc?.savedBy,
@@ -83,7 +86,7 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     ...(presence ?? []).map((p) => p.who),
   ]);
   const me = ctx.viewer?.name ?? ctx.actor?.id;
-  if (doc === undefined || places === undefined) {
+  if (doc === undefined || places === undefined || can === undefined) {
     return (
       <Page title={<Skeleton width={260} height={32} />}>
         {style}
@@ -96,19 +99,21 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     );
   }
   if (!doc) return <Missing id={id} me={me} />;
-  const place = places.find((p) => p._id === doc.in);
+  const at = backTo(doc.in, query.in ?? ctx.hints.in, places);
   return (
     <>
       {style}
       <DocumentPage
         key={id}
+        ctx={ctx}
         doc={doc}
-        place={place}
+        can={can}
+        at={at}
+        place={places.find((p) => p._id === at)}
         me={me}
         presence={presence ?? []}
         known={known}
         query={query}
-        call={ctx.call}
       />
     </>
   );
@@ -121,19 +126,23 @@ type Base = { version: number; text: string; title: string };
 type Said = { tone: "success" | "info"; text: string };
 
 function DocumentPage(
-  { doc, place, me, presence, known, query, call }: {
+  { ctx, doc, can, at, place, me, presence, known, query }: {
+    ctx: ViewContext<ReactNode>;
     doc: Document;
+    can: Rights;
+    /** Where it goes back to: a space (`place`), or `"*"`, the org. */
+    at?: string;
     place?: Place;
     me?: string;
     presence: Presence[];
     known: Known;
     query: Record<string, string>;
-    call: Call;
   },
 ): ReactNode {
+  const { call } = ctx;
   const viewer = me ?? "";
-  const write = writes(place);
-  const where = place ? placeName(place) : "its space";
+  const { write } = can;
+  const where = place ? placeName(place) : say(at === ALL ? "theOrg" : "itsSpace");
   const shown = (key: string) => shownAs(key, known);
   const field = useRef<HTMLTextAreaElement>(null);
   const titleField = useRef<HTMLTextAreaElement>(null);
@@ -192,7 +201,10 @@ function DocumentPage(
       setText(doc.text);
       setTitle(doc.title);
       if (doc.version > now.base.version && doc.savedBy !== `person:${viewer}`) {
-        setFlash({ tone: "info", text: `${shown(doc.savedBy).name} saved version ${doc.version}` });
+        setFlash({
+          tone: "info",
+          text: say("savedByOther", { who: shown(doc.savedBy).name, version: doc.version }),
+        });
       }
     }
   }, [doc.version]);
@@ -249,7 +261,7 @@ function DocumentPage(
       const { document, from, version } = (event as CustomEvent).detail ?? {};
       if (document !== doc._id) return;
       setHistory(false);
-      setFlash({ tone: "success", text: `Brought back version ${from}, as version ${version}` });
+      setFlash({ tone: "success", text: say("broughtBack", { from, version }) });
     };
     globalThis.addEventListener(RESTORED, restored);
     return () => globalThis.removeEventListener(RESTORED, restored);
@@ -320,12 +332,15 @@ function DocumentPage(
       setAside(undefined);
       setRestoredDraft(undefined);
       setFlash(
-        done.unchanged ? { tone: "info", text: "Nothing new to save" } : done.merged
+        done.unchanged ? { tone: "info", text: say("nothingToSave") } : done.merged
           ? {
             tone: "success",
-            text: `Merged with ${shown(doc.savedBy).name}'s changes · version ${done.version}`,
+            text: say("mergedWith", {
+              who: shown(doc.savedBy).name,
+              version: done.version,
+            }),
           }
-          : { tone: "success", text: `Saved version ${done.version}` },
+          : { tone: "success", text: say("savedVersion", { version: done.version }) },
       );
       if (!done.unchanged) dropDraft(viewer, doc._id);
     } catch (e) {
@@ -353,7 +368,7 @@ function DocumentPage(
 
   const copyLink = () =>
     void navigator.clipboard?.writeText(`${location.origin}/document/${doc._id}`).then(() =>
-      setFlash({ tone: "success", text: "Link copied" })
+      setFlash({ tone: "success", text: say("linkCopied") })
     );
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
@@ -365,12 +380,12 @@ function DocumentPage(
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const more: (MenuItem | "separator")[] = [
-    { label: "History", icon: "retry", onSelect: () => setHistory(true) },
-    { label: "Copy link", icon: "copy", onSelect: copyLink },
-    { label: "Download Markdown", icon: "download", onSelect: download },
+    { label: say("history"), icon: "retry", onSelect: () => setHistory(true) },
+    { label: say("copyLink"), icon: "copy", onSelect: copyLink },
+    { label: say("download"), icon: "download", onSelect: download },
     ...(write && dirty
       ? [{
-        label: "Discard unsaved changes",
+        label: say("discard"),
         icon: "close" as const,
         onSelect: () => {
           setAside({ text, title });
@@ -381,14 +396,18 @@ function DocumentPage(
         },
       }]
       : []),
-    ...(place
-      ? [{ label: `${where}'s documents`, icon: "file" as const, href: documentsTab(place._id) }]
+    ...(at
+      ? [{
+        label: at === ALL ? say("orgDocuments") : say("spaceDocuments", { space: where }),
+        icon: "file" as const,
+        href: documentsTab(at),
+      }]
       : []),
-    ...(write
+    ...(can.whole
       ? [
         "separator" as const,
         {
-          label: "Delete…",
+          label: say("deleteMenu"),
           icon: "trash" as const,
           tone: "destructive" as const,
           onSelect: () => setDeleting(true),
@@ -400,14 +419,14 @@ function DocumentPage(
   const status = saving
     ? (
       <span className="doc-status" data-state="saving">
-        <Spinner size={12} /> Saving…
+        <Spinner size={12} /> {say("saving")}
       </span>
     )
     : error
     ? (
       <span className="doc-status" data-state="failed">
-        <Icon name="alert" size={13} /> Couldn't save: {error}
-        <Button variant="link" size="sm" onClick={() => void save()}>Try again</Button>
+        <Icon name="alert" size={13} /> {say("notSaved", { why: error })}
+        <Button variant="link" size="sm" onClick={() => void save()}>{say("tryAgain")}</Button>
       </span>
     )
     : flash
@@ -419,17 +438,23 @@ function DocumentPage(
     : dirty
     ? (
       <span className="doc-status" data-state="dirty">
-        <span className="doc-dot" aria-hidden="true" /> Unsaved changes
+        <span className="doc-dot" aria-hidden="true" /> {say("unsaved")}
         <span className="doc-status-quiet">
-          · <Kbd>{MOD}</Kbd>
-          <Kbd>S</Kbd> to save
+          {say.nodes("toSave", {
+            keys: (
+              <>
+                <Kbd>{MOD}</Kbd>
+                <Kbd>S</Kbd>
+              </>
+            ),
+          })}
         </span>
       </span>
     )
     : (
       <span className="doc-status">
-        Version {doc.version} · {said(savedBy, me)}
-        {savedFor ? ` for ${said(savedFor, me, false)}` : ""} · <Time at={doc.savedAt} />
+        {say("version", { version: doc.version })} · {saidFor(savedBy, savedFor, me)} ·{" "}
+        <Time at={doc.savedAt} />
       </span>
     );
 
@@ -442,7 +467,7 @@ function DocumentPage(
           rows={1}
           value={title}
           placeholder={UNTITLED}
-          aria-label="Title"
+          aria-label={say("title")}
           maxLength={200}
           spellCheck
           onChange={(event) => setTitle(event.target.value.replace(/\n/g, " "))}
@@ -462,9 +487,9 @@ function DocumentPage(
       className="doc-page"
       width={shownMode === "split" ? "full" : "md"}
       title={titleInput}
-      back={place ? { href: documentsTab(place._id), label: `${where} · Documents` } : undefined}
+      back={at ? { href: documentsTab(at), label: `${where} · ${say("tab")}` } : undefined}
       badges={!write
-        ? <Badge variant="outline">{place?.archived ? "Archived" : "View only"}</Badge>
+        ? <Badge variant="outline">{say(place?.archived ? "archived" : "viewOnly")}</Badge>
         : null}
       description={
         <span className="doc-under" role="status" aria-live="polite">
@@ -472,8 +497,8 @@ function DocumentPage(
           {editingToo.length && dirty
             ? (
               <span className="doc-status" data-state="warning">
-                <Icon name="pencil" size={12} /> {named(editingToo)}{" "}
-                {editingToo.length === 1 ? "is" : "are"} editing too
+                <Icon name="pencil" size={12} />{" "}
+                {say("editingToo", { names: named(editingToo), count: editingToo.length })}
               </span>
             )
             : null}
@@ -482,26 +507,29 @@ function DocumentPage(
       actions={
         <>
           <Present here={here} />
-          <Tooltip text="Every version, and what changed" describe={false}>
+          <SeenBy ctx={ctx} on="document" id={doc._id} name={doc.title} value={doc.in} />
+          <Tooltip text={say("historyAbout")} describe={false}>
             <Button
               variant="ghost"
               className="doc-history-button"
-              aria-label="History"
+              aria-label={say("history")}
               onClick={() => setHistory(true)}
             >
               <Glyph name="history" />
-              <span className="doc-wide">History</span>
+              <span className="doc-wide">{say("history")}</span>
             </Button>
           </Tooltip>
           {write
             ? (
               <Tooltip
-                text={
-                  <>
-                    Save a version <Kbd>{MOD}</Kbd>
-                    <Kbd>S</Kbd>
-                  </>
-                }
+                text={say.nodes("saveKeys", {
+                  keys: (
+                    <>
+                      <Kbd>{MOD}</Kbd>
+                      <Kbd>S</Kbd>
+                    </>
+                  ),
+                })}
                 describe={false}
               >
                 <Button
@@ -511,12 +539,12 @@ function DocumentPage(
                   disabled={!dirty || !!conflict}
                   onClick={() => void save()}
                 >
-                  {dirty || saving ? "Save" : "Saved"}
+                  {say(dirty || saving ? "save" : "saved")}
                 </Button>
               </Tooltip>
             )
             : null}
-          <Menu label="This document: more" align="end" items={more} />
+          <Menu label={say("thisMore")} align="end" items={more} />
         </>
       }
     >
@@ -540,11 +568,11 @@ function DocumentPage(
                     dropDraft(viewer, doc._id);
                   }}
                 >
-                  Discard them
+                  {say("discardThem")}
                 </Button>
               }
             >
-              Your unsaved changes from <Time at={restoredDraft} long /> are back, as you left them.
+              {say.nodes("draftBack", { time: <Time at={restoredDraft} long /> })}
             </Notice>
           )
           : null}
@@ -564,11 +592,11 @@ function DocumentPage(
                     setAside(undefined);
                   }}
                 >
-                  Bring mine back
+                  {say("bringBack")}
                 </Button>
               }
             >
-              Your changes are put aside.
+              {say("putAside")}
             </Notice>
           )
           : null}
@@ -581,7 +609,7 @@ function DocumentPage(
               action={
                 <span className="doc-banner-actions">
                   <Button size="sm" variant="ghost" onClick={() => setTheirsOpen(true)}>
-                    What they changed
+                    {say("whatChanged")}
                   </Button>
                   {ahead.clash
                     ? (
@@ -589,17 +617,15 @@ function DocumentPage(
                         size="sm"
                         onClick={() => setConflict({ base, mine: { text, title } })}
                       >
-                        Settle it now
+                        {say("settleNow")}
                       </Button>
                     )
                     : null}
                 </span>
               }
             >
-              <b>{theirs.by.name}</b> saved version {doc.version} while you were writing.{" "}
-              {ahead.clash
-                ? "Some of the same lines changed: saving will ask you which to keep."
-                : "None of the same lines: saving keeps both."}
+              {say.nodes("savedWhile", { who: <b>{theirs.by.name}</b>, version: doc.version })}{" "}
+              {ahead.clash ? say("willClash") : say("willMerge")}
             </Notice>
           )
           : null}
@@ -618,7 +644,10 @@ function DocumentPage(
                 setText(doc.text);
                 setTitle(doc.title);
                 setConflict(undefined);
-                setFlash({ tone: "info", text: `Took ${theirs.by.name}'s version ${doc.version}` });
+                setFlash({
+                  tone: "info",
+                  text: say("tookTheirs", { who: theirs.by.name, version: doc.version }),
+                });
               }}
               onSave={(merged) => void save(merged, doc.version)}
               onEdit={(merged) => {
@@ -650,22 +679,22 @@ function DocumentPage(
                 onChange={setText}
                 field={field}
                 mode={shownMode}
-                placeholder={"Start writing. Markdown works: # a heading, - a list, **bold**, " +
-                  "[a link](https://…)"}
-                label="The document, in Markdown"
+                placeholder={say("startWriting")}
+                label={say("documentField")}
               />
               <footer className="doc-foot">
-                <span>{count(wordsIn(text), "word")}</span>
+                <span>{say("wordsCount", { count: wordsIn(text) })}</span>
                 <span>{kb(new TextEncoder().encode(text).length)}</span>
                 <span>
-                  Made by {said(shown(doc.createdBy), me, false)} <Time at={doc.createdAt} long />
+                  {say.nodes("madeBy", {
+                    who: said(shown(doc.createdBy), me, false),
+                    time: <Time at={doc.createdAt} long />,
+                  })}
                 </span>
                 {!write
                   ? (
                     <span>
-                      {place?.archived
-                        ? `${where} is archived: what's in it reads as it is.`
-                        : `You can read this. Editors of ${where} can change it.`}
+                      {place?.archived ? say("spaceArchived", { space: where }) : say("onlyRead")}
                     </span>
                   )
                   : null}
@@ -677,7 +706,7 @@ function DocumentPage(
         open={showHistory}
         onClose={() => setHistory(false)}
         side="right"
-        title={`History · ${doc.title}`}
+        title={`${say("history")} · ${doc.title}`}
         className="doc-history"
       >
         {showHistory
@@ -688,22 +717,21 @@ function DocumentPage(
         open={theirsOpen}
         onClose={() => setTheirsOpen(false)}
         size="lg"
-        title={`What ${theirs.by.name} changed`}
-        description={`Since version ${base.version}, which you started from.`}
+        title={say("whatWhoChanged", { who: theirs.by.name })}
+        description={say("sinceVersion", { version: base.version })}
       >
         {theirsOpen ? <Diff before={base.text} after={doc.text} /> : null}
       </Dialog>
-      {write
+      {can.whole
         ? (
           <DeleteDialog
             open={deleting}
             onClose={() => setDeleting(false)}
             doc={doc}
-            where={where}
             call={call}
             deleted={() => {
               dropDraft(viewer, doc._id);
-              go(place ? documentsTab(place._id) : "/");
+              go(at ? documentsTab(at) : "/");
             }}
           />
         )
@@ -714,48 +742,38 @@ function DocumentPage(
 
 /** Deleting a document, once they've read what it means. */
 export function DeleteDialog(
-  { open, onClose, doc, where, call, deleted }: {
+  { open, onClose, doc, call, deleted }: {
     open: boolean;
     onClose(): void;
     doc: Pick<Document, "_id" | "title" | "version">;
-    where: string;
     call: Call;
     deleted?(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Dialog
       open={open}
       onClose={onClose}
       size="sm"
-      title={`Delete “${doc.title}”?`}
-      description={`It goes for everyone in ${where}, with its ${
-        count(doc.version, "version")
-      }. This can't be undone.`}
+      title={say("deleteAsk", { title: doc.title })}
+      description={say("deleteAbout", { count: doc.version })}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>Keep it</Button>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>{say("keepIt")}</Button>
           <Button
             variant="destructive"
             icon="trash"
             loading={busy}
             onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await call("document.delete", { document: doc._id });
                 onClose();
                 deleted?.();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
-            Delete document
+            {say("deleteDocument")}
           </Button>
         </>
       }
@@ -771,31 +789,31 @@ function Missing({ id, me }: { id: string; me?: string }): ReactNode {
   return (
     <div className="doc-missing">
       {style}
-      <Title text="No such document" />
+      <Title text={say("noSuch")} />
       <EmptyState
         icon="file"
         heading="h1"
-        title="This document isn't here"
-        action={<Button variant="primary" icon="home" href="/">Go home</Button>}
+        title={say("notHere")}
+        action={<Button variant="primary" icon="home" href="/">{say("goHome")}</Button>}
       >
-        It may have been deleted, or it's in a space you're not in.
+        {say("notHereAbout")}
       </EmptyState>
       {draft
         ? (
           <Notice
             tone="warning"
-            title="You had unsaved changes in it"
+            title={say("hadDraft")}
             action={
               <Button
                 size="sm"
                 icon="copy"
                 onClick={() => void navigator.clipboard?.writeText(draft.text)}
               >
-                Copy them
+                {say("copyThem")}
               </Button>
             }
           >
-            “{draft.title}”, {count(wordsIn(draft.text), "word")}: copy them before you go.
+            {say("draftLeft", { title: draft.title, count: wordsIn(draft.text) })}
           </Notice>
         )
         : null}

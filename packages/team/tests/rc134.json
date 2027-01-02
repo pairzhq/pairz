@@ -1,0 +1,476 @@
+{
+  "space": [
+    {
+      "name": "Alpha",
+      "kind": "shared",
+      "agent": null,
+      "_id": "alpha"
+    },
+    {
+      "name": "Beta",
+      "kind": "shared",
+      "agent": "maya",
+      "_id": "beta"
+    },
+    {
+      "name": "Old",
+      "kind": "shared",
+      "agent": "north",
+      "_id": "old",
+      "archived": "2027-01-02T04:14:55.128Z"
+    },
+    {
+      "name": "Personal",
+      "kind": "personal",
+      "owner": "ana",
+      "agent": "north",
+      "_id": "personal:ana"
+    },
+    {
+      "name": "Personal",
+      "kind": "personal",
+      "owner": "bob",
+      "agent": "east",
+      "_id": "personal:bob"
+    },
+    {
+      "_id": "line",
+      "name": "Line",
+      "kind": "shared",
+      "declared": true,
+      "agent": "scout"
+    }
+  ],
+  "member": [
+    {
+      "member": "person:ana",
+      "space": "*",
+      "role": "owner",
+      "_id": "*|person:ana"
+    },
+    {
+      "member": "person:bob",
+      "space": "*",
+      "role": "member",
+      "_id": "*|person:bob"
+    },
+    {
+      "member": "person:gus",
+      "space": "*",
+      "role": "guest",
+      "_id": "*|person:gus"
+    },
+    {
+      "member": "person:ana",
+      "space": "alpha",
+      "role": "manager",
+      "_id": "alpha|person:ana"
+    },
+    {
+      "member": "agent:north",
+      "space": "alpha",
+      "role": "editor",
+      "_id": "alpha|agent:north"
+    },
+    {
+      "member": "agent:east",
+      "space": "alpha",
+      "role": "editor",
+      "_id": "alpha|agent:east"
+    },
+    {
+      "member": "person:ana",
+      "space": "beta",
+      "role": "manager",
+      "_id": "beta|person:ana"
+    },
+    {
+      "member": "agent:north",
+      "space": "beta",
+      "role": "editor",
+      "_id": "beta|agent:north"
+    },
+    {
+      "member": "person:ana",
+      "space": "old",
+      "role": "manager",
+      "_id": "old|person:ana"
+    },
+    {
+      "member": "agent:north",
+      "space": "old",
+      "role": "editor",
+      "_id": "old|agent:north"
+    },
+    {
+      "member": "agent:east",
+      "space": "old",
+      "role": "editor",
+      "_id": "old|agent:east"
+    },
+    {
+      "_id": "alpha|person:bob",
+      "space": "alpha",
+      "member": "person:bob",
+      "role": "editor"
+    },
+    {
+      "_id": "alpha|person:gus",
+      "space": "alpha",
+      "member": "person:gus",
+      "role": "editor"
+    },
+    {
+      "_id": "beta|person:bob",
+      "space": "beta",
+      "member": "person:bob",
+      "role": "manager"
+    },
+    {
+      "member": "person:ana",
+      "space": "personal:ana",
+      "role": "manager",
+      "_id": "personal:ana|person:ana"
+    },
+    {
+      "member": "agent:north",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:north"
+    },
+    {
+      "member": "agent:east",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:east"
+    },
+    {
+      "member": "person:bob",
+      "space": "personal:bob",
+      "role": "manager",
+      "_id": "personal:bob|person:bob"
+    },
+    {
+      "member": "agent:east",
+      "space": "personal:bob",
+      "role": "editor",
+      "_id": "personal:bob|agent:east"
+    },
+    {
+      "member": "agent:scout",
+      "space": "line",
+      "role": "editor",
+      "_id": "line|agent:scout"
+    },
+    {
+      "member": "agent:west",
+      "space": "beta",
+      "role": "editor",
+      "_id": "beta|agent:west"
+    },
+    {
+      "member": "agent:scout",
+      "space": "alpha",
+      "role": "editor",
+      "_id": "alpha|agent:scout"
+    },
+    {
+      "member": "agent:hired",
+      "space": "beta",
+      "role": "editor",
+      "_id": "beta|agent:hired"
+    },
+    {
+      "member": "agent:ledger",
+      "space": "beta",
+      "role": "editor",
+      "_id": "beta|agent:ledger"
+    },
+    {
+      "member": "agent:ledger",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:ledger"
+    },
+    {
+      "member": "agent:ledger",
+      "space": "personal:bob",
+      "role": "editor",
+      "_id": "personal:bob|agent:ledger"
+    },
+    {
+      "member": "agent:ledger",
+      "space": "line",
+      "role": "editor",
+      "_id": "line|agent:ledger"
+    },
+    {
+      "member": "agent:maya",
+      "space": "alpha",
+      "role": "editor",
+      "_id": "alpha|agent:maya"
+    },
+    {
+      "member": "agent:maya",
+      "space": "beta",
+      "role": "editor",
+      "_id": "beta|agent:maya"
+    },
+    {
+      "member": "agent:maya",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:maya"
+    },
+    {
+      "member": "agent:vera",
+      "space": "alpha",
+      "role": "editor",
+      "_id": "alpha|agent:vera"
+    },
+    {
+      "member": "agent:vera",
+      "space": "beta",
+      "role": "viewer",
+      "_id": "beta|agent:vera"
+    },
+    {
+      "member": "agent:temp",
+      "space": "alpha",
+      "role": "editor",
+      "_id": "alpha|agent:temp"
+    },
+    {
+      "_id": "beta|agent:temp",
+      "space": "beta",
+      "member": "agent:temp",
+      "role": "editor",
+      "until": "2099-01-01T00:00:00.000Z"
+    }
+  ],
+  "agent": [
+    {
+      "name": "North",
+      "description": "Runs our week.",
+      "instructions": "I'm North.",
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.143Z",
+      "_id": "north"
+    },
+    {
+      "name": "West",
+      "instructions": "I'm West.",
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.211Z",
+      "off": true,
+      "_id": "west"
+    },
+    {
+      "name": "Scout",
+      "instructions": "I'm Scout.",
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.275Z",
+      "_id": "scout",
+      "description": "Finds things."
+    },
+    {
+      "name": "Ledger",
+      "instructions": "You are Ledger.",
+      "model": "s/one",
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.295Z",
+      "_id": "ledger"
+    },
+    {
+      "name": "Maya",
+      "instructions": "You are Maya.",
+      "model": "s/one",
+      "in": "alpha",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.320Z",
+      "_id": "maya"
+    },
+    {
+      "name": "Lone",
+      "instructions": "You are Lone.",
+      "model": "s/one",
+      "in": "alpha",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.323Z",
+      "_id": "lone"
+    },
+    {
+      "name": "Vera",
+      "instructions": "You are Vera.",
+      "model": "s/one",
+      "in": "alpha",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.334Z",
+      "_id": "vera"
+    },
+    {
+      "name": "Temp",
+      "instructions": "You are Temp.",
+      "model": "s/one",
+      "in": "alpha",
+      "by": "person:ana",
+      "at": "2027-01-02T04:14:55.343Z",
+      "_id": "temp"
+    }
+  ],
+  "met": {
+    "ana in alpha": {
+      "here": [
+        "east",
+        "maya",
+        "north",
+        "scout",
+        "temp",
+        "vera"
+      ],
+      "default": []
+    },
+    "ana in beta": {
+      "here": [
+        "hired",
+        "ledger",
+        "maya",
+        "north",
+        "temp",
+        "west"
+      ],
+      "default": [
+        "maya"
+      ]
+    },
+    "ana in line": {
+      "here": [
+        "ledger",
+        "scout"
+      ],
+      "default": [
+        "scout"
+      ]
+    },
+    "ana in old": {
+      "here": [
+        "east",
+        "north"
+      ],
+      "default": [
+        "north"
+      ]
+    },
+    "ana in personal:ana": {
+      "here": [
+        "east",
+        "ledger",
+        "maya",
+        "north"
+      ],
+      "default": [
+        "north"
+      ]
+    },
+    "ana in personal:bob": {
+      "here": [
+        "east",
+        "ledger"
+      ],
+      "default": [
+        "east"
+      ]
+    },
+    "ana knows": [
+      "east",
+      "hired",
+      "ledger",
+      "lone",
+      "maya",
+      "north",
+      "scout",
+      "temp",
+      "vera",
+      "west"
+    ],
+    "bob in alpha": {
+      "here": [
+        "east",
+        "maya",
+        "north",
+        "scout",
+        "temp",
+        "vera"
+      ],
+      "default": []
+    },
+    "bob in beta": {
+      "here": [
+        "hired",
+        "ledger",
+        "maya",
+        "north",
+        "temp",
+        "west"
+      ],
+      "default": [
+        "maya"
+      ]
+    },
+    "bob in personal:bob": {
+      "here": [
+        "east",
+        "ledger"
+      ],
+      "default": [
+        "east"
+      ]
+    },
+    "bob knows": [
+      "east",
+      "hired",
+      "ledger",
+      "lone",
+      "maya",
+      "north",
+      "scout",
+      "temp",
+      "vera",
+      "west"
+    ],
+    "gus in alpha": {
+      "here": [
+        "east",
+        "maya",
+        "north",
+        "scout",
+        "temp",
+        "vera"
+      ],
+      "default": []
+    },
+    "gus knows": [
+      "east",
+      "hired",
+      "lone",
+      "maya",
+      "north",
+      "scout",
+      "temp",
+      "vera",
+      "west"
+    ],
+    "line": {
+      "agents": [
+        "scout",
+        "ledger"
+      ],
+      "default": "scout",
+      "people": []
+    }
+  }
+}

@@ -12,6 +12,7 @@ export const say = defineWords("routines", {
   startsOn: "What starts it",
   startsOnNone: "Pick at least one.",
   startsOnHere: "Only what happens in this space does, whoever does it.",
+  startsOnSeveral: "What happens in any of its spaces does, whoever does it: it runs there, once.",
   filter: "Only when",
   filterNote:
     "A filter on what happened, as JSON; empty, every one. {example} is a card entering a column.",
@@ -44,15 +45,31 @@ export const say = defineWords("routines", {
   postCardNote: "What starts it has a chat of its own, and its next runs go there.",
   postsCard: "In one chat for each that starts it, like “{name}”",
   postsRoutine: "Where the routine it runs posts",
+  // Where it runs: a space, several, or all of them
+  where: "Where",
+  whereEach: "Once in each space that sees it, in a chat there.",
+  whereShared: "Once for all of them, in the chat they share.",
+  whereEvent: "Where what starts it is, once.",
+  everySpace: "All spaces",
+  newFor: "New routine in {place}",
+  newRoutine: "New routine",
+  runsIn: "It runs once in each, in a chat there.",
+  orgIntro: "Routines that run in every space, and those of the spaces you're in.",
+  orgNone: "One made here runs in the spaces you say, once in each, in a chat there.",
+  runIn: "Run it now in",
+  runEverywhere: "Every space it runs in",
+  ranPlaces: "It's starting in {count} spaces, one after another.",
   // A routine's page
   uses: "Uses",
   runs: "Runs",
   runsGone: "a routine that's gone",
   waitsForEvent: "It runs when that happens.",
   pausedFor: "Paused {when}: {why}",
-  changedYours: "{name} changed what it does. It runs as you, without your Personal space or " +
+  changedYours:
+    "{name} changed what it does, or where. It runs as you, without your Personal space or " +
     "your own apps until you say it's fine.",
-  changedTheirs: "Someone else changed what it does. It runs as {name}, without their Personal " +
+  changedTheirs:
+    "Someone else changed what it does, or where. It runs as {name}, without their Personal " +
     "space or their own apps until they say it's fine.",
   changedKeep: "It's fine",
   waiting: "Waiting on a yes",

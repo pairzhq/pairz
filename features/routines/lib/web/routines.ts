@@ -7,6 +7,7 @@
  */
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
+import { placePath } from "../../../spaces/contract.ts";
 import { describe, type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
 import { sayText } from "../../../../hosts/web/words.ts";
 import { say } from "./words.ts";
@@ -14,12 +15,8 @@ import { say } from "./words.ts";
 /** A routine's page, where the person is; `edit`, open to change it. */
 export { routinePath } from "../routines.ts";
 
-/** A chat, where its space is. */
-export const threadPath = (thread: string, space?: string) =>
-  `/thread/${encodeURIComponent(thread)}${space ? `?in=${encodeURIComponent(space)}` : ""}`;
-
-/** A space's Routines tab. */
-export const routinesTab = (space: string) => `/space/${encodeURIComponent(space)}?tab=routines`;
+/** The Routines tab of a space, or of the org (`"*"`). */
+export const routinesTab = (place: string) => placePath(place, "routines");
 
 /** How a routine stands, said in a word, with a tone. */
 export type Standing = {

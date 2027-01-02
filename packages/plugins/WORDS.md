@@ -32,9 +32,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.atCommit` | Commit {commit} of {repo} |
 | `plugins.atMost` | at most {max} |
 | `plugins.atVersion` | Version {version} of {name}, from the MCP registry |
-| `plugins.boardFields` | Fields: {fields} |
-| `plugins.boardHas` | Columns: {columns} |
-| `plugins.boards` | one: {count} board / other: {count} boards |
 | `plugins.bring` | Bring it |
 | `plugins.bringBack` | Bring it back |
 | `plugins.bringNamed` | Bring {name} |
@@ -50,20 +47,15 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.charges` | What it charges |
 | `plugins.choose` | Choose |
 | `plugins.confirmNote` | It adds {parts} to this space, as you would by hand. Everyone here can use them. |
-| `plugins.confirmNoteOn` | It adds {parts} to this space. Its agents and skills are here already. |
-| `plugins.confirmNoteOnPrices` | Its agents and skills are here already. Its prices start here. |
-| `plugins.confirmNoteOrg` | It adds {parts}, for every space there is and each new one. |
+| `plugins.confirmNoteMore` | It adds {parts}, once for all the spaces that see it. In its workflows each space has its own cards, and its routines run in each. |
 | `plugins.confirmPrices` | It has prices of its own: |
 | `plugins.confirmReaches` | Its agents may reach {services}. |
-| `plugins.confirmSpaces` | Each space that turns it on also gets {parts} of its own, and its prices. |
 | `plugins.confirmTitle` | Install {name} here? |
-| `plugins.confirmTitleOn` | Turn {name} on in this space? |
-| `plugins.confirmTitleOrg` | Install {name} for the whole org? |
+| `plugins.confirmTitleMore` | Install {name}? |
 | `plugins.connect` | Connect it in Integrations |
 | `plugins.couldntLoad` | Couldn't load the plugins |
 | `plugins.empty` | When this app offers plugins, they're listed here. |
 | `plugins.emptyTitle` | No plugins to install |
-| `plugins.everywhere` | In the whole org |
 | `plugins.failed` | That didn't work. Try again. |
 | `plugins.fieldDescription` | What it's for |
 | `plugins.fieldInstructions` | Instructions |
@@ -87,20 +79,20 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.installed` | Installed |
 | `plugins.integrations` | one: {count} integration / other: {count} integrations |
 | `plugins.integrationTools` | Its agents may use: {tools} |
-| `plugins.intro` | Agents, skills and boards that go together, added to this space in one step. |
-| `plugins.introOrg` | Agents, skills and boards that go together, added for every space in one step. |
+| `plugins.intro` | Agents, skills and workflows that go together, added to this space in one step. |
+| `plugins.introOrg` | Agents, skills and workflows that go together, added in one step for the spaces you choose. |
 | `plugins.isChanged` | {path} (changed) |
 | `plugins.isGone` | {path} (gone) |
 | `plugins.isNew` | {path} (new) |
 | `plugins.keep` | Keep {name} ({kind}) |
 | `plugins.keyIn` | Each person gives a key of their own, sent as {header}. |
 | `plugins.kindAgent` | Agent |
-| `plugins.kindBoard` | Board |
 | `plugins.kindIntegration` | Outside service |
 | `plugins.kindRoutine` | Routine |
 | `plugins.kindSkill` | Skill |
 | `plugins.kindTools` | Tools of this app |
 | `plugins.kindUses` | Agents of this app |
+| `plugins.kindWorkflow` | Workflow |
 | `plugins.leaves` | Stays as you have it |
 | `plugins.leftAddress` | its address isn't one on the open web, over https |
 | `plugins.leftGuard` | code that could stop its own app |
@@ -122,7 +114,6 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.lookNewer` | Look for a newer version |
 | `plugins.managersInstall` | Those who manage this space install plugins in it. |
 | `plugins.managersOrg` | The org's owners and admins install plugins for every space. |
-| `plugins.managersTurnOn` | The whole org has it. Those who manage this space turn it on here. |
 | `plugins.newer` | New version |
 | `plugins.newerNote` | Version {version} is here. You have {installed}. |
 | `plugins.noCharge` | Nothing of its own. |
@@ -131,16 +122,14 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.nothingNewer` | This is the newest. |
 | `plugins.nothingReached` | Nothing outside this app. |
 | `plugins.notOffered` | This app doesn't offer it any more. What it added here stays. |
-| `plugins.notOnHere` | Ready to turn on here |
 | `plugins.noToolsYet` | None of its tools is let yet: whoever approved it names them. |
 | `plugins.offered` | Not installed |
-| `plugins.onIn` | On in {spaces} |
 | `plugins.onlyAdmins` | An owner or admin of the org approves it. |
-| `plugins.onNowhere` | No space has turned it on yet. |
 | `plugins.open` | Open {name} |
 | `plugins.openPage` | See it where it came from |
-| `plugins.orgChanges` | The whole org has it. Its owners and admins change it. |
+| `plugins.orgChanges` | All spaces have it. The org's owners and admins change it. |
 | `plugins.others` | You can also add |
+| `plugins.othersChange` | Other spaces have it too. Those who manage all of them change it. |
 | `plugins.outside` | From outside |
 | `plugins.outsideAddress` | An address on GitHub, or an MCP server |
 | `plugins.outsideHint` | https://github.com/owner/repository, a folder in it, or a server's name in the MCP registry (com.example/tickets), where anyone may list one. Words look for a server there. |
@@ -151,6 +140,7 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.perEvent` | {price} each time |
 | `plugins.perOnce` | {price} for each one |
 | `plugins.perUse` | {price} for each use by its agents |
+| `plugins.pickSpaces` | Pick at least one space. |
 | `plugins.reaches` | What it reaches |
 | `plugins.readIt` | What its agents will read |
 | `plugins.refuse` | Refuse |
@@ -158,20 +148,23 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.refuseTitle` | Refuse {name}? |
 | `plugins.remove` | Remove |
 | `plugins.removeEdited` | Someone changed these. Keep them as your own: |
-| `plugins.removeNote` | Its agents, skills, routines, prices and integrations go. Boards, cards, documents and chats stay. |
-| `plugins.removeNoteOn` | Its routines and prices go from this space. Boards, cards, documents and chats stay, and so do its agents and skills: they're the whole org's. |
-| `plugins.removeNoteOrg` | Its agents, skills, routines, prices and integrations go from every space. Boards, cards, documents and chats stay. |
+| `plugins.removeNote` | Its agents, skills, routines, prices and integrations go. Workflows, cards, documents and chats stay. |
+| `plugins.removeNoteMore` | Its agents, skills, routines, prices and integrations go from all of them. Workflows, cards, documents and chats stay. To take it from one space alone, change who sees it. |
 | `plugins.removeTitle` | Remove {name} from this space? |
-| `plugins.removeTitleOn` | Turn {name} off in this space? |
-| `plugins.removeTitleOrg` | Remove {name} from the whole org? |
+| `plugins.removeTitleMore` | Remove {name} from every space that has it? |
 | `plugins.replaces` | Changes |
+| `plugins.rest` | Add the rest |
+| `plugins.restAsk` | It goes to every space that has it. Nothing that's there changes. |
+| `plugins.restNote` | It hasn't added all it has: {parts}. |
+| `plugins.restTitle` | Add the rest of {name}? |
 | `plugins.routinePaused` | Arrives paused, unless you turn it on as you install. |
 | `plugins.routines` | one: {count} routine / other: {count} routines |
 | `plugins.scriptsNote` | Its skills come with programs, which agents can read and nothing runs: {files} |
 | `plugins.search` | Search plugins |
+| `plugins.seenGuests` | Its agents and skills work for guests in any of your spaces too. |
 | `plugins.skills` | one: {count} skill / other: {count} skills |
 | `plugins.startedNone` | Nothing is installed yet. Add a plugin when you need one. |
-| `plugins.startNote` | Agents, skills and boards that go together, ready in this space. You can add one later, too. |
+| `plugins.startNote` | Agents, skills and workflows that go together, ready in this space. You can add one later, too. |
 | `plugins.startTitle` | Start with a plugin |
 | `plugins.startWith` | Start with {name} |
 | `plugins.startWithout` | Start without one |
@@ -190,9 +183,7 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.toolsSignIn` | It tells its tools only to who signs in. Name them here, or name none now and come back once someone connected it. |
 | `plugins.toPlugin` | Open the plugin |
 | `plugins.tryAgain` | Try again |
-| `plugins.turnOff` | Turn off here |
 | `plugins.turnOn` | Turn its routines on now |
-| `plugins.turnOnHere` | Turn on here |
 | `plugins.turnOnNote` | They run as you. |
 | `plugins.update` | Update |
 | `plugins.updateNote` | What nobody changed is replaced. What someone changed stays as it is, and you can take the new one after. |
@@ -205,4 +196,7 @@ Generated: `deno run -A packages/plugins/tests/words.ts`.
 | `plugins.welcomeAbout` | Who's here to work with you, and what to do first. |
 | `plugins.welcomeTitle` | What you start with |
 | `plugins.whoCame` | Who came with it |
+| `plugins.workflowFields` | Fields: {fields} |
+| `plugins.workflowHas` | Columns: {columns} |
+| `plugins.workflows` | one: {count} workflow / other: {count} workflows |
 | `plugins.yours` | yours |

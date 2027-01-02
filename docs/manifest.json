@@ -319,16 +319,6 @@
           "description": "The developer API's web front end, for the browser."
         },
         {
-          "title": "boards",
-          "slug": "reference/features/boards",
-          "description": "Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker."
-        },
-        {
-          "title": "boards-web",
-          "slug": "reference/features/boards-web",
-          "description": "Boards' web front end, for the browser."
-        },
-        {
           "title": "chat",
           "slug": "reference/features/chat",
           "description": "Chat: threads where people and agents talk."
@@ -356,12 +346,12 @@
         {
           "title": "column-actions",
           "slug": "reference/features/column-actions",
-          "description": "Column actions: what happens when a card enters a board's column."
+          "description": "Column actions: what happens when a card enters a workflow's column."
         },
         {
           "title": "column-actions-web",
           "slug": "reference/features/column-actions-web",
-          "description": "Column actions' web front end: \"When a card enters\", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has an action, which opens the same."
+          "description": "Column actions' web front end: \"When a card enters\", under each column in a workflow's Setup (workflows' `workflowColumnItems`), and a mark on a column that has an action, which leads there."
         },
         {
           "title": "computers",
@@ -396,7 +386,7 @@
         {
           "title": "credits-web",
           "slug": "reference/features/credits-web",
-          "description": "Credits' web front end: the org page's Billing section (the web shell's `orgSettings`)."
+          "description": "Credits' web front end: Billing, in the org's Settings (spaces' `tabs`)."
         },
         {
           "title": "dev-sign-in",
@@ -416,7 +406,7 @@
         {
           "title": "directory-web",
           "slug": "reference/features/directory-web",
-          "description": "The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages."
+          "description": "The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws staff's console."
         },
         {
           "title": "documents",
@@ -511,7 +501,7 @@
         {
           "title": "plugins",
           "slug": "reference/features/plugins",
-          "description": "Plugins: skills, agents, integrations, boards and routines that go together, installed in a space in one step, and what using them costs."
+          "description": "Plugins: skills, agents, integrations, workflows and routines that go together, installed in a space in one step, and what using them costs."
         },
         {
           "title": "plugins-pt-br",
@@ -521,7 +511,7 @@
         {
           "title": "plugins-web",
           "slug": "reference/features/plugins-web",
-          "description": "Plugins' web front end, for the browser: a space's Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own features put there (`under: \"plugins\"`)."
+          "description": "Plugins' web front end, for the browser: a space's Plugins (spaces' `tabs`), with its skills and integrations as sections, which their own features put there (`under: \"plugins\"`)."
         },
         {
           "title": "push",
@@ -536,7 +526,7 @@
         {
           "title": "routines",
           "slug": "reference/features/routines",
-          "description": "Routines: something done by itself in a space, on a schedule or when something happens there (\"every weekday at 9:00, ask @researcher for the news on X\"; \"when a card is done, ask @writer for a summary\")."
+          "description": "Routines: something done by itself in a space, several or all of them, on a schedule or when something happens there (\"every weekday at 9:00, ask @researcher for the news on X\"; \"when a card is done, ask @writer for a summary\")."
         },
         {
           "title": "routines-web",
@@ -626,7 +616,7 @@
         {
           "title": "usage-web",
           "slug": "reference/features/usage-web",
-          "description": "Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`)."
+          "description": "Usage's web front end: Usage, in the org's Settings (spaces' `tabs`)."
         },
         {
           "title": "voice",
@@ -666,7 +656,17 @@
         {
           "title": "work-pt-br",
           "slug": "reference/features/work-pt-br",
-          "description": "Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`."
+          "description": "Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`, `columnActions.*` and `documents.*`."
+        },
+        {
+          "title": "workflows",
+          "slug": "reference/features/workflows",
+          "description": "Workflows: columns that cards go through, in a space, for people and agents, the team's operational source of truth."
+        },
+        {
+          "title": "workflows-web",
+          "slug": "reference/features/workflows-web",
+          "description": "Workflows' web front end, for the browser."
         }
       ]
     },

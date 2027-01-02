@@ -175,6 +175,10 @@ Some writes are rolled back: one that changes the store's own state (`meta`: the
 Processors' positions), one that changes what the role holds (a large object, a setting), one that
 makes a trigger on the store's tables, and, in SQLite, one that leaves a temporary object.
 
+A write that changes documents may leave the entries of an
+[index on a list](../reference.md#indexes-on-a-list) as they were, so the store makes them again
+after it, before it takes another write: about 2 seconds for 100,000 documents.
+
 The record keeps a password literal as `PASSWORD '***'`.
 
 ## Nothing outlives its statement

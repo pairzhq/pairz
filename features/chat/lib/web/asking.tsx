@@ -20,6 +20,8 @@ import { askerName, asking, sentence } from "../asked.ts";
 import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import { firstWords } from "./plain.ts";
 import STYLE from "./style.css.ts";
+import { placeIn } from "../chat-of.ts";
+import { threadPath } from "./here.ts";
 import { say } from "./words.ts";
 
 /** At most this many chats waiting are listed; the rest are counted. */
@@ -40,8 +42,7 @@ type Waiting = {
   counted: string;
 };
 
-const hrefOf = (w: Waiting) =>
-  `/thread/${encodeURIComponent(w.thread)}${w.in ? `?in=${encodeURIComponent(w.in)}` : ""}`;
+const hrefOf = (w: Waiting) => threadPath(w.thread, w.in);
 
 /** By thread, but the one open: what waits there, the oldest first. */
 function byThread<T extends { thread: string }>(
@@ -104,7 +105,7 @@ function mentioned(ctx: ViewContext<ReactNode>, asking: string[]): Waiting[] {
     const about = firstWords(said.text || said.files?.map((f) => f.name).join(", "), 80);
     return [{
       thread,
-      in: chat.in,
+      in: placeIn(chat),
       at: first.at,
       icon: "chat",
       label,

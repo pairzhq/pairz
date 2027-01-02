@@ -1,7 +1,7 @@
 /**
  * What's wrong with a plugin, all of it together: fields the format doesn't
  * have, files that are missing, tools, agents and events the app doesn't
- * have, columns and fields its boards don't, names nobody answers to, prices
+ * have, columns and fields its workflows don't, names nobody answers to, prices
  * that can't work, and parts of a kind this app can't make. Pure, on plain
  * data: a plugin's maker runs it in a test against the app
  * (`check(plugin, appOf(runtime.describe()))`), and an install runs it
@@ -21,10 +21,16 @@ const LISTS = [
   "agents",
   "uses",
   "integrations",
-  "boards",
+  "workflows",
   "routines",
   "prices",
 ] as const;
+
+/** What the format called something up to rc.134, and what to write now. */
+const WAS: Record<string, string> = {
+  ".boards":
+    "it's called `workflows` now: `{{workflow.<key>}}` is one's id, and `doc.workflow` a card's",
+};
 
 /**
  * The manifest without what can't be read on, which is told already: a list
@@ -46,12 +52,12 @@ function readable(manifest: Manifest, shape: Unfit[]) {
 }
 
 /** Names that stand for the plugin's parts while there are none: each, itself. */
-function standing({ skills, agents, uses, boards, routines }: Manifest): Names {
+function standing({ skills, agents, uses, workflows, routines }: Manifest): Names {
   const each = (names: string[] = []) => Object.fromEntries(names.map((name) => [name, name]));
   return {
     skill: each(skills),
     agent: each([...agents ?? [], ...uses ?? []]),
-    board: each(boards?.map((b) => b.key)),
+    workflow: each(workflows?.map((b) => b.key)),
     routine: each(routines?.map((r) => r.key ?? keyFrom(r.name))),
     agents: agents ?? [],
   };
@@ -102,7 +108,12 @@ export function check(plugin: Plugin, app: App): Problem[] {
   };
   if (!Object.keys(plugin.manifest).length) return problems;
   const shape = unfit(MANIFEST, plugin.manifest);
-  for (const { at, message } of shape) tell({ at: `plugin.json: ${at}`, message });
+  for (const { at, message } of shape) {
+    tell({
+      at: `plugin.json: ${at}`,
+      message: message === NO_FIELD ? WAS[at] ?? message : message,
+    });
+  }
 
   const { manifest, was } = readable(plugin.manifest, shape);
   /** Where a part is said, in the manifest as it's written. */
@@ -123,11 +134,13 @@ export function check(plugin: Plugin, app: App): Problem[] {
   }
 
   const place: Place = {
-    space: "space",
+    in: "space",
+    list: ["space"],
     install: "install",
     at: "",
     plugin: { ...plugin, manifest },
     names,
+    called: names,
     running: false,
     apps: [],
   };

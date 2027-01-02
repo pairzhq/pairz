@@ -1,11 +1,11 @@
 /**
- * Writing a space's skill: its fields as the Actions take them, what's
- * refused (a name the app's skills or another of the space's have), and its
+ * Writing a skill: its fields as the Actions take them, what's refused (a
+ * name the app's skills, or another that one of its spaces sees, have), and its
  * files as documents (its instructions as `SKILL.md`, then the others).
  */
 import type { Context } from "../../../runtime/mod.ts";
 import { invalid } from "../../../runtime/mod.ts";
-import { ORG } from "../../spaces/contract.ts";
+import { clashOf, only, type Seen } from "../../spaces/contract.ts";
 import type { SkillDoc } from "../collections/skill.ts";
 import { SKILL_MD } from "./check.ts";
 import { appSkills } from "./skills.ts";
@@ -25,11 +25,15 @@ export type FileInput = {
 
 export { invalid };
 
-/** Who may change a space's skills, said when someone else tries. */
+/** Who may change a skill, said when someone else tries. */
 export const managersOnly = () =>
-  Object.assign(new Error("Only those who manage this space make and change its skills."), {
-    code: "forbidden",
-  });
+  Object.assign(
+    new Error(
+      "Only those who manage every space that sees a skill make and change it: " +
+        "the org's owners and admins, for one all spaces see.",
+    ),
+    { code: "forbidden" },
+  );
 
 /** A refusal by the rules (a space the person doesn't manage), said in words. */
 export const said = (error: unknown): never => {
@@ -37,32 +41,31 @@ export const said = (error: unknown): never => {
   throw error;
 };
 
-/**
- * Throws unless `name` is free in `space`: no skill of the app's, nor another
- * of the space's or the org's; for one of the org's (`*`), of any space's.
- */
-export async function free(ctx: Context, space: string, name: string, self?: string) {
+/** Throws unless `name` is free where `list` says: the app has no skill by it, nor has a space there. */
+export async function free(ctx: Context, list: Seen, name: string, self?: string) {
   if (appSkills(ctx)[name]) {
     throw invalid(`"${name}" is the name of one of the app's skills: pick another.`);
   }
-  const where = space === ORG ? {} : { in: { $in: [space, ORG] } };
-  const others = { name, ...where, ...(self ? { _id: { $ne: self } } : {}) };
-  const taken = await ctx.db.collection<SkillDoc>("skill").findOne(others);
-  if (!taken) return;
-  throw invalid(
-    taken.in === space
-      ? `There's already a skill called "${name}" here.`
-      : taken.in === ORG
-      ? `"${name}" is the name of one of the org's skills: pick another.`
-      : `A space has a skill called "${name}" already: pick another.`,
-  );
+  // Read as the system: what its maker can't see is taken all the same.
+  const { db } = ctx.as();
+  const others = await db.collection<SkillDoc>("skill").find({
+    name,
+    ...(self ? { _id: { $ne: self } } : {}),
+  });
+  const clash = await clashOf({ db }, list, others);
+  if (!clash) return;
+  if (clash.all) {
+    throw invalid(`All spaces have a skill called "${name}" already: pick another name.`);
+  }
+  const where = only(list) ? "here" : `in ${[...new Set(clash.spaces)].join(", ")}`;
+  throw invalid(`There's already a skill called "${name}" ${where}: pick another name.`);
 }
 
-/** A skill's file, as a document. */
-export const fileDoc = (skill: string, space: string, path: string, text: string) => ({
+/** A skill's file, as a document: part of it, where it is (`place`). */
+export const fileDoc = (skill: string, place: string, path: string, text: string) => ({
   _id: `${skill}:${path}`,
   skill,
-  in: space,
+  in: place,
   path,
   text,
 });

@@ -1,8 +1,8 @@
 /**
  * Spaces: who reaches what, for every collection that shares its documents.
  *
- * - **Spaces** hold documents (a document of a shared collection is `in` one)
- *   and have members: people, agents, or other spaces, each with a role.
+ * - **Spaces** see what the org has (a document of a shared collection says which
+ *   see it, or the one it's in: `in`), and have members: people, or other spaces, each with a role.
  *   A space that's a member of another draws on it. Everyone has a Personal
  *   space (`space.personal`); shared spaces are for working with others,
  *   and those who manage one rename it (`space.rename`).
@@ -10,11 +10,13 @@
  *   to the email they sign in with (`invitation.send`, `invitation.accept`,
  *   `invitation.decline`); sending one never says if the address has an
  *   account. A request someone makes to join is granted (`request.grant`).
- * - **Agents are members:** each one on its own (`agent:maya`), a viewer
- *   or an editor. A new space starts with the app's default agents, the
- *   first its default responder (`space.agent` changes which); a manager
- *   adds any agent they've met. Chat asks who works in a space through its
- *   `roster` resource (`space.roster`): only they answer there.
+ * - **Agents work where their list says** (`in`: lib/agents.ts): one space,
+ *   several, or all of them and new ones. Who manages every space on it
+ *   changes it (`seen.set`); who manages one takes out, or brings in, an
+ *   agent the app declares or all spaces have. The app's default agents work
+ *   everywhere until someone says otherwise. Chat asks who works at a place
+ *   through its `roster` resource (`space.roster`): only they answer there,
+ *   the space's default responder, or the org's, first (`space.agent`).
  * - **Reach:** an actor reaches the spaces they're a member of, and the
  *   spaces those draw on, with what the roles along the path allow. An agent
  *   acting for someone (`actor.for`) reaches what both reach. A space with
@@ -23,10 +25,12 @@
  * - **Until a time:** `member.set` with `until` (ISO 8601) gives a
  *   membership an end: past it, reach ignores it, and a timer removes it
  *   (`member.expire`, the system's). Set again without one, it lasts.
- * - **Rules** (the runtime's guard): reads of a shared collection only see
- *   what's reached; inserts and what writes leave must be in a space you may
- *   write; a document shared on its own is reached through its own members.
- *   A query naming a space it reaches is sent to the store as it is.
+ * - **Rules** (the runtime's guard, lib/rules.ts): what the org has is read
+ *   where a space you're in sees it, and worked on where you may write in one;
+ *   it's made, taken away, and shown to others (`seen.set`) by who may in every
+ *   space that sees it: what all spaces see (`*`), by who runs the org. A
+ *   document shared on its own is reached through its own members. A query
+ *   naming a space it reaches is sent to the store as it is.
  * - **Where an agent's work goes** (lib/labels.ts): it reads only what both
  *   its destination and its asker reach (a space and what it draws on; a
  *   chat shared with a contact, and what its space lets contacts read; its
@@ -67,8 +71,9 @@
  * Collections opt in through the `shared` resource:
  *
  * ```ts
- * resources: { shared: { note: {} } }            // documents say where: `in`
- * resources: { shared: { board: { field: "space" } } }
+ * resources: { shared: { note: { list: true } } }  // who sees each: `in`, a list of spaces
+ * resources: { shared: { comment: { part: "note" } } }  // part of one: goes with it
+ * resources: { shared: { desk: {} } }  // each in one space: `in`, a space's id
  * resources: { roles: { commenter: ["read"] } }  // more roles, as verbs
  * ```
  */
@@ -81,6 +86,8 @@ export default {
   // Invitations match people by the email they signed in with.
   requires: ["identity"],
   guard: rules,
+  // Up to rc.134 agents were members of the spaces they worked in.
+  upgrades: ["member.upgradeAgents"],
   labels,
   // The people an app names in its org (`orgPeople`) join with an org role, in an app serving one.
   check(merged) {

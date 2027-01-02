@@ -1,5 +1,5 @@
 /**
- * `routine.resume`, by its maker or a manager of its space: its timer is
+ * `routine.resume`, by its maker or who manages all its spaces: its timer is
  * set again, as its maker, from now; a once whose time has passed needs a
  * new one first. One that events start hears them again,
  * if what it answers to is still there (its event's `gone`).

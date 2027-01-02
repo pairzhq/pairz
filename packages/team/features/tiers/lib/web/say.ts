@@ -2,6 +2,8 @@
 import { defineWords, type Phrase } from "pairz/web/words";
 
 export const tiers = {
+  // Their tab, in the org's Settings
+  tab: "Models",
   // What prices are for, and how far credits go
   perMessage: "a message",
   perReply: "a reply",
@@ -79,13 +81,13 @@ export const tiers = {
   moveBefore: "Move before {tier}",
   moveAfter: "Move after {tier}",
   copyOf: "{tier} copy",
-  backToOriginal: "Back to the original",
   deleteTier: "Delete",
   takeAway: "Take away",
   badgeDefault: "Default",
   badgePlan: "Plan's",
   badgeYours: "Yours",
   badgeChanged: "Changed",
+  backToOriginal: "Back to the original",
   pricedEach: "Priced as each model is",
   tierModels: "{tier}'s models",
   then: "then {names}",
@@ -122,29 +124,6 @@ export const tiers = {
     "Tried after any agent's models, on members' subscriptions only, never on credits, while subscriptions are used whenever possible. One model per maker covers every subscription.",
   noPlanFallback: "None: the agent's own models on credits.",
   addPlanFallback: "Add a model",
-  // The team
-  teamTitle: "Your team",
-  teamAbout:
-    "Every space in {org} starts with these agents. Each does a kind of work, and the tier gives it its model.",
-  teamAboutMine:
-    "Every space of yours starts with these agents. Each does a kind of work, and the tier gives it its model.",
-  addAgent: "Add an agent",
-  edit: "Edit",
-  removeFromTeam: "Remove from the team",
-  badgeOrgs: "Your org's",
-  onTier: "{model} on {tier}",
-  notOnTeam: "Not on your team",
-  addBack: "Add back",
-  addAgentTitle: "Add an agent to the team",
-  addAgentAbout: "It works in every space in {org}, and every new one.",
-  addAgentAboutMine: "It works in every space of yours, and every new one.",
-  removeTitle: "Remove {name} from the team?",
-  removeSaid:
-    "{name} leaves every space in {org} and won't join new ones. What it already said stays in its chats.",
-  removeSaidMine:
-    "{name} leaves every space of yours and won't join new ones. What it already said stays in its chats.",
-  removeDeletes: "This deletes it.",
-  removeBack: "You can add it back from this page.",
   // A new org's choice
   recommended: "Recommended",
   ownersChoose: "Your org's owners and admins choose this.",

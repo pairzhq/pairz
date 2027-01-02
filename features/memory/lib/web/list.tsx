@@ -6,6 +6,7 @@
  */
 import { type ReactNode, useId, useState } from "react";
 import { Avatar, Button, EmptyState, Icon, Input, Tabs } from "../../../../hosts/web/mod.ts";
+import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { Memory } from "../../collections/memory.ts";
 import { MemoryCard } from "./card.tsx";
 import { say } from "./words.ts";
@@ -69,13 +70,11 @@ function groupOf(
   };
 }
 
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-
 export function MemoryList(
-  { memories, spaces, agents = {}, names = {}, me, fresh = "/", compact, call }: {
+  { memories, here, agents = {}, names = {}, me, fresh = "/", compact, ctx }: {
     memories: Memory[];
-    /** Spaces' names, to say where each was learned (none: they're all from one). */
-    spaces: Record<string, string>;
+    /** The page they're on: a space's, or the org's (`*`). None: everything the person reads. */
+    here?: string;
     /** Agents they're about or by, as each is named. */
     agents?: Record<string, Named>;
     /** People by name (`namesIn`): whom they're about, who wrote them, whom they name. */
@@ -83,7 +82,7 @@ export function MemoryList(
     me?: string;
     fresh?: string;
     compact?: boolean;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
   },
 ): ReactNode {
   const [search, setSearch] = useState("");
@@ -179,8 +178,8 @@ export function MemoryList(
                     memory={m}
                     by={agents[m.by]?.name ?? (m.by === "memory" ? undefined : nameOf(m.by, names))}
                     names={names}
-                    space={m.in ? spaces[m.in] : undefined}
-                    call={call}
+                    {...(here ? { here } : {})}
+                    ctx={ctx}
                   />
                 ))}
               </ul>

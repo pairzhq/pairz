@@ -17,7 +17,7 @@ export type PageOptions = {
   /** Where it's imported from today, and as what. */
   module?: string;
   export?: string;
-  /** Its front ends, by name (`boards-web`). */
+  /** Its front ends, by name (`workflows-web`). */
   frontEnds?: string[];
   /** What the page describes, for a feature a function makes. */
   example?: string;

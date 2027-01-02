@@ -21,6 +21,7 @@ import {
   threadsOf,
   TOKEN,
 } from "./setup.ts";
+import { leaves, works } from "../../spaces/tests/placed.ts";
 
 const CARLA = "5511911112222";
 
@@ -128,20 +129,13 @@ test("who answers a customer: the number's agent, while it answers in the space;
   await setup(async (s) => {
     const { runtime, deliver, launch, number } = s;
     await assertRejects(() => open(s, { agent: "desk" }), Error, "doesn't answer in this space");
-    await runtime.call("member.set", {
-      space: launch,
-      member: { kind: "agent", id: "desk" },
-      role: "editor",
-    }, { actor: ana });
+    await works(runtime, "desk", launch, ana);
     assertEquals((await open(s, { agent: "desk" }) as { agent: string }).agent, "desk");
     await deliver([{ text: { body: "hi" } }], { from: CARLA });
     const [chat] = await threadsOf(runtime, launch);
     assertEquals((await said(runtime, chat._id)).at(-1)?.[0], "desk");
     // Out of the space, it answers no new chats: who answers there does.
-    await runtime.call("member.remove", {
-      space: launch,
-      member: { kind: "agent", id: "desk" },
-    }, { actor: ana });
+    await leaves(runtime, "desk", launch, ana);
     await deliver([{ text: { body: "hello" } }], { from: STRANGER });
     const other = (await threadsOf(runtime, launch)).find((t) => t._id !== chat._id)!;
     assertEquals((await said(runtime, other._id)).at(-1)?.[0], "lead");

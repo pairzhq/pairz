@@ -10,12 +10,15 @@
  * offer there (the `palette` resource), for where the person is: the space,
  * the address, the page open (`{ kind, id }`) and its parameters. Where a
  * front end fills the `orgs` slot, its switcher (and on the rail, its `rail`)
- * is drawn with the same hints as the sidebar's, and its overlay with none.
+ * is drawn with the same hints as the sidebar's, and its overlay with none. An address of a page
+ * that's elsewhere now (the `moved` resource) goes there.
  */
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { EmptyState } from "../../../../hosts/web/mod.ts";
+import { EmptyState, go } from "../../../../hosts/web/mod.ts";
+import { appName } from "../app.ts";
 import { userMenuOf } from "../menu.ts";
+import { movedTo } from "../moved.ts";
 import { orgsSlotOf } from "../orgs.ts";
 import { pageOf, sourcesOf } from "../palette.ts";
 import { offered, type Panel } from "../panel.ts";
@@ -23,15 +26,18 @@ import type { ShellSettings } from "../sidebar.ts";
 import { Frame } from "./frame.tsx";
 import { say } from "./words.ts";
 
-/** The app's name, which its logo says: the title the page came with. */
-const app = globalThis.document?.title || "Pairz";
-
 /**
  * A sidebar entry: the View that fills it, and a title over it (a plain link needs none); and
  * what it shows on the rail, the sidebar folded, if anything: a View of the toolkit's
  * `RailItem`s (an icon or an avatar each, named by its label), read only while the rail shows.
  */
 export type Section = { title?: string; view: string; order?: number; rail?: string };
+
+/** Goes on to where a page is now, in place of the address it had. */
+function Gone({ to }: { to: string }): ReactNode {
+  useEffect(() => go(to, { replace: true }), [to]);
+  return null;
+}
 
 export const shellView = (
   where: { path: string; space?: string; query?: Record<string, string> },
@@ -48,7 +54,10 @@ export const shellView = (
   const asked = { ...hints, ...(where.query ? { query: where.query } : {}) };
   // An address names its page: a View of that name, the web's own (`web.thread`), or the default.
   const given = id ? { _id: id } : {};
-  const open = kind
+  const moved = movedTo(ctx.resources.moved, where.path, ctx.viewer?.name, where.query);
+  const open = moved
+    ? <Gone key={moved} to={moved} />
+    : kind
     ? ctx.show(kind, given, asked) ?? ctx.show(`web.${kind}`, given, asked) ??
       ctx.show("web.default", given, { ...asked, of: kind })
     : ctx.show("home", {}, asked);
@@ -62,7 +71,7 @@ export const shellView = (
   return (
     <Frame
       path={where.path + (where.space ?? "")}
-      brand={app}
+      brand={appName}
       viewer={viewer}
       {...(label ? { label } : {})}
       {...(email ? { email } : {})}

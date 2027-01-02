@@ -4,6 +4,7 @@
  * `agent:north`), a document's address, and its first lines as plain text.
  */
 import type { Actor } from "pairz";
+import { placePath } from "pairz/features/spaces/contract";
 
 /** `T` without `K`, nor the index signature a schema's type has (its fields stay). */
 export type Without<T, K extends string> = {
@@ -43,8 +44,12 @@ export const documentPath = (id: string, space?: string) =>
 /** A version's `_id`: `<document>:<version>`. */
 export const versionId = (document: string, version: number) => `${document}:${version}`;
 
-/** A space's Documents tab. */
-export const documentsTab = (space: string) => `/space/${encodeURIComponent(space)}?tab=documents`;
+/** The Documents tab of a space, or of the org (`"*"`). */
+export const documentsTab = (place: string): string => placePath(place, "documents");
+
+/** Text as it's matched: any case, any accents, spaces as one. */
+export const fold = (text: string) =>
+  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** A line of Markdown as plain words: no heading marks, emphasis, list marks or link targets. */
 const plain = (line: string) =>
@@ -91,4 +96,6 @@ export function excerptOf(text: string, title = "", most = 220): string {
 
 /** "2.1 KB", for a size in bytes. */
 export const kb = (bytes: number) =>
-  bytes < 1000 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
+  bytes < 1000
+    ? `${bytes} ${bytes === 1 ? "byte" : "bytes"}`
+    : `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;

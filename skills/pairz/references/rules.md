@@ -42,7 +42,7 @@ on that one path. The REST API, the socket, a View or another feature's Action r
 without it, and for an agent `ctx.actor.id` is the agent's own id anyway.
 
 To keep a collection changing only through its Actions, refuse writes from outside (`direct`: the
-REST API, a browser's socket) in a `guard`, as Pairz's boards and documents do. See
+REST API, a browser's socket) in a `guard`, as Pairz's workflows and documents do. See
 [the walkthrough](feature-walkthrough.md), step 3.
 
 ## Who may call an Action or named query

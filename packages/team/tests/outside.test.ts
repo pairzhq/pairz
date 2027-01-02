@@ -73,22 +73,18 @@ test("an agent from outside: for one space, for good, with none of the tools tha
     // Tools that aren't for one, neither as it's made nor later.
     await refused(make({ outside: true, tools: ["look", "shell"] }), /can't have "shell"/);
     await refused(update(agent, { tools: ["shell"] }), /can't have "shell"/);
-    // One space: never the whole org's, nor anyone's Personal one.
-    await refused(make({ outside: true, in: "*" }), /one space/);
+    // Spaces: never all of them, nor anyone's Personal one.
+    await refused(make({ outside: true, in: "*" }), /not in all of them/);
     const { space: personal } = await rt.call<{ space: string }>("space.personal", {}, {
       actor: ana,
     });
     const seat = (id: string, where: string) =>
-      rt.call("member.set", {
-        space: where,
-        member: { kind: "agent", id },
-        role: "editor",
-      }, { actor: ana });
+      rt.call("seen.set", { on: "agent", id, in: [where] }, { actor: ana });
     await refused(seat(agent, personal), /Personal space/);
     await refused(seat("visitor", personal), /Personal space/);
-    await seat(agent, space);
+    await refused(seat(agent, "*"), /not in all of them/);
 
-    // Its list changes, by who manages where it belongs; the mark doesn't.
+    // Its list changes, by who manages where it works; the mark doesn't.
     await update(agent, { integrations: ["i1", "i2"] });
     assertEquals(await is(agent), [true, ["i1", "i2"]]);
     await refused(update(agent, { integrations: [] }, bob), /change it/);

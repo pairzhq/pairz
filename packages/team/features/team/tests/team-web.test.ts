@@ -6,7 +6,7 @@
 import { assertEquals } from "@std/assert";
 import type { Agent } from "pairz/features/chat";
 import { agentPath, found, handleOf, listed, shownAs, usualTools } from "../lib/web/agents.ts";
-import { managed, manages, placeName, placePath } from "../lib/web/places.ts";
+import { managed, manages, placeName } from "../lib/web/places.ts";
 import { test } from "pairz/testing";
 
 test("what a new agent is called by, as agent.create makes it, and its page", () => {
@@ -36,9 +36,15 @@ test("finding an agent someone knows: every word, in its names or what it does",
 
 test("what a new agent starts with, and names in a sentence", () => {
   const known: Record<string, Agent> = {
-    assistant: { instructions: "", model: "m", default: true, tools: ["clock", "send_message"] },
-    researcher: { instructions: "", model: "m", tools: ["web_search"] },
-    maya: { instructions: "", model: "m", in: "launch", tools: ["roll_dice"] },
+    assistant: {
+      instructions: "",
+      model: "m",
+      default: true,
+      from: "app",
+      tools: ["clock", "send_message"],
+    },
+    researcher: { instructions: "", model: "m", from: "app", tools: ["web_search"] },
+    maya: { instructions: "", model: "m", in: ["launch"], tools: ["roll_dice"] },
   };
   // The app's usual agent's tools, those that may be given; else messaging others.
   assertEquals(usualTools(known, ["clock", "send_message", "roll_dice"]), [
@@ -72,5 +78,4 @@ test("the spaces someone makes agents in: those they manage, in use, Personal fi
   assertEquals(managed(places).map((p) => p._id), ["personal:ana", "design", "launch"]);
   assertEquals([manages(places[0]), manages(places[1]), manages(undefined)], [true, false, false]);
   assertEquals(places.map(placeName).slice(3), ["Personal", "design"]);
-  assertEquals(placePath("a b", "members"), "/space/a%20b?tab=members");
 });

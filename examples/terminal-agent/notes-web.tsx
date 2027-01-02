@@ -1,6 +1,6 @@
 /**
  * Notes on the web: the app's own tab on a space's page (and beside a chat),
- * which shows that an app adds tabs as features do (spaces' `spaceTabs`).
+ * which shows that an app adds tabs as features do (spaces' `tabs`).
  * The space's notes, newest first, whoever wrote them (people, or agents
  * with `write_note`); writing one (`note.write`; ⌘/Ctrl+Enter); and each
  * one's menu: moving it to another space (`note.move`, through spaces'
@@ -257,7 +257,7 @@ export const notesWeb: Feature = defineFeature({
     "notes.palette": notesPaletteView,
   },
   resources: {
-    spaceTabs: { notes: { title: "Notes", view: "notes", icon: "note", order: 50 } },
+    tabs: { notes: { title: "Notes", view: "notes", icon: "note", order: 50, for: "space" } },
     palette: { notes: { view: "notes.palette", order: 50 } },
   },
 });

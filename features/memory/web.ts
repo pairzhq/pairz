@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import viewMemories from "./views/web/memories.tsx";
 import viewMemoryPalette from "./views/web/memory.palette.tsx";
 import viewMemoryPick from "./views/web/memory.pick.tsx";
@@ -15,7 +15,7 @@ export * from "./contract.ts";
  * Memory's web front end, for the browser: what agents remember (the
  * `memories` View, as the terminal's `/memories` lists it: ★ for core
  * memories, always in mind). With spaces' front end, it's a space's
- * Memories tab: what was learned there (spaces' `spaceTabs` resource, named
+ * Memories tab: what was learned there (spaces' `tabs` resource, named
  * here); at `/memories`, everything. Each memory moves to another space,
  * from its menu or the command palette (the web shell's `palette`), through
  * spaces' picker (`space.pick`, by name). Add it beside the web shell.
@@ -25,7 +25,7 @@ export const memoryWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
   },
   views: {
     "memories": viewMemories,

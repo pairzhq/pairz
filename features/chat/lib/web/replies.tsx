@@ -22,10 +22,11 @@ import { go, Icon, IconButton, Input, LazyView, Menu } from "../../../../hosts/w
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
-import { subthreadOf } from "../chat-of.ts";
+import { placeIn, subthreadOf } from "../chat-of.ts";
 import { LONGEST_TITLE } from "../types.ts";
 import { talk } from "./conversation.tsx";
-import { NotesLoading, pathOf } from "./notes-lane.tsx";
+import { NotesLoading } from "./notes-lane.tsx";
+import { threadPath } from "./here.ts";
 import { firstWords } from "./plain.ts";
 import { renameItem } from "./rename.tsx";
 import { responderItem } from "./responder.tsx";
@@ -76,7 +77,7 @@ export function besideOf(page: string, thread?: string): string {
 
 /** Where the thread `sub` opens: beside the conversation whose address is `beside`, else as a page. */
 export const repliesPath = (sub: string, beside?: string, space?: string): string =>
-  beside ? besideOf(beside, sub) : pathOf(sub, space);
+  beside ? besideOf(beside, sub) : threadPath(sub, space);
 
 /** What a message says, in words: its text, or a voice message's transcript. */
 const wordsOf = (m: Message) => m.text || m.files?.find((f) => f.transcript)?.transcript;
@@ -220,7 +221,7 @@ export function RepliesLane(
           icon="external"
           size="sm"
           label={say("threadAsPage")}
-          href={pathOf(open, space)}
+          href={threadPath(open, space)}
         />
         <IconButton
           icon="close"
@@ -381,10 +382,10 @@ export const threadMenuView = (
   const root = ctx.db.collection<Message>("message").findOne({ _id: rootOf(id) ?? "" }).value;
   if (!thread || root === undefined) return null;
   const team = ctx.db.collection("thread").query<Team>("agents", {
-    ...(thread.in ? { in: thread.in } : {}),
+    ...(thread.in ? { in: placeIn(thread) } : {}),
     thread: id,
   }).value;
-  if (!team) return null;
+  if (!team || team.reads) return null;
   const now = team.default.map((name) => team.agents[name]?.name || name);
   const title = threadName(thread, root, 88);
   return (

@@ -3,13 +3,13 @@
   "name": "reviews",
   "version": "1.0.0",
   "title": "Reviews",
-  "description": "Reads what customers write, checks it, and keeps a board of what to fix.",
+  "description": "Reads what customers write, checks it, and keeps a workflow of what to fix.",
   "icon": "⭐",
   "maker": "Pairz",
   "where": ["space"],
   "skills": ["triage"],
   "agents": ["reader", "checker"],
-  "boards": [
+  "workflows": [
     {
       "key": "jobs",
       "name": "Reviews",
@@ -21,10 +21,10 @@
       "name": "Weekly summary",
       "schedule": { "kind": "weekly", "days": [1], "time": "09:00", "timezone": "UTC" },
       "agent": "reader",
-      "text": "Say what customers wrote about most last week, from the board {{board.jobs}}.",
+      "text": "Say what customers wrote about most last week, from the workflow {{workflow.jobs}}.",
       "post": "same"
     }
   ],
   "answers": "reader",
-  "start": "Paste a review and ask {{agent.reader}} to add it to the board."
+  "start": "Paste a review and ask {{agent.reader}} to add it to the workflow."
 }

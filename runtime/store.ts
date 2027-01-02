@@ -194,6 +194,12 @@ export type Transaction = Reader & {
     options?: { many?: boolean },
   ): Promise<{ deleted: number; changes: Change[] }>;
   /**
+   * Writes documents the collection has, by `_id`, each whole, in one go, and
+   * says nothing of what they were: for changing how very many are stored
+   * (reshape.ts). One it hasn't is left out. Nothing records it.
+   */
+  rewrite(collection: string, docs: Doc[]): Promise<void>;
+  /**
    * Deletes a whole collection (its documents and their vectors) in one go,
    * reading none of them, and says how many documents it had: for moving a
    * collection's data elsewhere. Nothing records it.
@@ -254,9 +260,12 @@ export type Inspected = Row[] & { cut?: true; inline?: true };
 /** What a maintenance statement did: rows it returned (`RETURNING`), and rows it changed. */
 export type Executed = { rows: Row[]; changed: number };
 
-/** A declared index: its fields, each a scalar of one type. */
+/**
+ * A declared index: its fields, each a scalar of one type. One of them may hold a list of them
+ * (`list`): the index then has an entry for each of its values.
+ */
 export type IndexSpec = {
-  fields: { path: string; type: ScalarType }[];
+  fields: { path: string; type: ScalarType; list?: true }[];
   /** The documents it holds, when not all (`CollectionDef.indexes`), and the scalars that asks of. */
   where?: { filter: Filter; fields: { path: string; type: ScalarType }[] };
 };
@@ -346,9 +355,13 @@ export type Store = Reader & {
   /**
    * Makes the declared indexes (and drops ones no longer declared). A field's
    * type is what its schema guarantees, so a filter on it may compare it as
-   * that type alone.
+   * that type alone. Answers once the store serves, with `rest` where some are
+   * still to make over much that's there already: the owner calls it once it's
+   * open, and reads do without them until they're made.
    */
-  index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
+  index?(
+    collections: Record<string, IndexSpec[]>,
+  ): void | Promise<void | { rest(): Promise<void> }>;
   /**
    * Optional, for the owner's retention sweep (retain.ts): makes what
    * `Transaction.dropPayloads` finds calls by (a SQL store's index on them),

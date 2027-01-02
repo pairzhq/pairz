@@ -9,15 +9,12 @@
 import { type ReactNode, useState } from "react";
 import {
   Badge,
-  Button,
-  Dialog,
+  ConfirmDialog,
   go,
   Icon,
   InlineEdit,
   LazyView,
   Menu,
-  message,
-  Notice,
   Page,
   Time,
   Title,
@@ -123,26 +120,30 @@ export function ComputerPage(
       />
       {remove
         ? (
-          <Confirm
+          <ConfirmDialog
+            icon="trash"
+            danger
             open={forgetting}
             onClose={() => setForgetting(false)}
             title={titled(remove.title, name)}
-            button={remove.button}
-            act={async () => {
+            confirmLabel={remove.button}
+            onConfirm={async () => {
               await call(remove.action, { computer: computer._id });
               leave();
             }}
           >
             <p className="computer-forget-text">{titled(remove.text, name)}</p>
-          </Confirm>
+          </ConfirmDialog>
         )
         : (
-          <Confirm
+          <ConfirmDialog
+            icon="trash"
+            danger
             open={forgetting}
             onClose={() => setForgetting(false)}
             title={`Forget ${name}?`}
-            button="Forget it"
-            act={async () => {
+            confirmLabel="Forget it"
+            onConfirm={async () => {
               await call("computer.forget", { computer: computer._id });
               leave();
             }}
@@ -158,7 +159,7 @@ export function ComputerPage(
                 : null}. On it, <code>computer uninstall</code>{" "}
               removes the program from its login items.
             </p>
-          </Confirm>
+          </ConfirmDialog>
         )}
     </Page>
   );
@@ -226,55 +227,5 @@ function Facts(
         )
         : null}
     </span>
-  );
-}
-
-/** Forgetting it (or deleting it, a cloud computer), once they've said so: what it means first. */
-function Confirm(
-  { open, onClose, title, button, act, children }: {
-    open: boolean;
-    onClose(): void;
-    title: string;
-    button: string;
-    act(): Promise<void>;
-    children: ReactNode;
-  },
-): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  return (
-    <Dialog
-      open={open}
-      onClose={() => {
-        setError(undefined);
-        onClose();
-      }}
-      size="sm"
-      title={title}
-      footer={
-        <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button
-            variant="destructive"
-            icon="trash"
-            loading={busy}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await act();
-              } catch (e) {
-                setError(message(e));
-                setBusy(false);
-              }
-            }}
-          >
-            {button}
-          </Button>
-        </>
-      }
-    >
-      {children}
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-    </Dialog>
   );
 }

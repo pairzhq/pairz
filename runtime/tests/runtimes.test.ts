@@ -129,3 +129,53 @@ test("runtimes: closed on demand, never two of one id at once", async () => {
   }
   assertEquals(running.get("acme"), 0);
 });
+
+test("runtimes: while one opens, a page says so after 2 seconds; a call waits for it", async () => {
+  let open!: () => void;
+  const gate = new Promise<void>((r) => open = r);
+  const pool = runtimes(async (id, upgrading) => {
+    if (id === "moved") upgrading();
+    await gate;
+    return {
+      ...await named(id),
+      fetch: () => Promise.resolve(new Response("the app")),
+    };
+  });
+  const page = (id: string, language: string) =>
+    pool.fetch(
+      new Request("http://localhost/", {
+        headers: { "sec-fetch-mode": "navigate", "accept-language": language },
+      }),
+      id,
+    );
+  try {
+    const call = pool.fetch(new Request("http://localhost/x", { method: "POST" }), "moved");
+    const [moved, movida, slow] = await Promise.all([
+      page("moved", "en-US,en;q=0.9,pt;q=0.8"),
+      page("moved", "fr,pt-BR;q=0.9"),
+      page("slow", "en"),
+    ]);
+    assertEquals([moved.status, moved.headers.get("retry-after")], [503, "2"]);
+    const said = await moved.text();
+    assert(said.includes('<meta http-equiv="refresh" content="2">'), said);
+    assert(said.includes("Opening…") && said.includes("for the new version"), said);
+    const dita = await movida.text();
+    assert(dita.includes("Abrindo…") && dita.includes("para a nova versão"), dita);
+    // One that only takes long says no more than it knows.
+    const quiet = await slow.text();
+    assert(quiet.includes("Opening…") && !quiet.includes("version"), quiet);
+    // By name, where its reader may know it.
+    const wait = await pool.opening(
+      new Request("http://localhost/", { headers: { accept: "text/html" } }),
+      "moved",
+      () => "Acme <& Co>",
+    );
+    assert((await wait!.text()).includes("<h1>Opening Acme &#60;&#38; Co&#62;…</h1>"));
+    open();
+    assertEquals(await (await call).text(), "the app");
+    assertEquals(await (await page("moved", "en")).text(), "the app");
+  } finally {
+    open();
+    await pool.close();
+  }
+});

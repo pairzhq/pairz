@@ -40,18 +40,21 @@ export type Agent = {
   /** What it does, for other agents deciding whom to message. */
   description?: string;
   /**
-   * Joins new conversations; with the access feature, joins new spaces (the
-   * first their default responder). When no agent does, the first declared
-   * does, but one that says `false`: it joins the spaces something else
-   * brings it to (a plugin that `uses` it), or a manager adds it to.
+   * Joins new conversations; with the access feature, works in every space,
+   * new ones too (the first their default responder), until someone says
+   * otherwise. When no agent does, the first declared does, but one that says
+   * `false`: it works where it's given a place (by a plugin that `uses` it,
+   * or whoever manages a space).
    */
   default?: boolean;
   /** What it's shown as, when not its name (one people made: "Maya", called `maya`). */
   name?: string;
   /** An emoji it's shown with. */
   icon?: string;
-  /** Where one people made belongs: a space, or the org itself (`*`, one of the org's own). */
-  in?: string;
+  /** The spaces it works in, with the access feature: its list of who sees it (spaces' `Seen`). */
+  in?: string[];
+  /** One the app declares, as it is (`app`) or as the org changed it (`changed`): not one people made. */
+  from?: "app" | "changed";
   /**
    * One of the app's agents whose model it takes where the app chooses its
    * agents' models (the `agentModel` resource: the tier's, as that agent's),
@@ -114,7 +117,7 @@ export type Tool<I = Record<string, unknown>> = {
    */
   always?: boolean;
   /**
-   * What it's listed under where it's found by search ("board", a server's name): else the
+   * What it's listed under where it's found by search ("workflow", a server's name): else the
    * word its name ends with (`create_card`: card).
    */
   group?: string;

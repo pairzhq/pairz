@@ -1,7 +1,6 @@
 /**
  * A space's settings (kind `space.settings`, its Settings tab): its name,
- * its default responder (`space.agent`, among those that
- * answer there: its editors), archiving it (which says what it means first,
+ * its default responder (answers.tsx), archiving it (which says what it means first,
  * and is undone by Restore), leaving it, and what it is. Those who manage it
  * change them; everyone else reads them. A Personal space keeps its name,
  * and is never archived.
@@ -16,16 +15,15 @@ import {
   Input,
   message,
   Notice,
-  Select,
   Skeleton,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Member, Reached } from "../../contract.ts";
-import type { Roster } from "./agents.tsx";
-import { InviteDialog } from "./invite-dialog.tsx";
+import { Answers, answersText } from "./answers.tsx";
 import STYLE from "./style.css.ts";
 import { kindsOf } from "./tabs.ts";
-import { byKind, peopleIn, roleName, spaceName, whoOf } from "./who.ts";
+import { peopleIn, roleName, type Roster, spaceName, worked } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -46,10 +44,10 @@ export const settingsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   const space = spaces.find((s) => s._id === id);
   if (!space) return null;
   // Agents can be added where the app has them (chat adds the invite surface's Agents).
-  const adds = kindsOf(ctx.resources.spaceInvite, space.kind === "personal")
-    .some((k) => k.key === "agents");
-  // What each of its agents is, as chat says (only when it has agents).
-  const roster = byKind(members).agents.length
+  const adder = kindsOf(ctx.resources.spaceInvite, space.kind === "personal")
+    .find((k) => k.key === "agents")?.view;
+  // Who works here, and what each is, as chat says (where the app has agents).
+  const roster = adder || worked(ctx, id)
     ? ctx.db.collection("thread").query<Roster>("agents", { in: id }).value
     : undefined;
   return (
@@ -60,7 +58,7 @@ export const settingsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         space={space}
         members={members}
         roster={roster}
-        adds={adds}
+        adder={adder}
         me={ctx.viewer?.name}
         compact={ctx.hints.mode === "panel"}
         call={ctx.call}
@@ -70,12 +68,12 @@ export const settingsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
 };
 
 function Settings(
-  { space, members, roster, adds, me, compact, call }: {
+  { space, members, roster, adder, me, compact, call }: {
     space: Reached;
     members: Member[];
     roster?: Roster;
-    /** Whether agents can be added here (the app has them). */
-    adds: boolean;
+    /** The View that adds an agent here, where the app has them. */
+    adder?: string;
     me?: string;
     compact: boolean;
     call: Call;
@@ -103,16 +101,19 @@ function Settings(
             ? <Input value={say("personal")} disabled aria-label={say("spaceNameLabel")} />
             : <Rename space={space} manage={manage} call={call} />}
         </Setting>
-        {adds || byKind(members).agents.length
+        {roster
           ? (
-            <Answers
-              space={space}
-              members={members}
-              roster={roster}
-              manage={manage}
-              adds={adds}
-              call={call}
-            />
+            <Setting title={say("responder")} text={answersText(roster, space._id)}>
+              <Answers
+                place={space._id}
+                name={spaceName(space)}
+                roster={roster}
+                chosen={space.agent}
+                manage={manage && !space.archived}
+                adder={adder}
+                call={call}
+              />
+            </Setting>
           )
           : null}
         {!personal && manage ? <Archive space={space} call={call} /> : null}
@@ -151,8 +152,7 @@ function Settings(
  */
 function Leave({ space, call }: { space: Reached; call: Call }): ReactNode {
   const [sure, setSure] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Setting
       title={say("leave")}
@@ -166,16 +166,11 @@ function Leave({ space, call }: { space: Reached; call: Call }): ReactNode {
               variant="destructive"
               disabled={busy}
               onClick={async () => {
-                setBusy(true);
-                try {
+                const left = await act(async () => {
                   await call("space.leave", { space: space._id });
                   location.href = "/";
-                } catch (e) {
-                  setError(message(e));
-                  setSure(false);
-                } finally {
-                  setBusy(false);
-                }
+                });
+                if (!left) setSure(false);
               }}
             >
               {say("leaveNamed", { name: spaceName(space) })}
@@ -193,20 +188,12 @@ function Leave({ space, call }: { space: Reached; call: Call }): ReactNode {
  */
 function Archive({ space, call }: { space: Reached; call: Call }): ReactNode {
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const archive = async (archived: boolean) => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const { busy, error, act } = useAct();
+  const archive = (archived: boolean) =>
+    act(async () => {
       await call("space.archive", { space: space._id, archived });
       setAsking(false);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return (
     <Setting
       title={space.archived ? say("archived") : say("archiveSetting")}
@@ -325,95 +312,5 @@ function Rename(
         ? <p role="status" className="space-setting-note space-invite-done">{say("saved")}</p>
         : null}
     </form>
-  );
-}
-
-/**
- * The space's default responder (`space.agent`): one of the agents that answer
- * here (its editors), by name, or no agent; chosen by those who manage it. Every
- * chat here goes by it, except those with one of their own (`chat.answering`).
- * Without any, they add one here (the invite surface, at Agents).
- */
-function Answers(
-  { space, members, roster, manage, adds, call }: {
-    space: Reached;
-    members: Member[];
-    roster?: Roster;
-    manage: boolean;
-    adds: boolean;
-    call: Call;
-  },
-): ReactNode {
-  const [adding, setAdding] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState(false);
-  const agents = byKind(members).agents;
-  const answering = agents.filter((m) => m.role === "editor").map((m) => whoOf(m.member).id);
-  const current = (roster ? roster.default[0] : space.agent) ?? "";
-  const name = (id: string) => roster?.agents[id]?.name || id;
-  const label = (id: string) =>
-    `${roster?.agents[id]?.icon ? `${roster.agents[id].icon}  ` : ""}${name(id)}`;
-  const choices = current && !answering.includes(current) ? [current, ...answering] : answering;
-  return (
-    <Setting
-      title={say("responder")}
-      text={error ??
-        (answering.length
-          ? say("answersAbout")
-          : agents.length
-          ? say("answersViewersOnly")
-          : say("answersNone"))}
-    >
-      {choices.length
-        ? (
-          <div className="space-setting-form">
-            <Select
-              value={current}
-              disabled={!manage || busy}
-              aria-label={say("answersLabel")}
-              onChange={async (event) => {
-                setBusy(true);
-                setError(undefined);
-                setSaved(false);
-                try {
-                  await call("space.agent", {
-                    space: space._id,
-                    agent: event.target.value || null,
-                  });
-                  setSaved(true);
-                } catch (e) {
-                  setError(message(e));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {choices.map((id) => <option key={id} value={id}>{label(id)}</option>)}
-              <option value="">{say("noAgent")}</option>
-            </Select>
-            {saved
-              ? (
-                <p role="status" className="space-setting-note space-invite-done">
-                  {current ? say("answersNow", { name: name(current) }) : say("answersNowNone")}
-                </p>
-              )
-              : null}
-          </div>
-        )
-        : manage && adds && !space.archived
-        ? (
-          <>
-            <Button icon="plus" onClick={() => setAdding(true)}>{say("addAgent")}</Button>
-            <InviteDialog
-              open={adding}
-              onClose={() => setAdding(false)}
-              space={space}
-              tab="agents"
-            />
-          </>
-        )
-        : null}
-    </Setting>
   );
 }

@@ -30,6 +30,7 @@ import { acting, allows, grant } from "./actor.ts";
 import { failure, invalid } from "./errors.ts";
 import { retention } from "./retain.ts";
 import { MOVED } from "./use.ts";
+import type { Reshape } from "./reshape.ts";
 
 /** Everything crossing the runtime boundary is JSON: undefined fields disappear. */
 export const json = <T>(value: T): T =>
@@ -226,6 +227,8 @@ export type Registry = {
   schedules: Record<string, ScheduleDef>;
   /** The Actions that upgrade a store as the owner starts, in the order they run (`Feature.upgrades`). */
   upgrades: string[];
+  /** How a store's documents of before become what this release reads (`Feature.reshapes`). */
+  reshapes: Record<string, Reshape>;
   /** The features' startup checks, run by `checked` once the runtime has what they ask. */
   checks: { name: string; check: NonNullable<Feature["check"]> }[];
   /** Who reaches what: every feature's rules, which restrict together. */
@@ -403,6 +406,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
     adapters: {},
     schedules: {},
     upgrades: [],
+    reshapes: {},
     checks: [],
     guards: [],
     guardFeatures: [],
@@ -520,6 +524,7 @@ export function merge(list: Features, options: { elsewhere?: boolean } = {}): Re
       if (entry === null) delete registry.schedules[name];
       else registry.schedules[name] = patch(registry.schedules[name], entry) as ScheduleDef;
     }
+    into(registry.reshapes, feature.reshapes, "reshape");
     for (const name of feature.upgrades ?? []) {
       if (registry.upgrades.includes(name)) throw invalid(`Duplicate upgrade "${name}"`);
       registry.upgrades.push(name);

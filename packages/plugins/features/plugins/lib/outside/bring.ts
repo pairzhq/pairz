@@ -38,7 +38,7 @@ async function wait(
   { space, by, plugin }: { space: string; by: string; plugin?: string },
 ): Promise<Import> {
   const name = plugin ?? await nameFor(made.manifest.name, source);
-  const _id = installId(name, space);
+  const _id = installId(name, [space]);
   const files = await filesOf(made, source, name);
   const imports = importsOf(ctx);
   const before = await imports.findOne({ _id });

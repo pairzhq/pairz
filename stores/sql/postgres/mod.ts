@@ -39,6 +39,7 @@ import {
   type Event,
   fenced,
   type Filter,
+  type FindOptions,
   type IndexSpec,
   type Inspected,
   type Reader,
@@ -46,6 +47,9 @@ import {
   type Transaction,
 } from "../../../runtime/store.ts";
 import { type Bind, page, partial, type Scalars, scalarsOf, where } from "../shared/filter.ts";
+import { among, ENTRIES, type ListIndex, pageOf } from "../shared/lists.ts";
+import { listRead } from "../../../runtime/lists.ts";
+import { entryTables, listsOf } from "./lists.ts";
 import { held, postgres, postgresAggregates, scalar } from "./dialect.ts";
 import { grouped } from "../shared/aggregate.ts";
 import { asksOwn, USAGE_SCALARS, usageDoc } from "../shared/usage.ts";
@@ -268,7 +272,9 @@ export async function postgresStore(options: {
   Store & {
     /** Exposes each collection as a SQL view of its schema's top-level fields. */
     describe(collections: Record<string, JSONSchema>): Promise<void>;
-    index(collections: Record<string, IndexSpec[]>): Promise<void>;
+    index(
+      collections: Record<string, IndexSpec[]>,
+    ): Promise<void | { rest(): Promise<void> }>;
     /**
      * Runs one read-only statement, for inspection and maintenance tools; in
      * a schema of its own only.
@@ -431,6 +437,8 @@ export async function postgresStore(options: {
    * the last given out.
    */
   let last: number | undefined;
+  /** The epoch this store opened at, once it's its tenant's owner. */
+  let epoch: number | undefined;
   /**
    * The seq before a write's first event, `count` numbers taken (none, alone:
    * it numbers on from the last). Before opening, from the log itself: such a
@@ -471,6 +479,8 @@ export async function postgresStore(options: {
   // Collections with declared indexes: their fields' types, for filters to use the indexes.
   // Such a collection is named literally in queries, as its partial indexes are.
   const scalars = new Map<string, Scalars>();
+  /** Their indexes whose fields are all scalars: those PostgreSQL keeps itself. */
+  const plain = new Map<string, IndexSpec[]>();
   const named = (collection: string, bind: Bind) =>
     scalars.has(collection) ? literal(collection) : bind(collection);
   /** An index's name: short, and the same for the same collection, fields and documents. */
@@ -479,6 +489,65 @@ export async function postgresStore(options: {
     `ix_${
       hash([collection, ...fields, "nulls first", "tenant", ...some ? [some] : []].join("\u0000"))
     }`;
+
+  /**
+   * Work in a transaction only this tenant's owner commits: one that lost the store writes nothing.
+   * Its first statement is unparameterized, so Ominipg sends it together with BEGIN; FOR SHARE
+   * waits for a newer owner's claim to settle, then sees it.
+   */
+  const fencedly = (owner: number, work: (tx: Session) => Promise<unknown>) =>
+    writer.transaction(async (tx: Session) => {
+      const [fence] = await run(
+        tx,
+        `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch' FOR SHARE`,
+      );
+      if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
+      await work(tx);
+    });
+  /** Its indexes that hold a list, which the store keeps itself (lists.ts). */
+  const lists = listsOf({ schema, tenant, run, fencedly, writer });
+  /** How a read goes through one of them, when one serves it best. */
+  const through = (collection: string, filter?: Filter, sort?: FindOptions["sort"]) =>
+    listRead(lists.of(collection), plain.get(collection) ?? [], filter, sort);
+  /** A filter on a collection's documents, as a condition its indexes serve. */
+  const served = (collection: string, filter: Filter, bind: Bind) => {
+    const read = through(collection, filter);
+    const types = scalars.get(collection);
+    return read ? among(read, lists.sql, bind, types) : where(filter, postgres, bind, types);
+  };
+
+  /**
+   * A statement that writes a collection's documents, which keeps the entries of their lists too
+   * where it has such an index; it returns these columns of each. `gone`: it deletes them.
+   */
+  const keeping = (
+    collection: string,
+    statement: string,
+    { returning, fresh, gone }: { returning?: string; fresh?: boolean; gone?: boolean } = {},
+  ) => {
+    const entries = lists.keep(
+      collection,
+      `SELECT n, id, ${gone ? "NULL::jsonb AS doc" : "doc"} FROM w`,
+      { fresh },
+    );
+    return entries.length
+      ? `WITH w AS (${statement} RETURNING n, id, doc), ${entries.join(", ")} ` +
+        `SELECT ${returning ?? "1"} FROM w`
+      : statement + (returning ? ` RETURNING ${returning}` : "");
+  };
+  /** A RETURNING of these columns, or of none. */
+  const returning = (columns: string[]) => columns.length ? ` RETURNING ${columns.join(", ")}` : "";
+  /** The same, of documents held back that a CTE named `docs` inserts: what it returns more, and CTEs. */
+  const keepingHeld = (docs: [string, Doc][]) => {
+    const entries = [...new Set(docs.map(([collection]) => collection))].flatMap((collection) =>
+      lists.keep(
+        collection,
+        `SELECT n, id, doc FROM docs WHERE collection = ${literal(collection)}`,
+        { fresh: true, as: "_held" },
+      )
+    );
+    return { entries, returns: entries.length ? ["n", "id", "doc", "collection"] : [] };
+  };
 
   /**
    * Where a collection's documents are read: FROM and what keeps to it, the
@@ -491,6 +560,7 @@ export async function postgresStore(options: {
         from: `${t("nodes")} WHERE tenant = ${T} AND collection = ${named(collection, bind)}`,
         dialect: postgres,
         scalars: scalars.get(collection),
+        where: served(collection, filter, bind),
         columns: "doc",
         read: (row: Row) => row.doc as Doc,
       };
@@ -510,6 +580,7 @@ export async function postgresStore(options: {
         `e.tenant = ${T} AND e.usage IS NOT NULL${reach}${once}) entry WHERE TRUE`,
       dialect: { ...postgres, natural: "seq, i" },
       scalars: USAGE_SCALARS,
+      where: where(filter, postgres, bind, USAGE_SCALARS),
       columns: "id, event, doc",
       read: (row: Row) => usageDoc(row.id, row.event, row.doc as Record<string, unknown>),
     };
@@ -518,9 +589,15 @@ export async function postgresStore(options: {
   const reader = (db: Session): Reader => {
     const find: Reader["find"] = async (collection, filter = {}, options = {}) => {
       const { bind, params } = binder();
+      const read = options.limit === undefined
+        ? undefined
+        : through(collection, filter, options.sort);
+      if (read?.sorted) {
+        const sql = pageOf(read, options, lists.sql, bind, scalars.get(collection));
+        return (await run(db, sql, params)).map((row) => row.doc as Doc);
+      }
       const at = source(collection, filter, bind, asksOwn(filter, options.sort));
-      const sql = `SELECT ${at.columns} FROM ${at.from} AND ` +
-        `${where(filter, at.dialect, bind, at.scalars)}` +
+      const sql = `SELECT ${at.columns} FROM ${at.from} AND ${at.where}` +
         page(options, at.dialect, bind, at.scalars);
       return (await run(db, sql, params)).map(at.read);
     };
@@ -583,15 +660,13 @@ export async function postgresStore(options: {
         const { bind, params } = binder();
         const query = grouped({ ...plan, group: plan.group }, postgres, postgresAggregates, bind);
         const at = source(collection, plan.match, bind, asksOwn(plan.match, plan.group));
-        const sql = `SELECT ${query.select} FROM ${at.from} AND ` +
-          `${where(plan.match, at.dialect, bind, at.scalars)}${query.groupBy}`;
+        const sql = `SELECT ${query.select} FROM ${at.from} AND ${at.where}${query.groupBy}`;
         return query.read(await run(db, sql, params));
       },
       async count(collection, filter = {}) {
         const { bind, params } = binder();
         const at = source(collection, filter, bind, asksOwn(filter));
-        const sql = `SELECT count(*)::int AS n FROM ${at.from} AND ` +
-          where(filter, at.dialect, bind, at.scalars);
+        const sql = `SELECT count(*)::int AS n FROM ${at.from} AND ${at.where}`;
         return Number((await run(db, sql, params))[0]?.n ?? 0);
       },
       async edges(query) {
@@ -661,8 +736,12 @@ export async function postgresStore(options: {
       // ON CONFLICT keeps the transaction usable, and names exactly which ids existed.
       const inserted = await run(
         tx,
-        `INSERT INTO ${t("nodes")} (tenant, collection, id, doc) VALUES ${values.join(", ")} ` +
-          `ON CONFLICT DO NOTHING RETURNING id`,
+        keeping(
+          collection,
+          `INSERT INTO ${t("nodes")} (tenant, collection, id, doc) VALUES ${values.join(", ")} ` +
+            `ON CONFLICT DO NOTHING`,
+          { returning: "id", fresh: true },
+        ),
         params,
       );
       if (!ifAbsent) {
@@ -728,14 +807,17 @@ export async function postgresStore(options: {
       const { bind, params } = binder();
       // As reads do: its indexes serve the filter.
       const c = named(collection, bind);
-      const match = where(filter, postgres, bind, scalars.get(collection));
+      const match = served(collection, filter, bind);
       const limit = many ? "" : " LIMIT 1";
       const value = next(bind);
       const insert = seed
         ? `, ins AS (INSERT INTO ${t("nodes")} (tenant, collection, id, doc) SELECT ${T}, ${c}, ` +
           `${bind(seed._id)}, ${bind(JSON.stringify(seed))}::jsonb WHERE NOT EXISTS ` +
-          `(SELECT 1 FROM prev) ON CONFLICT DO NOTHING RETURNING id)`
+          `(SELECT 1 FROM prev) ON CONFLICT DO NOTHING RETURNING ${
+            lists.of(collection).length ? "n, id, doc" : "id"
+          })`
         : "";
+      const keptAlong = keepingHeld(along);
       const docs = along.length
         ? `, docs AS (INSERT INTO ${t("nodes")} (tenant, collection, id, doc) SELECT ${T}, ` +
           `v.collection, v.id, v.doc FROM (VALUES ${
@@ -744,8 +826,19 @@ export async function postgresStore(options: {
                 bind(JSON.stringify(doc))
               }::jsonb, ${i})`
             ).join(", ")
-          }) v(collection, id, doc, i) ORDER BY v.i ON CONFLICT DO NOTHING RETURNING collection, id)`
+          }) v(collection, id, doc, i) ORDER BY v.i ON CONFLICT DO NOTHING RETURNING ${
+            [...new Set(["collection", "id", ...keptAlong.returns])].join(", ")
+          })`
         : "";
+      const entries = [
+        ...keptAlong.entries,
+        ...lists.keep(
+          collection,
+          `SELECT n, after ->> '_id' AS id, after AS doc FROM upd${
+            seed ? " UNION ALL SELECT n, id, doc FROM ins" : ""
+          }`,
+        ),
+      ].map((cte) => `, ${cte}`).join("");
       const [row] = await run(
         tx,
         `WITH prev AS (SELECT id, doc, n FROM ${t("nodes")} WHERE tenant = ${T} AND collection = ` +
@@ -753,7 +846,8 @@ export async function postgresStore(options: {
           `doc = ${value} FROM prev WHERE t.tenant = ${T} AND t.collection = ${c} AND t.id = ` +
           `ANY (ARRAY (SELECT id FROM prev)) AND t.id = prev.id AND t.doc IS DISTINCT FROM ` +
           `${value} RETURNING prev.doc AS before, t.doc AS ` +
-          `after, prev.n)${insert}${docs} SELECT (SELECT count(*) FROM prev)::int AS matched, ` +
+          `after, prev.n)${insert}${docs}${entries} SELECT (SELECT count(*) FROM ` +
+          `prev)::int AS matched, ` +
           `(SELECT jsonb_agg(jsonb_build_object('before', before, 'after', after) ORDER BY n) ` +
           `FROM upd) AS updated` +
           (seed ? `, (SELECT count(*) FROM ins)::int AS inserted` : "") +
@@ -789,8 +883,11 @@ export async function postgresStore(options: {
     const write = (collection: string, doc: Doc) =>
       run(
         tx,
-        `UPDATE ${t("nodes")} SET doc = $3::jsonb WHERE tenant = ${T} AND collection = $1 AND ` +
-          `id = $2`,
+        keeping(
+          collection,
+          `UPDATE ${t("nodes")} SET doc = $3::jsonb WHERE tenant = ${T} AND collection = $1 AND ` +
+            `id = $2`,
+        ),
         [collection, doc._id, JSON.stringify(doc)],
       );
     return {
@@ -820,9 +917,9 @@ export async function postgresStore(options: {
         // update of it waits, and applies to what this one leaves.
         const { bind, params } = binder();
         const at = source(collection, filter, bind);
-        const matching = `SELECT ${at.columns} FROM ${at.from} AND ${
-          where(filter, at.dialect, bind, at.scalars)
-        }${page(options.many ? {} : { limit: 1 }, at.dialect, bind)} FOR UPDATE`;
+        const matching = `SELECT ${at.columns} FROM ${at.from} AND ${at.where}${
+          page(options.many ? {} : { limit: 1 }, at.dialect, bind)
+        } FOR UPDATE`;
         let found = (await run(tx, matching, params)).map(at.read);
         if (!found.length && seed) {
           if ((await insert(collection, [seed], true)).size) {
@@ -863,11 +960,16 @@ export async function postgresStore(options: {
         const c = named(collection, bind);
         const rows = await run(
           tx,
-          `DELETE FROM ${t("nodes")} t WHERE t.tenant = ${T} AND t.collection = ${c} AND t.id = ` +
-            `ANY (ARRAY (SELECT id FROM ${t("nodes")} WHERE tenant = ${T} AND collection = ${c} ` +
-            `AND ${where(filter, postgres, bind, scalars.get(collection))}${
-              page(options.many ? {} : { limit: 1 }, postgres, bind)
-            })) RETURNING t.doc, t.n`,
+          keeping(
+            collection,
+            `DELETE FROM ${t("nodes")} t WHERE t.tenant = ${T} AND t.collection = ${c} AND ` +
+              `t.id = ANY (ARRAY (SELECT id FROM ${t("nodes")} WHERE tenant = ${T} AND ` +
+              `collection = ${c} ` +
+              `AND ${served(collection, filter, bind)}${
+                page(options.many ? {} : { limit: 1 }, postgres, bind)
+              }))`,
+            { returning: "doc, n", gone: true },
+          ),
           params,
         );
         const gone = rows.sort((a, b) => Number(a.n) - Number(b.n)).map((row) => row.doc as Doc);
@@ -876,13 +978,28 @@ export async function postgresStore(options: {
           changes: gone.map((doc) => ({ _id: doc._id, before: doc, after: null })),
         };
       },
+      async rewrite(collection, docs) {
+        await flush();
+        await run(
+          tx,
+          keeping(
+            collection,
+            `UPDATE ${t("nodes")} t SET doc = v.made::jsonb FROM unnest($2::text[], $3::text[]) ` +
+              `AS v (key, made) WHERE t.tenant = ${T} AND t.collection = $1 AND t.id = v.key`,
+          ),
+          [collection, docs.map((doc) => doc._id), docs.map((doc) => JSON.stringify(doc))],
+        );
+      },
       async clear(collection) {
         await flush();
         const [row] = await run(
           tx,
           `WITH v AS (DELETE FROM ${t("vectors")} WHERE tenant = ${T} AND collection = $1), n AS ` +
-            `(DELETE FROM ${t("nodes")} WHERE tenant = ${T} AND collection = $1 RETURNING 1) ` +
-            `SELECT count(*)::int AS n FROM n`,
+            `(DELETE FROM ${t("nodes")} WHERE tenant = ${T} AND collection = $1 RETURNING 1)${
+              lists.of(collection).map(({ name }) =>
+                `, ${name} AS (DELETE FROM ${t(name)} WHERE tenant = ${T})`
+              ).join("")
+            } SELECT count(*)::int AS n FROM n`,
           [collection],
         );
         return Number(row.n);
@@ -978,13 +1095,18 @@ export async function postgresStore(options: {
         await flush();
         // Every name the checks read by is qualified: the statement may have made temporary
         // objects named as catalogs, and set the search path, in this transaction.
-        const moved = `(SELECT coalesce(pg_catalog.sum(n_tup_ins + n_tup_upd + ` +
-          `n_tup_del), 0) FROM pg_catalog.pg_stat_xact_user_tables)::pg_catalog.int8`;
+        const movements = (of = "") =>
+          `(SELECT coalesce(pg_catalog.sum(n_tup_ins + n_tup_upd + n_tup_del), 0) FROM ` +
+          `pg_catalog.pg_stat_xact_user_tables${of})::pg_catalog.int8`;
+        // What moved in every table; and in the documents', and their lists' entries.
+        const moved = `${movements()} AS n, ${
+          movements(` WHERE relname = 'nodes' OR relname LIKE '${ENTRIES.replace("_", "\\_")}%'`)
+        } AS documents`;
         const state = `(SELECT coalesce(pg_catalog.jsonb_object_agg(key, value), ` +
           `'{}'::pg_catalog.jsonb) FROM ${t("meta")} WHERE tenant = ${T})::pg_catalog.text`;
         const [before] = await run(
           tx,
-          `SELECT ${scoped(options.timeout)}, ${moved} AS n, ${state} AS state, ` +
+          `SELECT ${scoped(options.timeout)}, ${moved}, ${state} AS state, ` +
             `${triggers(schema)} AS triggers`,
         );
         if (before.triggers) throw triggered();
@@ -997,12 +1119,13 @@ export async function postgresStore(options: {
         await run(tx, settled);
         const [after] = await run(
           tx,
-          `SELECT ${moved} AS n, ${state} AS state, ${triggers(schema)} AS triggers, (SELECT ` +
+          `SELECT ${moved}, ${state} AS state, ${triggers(schema)} AS triggers, (SELECT ` +
             `coalesce(pg_catalog.max(seq), 0) FROM ${t("events")} WHERE tenant = ` +
             `${T}) AS seq`,
         );
         if (after.state !== before.state) throw stateChanged();
         if (after.triggers) throw triggered();
+        if (after.documents !== before.documents) lists.wrote();
         // What the role holds is as it was: no large object, setting or grant came of it.
         if (pool.server) await checked(counted(tx));
         // Events it wrote into the log keep their numbers: this commit's go after them.
@@ -1078,6 +1201,7 @@ export async function postgresStore(options: {
       );
     }
     if (held.docs.length) {
+      const kept = keepingHeld(held.docs);
       const values = held.docs.map(([collection, doc], i) =>
         `(${text(collection)}::text, ${text(doc._id)}::text, ${
           text(JSON.stringify(doc))
@@ -1088,7 +1212,8 @@ export async function postgresStore(options: {
           `v.collection, v.id, v.doc FROM (VALUES ${
             values.join(", ")
           }) v(collection, id, doc, i) ` +
-          `ORDER BY v.i)`,
+          `ORDER BY v.i${returning(kept.returns)})`,
+        ...kept.entries,
       );
     }
     if (held.blobs.length) {
@@ -1174,6 +1299,7 @@ export async function postgresStore(options: {
     const fenced_ = ` WHERE (SELECT value FROM fence) = ${epoch}::bigint`;
     const ctes = [fence];
     if (held.docs.length) {
+      const kept = keepingHeld(held.docs);
       const values = held.docs.map(([collection, doc], i) =>
         `(${bind(collection)}::text, ${bind(doc._id)}::text, ${
           bind(JSON.stringify(doc))
@@ -1182,7 +1308,8 @@ export async function postgresStore(options: {
       ctes.push(
         `docs AS (INSERT INTO ${t("nodes")} (tenant, collection, id, doc) SELECT ${T}, ` +
           `v.collection, v.id, v.doc FROM (VALUES ${values.join(", ")}) v(collection, id, doc, i)` +
-          `${fenced_} ORDER BY v.i)`,
+          `${fenced_} ORDER BY v.i${returning(kept.returns)})`,
+        ...kept.entries,
       );
     }
     if (held.blobs.length) {
@@ -1312,7 +1439,7 @@ export async function postgresStore(options: {
           case "update":
           case "replace": {
             const collection = named(op.collection, bind);
-            const match = where(op.filter, postgres, bind, scalars.get(op.collection));
+            const match = served(op.collection, op.filter, bind);
             const many = op.op === "update" && op.options.many;
             const value = op.op === "update"
               ? expression(op.update)!(bind)
@@ -1356,7 +1483,7 @@ export async function postgresStore(options: {
               `del${n} AS (DELETE FROM ${t("nodes")} t WHERE t.tenant = ${T} AND t.collection = ` +
                 `${collection} AND t.id = ANY (ARRAY (SELECT id FROM ${t("nodes")} WHERE ${ok} ` +
                 `AND tenant = ${T} AND collection = ${collection} AND ` +
-                `${where(op.filter, postgres, bind, scalars.get(op.collection))}` +
+                `${served(op.collection, op.filter, bind)}` +
                 `${page(op.options.many ? {} : { limit: 1 }, postgres, bind)})) RETURNING t.id, ` +
                 `t.doc, t.n)`,
             );
@@ -1385,7 +1512,14 @@ export async function postgresStore(options: {
         }
         seeds.push(seed);
         if (!changes || !("collection" in op)) continue;
-        ctes.push(`changes${n} AS (${changes})`);
+        ctes.push(
+          `changes${n} AS (${changes})`,
+          ...lists.keep(
+            op.collection,
+            `SELECT ord AS n, id, after AS doc FROM changes${n}`,
+            { fresh: op.op === "insert", as: `_${n}` },
+          ),
+        );
         select.push(
           `(SELECT jsonb_agg(jsonb_build_object('_id', id, 'before', before, 'after', after) ` +
             `ORDER BY ord) FROM changes${n}) AS changes${n}`,
@@ -1542,6 +1676,99 @@ export async function postgresStore(options: {
       }
     });
 
+  /** Work in one transaction, with its events and positions, on the store's own connections. */
+  const transacted = async <R>(
+    owner: number,
+    work: (tx: Transaction) => Promise<R>,
+    options: NonNullable<Parameters<Store["transaction"]>[2]>,
+  ): Promise<{ result: R; events: Event[] }> => {
+    const positions = options.positions ?? {};
+    if (options.maintenance) await reachable(counted(committed));
+    // The database transaction opens with the command's first statement. A
+    // command that only records events (an action's completion, say) needs
+    // none: its events go in as one fenced statement, atomic on its own.
+    const emitted: Emission[] = [];
+    let open:
+      | { tx: Promise<Session>; done: PromiseWithResolvers<void>; settled: Promise<void> }
+      | undefined;
+    const begin = () => {
+      if (closed) throw new Error("This store is closed.");
+      if (!open) {
+        const ready = Promise.withResolvers<Session>();
+        const done = Promise.withResolvers<void>();
+        done.promise.catch(() => {});
+        const settled = fencedly(owner, async (tx) => {
+          ready.resolve(tx);
+          await done.promise;
+        });
+        settled.catch((error) => ready.reject(error));
+        ready.promise.catch(() => {});
+        open = { tx: ready.promise, done, settled };
+      }
+      return open.tx;
+    };
+    const lazy: Session = {
+      query: async (sql, params) => (await begin()).query(sql, params),
+    };
+    const held: Held = { docs: [], blobs: [] };
+    // What the last statement inserts, to name a duplicate _id if it fails.
+    let inserting: [string, Doc][] = [];
+    try {
+      const scope = transaction(lazy, emitted, held, options.maintenance ?? false);
+      const result = await work(scope);
+      const events = committing(emitted);
+      const writes = events.length || Object.keys(positions).length ||
+        held.docs.length || held.blobs.length;
+      inserting = held.docs;
+      // All but the last so many go first, in the database transaction.
+      const first = events.length > MOST
+        ? await record(await begin(), events.splice(0, events.length - MOST), {})
+        : [];
+      if (!open) {
+        if (writes) return { result, events: await append(owner, events, positions, held) };
+        // Nothing to write: still tell a fenced owner so.
+        const [fence] = await run(
+          writer,
+          `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch'`,
+        );
+        if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
+        return { result, events: [] };
+      }
+      const tx = await open.tx;
+      const finish = (tx as { finish?: Finish }).finish;
+      if (finish && writes) {
+        // Ominipg 0.11.2+: the last statement and COMMIT go in one round trip.
+        // It must carry no parameters, so its values are written as literals.
+        const sql = final(events, positions, held);
+        statements++;
+        trace?.(sql);
+        const { rows } = await finish.call(tx, sql);
+        open.done.resolve();
+        await open.settled;
+        return {
+          result,
+          events: events.length
+            ? [...first, ...committedEvents(events, rows as { id: string; seq: number }[])]
+            : [],
+        };
+      }
+      await scope.flush();
+      const recorded = await record(tx, events, positions);
+      open.done.resolve();
+      await open.settled;
+      statements++; // COMMIT
+      return { result, events: [...first, ...recorded] };
+    } catch (error) {
+      if (open) {
+        open.done.reject(error);
+        await open.settled.catch(() => {});
+      }
+      throw await conflict(error, inserting);
+    } finally {
+      if (options.maintenance) await discard();
+    }
+  };
+
   return {
     ...reader(committed),
     command,
@@ -1556,7 +1783,10 @@ export async function postgresStore(options: {
         );
         // Then the log: whoever wrote last may have been another owner, who can't any more.
         last = await load();
-        return { epoch: Number(row.value) };
+        epoch = Number(row.value);
+        lists.opened();
+        await lists.settle(epoch);
+        return { epoch };
       }),
     migrateActors: (owner, rewrite) =>
       gate(true, async () => {
@@ -1574,24 +1804,14 @@ export async function postgresStore(options: {
         const mark = Number(marked?.value ?? 0);
         const top = Number(last.top);
         // Fenced as a commit is: an owner that lost the store rewrites nothing more.
-        const fencedly = (work: (tx: Session) => Promise<unknown>) =>
-          writer.transaction(async (tx: Session) => {
-            const [fence] = await run(
-              tx,
-              `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch' FOR SHARE`,
-            );
-            if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
-            await work(tx);
-          });
         const advance = (seq: number) =>
-          fencedly((tx) =>
+          fencedly(owner, (tx) =>
             run(
               tx,
               `INSERT INTO ${t("meta")} (tenant, key, value) VALUES (${T}, ${key}, $1::bigint) ` +
                 `ON CONFLICT (tenant, key) DO UPDATE SET value = excluded.value`,
               [seq],
-            )
-          );
+            ));
         const failed = `CASE WHEN type = 'processor.failed' THEN data -> 'actor' END`;
         let changed = 0;
         for (let after = mark; after < top;) {
@@ -1629,7 +1849,7 @@ export async function postgresStore(options: {
                 : [];
             });
             if (!updates.length) continue;
-            await fencedly((tx) =>
+            await fencedly(owner, (tx) =>
               run(
                 tx,
                 `UPDATE ${t("events")} e SET actor = coalesce(v.actor, e.actor), data = CASE ` +
@@ -1638,8 +1858,7 @@ export async function postgresStore(options: {
                   `v(seq bigint, actor jsonb, failed jsonb) WHERE e.tenant = ${T} AND ` +
                   `e.seq = v.seq`,
                 [JSON.stringify(updates)],
-              )
-            );
+              ));
             changed += updates.length;
           }
           after = end;
@@ -1657,102 +1876,14 @@ export async function postgresStore(options: {
       );
     },
     transaction: (owner, work, options = {}) =>
-      options.maintenance && pool.server
-        ? gate(true, () => maintained(owner, work))
-        : gate(options.maintenance ?? false, async () => {
-          const positions = options.positions ?? {};
-          if (options.maintenance) await reachable(counted(committed));
-          // The database transaction opens with the command's first statement. A
-          // command that only records events (an action's completion, say) needs
-          // none: its events go in as one fenced statement, atomic on its own.
-          const emitted: Emission[] = [];
-          let open:
-            | { tx: Promise<Session>; done: PromiseWithResolvers<void>; settled: Promise<void> }
-            | undefined;
-          const begin = () => {
-            if (closed) throw new Error("This store is closed.");
-            if (!open) {
-              const ready = Promise.withResolvers<Session>();
-              const done = Promise.withResolvers<void>();
-              done.promise.catch(() => {});
-              const settled = writer.transaction(async (tx: Session) => {
-                // Unparameterized, so Ominipg sends it together with BEGIN. FOR SHARE
-                // waits for a newer owner's claim to settle, then sees it.
-                const [fence] = await run(
-                  tx,
-                  `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch' FOR SHARE`,
-                );
-                if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
-                ready.resolve(tx);
-                await done.promise;
-              });
-              settled.catch((error) => ready.reject(error));
-              ready.promise.catch(() => {});
-              open = { tx: ready.promise, done, settled };
-            }
-            return open.tx;
-          };
-          const lazy: Session = {
-            query: async (sql, params) => (await begin()).query(sql, params),
-          };
-          const held: Held = { docs: [], blobs: [] };
-          // What the last statement inserts, to name a duplicate _id if it fails.
-          let inserting: [string, Doc][] = [];
-          try {
-            const scope = transaction(lazy, emitted, held, options.maintenance ?? false);
-            const result = await work(scope);
-            const events = committing(emitted);
-            const writes = events.length || Object.keys(positions).length ||
-              held.docs.length || held.blobs.length;
-            inserting = held.docs;
-            // All but the last so many go first, in the database transaction.
-            const first = events.length > MOST
-              ? await record(await begin(), events.splice(0, events.length - MOST), {})
-              : [];
-            if (!open) {
-              if (writes) return { result, events: await append(owner, events, positions, held) };
-              // Nothing to write: still tell a fenced owner so.
-              const [fence] = await run(
-                writer,
-                `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch'`,
-              );
-              if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
-              return { result, events: [] };
-            }
-            const tx = await open.tx;
-            const finish = (tx as { finish?: Finish }).finish;
-            if (finish && writes) {
-              // Ominipg 0.11.2+: the last statement and COMMIT go in one round trip.
-              // It must carry no parameters, so its values are written as literals.
-              const sql = final(events, positions, held);
-              statements++;
-              trace?.(sql);
-              const { rows } = await finish.call(tx, sql);
-              open.done.resolve();
-              await open.settled;
-              return {
-                result,
-                events: events.length
-                  ? [...first, ...committedEvents(events, rows as { id: string; seq: number }[])]
-                  : [],
-              };
-            }
-            await scope.flush();
-            const recorded = await record(tx, events, positions);
-            open.done.resolve();
-            await open.settled;
-            statements++; // COMMIT
-            return { result, events: [...first, ...recorded] };
-          } catch (error) {
-            if (open) {
-              open.done.reject(error);
-              await open.settled.catch(() => {});
-            }
-            throw await conflict(error, inserting);
-          } finally {
-            if (options.maintenance) await discard();
-          }
-        }),
+      !options.maintenance
+        ? gate(false, () => transacted(owner, work, options))
+        // The SQL it runs writes no entries of lists: they're made anew if it wrote documents.
+        : gate(true, () =>
+          lists.apart(
+            owner,
+            () => pool.server ? maintained(owner, work) : transacted(owner, work, options),
+          )),
     indexPayloads() {
       if (closed) return Promise.reject(new Error("This store is closed."));
       return indexPayloads(pool, schema);
@@ -1760,6 +1891,8 @@ export async function postgresStore(options: {
     async index(collections) {
       /** Each index, by name: what it's on. */
       const wanted = new Map<string, string>();
+      /** Those that hold a list, which the store keeps itself. */
+      const holding: ListIndex[] = [];
       // What a read keeps to before an index's order: the fields before its last, and those that
       // are there in all it holds.
       const pinned = new Map<string, string>();
@@ -1775,9 +1908,14 @@ export async function postgresStore(options: {
       for (const [collection, specs] of Object.entries(collections)) {
         const types = scalarsOf(specs);
         scalars.set(collection, types);
+        plain.set(collection, specs.filter((spec) => !spec.fields.some((field) => field.list)));
         for (const spec of specs) {
           const some = spec.where && partial(spec.where.filter, postgres, types);
           const name = indexName(collection, spec.fields.map((f) => f.path), some);
+          if (spec.fields.some((field) => field.list)) {
+            holding.push({ ...spec, collection, name: name.replace("ix_", ENTRIES) });
+            continue;
+          }
           wanted.set(
             name,
             `${t("nodes")} (tenant, ` +
@@ -1793,8 +1931,10 @@ export async function postgresStore(options: {
           for (const of of kept) pinned.set(`st_${hash(of)}`, of);
         }
       }
+      await lists.declare(holding, scalars);
+      if (epoch !== undefined) await gate(true, () => lists.settle(epoch!));
       // A schema's indexes serve all its tenants: this process makes them once, and stores of
-      // it starting together (a runtime per tenant) wait on the one making them.
+      // it starting together (a runtime per tenant) go by the one making them.
       const known = remembered(pool);
       const key = `${schema}\u0000indexes`;
       const signature = [...wanted.keys(), ...pinned.keys()].sort().join(",");
@@ -1803,6 +1943,7 @@ export async function postgresStore(options: {
       const flight = `${key}\u0000${signature}`;
       const already = flights.get(flight);
       if (already) return await already;
+      const over = () => void flights.delete(flight);
       /** The schema's indexes on its nodes and events, each with whether it's valid. */
       const indexesOf = () =>
         run(
@@ -1813,7 +1954,7 @@ export async function postgresStore(options: {
             `c.relname LIKE 'ix\\_%'`,
           [schema],
         );
-      const work = (async () => {
+      const work = (async (): Promise<void | { rest(): Promise<void> }> => {
         /** What there is, and what's to make: what's missing, and what a build cut short left invalid. */
         const look = async () => {
           const found = await indexesOf();
@@ -1844,52 +1985,66 @@ export async function postgresStore(options: {
           await countFields(db, schema, "events", used);
         };
         type Looked = Awaited<ReturnType<typeof look>>;
+        /** What's no longer declared goes, and the schema is known to have these. */
+        const tidied = async (first: Looked) => {
+          // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
+          // other versions of the app, which still declare them.
+          const stale = [...first.existing].filter((name) => !wanted.has(name));
+          const uncounted = first.had.filter((name) => !pinned.has(name) && !used.has(name));
+          const dropped = (await entryTables(counted(writer), schema))
+            .filter((name) => !lists.named(name));
+          if (
+            stale.length + uncounted.length + dropped.length &&
+            !(await others(counted(writer), schema, tenant))
+          ) {
+            for (const name of dropped) await run(writer, `DROP TABLE IF EXISTS ${t(name)}`);
+            for (const name of stale) {
+              await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+            }
+            for (const name of uncounted) {
+              await run(writer, `DROP STATISTICS IF EXISTS ${ident(schema)}.${ident(name)}`);
+            }
+          }
+          known.set(key, signature);
+        };
         const first = await look();
         if (!first.done) {
+          // The little a new app starts with (which upgrades it needs none of) is indexed at once.
           const [{ grown }] = await run(
             writer,
-            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")}) AS grown`,
+            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")} OFFSET 1000) AS grown`,
           );
-          if (!grown) await make(writer, first);
-          // Over what's there already it may take minutes, and other tenants' stores write on.
-          else {
-            await pool.slowly(async (db) => {
-              // One process at a time, the others then finding it done. Each tries: one that waits
-              // on a lock holds up the index being made, which waits for it.
-              const lock = [`indexes:${schema}`];
-              const tried = "SELECT pg_try_advisory_lock(hashtext($1)) AS mine";
-              while (!(await run(db, tried, lock))[0].mine) {
-                await new Promise((resolve) => setTimeout(resolve, 200));
-              }
-              try {
-                const looked = await look();
-                if (!looked.done) await make(db, looked, "CONCURRENTLY");
-              } finally {
-                await run(db, "SELECT pg_advisory_unlock(hashtext($1))", lock);
-              }
-            });
+          if (grown) {
+            // Over what's there already it may take minutes: every tenant works on meanwhile (but
+            // on PGlite, one engine), and the first to open starts it.
+            const slowly = () =>
+              pool.slowly(async (db) => {
+                // One process at a time, the others then finding it done. Each tries: one that
+                // waits on a lock holds up the index being made, which waits for it.
+                const lock = [`indexes:${schema}`];
+                const tried = "SELECT pg_try_advisory_lock(hashtext($1)) AS mine";
+                while (!(await run(db, tried, lock))[0].mine) {
+                  await new Promise((resolve) => setTimeout(resolve, 200));
+                }
+                try {
+                  const looked = await look();
+                  if (!looked.done) await make(db, looked, "CONCURRENTLY");
+                } finally {
+                  await run(db, "SELECT pg_advisory_unlock(hashtext($1))", lock);
+                }
+              }).then(() => tidied(first));
+            let made: Promise<void> | undefined;
+            if (pool.server) return { rest: () => made ??= slowly().finally(over) };
+            return await slowly();
           }
+          await make(writer, first);
         }
-        // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
-        // other versions of the app, which still declare them.
-        const stale = [...first.existing].filter((name) => !wanted.has(name));
-        const uncounted = first.had.filter((name) => !pinned.has(name) && !used.has(name));
-        if (stale.length + uncounted.length && !(await others(counted(writer), schema, tenant))) {
-          for (const name of stale) {
-            await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
-          }
-          for (const name of uncounted) {
-            await run(writer, `DROP STATISTICS IF EXISTS ${ident(schema)}.${ident(name)}`);
-          }
-        }
-        known.set(key, signature);
+        await tidied(first);
       })();
       flights.set(flight, work);
-      try {
-        await work;
-      } finally {
-        flights.delete(flight);
-      }
+      // While some are still to make, each store that asks is told of them.
+      work.then((left) => left || over(), over);
+      return await work;
     },
     /**
      * One view per collection for the schema, showing the rows of one tenant:

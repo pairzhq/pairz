@@ -7,7 +7,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 ## Start here
 
 - [AGENTS.md](AGENTS.md) (16 kB): The map for coding agents: how Pairz works, the loop, the rules, and where each is documented.
-- [The API in brief](docs/digest.md) (47 kB): Every export of every entry point, a line each.
+- [The API in brief](docs/digest.md) (46 kB): Every export of every entry point, a line each.
 - [A feature, end to end](docs/guides/the-compiler.md#a-feature-end-to-end): Write a feature, from its data to its tests.
 - [Find it, by job](docs/reference.md#find-it-by-job): Find an API by the job it does.
 
@@ -47,7 +47,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [Ch 17: Sign-in and people](docs/build-compass/part-5-many-people-shipped/17-sign-in-and-people.md) (10 kB): People sign in with a code mailed to them, their first sign-in making their account, with Google where the app has a client, and by name on this machine only. Ana signs up, invites Bruno to Launch by his address, and he reads its board only once he accepts.
 - [Ch 18: Many orgs, and who pays](docs/build-compass/part-5-many-people-shipped/18-many-orgs-and-who-pays.md) (13 kB): Many orgs behind one address, production Compass's way: a directory that signs people in, in front of a runtime and a store per org. Every org pays for its models with credits and plans; usage lands in the org that used it; a turn with no credits is refused before any model is asked.
 - [Ch 19: Shipping it](docs/build-compass/part-5-many-people-shipped/19-shipping-it.md) (11 kB): Compass kept and served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one for every org, one process writing at a time, measurements over OpenTelemetry, and the check in CI. The app's features don't change: the host chooses.
-- [Ch 20: Your board, or Pairz's](docs/build-compass/part-5-many-people-shipped/20-your-board-or-pairzs.md) (10 kB): One setting swaps Compass's own board for Pairz's. The same scenario leaves the same record on both, because the board kept @pairz/work's names. The one difference is the point: Pairz's boards make every write an Action, so a script's plain save is refused.
+- [Ch 20: Your board, or Pairz's](docs/build-compass/part-5-many-people-shipped/20-your-board-or-pairzs.md) (11 kB): One setting swaps Compass's own board for Pairz's. The same scenario leaves the same record on both, because the board kept @pairz/work's names. The one difference is the point: Pairz's boards make every write an Action, so a script's plain save is refused.
 
 ## Guides
 
@@ -56,55 +56,53 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [Pairz inside an app you already have](docs/guides/inside-an-app.md) (10 kB): Take Pairz into an app that has its own server and data: call its units in the process (no HTTP), with the same rules, safe retries and one owner per store; serve its pages and socket from the app's own server (Hono, Express, Next.js route handlers) under a prefix; and sign people in through the app's own session, as its front.
 - [Many orgs behind one address](docs/guides/many-orgs.md) (16 kB): One app, many orgs: a directory runtime signs people in and knows their orgs, and each org is a runtime of its own, opened when used and closed when idle.
 - [Visitors: a chat on your site](docs/guides/visitors.md) (8 kB): A public site where anyone chats with the app's agent, signed in or not: site chats, what a visitor reaches, and the limits that keep it safe to open.
-- [The REST API and the client](docs/guides/rest-and-the-client.md) (19 kB): Every app answers a REST API at /api/, checked as the socket is, and connect is its client for scripts: the endpoint list, developer keys, and the client's collections.
+- [The REST API and the client](docs/guides/rest-and-the-client.md) (18 kB): Every app answers a REST API at /api/, checked as the socket is, and connect is its client for scripts: the endpoint list, developer keys, and the client's collections.
 - [Installing a computer](docs/guides/installing-a-computer.md) (5 kB): People connect their own machines for their agents to work on: where the computer program comes from, the one line that installs it, and what it does on the machine.
 - [Agents on people's own plans](docs/guides/agents-on-peoples-plans.md) (40 kB): An agent's model calls can run on the plan of the person it works for (Claude, ChatGPT, Google AI through Antigravity, Grok, Cursor), through the plan's CLI on a computer of theirs: the providers, a tier's models on people's plans (in the tier's order, or subscriptions whenever possible, with a tier's fallbacks), Cursor's names for models, choosing a tier's models by how each is paid for, connecting plans in one flow (a computer readied, a missing CLI installed, signed in, tested), Your AI and Your computers, signing out, which computer a call runs on, a plan at its limit, what a cloud computer keeps, what runs where, permissions (one approval system: the CLIs never ask), waking a computer that sleeps, and what a plan costs.
 - [A public MCP server: docs and data for anyone](docs/guides/public-mcp-server.md) (5 kB): A read-only MCP server anyone can call, that keeps nothing: what runs as the public, what it may read, what it lists, its limits, and the one rule for its tools.
 - [The web toolkit](docs/guides/the-web-toolkit.md) (133 kB): The pieces web front ends are made of, laid out and themed without CSS: layout, matching an existing screen (alignment, toolbar order, prefixes, placeholders, empty lists), forms, confirmations, records in dialogs and refused fields, table exports (typed JSON, when asked) and totals, dates (instants and day-times across time zones, ranges to the second, typed day-times read back), bars, toasts, shortcuts, printing, PDF logos, Code 39, Code 128 and EAN barcodes, a route's own page and a sign-in (`Screen`), and every token a theme sets.
 - [A business app's screens](docs/guides/a-business-apps-screens.md) (66 kB): The screens back-office apps are made of, the Pairz way: one View per file, the app's own shared components in lib/, Views that read and handlers that save, an app's own frame and home, lists with search, filters, paging and exports, deletes that ask first, records in dialogs, dates, sign-in, printed documents, shortcuts and files, all from the toolkit with no CSS, and the common mistakes.
 - [The compiler: features from folders](docs/guides/the-compiler.md) (57 kB): Start an app with pairz init. Generate feature entry points, Action inputs, collection and event schemas, and resource entries' inputs from TypeScript. Get checked names, watch for changes, check the build or take over a feature by hand. Review a change by its SURFACE.md diff first. A whole feature, end to end, and its tests without an API key.
-- [Chats: their lists, archive and files](docs/guides/chats.md) (10 kB): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them.
-- [Agents: their settings, tools and prompt](docs/guides/agents.md) (26 kB): An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
-- [Plugins](docs/guides/plugins.md) (33 kB): A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, and who may; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does.
+- [Chats: their lists, archive and files](docs/guides/chats.md) (11 kB): The chats a person sees, listed with thread.recent; archiving one for everyone who sees it, and restoring it; what brings it back; where archived chats are still found, by people and by agents; and files and voice messages, as people send them.
+- [Agents: their settings, tools and prompt](docs/guides/agents.md) (28 kB): An agent as the chat feature runs it: its settings in the agents resource, the tools it calls and what each call gives it, the Views a model reads, who sees its work (what it may tell a conversation, and tools that go past their caller), what an agent from outside may reach, contexts that add to its prompt, and how a test reads the exact prompt it's sent.
+- [Plugins](docs/guides/plugins.md) (32 kB): A plugin's folder: plugin.json, its skills and its agents; the names its parts call each other by; checking one against an app; what installing, updating and removing it does, in a space or for the whole org, and who may; plugins from outside, brought from GitHub or the MCP registry and approved; what a new org starts with; and prices for the work it does.
 - [Usage and billing](docs/guides/usage-and-billing.md) (16 kB): What work uses is on the event of that work, with what it cost and what's charged: how code says it, how it's rated, how a plugin's price rules charge for what happens, how it's read, corrected and kept, how an org's credits follow it, and what changes for an app from an earlier release.
 
 ## Operations
 
 - [Stores](docs/operations/stores.md) (19 kB): Where an app keeps what it keeps: memory, SQLite or PostgreSQL, with the same MongoDB semantics in all three; the record of every change, and how to read it back; and large values, kept once, in the store, in files or in a bucket.
-- [Maintenance](docs/operations/maintenance.md) (18 kB): SQL over HTTP for an app's operators when they can't reach its database: the endpoints, the key, the record, the limits, and the PostgreSQL role it runs as.
+- [Maintenance](docs/operations/maintenance.md) (19 kB): SQL over HTTP for an app's operators when they can't reach its database: the endpoints, the key, the record, the limits, and the PostgreSQL role it runs as.
 - [Metrics](docs/operations/metrics.md) (8 kB): What the runtime and the app's features measure, the OpenTelemetry way: the meter, OTLP and Prometheus, and every metric recorded, pairz.transaction.duration included.
 - [Memory](docs/operations/memory.md) (5 kB): Running an app in a container of 512 MiB or less: Deno 2.9 or later, V8's young generation capped, SQLite's cache, each feature from its own entry point, and the read cache, with what each saves.
 
 ## Reference
 
-- [The API in brief](docs/digest.md) (47 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
-- [Reference](docs/reference.md) (133 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
+- [The API in brief](docs/digest.md) (46 kB): Every export of every entry point, a line each. Read it first; pairz docs <name> prints one export whole.
+- [Reference](docs/reference.md) (135 kB): What you import and what you declare, exactly. The entry points, the primitives a feature is made of, who calls what for whom and where, the events the log keeps, schedules, and a page for every feature.
 - [Features](docs/reference/features.md) (12 kB): Every feature Pairz exports: what it keeps, who may call what, where it shows, what it needs.
 - [accounts](docs/reference/features/accounts.md) (10 kB): Connected accounts: a person connects an outside account once, and agents working for them use it.
 - [accounts-web](docs/reference/features/accounts-web.md) (2 kB): Connected accounts' web front end, for the browser.
 - [api](docs/reference/features/api.md) (5 kB): Developer keys: what code calls the app with, as someone, over the runtime's REST API (`/api/`) or its socket (`/connect`): `Authorization: Bearer <key>`.
 - [api-web](docs/reference/features/api-web.md) (2 kB): The developer API's web front end, for the browser.
-- [boards](docs/reference/features/boards.md) (12 kB): Boards: kanban boards in a space, for people and agents, the team's operational source of truth: one real outcome per card, with its owner, what done looks like, an honest column, and any blocker.
-- [boards-web](docs/reference/features/boards-web.md) (3 kB): Boards' web front end, for the browser.
 - [chat](docs/reference/features/chat.md) (46 kB): Chat: threads where people and agents talk.
 - [chat-channels](docs/reference/features/chat-channels.md) (3 kB): Channels, ready made: a feature for the page that shows a space's threads as channels (Slack-like) instead of chats (ChatGPT-like).
 - [chat-channels-pt-br](docs/reference/features/chat-channels-pt-br.md) (2 kB): Channels' words in Brazilian Portuguese: after `ptBR` and `chatChannels`, it has the last word.
 - [chat-terminal](docs/reference/features/chat-terminal.md) (2 kB): Chat's terminal front end, for the process that draws the terminal.
 - [chat-web](docs/reference/features/chat-web.md) (6 kB): Chat's web front end, for the browser: home (a new chat), how a chat looks with what agents are writing right now, a message and its files, where you type, and at the top of the sidebar, starting one.
-- [column-actions](docs/reference/features/column-actions.md) (3 kB): Column actions: what happens when a card enters a board's column.
-- [column-actions-web](docs/reference/features/column-actions-web.md) (2 kB): Column actions' web front end: "When a card enters", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has an action, which opens the same.
+- [column-actions](docs/reference/features/column-actions.md) (3 kB): Column actions: what happens when a card enters a workflow's column.
+- [column-actions-web](docs/reference/features/column-actions-web.md) (2 kB): Column actions' web front end: "When a card enters", under each column in a workflow's Setup (workflows' `workflowColumnItems`), and a mark on a column that has an action, which leads there.
 - [computers](docs/reference/features/computers.md) (37 kB): Computers: people connect a machine (the computer program, run once, with a one-time code) to a space, and the agents of that space's conversations work on it.
 - [computers-terminal](docs/reference/features/computers-terminal.md) (1 kB): Computers' terminal front end: `/computers` and `/computer`.
 - [computers-web](docs/reference/features/computers-web.md) (4 kB): Computers' web front end, for the browser.
 - [contacts](docs/reference/features/contacts.md) (5 kB): Contacts: people outside the org who talk to its agents, such as a WhatsApp customer writing to a business's number.
 - [contacts-web](docs/reference/features/contacts-web.md) (1 kB): Contacts on the web: their names, wherever a page shows who wrote (spaces' `names` resource, for the browser): "Ana", not "someone".
 - [credits](docs/reference/features/credits.md) (14 kB): Credits: what an org has to spend, and the check that stops it at its limit.
-- [credits-web](docs/reference/features/credits-web.md) (2 kB): Credits' web front end: the org page's Billing section (the web shell's `orgSettings`).
+- [credits-web](docs/reference/features/credits-web.md) (2 kB): Credits' web front end: Billing, in the org's Settings (spaces' `tabs`).
 - [dev-sign-in](docs/reference/features/dev-sign-in.md) (2 kB): Dev sign-in: people sign in by the name they type, from this machine only, for trying an app out (with the identity feature).
 - [directory](docs/reference/features/directory.md) (24 kB): The directory (`@pairz/directory`), for apps that serve many orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the ways to sign in, in front of every org's.
 - [directory-member](docs/reference/features/directory-member.md) (5 kB): What an org's runtime is given of the directory: `dir`, the directory's runtime, and the org.
-- [directory-web](docs/reference/features/directory-web.md) (3 kB): The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages.
-- [documents](docs/reference/features/documents.md) (9 kB): Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory.
+- [directory-web](docs/reference/features/directory-web.md) (3 kB): The directory's web front end, for apps that serve many orgs behind one address: it fills the web shell's `orgs` slot, and draws staff's console.
+- [documents](docs/reference/features/documents.md) (10 kB): Documents: shared Markdown in a space, for people and agents: the canonical artifact of the thing being made, and its working memory.
 - [documents-web](docs/reference/features/documents-web.md) (2 kB): Documents' web front end, for the browser.
 - [email](docs/reference/features/email.md) (7 kB): Email: the app's port for sending it.
 - [email-sign-in](docs/reference/features/email-sign-in.md) (12 kB): Email sign-in: people make an account, sign in and set a new password with their email address, or a code sent to it (with identity and `email`).
@@ -113,7 +111,7 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [identity](docs/reference/features/identity.md) (5 kB): Identity: who people are and what proves it.
 - [maintenance](docs/reference/features/maintenance.md) (8 kB): Maintenance: HTTP endpoints for an app's operators, for when they can't reach its database themselves (a client's network that keeps their database user out).
 - [mcp](docs/reference/features/mcp.md) (23 kB): MCP: models outside the app (ChatGPT, Claude, any MCP client) call the app's tools.
-- [mcpClient](docs/reference/features/mcpClient.md) (14 kB): MCP client: integrations, outside MCP servers people install and connect at runtime, whose tools agents use.
+- [mcpClient](docs/reference/features/mcpClient.md) (15 kB): MCP client: integrations, outside MCP servers people install and connect at runtime, whose tools agents use.
 - [mcpClient-web](docs/reference/features/mcpClient-web.md) (2 kB): MCP client's web front end, for the browser.
 - [memory](docs/reference/features/memory.md) (9 kB): Memory: what agents know across conversations.
 - [memory-extraction](docs/reference/features/memory-extraction.md) (2 kB): Memories that arrive on their own: the extractor model reads every few messages, and what a conversation said before going quiet.
@@ -122,18 +120,18 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [models](docs/reference/features/models.md) (9 kB): Models: talking to models, one way for every kind.
 - [openapi](docs/reference/features/openapi.md) (8 kB): OpenAPI: an HTTP API's operations as Actions and as tools for agents, made from its OpenAPI 3 spec.
 - [password-sign-in](docs/reference/features/password-sign-in.md) (7 kB): Password sign-in: people sign in by an identifier (a username, a badge number, a CPF) and a password, with the identity feature.
-- [plugins](docs/reference/features/plugins.md) (13 kB): Plugins: skills, agents, integrations, boards and routines that go together, installed in a space in one step, and what using them costs.
+- [plugins](docs/reference/features/plugins.md) (14 kB): Plugins: skills, agents, integrations, workflows and routines that go together, installed in a space in one step, and what using them costs.
 - [plugins-pt-br](docs/reference/features/plugins-pt-br.md) (5 kB): Plugins' words in Brazilian Portuguese (`plugins.*`.
-- [plugins-web](docs/reference/features/plugins-web.md) (3 kB): Plugins' web front end, for the browser: a space's Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own features put there (`under: "plugins"`).
+- [plugins-web](docs/reference/features/plugins-web.md) (2 kB): Plugins' web front end, for the browser: a space's Plugins (spaces' `tabs`), with its skills and integrations as sections, which their own features put there (`under: "plugins"`).
 - [push](docs/reference/features/push.md) (6 kB): Push notifications (Web Push): the app reaches a person on their devices when something waits on them, the app closed or out of sight.
 - [push-web](docs/reference/features/push-web.md) (1 kB): Push notifications' web front end, for the browser: Notifications (`/notifications`), in the person's menu, where they turn them on for this device and off for any of theirs.
-- [routines](docs/reference/features/routines.md) (12 kB): Routines: something done by itself in a space, on a schedule or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when a card is done, ask @writer for a summary").
+- [routines](docs/reference/features/routines.md) (13 kB): Routines: something done by itself in a space, several or all of them, on a schedule or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when a card is done, ask @writer for a summary").
 - [routines-web](docs/reference/features/routines-web.md) (2 kB): Routines' web front end, for the browser.
 - [skills](docs/reference/features/skills.md) (6 kB): Skills: know-how an agent reads only when it needs it.
 - [skills-web](docs/reference/features/skills-web.md) (2 kB): Skills' web front end, for the browser.
-- [spaces](docs/reference/features/spaces.md) (17 kB): Spaces: who reaches what, for every collection that shares its documents.
+- [spaces](docs/reference/features/spaces.md) (19 kB): Spaces: who reaches what, for every collection that shares its documents.
 - [spaces-terminal](docs/reference/features/spaces-terminal.md) (1 kB): Spaces' terminal front end.
-- [spaces-web](docs/reference/features/spaces-web.md) (3 kB): Spaces' web front end.
+- [spaces-web](docs/reference/features/spaces-web.md) (4 kB): Spaces' web front end.
 - [stripe](docs/reference/features/stripe.md) (5 kB): Stripe: one way an org pays for `credits`, through Stripe's Checkout and customer portal.
 - [stripe-payouts](docs/reference/features/stripe-payouts.md) (3 kB): Paying partners with Stripe's Global Payouts: a `payouts` adapter, `stripe`, for the directory (`@pairz/directory`), which works out what each partner is owed and sends it once staff approve it.
 - [stripe-webhook](docs/reference/features/stripe-webhook.md) (2 kB): Stripe's webhook, `POST /__stripe/<seller>`, where the app's accounts send their events: in the runtime of the app's one address (the directory's, with many orgs), beside the `stripe` resource.
@@ -142,10 +140,10 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [terminal](docs/reference/features/terminal.md) (3 kB): The terminal feature: a command line's data, built from the same primitives as everything else, which every process has.
 - [terminal-shell](docs/reference/features/terminal-shell.md) (1 kB): The terminal's front end, for the process that draws: the `shell` View (what's open, the scrollback, where you type), where you type's prompt, and the View any kind without its own falls back to.
 - [tiers](docs/reference/features/tiers.md) (9 kB): Tiers: how hard an app's agents think, chosen by budget rather than model by model.
-- [tiers-web](docs/reference/features/tiers-web.md) (3 kB): Tiers' web front end, for the browser.
+- [tiers-web](docs/reference/features/tiers-web.md) (2 kB): Tiers' web front end, for the browser.
 - [usage](docs/reference/features/usage.md) (12 kB): What was used, what it cost, and what to charge for it: rating, totals, rollups and corrections.
 - [usage-terminal](docs/reference/features/usage-terminal.md) (1 kB): Usage's terminal front end: how totals look there, and `/usage`.
-- [usage-web](docs/reference/features/usage-web.md) (2 kB): Usage's web front end: where the app serves many orgs, the org page's Usage section (the web shell's `orgSettings`).
+- [usage-web](docs/reference/features/usage-web.md) (1 kB): Usage's web front end: Usage, in the org's Settings (spaces' `tabs`).
 - [voice](docs/reference/features/voice.md) (15 kB): Voice: people call the app's phone number and talk to its agents, through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and sends text).
 - [web-lines](docs/reference/features/web-lines.md) (10 kB): Web lines: sites the app declares (`resources.web.<name>`), where anyone with a browser talks to the site's agent as a visitor, in a chat of their own.
 - [web-page](docs/reference/features/web-page.md) (4 kB): The page: the app's code, its files, its manifest and worker, and the page itself.
@@ -153,7 +151,9 @@ Look things up as you need them rather than reading every page: `npx pairz docs 
 - [webTools](docs/reference/features/webTools.md) (7 kB): Web tools: agents that search the web and read a page, without a computer.
 - [whatsapp](docs/reference/features/whatsapp.md) (21 kB): WhatsApp: people talk to their agents from WhatsApp, through Meta's Cloud API.
 - [whatsapp-web](docs/reference/features/whatsapp-web.md) (1 kB): WhatsApp's web front end, for the browser.
-- [work-pt-br](docs/reference/features/work-pt-br.md) (4 kB): Work's words in Brazilian Portuguese (boards', column actions' and documents', `boards.*`, `columnActions.*` and `documents.*`.
+- [work-pt-br](docs/reference/features/work-pt-br.md) (15 kB): Work's words in Brazilian Portuguese (workflows', column actions' and documents', `workflows.*`, `columnActions.*` and `documents.*`.
+- [workflows](docs/reference/features/workflows.md) (17 kB): Workflows: columns that cards go through, in a space, for people and agents, the team's operational source of truth.
+- [workflows-web](docs/reference/features/workflows-web.md) (3 kB): Workflows' web front end, for the browser.
 
 ## Architecture
 

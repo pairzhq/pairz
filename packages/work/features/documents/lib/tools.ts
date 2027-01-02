@@ -10,10 +10,11 @@
  * caught here.
  */
 import { type Thread, type ToolContext, workIn } from "pairz/features/chat/contract";
+import { seenIn } from "pairz/features/spaces/contract";
 import type { Document } from "../collections/document.ts";
 import type { DocumentVersion } from "../collections/documentVersion.ts";
-import { forOf, keyOf } from "./text.ts";
-import { type Author, commit, type Written } from "./write.ts";
+import { fold, forOf, keyOf } from "./text.ts";
+import { type Author, changing, commit, type Written } from "./write.ts";
 
 export type Ctx = ToolContext;
 export type Db = Ctx["db"];
@@ -32,26 +33,37 @@ export const link = (doc: { _id?: string; document?: string; title: string }) =>
 /** "2026-10-29 21:04" from an ISO time. */
 export const when = (at: string) => at.slice(0, 16).replace("T", " ");
 
-/** Text as it's matched by title: any case, any accents, spaces as one. */
-export const fold = (text: string) =>
-  text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+/** What's needed of a document to name it: never its text, as there may be very many. */
+type Titled = Pick<Document, "_id" | "title" | "version">;
+
+/** The documents listed where the work is, by title, the latest saved first. */
+export const titledAt = async (
+  db: Db,
+  place: string,
+): Promise<Titled[]> =>
+  await db.collection<Document>("document").find({ in: seenIn(place) }, {
+    sort: { savedAt: -1 },
+    projection: { title: 1, version: 1 },
+  });
 
 /**
  * The document an agent names, by its id (anywhere it may read) or its
- * title (in this space: exactly, else the one title that has it); or why
- * none, in words for the agent.
+ * title (among those listed where it works: exactly, else the one title
+ * that has it); or why none, in words for the agent.
  */
-export async function named(db: Db, space: string, name: string): Promise<Document | string> {
+export async function named(ctx: Ctx, place: string, name: string): Promise<Document | string> {
+  const docs = ctx.db.collection<Document>("document");
   const asked = name.trim().replace(/^\/document\//, "").replace(/[?#].*$/, "");
-  const byId = await db.collection<Document>("document").findOne({ _id: asked });
+  const byId = await docs.findOne({ _id: asked });
   if (byId) return byId as Document;
-  const here = await db.collection<Document>("document").find({ in: space });
+  const here = await titledAt(ctx.db, place);
   const exact = here.filter((d) => fold(d.title) === fold(name));
   const near = exact.length ? exact : here.filter((d) => fold(d.title).includes(fold(name)));
-  if (near.length === 1) return near[0] as Document;
+  const one = near.length === 1 ? await docs.findOne({ _id: near[0]._id }) : null;
+  if (one) return one as Document;
   if (near.length > 1) {
     return `More than one document here is called that: ${
-      near.map((d) => `${link(d)} (id ${d._id})`).join(", ")
+      near.slice(0, 20).map((d) => `${link(d)} (id ${d._id})`).join(", ")
     }. Name it by its id.`;
   }
   return `No document "${name}" here.` +
@@ -69,7 +81,7 @@ export function answer(w: Written, made = false): string {
     : `Saved ${link(w)} as version ${w.version}: +${w.added} −${w.removed} lines.`;
 }
 
-/** Changes a named document in one transaction (read, then written): `change` says how. */
+/** Changes a named document in one transaction (read, then written): `how` says how. */
 export async function change(
   ctx: Ctx,
   name: string,
@@ -79,10 +91,9 @@ export async function change(
 ): Promise<string> {
   const where = await workIn(ctx, there, "write");
   if (typeof where === "string") return where;
-  const space = where.in;
-  return await ctx.transaction(async (tx) => {
-    const doc = await named(tx.db as Db, space, name);
-    if (typeof doc === "string") return doc;
+  const found = await named(ctx, where.in, name);
+  if (typeof found === "string") return found;
+  return await changing(ctx, found._id, async (tx, doc) => {
     const next = how(doc);
     if (typeof next === "string") return next;
     const change = { title: next.title ?? doc.title, text: next.text, kind };
@@ -90,8 +101,5 @@ export async function change(
   });
 }
 
-/** Each tool works here, or in another space its work reaches. */
-export const ELSEWHERE = " In another space you can work in, give in (its id).";
-
-/** Another space, by its id (your context lists them). */
+/** Another space you can work in, by its id (your context lists them), or * for what all spaces see. */
 export type In = string;

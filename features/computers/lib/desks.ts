@@ -2,17 +2,32 @@
  * Desks: a computer in a space (see collections/desk.ts). Made here, as the
  * system, once whoever asks may: its folder named after the space, apart
  * from the computer's other folders; never one that shares a cloud computer
- * signed in to a plan with others' agents (`shareable`). And `may`: whether the actor may
- * write in or manage a space, as the spaces feature says (`space.can`).
+ * signed in to a plan with others' agents (`shareable`). And `mustWorkIn`: a
+ * desk is made only in a space, one, that whoever asks may write in.
  */
-import { type Context, forbidden } from "../../../runtime/mod.ts";
+import { type Context, failure, forbidden } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
 import { shareable } from "./engines.ts";
 import { folderFor } from "./folder.ts";
 import { asleep, wake } from "./wake.ts";
-import { must } from "../../spaces/contract.ts";
+import { must, spaceAt } from "../../spaces/contract.ts";
 import { STAFF_LOOK, staffOn } from "./where.ts";
+
+/**
+ * Throws unless `space` is one the caller may write in: a computer's folder is one space's, so it's
+ * never put in all of them at once, nor where several see a conversation.
+ */
+export async function mustWorkIn(ctx: Context, space: string): Promise<void> {
+  if (!spaceAt(space)) {
+    throw failure(
+      "invalid",
+      "A computer goes in one space at a time, with a folder of its own there: pick a space.",
+      { public: true },
+    );
+  }
+  await must(ctx, "write", space, "You can't work in this space.");
+}
 
 /** A space's name for its folder: "personal" for someone's own, else its name. */
 async function nameOf(ctx: Context, space: string) {

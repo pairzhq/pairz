@@ -47,7 +47,15 @@ export const archivedView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   return (
     <ul className="chats-list" aria-label={say("archived")}>
       {style}
-      {shown.map((t) => <ChatRow key={t._id} thread={t} compact={compact} call={ctx.call} />)}
+      {shown.map((t) => (
+        <ChatRow
+          key={t._id}
+          thread={t}
+          compact={compact}
+          {...(item._id ? { here: item._id } : {})}
+          call={ctx.call}
+        />
+      ))}
     </ul>
   );
 };

@@ -2,9 +2,9 @@
 export default {
   "plugins.tab": "Plugins",
   "plugins.intro":
-    "Agentes, habilidades e quadros que funcionam juntos, adicionados a este espaço de uma vez.",
+    "Agentes, habilidades e fluxos de trabalho que funcionam juntos, adicionados a este espaço de uma vez.",
   "plugins.introOrg":
-    "Agentes, habilidades e quadros que funcionam juntos, adicionados a todos os espaços de uma vez.",
+    "Agentes, skills e fluxos de trabalho que andam juntos, adicionados de uma vez para os espaços que você escolher.",
   "plugins.emptyTitle": "Nenhum plugin para instalar",
   "plugins.empty": "Quando este app oferecer plugins, eles aparecem aqui.",
   "plugins.open": "Abrir {name}",
@@ -15,12 +15,10 @@ export default {
   "plugins.failed": "Não funcionou. Tente de novo.",
   "plugins.offered": "Não instalado",
   "plugins.installed": "Instalado",
-  "plugins.everywhere": "Em toda a organização",
-  "plugins.notOnHere": "Pronto para ativar aqui",
   "plugins.hasPrices": "Tem preços",
   "plugins.newer": "Nova versão",
   "plugins.integrations": { one: "{count} integração", other: "{count} integrações" },
-  "plugins.boards": { one: "{count} quadro", other: "{count} quadros" },
+  "plugins.workflows": { one: "{count} fluxo de trabalho", other: "{count} fluxos de trabalho" },
   "plugins.uses": { one: "{count} agente do app", other: "{count} agentes do app" },
   "plugins.agents": { one: "{count} agente", other: "{count} agentes" },
   "plugins.skills": { one: "{count} habilidade", other: "{count} habilidades" },
@@ -29,14 +27,23 @@ export default {
   "plugins.version": "Versão {version}",
   "plugins.install": "Instalar",
   "plugins.managersInstall": "Quem gerencia este espaço instala plugins nele.",
-  "plugins.managersTurnOn":
-    "Toda a organização tem este plugin. Quem gerencia este espaço o ativa aqui.",
   "plugins.managersOrg":
     "Os proprietários e administradores da organização instalam plugins para todos os espaços.",
-  "plugins.orgChanges":
-    "Toda a organização tem este plugin. Os proprietários e administradores dela o alteram.",
-  "plugins.onIn": "Ativo em {spaces}",
-  "plugins.onNowhere": "Nenhum espaço o ativou ainda.",
+  "plugins.othersChange": "Outros espaços também têm. Quem gerencia todos eles muda.",
+  "plugins.confirmTitleMore": "Instalar {name}?",
+  "plugins.confirmNoteMore":
+    "Adiciona {parts}, uma vez só para todos os espaços que veem. Nos fluxos de trabalho, cada espaço tem os seus próprios cartões, e as rotinas rodam em cada um.",
+  "plugins.pickSpaces": "Escolha pelo menos um espaço.",
+  "plugins.rest": "Adicionar o resto",
+  "plugins.restNote": "Ainda não adicionou tudo o que tem: {parts}.",
+  "plugins.restTitle": "Adicionar o resto de {name}?",
+  "plugins.restAsk": "Vai para todos os espaços que têm. Nada do que já está lá muda.",
+  "plugins.removeTitleMore": "Remover {name} de todos os espaços que têm?",
+  "plugins.removeNoteMore":
+    "Os agentes, skills, rotinas, preços e integrações saem de todos eles. Fluxos de trabalho, cartões, documentos e conversas ficam. Para tirar de um espaço só, mude quem vê.",
+  "plugins.seenGuests":
+    "Os agentes e skills também trabalham para convidados em qualquer um dos seus espaços.",
+  "plugins.orgChanges": "Todos os espaços têm. Os donos e administradores da organização mudam.",
   "plugins.cantInstall": "Não pode ser instalado aqui",
   "plugins.notOffered": "Este app não oferece mais este plugin. O que ele adicionou aqui continua.",
   "plugins.ask": "Perguntar a {name}",
@@ -45,13 +52,13 @@ export default {
   "plugins.charges": "O que cobra",
   "plugins.kindAgent": "Agente",
   "plugins.kindSkill": "Habilidade",
-  "plugins.kindBoard": "Quadro",
+  "plugins.kindWorkflow": "Fluxo de trabalho",
   "plugins.kindRoutine": "Rotina",
   "plugins.kindIntegration": "Serviço externo",
   "plugins.kindTools": "Ferramentas deste app",
   "plugins.kindUses": "Agentes deste app",
-  "plugins.boardHas": "Colunas: {columns}",
-  "plugins.boardFields": "Campos: {fields}",
+  "plugins.workflowHas": "Colunas: {columns}",
+  "plugins.workflowFields": "Campos: {fields}",
   "plugins.routinePaused": "Chega pausada, a menos que você a ative ao instalar.",
   "plugins.integrationTools": "Os agentes podem usar: {tools}",
   "plugins.connect": "Conectar em Integrações",
@@ -67,16 +74,6 @@ export default {
   "plugins.confirmTitle": "Instalar {name} aqui?",
   "plugins.confirmNote":
     "Adiciona {parts} a este espaço, como você faria à mão. Todos aqui podem usar.",
-  "plugins.confirmTitleOrg": "Instalar {name} para toda a organização?",
-  "plugins.confirmNoteOrg": "Adiciona {parts}, em todos os espaços que existem e em cada novo.",
-  "plugins.confirmSpaces":
-    "Cada espaço que o ativar também recebe {parts} só dele, e os preços do plugin.",
-  "plugins.turnOnHere": "Ativar aqui",
-  "plugins.confirmTitleOn": "Ativar {name} neste espaço?",
-  "plugins.confirmNoteOn":
-    "Adiciona {parts} a este espaço. Os agentes e habilidades dele já estão aqui.",
-  "plugins.confirmNoteOnPrices":
-    "Os agentes e habilidades dele já estão aqui. Os preços dele passam a valer aqui.",
   "plugins.confirmReaches": "Os agentes podem acessar {services}.",
   "plugins.confirmPrices": "Tem preços próprios:",
   "plugins.turnOn": "Ativar as rotinas agora",
@@ -118,19 +115,12 @@ export default {
   "plugins.remove": "Remover",
   "plugins.removeTitle": "Remover {name} deste espaço?",
   "plugins.removeNote":
-    "Os agentes, habilidades, rotinas, preços e integrações dele saem. Quadros, cartões, documentos e conversas ficam.",
+    "Os agentes, habilidades, rotinas, preços e integrações dele saem. Fluxos de trabalho, cartões, documentos e conversas ficam.",
   "plugins.removeEdited": "Alguém mudou estes. Manter como seus:",
-  "plugins.removeTitleOrg": "Remover {name} de toda a organização?",
-  "plugins.removeNoteOrg":
-    "Os agentes, habilidades, rotinas, preços e integrações dele saem de todos os espaços. Quadros, cartões, documentos e conversas ficam.",
-  "plugins.turnOff": "Desativar aqui",
-  "plugins.removeTitleOn": "Desativar {name} neste espaço?",
-  "plugins.removeNoteOn":
-    "As rotinas e os preços dele saem deste espaço. Quadros, cartões, documentos e conversas ficam, e também os agentes e habilidades: são de toda a organização.",
   "plugins.keep": "Manter {name} ({kind})",
   "plugins.startTitle": "Comece com um plugin",
   "plugins.startNote":
-    "Agentes, habilidades e quadros que funcionam juntos, prontos neste espaço. Você também pode adicionar um depois.",
+    "Agentes, habilidades e fluxos de trabalho que funcionam juntos, prontos neste espaço. Você também pode adicionar um depois.",
   "plugins.startWithout": "Começar sem plugin",
   "plugins.startWith": "Começar com {name}",
   "plugins.choose": "Escolher",

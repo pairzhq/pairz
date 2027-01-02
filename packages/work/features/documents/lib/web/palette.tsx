@@ -12,41 +12,36 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
-import type { Document, Listed } from "../../contract.ts";
+import { ALL, aroundOf, backTo, makesAt, spacesOn } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
+import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
+import type { Document, Listed, Rights } from "../../contract.ts";
 import { documentPath, documentsTab, TITLE } from "../text.ts";
 import { newDocument, renameStep } from "./list.tsx";
-import { type Call, type Place, placeName, writes } from "./people.tsx";
+import type { Call } from "./people.tsx";
+import { say } from "./words.ts";
 
 /** Deleting a document, once they've read what it means; then its space's documents. */
-const deleteStep = (doc: Document, call: Call): PaletteStep => ({
-  title: `Delete “${doc.title}”?`,
-  confirm: true,
-  note: `It goes for everyone in its space, with its ${doc.version} version${
-    doc.version === 1 ? "" : "s"
-  }. This can't be undone.`,
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "document:delete",
-        label: `Delete “${doc.title}”`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("document.delete", { document: doc._id });
-          go(documentsTab(doc.in));
-        },
+const deleteStep = (doc: Document, at: string | undefined, call: Call) =>
+  confirmStep({
+    key: "document:delete",
+    title: say("deleteAsk", { title: doc.title }),
+    note: say("deleteAbout", { count: doc.version }),
+    yes: {
+      label: say("deleteNamed", { title: doc.title }),
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("document.delete", { document: doc._id });
+        go(at ? documentsTab(at) : "/");
       },
-      { key: "document:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
-/** Naming a new document in `space`, then opening it. */
-const newStep = (space: string, where: string, call: Call): PaletteStep => ({
-  title: `New document in ${where}`,
-  placeholder: "Its title (or name it later)",
+/** Naming a new document at a place, then opening it. */
+const newStep = (at: string, where: string, call: Call): PaletteStep => ({
+  title: say("newIn", { space: where }),
+  placeholder: say("newName"),
   filter: false,
   items: (search) => {
     const title = search.trim();
@@ -55,11 +50,11 @@ const newStep = (space: string, where: string, call: Call): PaletteStep => ({
       title: "",
       items: [{
         key: "document:create",
-        label: title ? `Create “${title}”` : "Create an untitled document",
+        label: title ? say("create", { title }) : say("createUntitled"),
         icon: "plus",
         disabled: long,
-        ...(long ? { description: `At most ${TITLE} characters` } : {}),
-        run: () => newDocument(call, space, title ? { title } : undefined),
+        ...(long ? { description: say("atMost", { count: TITLE }) } : {}),
+        run: () => newDocument(call, at, at, title ? { title } : undefined),
       }],
     }];
   },
@@ -74,35 +69,40 @@ export const documentsPaletteView = (
   const open = page.kind === "document" && page.id
     ? ctx.db.collection<Document>("document").findOne({ _id: page.id }).value
     : null;
-  const here = typeof ctx.hints.in === "string" ? ctx.hints.in : open?.in;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const around = aroundOf(ctx);
+  const can = open
+    ? ctx.db.collection("document").query<Rights>("rights", { document: open._id }).value
+    : null;
   const recent = searching
     ? ctx.db.collection("document").query<Listed[]>("recent", { limit: 50 }).value
     : [];
-  if (!places || open === undefined || !recent) return null;
+  if (!around || open === undefined || can === undefined || !recent) return null;
+  const { places } = around;
+  const at = open ? backTo(open.in, ctx.hints.in, places) : undefined;
+  const here = typeof ctx.hints.in === "string" ? ctx.hints.in : at;
   const place = places.find((p) => p._id === here);
+  const where = here === ALL ? say("theOrg") : place ? placeName(place) : undefined;
   const groups: PaletteGroup[] = [];
-  if (open) {
-    const home = places.find((p) => p._id === open.in);
-    const write = writes(home);
+  if (open && can) {
+    const home = places.find((p) => p._id === at);
     const items: PaletteItem[] = [
       {
         key: "document:history",
-        label: "History",
+        label: say("history"),
         icon: "retry",
         keywords: ["versions", "changes", "diff", "restore"],
-        href: `${documentPath(open._id, open.in)}&history=1`,
+        href: `${documentPath(open._id, at)}&history=1`,
       },
       {
         key: "document:link",
-        label: "Copy link",
+        label: say("copyLink"),
         icon: "copy",
         keywords: ["share", "url"],
         run: () => navigator.clipboard?.writeText(`${location.origin}/document/${open._id}`),
       },
       {
         key: "document:download",
-        label: "Download Markdown",
+        label: say("download"),
         icon: "download",
         keywords: ["export", "md", "file"],
         run: () => {
@@ -112,44 +112,44 @@ export const documentsPaletteView = (
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         },
       },
-      ...(write
+      ...(can.write
         ? [{
           key: "document:rename",
-          label: `Rename “${open.title}”…`,
+          label: say("renameNamed", { title: open.title }),
           icon: "pencil" as const,
           keywords: ["title"],
           step: renameStep(open, ctx.call),
         }]
         : []),
-      ...(home
+      ...(at
         ? [{
           key: "document:all",
-          label: `${placeName(home)}'s documents`,
+          label: home ? say("spaceDocuments", { space: placeName(home) }) : say("orgDocuments"),
           icon: "file" as const,
-          href: documentsTab(home._id),
+          href: documentsTab(at),
         }]
         : []),
-      ...(write
+      ...(can.whole
         ? [{
           key: "document:delete-step",
-          label: `Delete “${open.title}”…`,
+          label: say("deleteNamedMenu", { title: open.title }),
           icon: "trash" as const,
           tone: "destructive" as const,
-          step: deleteStep(open, ctx.call),
+          step: deleteStep(open, at, ctx.call),
         }]
         : []),
     ];
     // What's open comes first: before its space's.
-    groups.push({ title: "This document", order: 8, items });
-  } else if (here && place) {
+    groups.push({ title: say("thisDocument"), order: 8, items });
+  } else if (here && where) {
     groups.push({
-      title: "This space",
+      title: here === ALL ? where : say("thisSpaceTitle"),
       order: 10,
       items: [{
         key: "document:tab",
-        label: "Documents",
+        label: say("tab"),
         icon: "file",
-        description: "Plans, drafts and decisions",
+        description: say("tabAbout"),
         keywords: ["documents", "docs", "notes", "writing", "markdown"],
         href: documentsTab(here),
       }],
@@ -158,30 +158,35 @@ export const documentsPaletteView = (
   if (searching && recent.length) {
     const names = new Map(places.map((p) => [p._id, placeName(p)]));
     groups.push({
-      title: "Documents",
+      title: say("tab"),
       order: 32,
       limit: 6,
       items: recent.map((d) => ({
         key: `document:${d._id}`,
         label: d.title,
         icon: "file" as const,
-        description: names.get(d.in) ?? "",
+        description: d.in.includes(ALL)
+          ? say("allSpaces")
+          : spacesOn(d.in).flatMap((id) => names.get(id) ?? []).join(", "),
         keywords: [d.excerpt.slice(0, 160)],
-        href: documentPath(d._id, d.in),
+        href: documentPath(d._id, backTo(d.in, ctx.hints.in, places)),
       })),
     });
   }
-  if (here && place && writes(place)) {
+  if (here && where && makesAt(around, here)) {
     groups.push({
-      title: "Create",
+      title: say("createTitle"),
       order: 40,
       items: [{
         key: "document:new",
-        label: "New document…",
+        label: say("newMenu"),
         icon: "file",
-        description: placeName(place),
+        ...(here === ALL ? {} : { description: where }),
         keywords: ["document", "doc", "write", "markdown", "page"],
-        step: newStep(here, placeName(place), ctx.call),
+        // In the org, who sees it is said with its title, on its page.
+        ...(here === ALL
+          ? { href: `${documentsTab(ALL)}&new=1` }
+          : { step: newStep(here, where, ctx.call) }),
       }],
     });
   }

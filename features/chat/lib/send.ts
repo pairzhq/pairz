@@ -6,12 +6,22 @@ import { type Context, principalOf, type Resources } from "../../../runtime/mod.
 import type { LlmTool } from "../../models/contract.ts";
 import type { Message } from "../collections/message.ts";
 import type { Thread } from "../collections/thread.ts";
-import { beyond, nameOf, namesFor, outsideOf } from "../../spaces/contract.ts";
+import {
+  audience,
+  beyond,
+  listOf,
+  nameOf,
+  namesFor,
+  outsideOf,
+  sees,
+  spaceAt,
+} from "../../spaces/contract.ts";
 import { agentsNamed, now, type Roster, rosterOf, type Seated, SEND } from "./agents.ts";
-import { chatOf, chatOfId, isSubthread, subthreadOf } from "./chat-of.ts";
+import { chatOf, chatOfId, isSubthread, madeAt, placeIn, seenAt, subthreadOf } from "./chat-of.ts";
 import { respondersIn } from "./responders.ts";
 import { gist } from "./conversations.ts";
 import { previewOf, type Refused } from "./share.ts";
+import { threadPath } from "./web/here.ts";
 import { type Agent, DELEGATED, LONGEST_TITLE, settingsOf, type Turn } from "./types.ts";
 
 /**
@@ -129,9 +139,17 @@ async function handOver(
   if (!principal) return fail("you aren't working for anyone who could send this there.");
   // Whether its person may write there, wherever they are: the agent itself works here only.
   const as = ctx.as({ ...principal, in: undefined });
-  const can = await as.call<{ can: boolean }>("space.can", { space, verb: "write" })
+  // (What all spaces see, only who runs the org starts.)
+  const verb = spaceAt(space) ? "write" : "manage";
+  const can = await as.call<{ can: boolean }>("space.can", { space, verb })
     .then((r) => r.can, () => false);
-  if (!can) return fail(`the person you work for can't write in the space "${space}".`);
+  if (!can) {
+    return fail(
+      verb === "write"
+        ? `the person you work for can't write in the space "${space}".`
+        : "the person you work for can't start what every space there sees.",
+    );
+  }
   const roster = await rosterOf(as, space);
   const to = String(input.to ?? "") || roster.default[0];
   if (!to) return fail(unnamed(roster));
@@ -146,17 +164,19 @@ async function handOver(
   if (waits) return waits;
   const at = now();
   const fresh = `${id}:thread`;
-  const chat = `/thread/${encodeURIComponent(fresh)}?in=${encodeURIComponent(space)}`;
+  const seen = await seenAt(ctx, space);
   // Each end says which space the other is.
   const { called, from } = ends(as, t, where);
   return {
-    output: `Sent to ${to} in a new chat in that space (${chat})${RECEIPT[callOf(input)]}`,
+    output: `Sent to ${to} in a new chat in that space (${threadPath(fresh, space)})${
+      RECEIPT[callOf(input)]
+    }`,
     across: true,
     mode: callOf(input),
     message: {
       _id: id,
       thread: fresh,
-      in: space,
+      in: placeIn({ _id: fresh, ...seen }),
       from: t.agent,
       to: [to],
       text,
@@ -171,7 +191,7 @@ async function handOver(
         (text.length > 80 ? `${text.slice(0, 80).replace(/\s+\S*$/, "")}…` : text),
       parent: { thread: t.thread, message: step },
       agents: [to],
-      in: space,
+      ...seen,
       at,
     },
   };
@@ -203,18 +223,27 @@ async function toChat(
   const chat = await as.db.collection<Thread>("thread").findOne({ _id: thread });
   if (!chat) return fail(`there's no chat "${thread}" the person you work for can read.`);
   const space = typeof input.space === "string" ? input.space : undefined;
-  if (space && chat.in && space !== chat.in) {
-    return fail(`that chat is in another space ("${chat.in}"), not "${space}".`);
+  const place = placeIn(chat);
+  if (space && chat.in && !sees(await listOf(place!, ctx.as()), space)) {
+    return fail(
+      spaceAt(place)
+        ? `that chat is in another space ("${place}"), not "${space}".`
+        : `"${space}" doesn't see that chat.`,
+    );
   }
-  if (chat.in) {
-    const can = await as.call<{ can: boolean }>("space.can", { space: chat.in, verb: "write" })
+  if (place) {
+    const can = await as.call<{ can: boolean }>("space.can", { space: place, verb: "write" })
       .then((r) => r.can, () => false);
-    if (!can) return fail("the person you work for can't write in that chat's space.");
+    if (!can) {
+      return fail(
+        `the person you work for can't write in that chat${spaceAt(place) ? "'s space" : ""}.`,
+      );
+    }
   }
-  const roster = await rosterOf(as, chat.in);
+  const roster = await rosterOf(as, place);
   const to = String(input.to ?? "") || (await respondersIn(as, chat, roster))[0];
   if (!to) return fail(unnamed(roster));
-  if (to === t.agent && chat.in === where) return fail("you can't message yourself here.");
+  if (to === t.agent && place === where) return fail("you can't message yourself here.");
   if (!roster.open && !roster.here.includes(to)) {
     return fail(`nobody called "${to}" answers there. You can message: ${roster.here.join(", ")}.`);
   }
@@ -227,26 +256,31 @@ async function toChat(
   const { called, from } = ends(as, t, where);
   const title = chat.title ? `"${chat.title.slice(0, 80)}"` : "that chat";
   return {
-    output: `Sent to ${to} in ${title} (/thread/${encodeURIComponent(thread)}${
-      chat.in ? `?in=${encodeURIComponent(chat.in)}` : ""
-    })${RECEIPT[callOf(input)]}`,
+    output: `Sent to ${to} in ${title} (${threadPath(thread, place)})${RECEIPT[callOf(input)]}`,
     across: true,
     mode: callOf(input),
     chat: await chatOf(ctx.as().db, chat),
     message: {
       _id: id,
       thread,
-      ...(chat.in ? { in: chat.in } : {}),
+      ...(place ? { in: place } : {}),
       from: t.agent,
       to: [to],
       text,
       hops: t.hops + 1,
       via: { kind: DELEGATED, name: (await called(where)).slice(0, 120), path: from },
-      back: { thread: t.thread, ...(where ? { in: where } : {}), from: await called(chat.in) },
+      back: { thread: t.thread, ...(where ? { in: where } : {}), from: await called(place) },
       at: now(),
     },
   };
 }
+
+/** What a refusal says, for its agent to read; anything else goes on. */
+const refusedOr = (error: unknown): string => {
+  const { code, message } = error as { code?: string; message: string };
+  if (code !== "forbidden") throw error;
+  return message;
+};
 
 /** Why a message naming nobody has nobody to go to: no agent there, or none that answers unasked. */
 const unnamed = ({ here }: Roster) =>
@@ -260,13 +294,11 @@ const unnamed = ({ here }: Roster) =>
 function ends(as: Context, t: Turn, where?: string) {
   const spaces = as.db.collection<{ name?: string; kind?: string }>("space");
   const called = async (id?: string) => {
+    if (id && !spaceAt(id)) return (await audience(as, id)).named;
     const found = id ? await spaces.findOne({ _id: id }) : null;
     return found?.kind === "personal" ? "Personal" : found?.name ?? "another space";
   };
-  const from = `/thread/${encodeURIComponent(t.thread)}${
-    where ? `?in=${encodeURIComponent(where)}` : ""
-  }`;
-  return { called, from };
+  return { called, from: threadPath(t.thread, where) };
 }
 
 /** Whom a message is for, as the agent said it: one name, or several (a list), each once. */
@@ -289,7 +321,7 @@ export const prepare = async (
   /** Who answers where the thread is: only they are messaged as agents (any, when it's open). */
   here: () => Promise<Seated>,
   known: () => Promise<Set<string>>,
-  /** The space the turn's thread is in: what it writes goes there too. */
+  /** Where the turn's thread is (its place): what it writes goes there too. */
   where?: string,
   /** Where its person said yes to this call going, beyond what this work's bound shows. */
   approved: string[] = [],
@@ -444,16 +476,22 @@ export const prepare = async (
         fork: true,
         // With a person, the agent who asked is there: what they reply there, it answers.
         agents: agent ? to : [t.agent],
-        ...inSpace,
+        ...(where ? { in: [where] } : {}),
         at,
       },
     };
   }
   if (place === "new_thread") {
     const fresh = `${id}:thread`;
+    const seen = await madeAt(ctx, where, text).catch(refusedOr);
+    if (typeof seen === "string") return fail(seen);
     return {
       output: `Sent to ${called} in a new thread${RECEIPT.apart}`,
-      message: { ...base, thread: fresh },
+      message: {
+        ...base,
+        thread: fresh,
+        ...(where ? { in: placeIn({ _id: fresh, ...seen }) } : {}),
+      },
       mode,
       // Starts from the message alone, and records the step that started it.
       thread: {
@@ -461,7 +499,7 @@ export const prepare = async (
         title: title || text.slice(0, 80),
         parent: { thread: t.thread, message: step },
         ...(agent ? { agents: to } : {}),
-        ...inSpace,
+        ...seen,
         at,
       },
     };

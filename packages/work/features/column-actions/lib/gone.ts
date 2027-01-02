@@ -5,23 +5,22 @@
  */
 import type { Context } from "pairz";
 import type { Routine } from "pairz/features/routines/contract";
-import type { Board } from "../../boards/contract.ts";
+import type { Workflow } from "../../workflows/contract.ts";
 import { cardsOf } from "./entering.ts";
 
-/** Why no card can enter where this routine starts; nothing, when one can or it names no board. */
+/** Why no card can enter where this routine starts; nothing, when one can or it names no workflow. */
 export async function gone(
-  routine: Pick<Routine, "in" | "schedule">,
+  routine: Pick<Routine, "schedule">,
   ctx: Context,
 ): Promise<string | undefined> {
-  const { boards, columns } = cardsOf(routine) ?? {};
-  if (!boards) return undefined;
-  const found = await ctx.as().db.collection<Board>("board").find({
-    in: routine.in,
-    _id: { $in: boards },
+  const { workflows, columns } = cardsOf(routine) ?? {};
+  if (!workflows) return undefined;
+  const found = await ctx.as().db.collection<Workflow>("workflow").find({
+    _id: { $in: workflows },
   });
-  if (!found.length) return "Its board was deleted.";
-  const used = found.filter((board) => !board.archived);
-  if (!used.length) return `Its board, “${found[0].name}”, is archived.`;
+  if (!found.length) return "Its workflow was deleted.";
+  const used = found.filter((workflow) => !workflow.archived);
+  if (!used.length) return `Its workflow, “${found[0].name}”, is archived.`;
   if (!columns || used.some((b) => b.columns.some((c) => columns.includes(c.id)))) return undefined;
   return `Its column was taken off “${used[0].name}”.`;
 }

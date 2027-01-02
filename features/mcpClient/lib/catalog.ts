@@ -4,9 +4,30 @@
  * one reaches nothing: only what can be said of its address without a lookup
  * is checked; the whole check runs when a person connects it.
  */
-import { type Context, failure, forbidden, personOf } from "../../../runtime/mod.ts";
-import { digest, seal } from "../../accounts/contract.ts";
-import { may, must } from "../../spaces/contract.ts";
+import {
+  type Actor,
+  byEvent,
+  type Context,
+  failure,
+  type Filter,
+  forbidden,
+  inPerson,
+  matches,
+  personOf,
+} from "../../../runtime/mod.ts";
+import { seal } from "../../accounts/contract.ts";
+import {
+  inBoth,
+  listOf,
+  must,
+  ORG,
+  personalOf,
+  reachOf,
+  type Seen,
+  seenIn,
+  usedIn,
+  verbsOn,
+} from "../../spaces/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import type { McpHeader, McpInstallMode, McpUsage } from "../contract.ts";
 import { discover } from "./auth.ts";
@@ -14,7 +35,7 @@ import { forget } from "./ask.ts";
 import { headerSaid, sameHeader } from "./header.ts";
 import { guarded, plausible, reachable } from "./http.ts";
 import { open as session, type Unauthorized } from "./rpc.ts";
-import { inTheOrg, ORG, policyOf, runsTheOrg, SELF } from "./policy.ts";
+import { notOthers, policyOf, runsTheOrg } from "./policy.ts";
 import { connections, listed, PROBLEMS } from "./session.ts";
 import { settingsOf } from "./settings.ts";
 import { declared, sameUsage } from "./usage.ts";
@@ -40,29 +61,56 @@ export type Entry = {
   clientSecret?: string;
 };
 
+/**
+ * The entry by this name there: the org's, or one for just these spaces. One that other spaces see
+ * too is changed where it's seen, not by installing it again in one of them.
+ */
+export async function namedIn(
+  ctx: Context,
+  list: Seen,
+  name: string,
+): Promise<Server | undefined> {
+  const org = list.includes(ORG);
+  const found = (await servers(ctx).find({ name })).filter((one) =>
+    org === one.in.includes(ORG) && inBoth(one.in, list).length
+  );
+  const [there] = found;
+  if (!there || org || there.in.join() === list.join()) return there;
+  throw failure(
+    "invalid",
+    `"${name}" is there already, and other spaces see it too: pick another name.`,
+    { public: true },
+  );
+}
+
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /**
- * Adds (installs) an entry, or changes one: the org's by its owners and
- * admins; a space's by its managers, under the org's policy (a change waits
- * again, under `approval`); a personal one by its person. Only a space has one
- * account for everyone (`mode: "space"`); nobody signs in to one with
+ * Adds (installs) an entry where they say (`space`: a space, or all of them;
+ * none, their own, in their Personal space), or changes the one there by that
+ * name: the org's by its owners and admins; any other by who manages its
+ * spaces, under the org's policy (a change waits again, under `approval`).
+ * All spaces don't share one account (`mode: "space"`); nobody signs in to one with
  * `mode: "none"`. Asked for as it is, it's answered as it is. Another mode
  * ends every sign-in to it: they were made for the old one. So does another
  * header for its key.
  */
 export async function add(ctx: Context, input: Entry): Promise<Server> {
   const person = personOf(ctx.actor)!;
-  const personal = input.space === undefined;
-  const space = input.space ?? SELF;
-  const org = space === ORG;
-  if (!personal && space === SELF) throw forbidden("Omit the space to connect a personal server.");
+  const space = input.space ??
+    (await ctx.call<{ space: string }>("space.personal", {})).space;
+  const list = await listOf(space, ctx.as());
+  const org = list.includes(ORG);
   const admin = await runsTheOrg(ctx);
-  if (org && !admin) throw forbidden("Only the org's owners and admins add its servers.");
-  if (!org && !personal) {
-    await must(ctx, "manage", space, "Only who manages the space installs integrations there.");
-  }
-  if (input.mode === "space" && (org || personal)) {
+  await must(
+    ctx,
+    "manage",
+    space,
+    org
+      ? "Only the org's owners and admins add its servers."
+      : "Only who manages the space installs integrations there.",
+  );
+  if (input.mode === "space" && org) {
     throw failure("invalid", "Only a space has one account for everyone: pick a space", {
       public: true,
     });
@@ -80,11 +128,8 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   const settings = settingsOf(ctx);
   await plausible(address, settings);
   const url = address.toString();
-  const _id = (await digest(`${space}\n${personal ? `${person}\n` : ""}${input.name}`)).slice(
-    0,
-    32,
-  );
-  const before = await servers(ctx).findOne({ _id });
+  const before = await namedIn(ctx, list, input.name);
+  const _id = before?._id ?? crypto.randomUUID();
   const tools = input.tools ? [...new Set(input.tools)] : before?.tools ?? [ALL];
   const usage = input.usage ? declared(input.usage) : before?.usage;
   // Unsaid, its mode stays as it was (narrowing its tools changes nobody's sign-in).
@@ -101,9 +146,6 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     sameUsage(usage, before.usage) &&
     (input.clientId ?? before.clientId) === before.clientId && input.clientSecret === undefined
   ) return before;
-  if (before && before.by !== person && !admin && !await may(ctx, "manage", space)) {
-    throw forbidden(`"${input.name}" is someone else's server there: pick another name.`);
-  }
   const now = new Date().toISOString();
   const yes = admin || policy === "allowed";
   // Nobody signs in to it: no client is kept, not even one it had before.
@@ -118,7 +160,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
     : before?.secret;
   const doc: Server = {
     _id,
-    in: space,
+    in: before?.in ?? list,
     name: input.name,
     url,
     tools,
@@ -198,17 +240,23 @@ export async function signOutAll(ctx: Context, server: string) {
   await connections(ctx).deleteMany({ server });
 }
 
-/**
- * Whether the caller may change or remove an entry: a personal one, only its
- * person; any other, whoever added it, the org's owners and admins, or (a
- * space's) its managers.
- */
-export async function mayChange(ctx: Context, entry: Server): Promise<boolean> {
-  const me = personOf(ctx.actor);
-  if (entry.in === SELF) return entry.by === me;
-  return entry.by === me || await runsTheOrg(ctx) ||
-    (entry.in !== ORG && await may(ctx, "manage", entry.in));
+/** Whom the work is for, as themselves: what's theirs is, wherever they ask. */
+function asked(ctx: Context): Actor | undefined {
+  const person = personOf(ctx.actor);
+  return person === undefined
+    ? undefined
+    : { kind: "person", id: person, ...(ctx.actor!.staff === true ? { staff: true } : {}) };
 }
+
+/** What whom the work is for may do with what has this list (spaces' rule). */
+export async function verbsFor(ctx: Context, list: Seen) {
+  const person = asked(ctx);
+  return verbsOn(list, person ? await reachOf(person, ctx.as()) : new Map());
+}
+
+/** Whether the caller may change or remove an entry: who manages every space that sees it. */
+export const mayChange = async (ctx: Context, entry: Server): Promise<boolean> =>
+  (await verbsFor(ctx, entry.in)).has("manage");
 
 /** One the caller may change, or why not: unseen is `not_found`, seen but not theirs `forbidden`. */
 export async function changeable(ctx: Context, id: string): Promise<Server> {
@@ -217,7 +265,7 @@ export async function changeable(ctx: Context, id: string): Promise<Server> {
     throw failure("not_found", "No such server here", { public: true });
   }
   if (!await mayChange(ctx, entry)) {
-    throw forbidden("Only who added it, or manages there, changes or removes it.");
+    throw forbidden("Only who manages every space that sees it changes or removes it.");
   }
   return entry;
 }
@@ -255,7 +303,7 @@ export async function change(ctx: Context, id: string, input: Change) {
   const newSecret = !!input.clientSecret && !!clientId;
   if (!moved && !otherClient && !newSecret) return { changed: false, status: entry.status };
   const admin = await runsTheOrg(ctx);
-  const yes = !moved || entry.in === ORG || admin || await policyOf(ctx) === "allowed";
+  const yes = !moved || entry.in.includes(ORG) || admin || await policyOf(ctx) === "allowed";
   const secret = !clientId
     ? undefined
     : newSecret
@@ -340,19 +388,41 @@ export async function change(ctx: Context, id: string, input: Change) {
   return { changed: true, status: doc.status, signedOut: signedIn.length };
 }
 
-/** Whether an entry may be reached now: approved, and (a space's) its spaces' servers not off. */
+/** Whether an entry may be reached now: approved, and, unless all spaces see it, spaces' own not off. */
 export async function open(ctx: Context, entry: Server | null | undefined): Promise<boolean> {
   if (!entry || entry.status !== "approved") return false;
-  return entry.in === ORG || await policyOf(ctx) !== "off";
+  return entry.in.includes(ORG) || await policyOf(ctx) !== "off";
 }
 
-/** Whether whom the work is for sees an entry: the org's, in the org but not a guest; a space's, there. */
-export const visible = (ctx: Context, entry: Server) =>
-  entry.in === SELF
-    ? Promise.resolve(entry.by === personOf(ctx.actor))
-    : entry.in === ORG
-    ? inTheOrg(ctx)
-    : may(ctx, "read", entry.in);
+/**
+ * The integrations used at a place, as a filter: what every space there sees, and the person's own,
+ * in their Personal space; but not for work an event started, which nobody there asked for.
+ */
+export async function usedAt(ctx: Context, place: string): Promise<Filter> {
+  const here = usedIn(await listOf(place, ctx.as()));
+  const person = personOf(ctx.actor);
+  return person && !byEvent(ctx.actor) ? { $or: [here, { in: personalOf(person) }] } : here;
+}
+
+/** The entries a place's page lists (its own and the person's), or the org's: all they see. */
+export async function listedIn(ctx: Context, place: string): Promise<Server[]> {
+  const where = place === ORG ? { in: seenIn(ORG) } : await usedAt(ctx, place);
+  const seen: Server[] = [];
+  for (const entry of await servers(ctx).find(where, { sort: { name: 1 } })) {
+    if (await visible(ctx, entry)) seen.push(entry);
+  }
+  return seen;
+}
+
+/**
+ * Whether whom the work is for has what this list says: they see it, and work for them somewhere,
+ * that it's used there.
+ */
+export async function visible(ctx: Context, what: { in: Seen }): Promise<boolean> {
+  if (!matches(what, notOthers(personOf(ctx.actor)))) return false;
+  if (!(await verbsFor(ctx, what.in)).has("read")) return false;
+  return inPerson(ctx.actor!) || !ctx.in || matches(what, await usedAt(ctx, ctx.in));
+}
 
 /** Whether a connection offers a tool: its entry allows it, and its person didn't switch it off. */
 export const offers = (

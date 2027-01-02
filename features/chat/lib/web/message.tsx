@@ -53,6 +53,7 @@ import type { Work } from "./work.ts";
 import { toolView } from "./tool-view.ts";
 import { byAgent } from "./who.ts";
 import { messageAnchor } from "./transcript.tsx";
+import { pageAt } from "./here.ts";
 import { say } from "./words.ts";
 import { type Replies, RepliesButton, repliesPath, rootOf } from "./replies.tsx";
 import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
@@ -123,7 +124,9 @@ export const messageView = (m: Message, ctx: ViewContext<ReactNode>): ReactNode 
   const replies = folded ? ctx.hints.replies as Replies | undefined : undefined;
   // The thread under a message: beside the conversation whose address this is, else as a page.
   const beside = typeof ctx.hints.beside === "string" ? ctx.hints.beside : undefined;
-  const openThread = (message: string) => go(repliesPath(subthreadOf(message), beside, m.in));
+  const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
+  const openThread = (message: string) =>
+    go(repliesPath(subthreadOf(message), beside, pageAt(m.in) ?? here));
   // The message the thread shown hangs from: nothing under it opens that thread again.
   const hung = ctx.hints.hung === true;
   const threaded = folded && ctx.hints.reply === true && !m.subthread

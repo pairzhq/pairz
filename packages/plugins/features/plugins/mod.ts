@@ -18,19 +18,20 @@ import actionPluginRefuse from "./actions/plugin.refuse.ts";
 import actionPluginRemove from "./actions/plugin.remove.ts";
 import actionPluginRenew from "./actions/plugin.renew.ts";
 import actionPluginSearch from "./actions/plugin.search.ts";
+import actionPluginSeen from "./actions/plugin.seen.ts";
 import actionPluginStart from "./actions/plugin.start.ts";
 import actionPluginStarted from "./actions/plugin.started.ts";
 import actionPluginTools from "./actions/plugin.tools.ts";
 import actionPluginUpdate from "./actions/plugin.update.ts";
+import actionPluginUpgradeInstalls from "./actions/plugin.upgradeInstalls.ts";
 import collectionPluginCopy from "./collections/pluginCopy.ts";
 import collectionPluginImport from "./collections/pluginImport.ts";
 import collectionPluginInstall from "./collections/pluginInstall.ts";
 import collectionPluginStart from "./collections/pluginStart.ts";
 import processorPluginStart from "./processors/plugin.start.ts";
-import resourceBoardUses from "./resources/boardUses.ts";
-import resourceOrgTeams from "./resources/orgTeams.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
+import resourceWorkflowUses from "./resources/workflowUses.ts";
 import schedulePluginRenew from "./schedules/plugin.renew.ts";
 import schedulePluginStart from "./schedules/plugin.start.ts";
 import type { JSONSchema, QueryDef } from "pairz";
@@ -42,7 +43,7 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
   typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
- * Plugins: skills, agents, integrations, boards and routines that go
+ * Plugins: skills, agents, integrations, workflows and routines that go
  * together, installed in a space in one step, and what using them costs. A
  * plugin is a folder of text (`plugin.json`, `skills/`, `agents/`), so
  * making one takes no code, and an app writes none for any one of them.
@@ -59,12 +60,12 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  *   nobody changed is replaced, what someone did stays, with the plugin's own
  *   beside it to take; and one that reaches or charges more than what was
  *   agreed to waits for a yes to that version.
- * - **`plugin.remove`** takes away what it added, prices first. Boards, cards,
+ * - **`plugin.remove`** takes away what it added, prices first. Workflows, cards,
  *   documents and chats stay, and an agent or a skill someone changed.
- * - **For the whole org** (`plugin.install` in `*`, by its owners and
- *   admins): its skills and integrations are kept once, and its agents, with
- *   the app's it uses, work in every space and join new ones. A space turns
- *   it on for what it has its own of: its boards, routines and prices.
+ * - **For several spaces, or the whole org** (`plugin.install` in `*`, by
+ *   its owners and admins): one install, with one workflow where each space
+ *   has its own cards, and routines that run in each. Who has it changes with
+ *   `seen.set` (`plugin.seen`), and what it brought goes with it.
  * - **What a new org starts with:** as it first opens, by itself, the plugin
  *   of the partner whose link brought it (`@pairz/directory`), when the app
  *   offers it and it's approved for them (and the app's beside it, when the
@@ -78,23 +79,23 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  *   registry, to one space. It waits for the org's owners and admins, who
  *   read it whole (`plugin.imported`) and say yes to that exact copy, naming
  *   the tools it may use (`plugin.approve`), or no (`plugin.refuse`). Then
- *   it's installed like any other: with no prices, boards or routines, its
+ *   it's installed like any other: with no prices, workflows or routines, its
  *   agents held to less for good. A newer version, found each day or by
  *   `plugin.check`, waits the same way.
  * - **`plugin.list`, `plugin.get`** say what a space may have: what each
  *   adds, reaches and charges, and where it stands there.
- * - **The record** (`pluginInstall`) keeps the version and each part's id, in
- *   its space, and only these Actions write it.
+ * - **The record** (`pluginInstall`) keeps who has it, the version and each
+ *   part's id, and only these Actions write it.
  *
  * What a plugin may bring follows what the app has: agents with
- * `@pairz/team`, boards with `@pairz/work`, skills, routines and
+ * `@pairz/team`, workflows with `@pairz/work`, skills, routines and
  * integrations with Pairz's. One that needs what isn't there says so, and
  * isn't installed.
  *
  * Its front end is `pluginsWeb` (`@pairz/plugins/web`).
  *
  * ```ts
- * features: [models, chat, ...access, skills, routines, team, boards, plugins, app]
+ * features: [models, chat, ...access, skills, routines, team, workflows, plugins, app]
  * ```
  */
 export const plugins: Feature = defineFeature({
@@ -206,19 +207,41 @@ export const plugins: Feature = defineFeature({
               "type": "string"
             }
           },
+          "install": {
+            "type": "string"
+          },
+          "list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "plugin": {
             "type": "string"
           },
           "running": {
             "type": "boolean"
           },
-          "space": {
-            "type": "string"
-          },
           "take": {
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "without": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "agents",
+                "integrations",
+                "prices",
+                "routines",
+                "skills",
+                "uses",
+                "workflows"
+              ],
+              "description": "The kinds, as an install record keeps them."
             }
           },
           "work": {
@@ -231,8 +254,6 @@ export const plugins: Feature = defineFeature({
           }
         },
         "required": [
-          "plugin",
-          "space",
           "work"
         ],
         "additionalProperties": false
@@ -342,8 +363,19 @@ export const plugins: Feature = defineFeature({
             "type": "boolean"
           },
           "space": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           }
         },
         "required": [
@@ -443,6 +475,29 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "plugin.seen": {
+      ...actionPluginSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": [
+          "id",
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
     "plugin.start": {
       ...actionPluginStart,
       input: {
@@ -515,6 +570,13 @@ export const plugins: Feature = defineFeature({
           "plugin",
           "space"
         ],
+        "additionalProperties": false
+      },
+    },
+    "plugin.upgradeInstalls": {
+      ...actionPluginUpgradeInstalls,
+      input: {
+        "type": "object",
         "additionalProperties": false
       },
     },
@@ -631,6 +693,12 @@ export const plugins: Feature = defineFeature({
           "hashes": {
             "type": "object"
           },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "installed": {
             "type": "string"
           },
@@ -643,31 +711,13 @@ export const plugins: Feature = defineFeature({
           "said": {
             "type": "object"
           },
-          "scope": {
-            "enum": [
-              "space",
-              "org"
-            ]
-          },
-          "space": {
-            "type": "string"
-          },
           "state": {
             "enum": [
               "installed",
               "removed"
             ]
           },
-          "team": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "title": {
-            "type": "string"
-          },
-          "under": {
             "type": "string"
           },
           "updated": {
@@ -684,11 +734,10 @@ export const plugins: Feature = defineFeature({
           "digest",
           "found",
           "hashes",
+          "in",
           "parts",
           "plugin",
           "said",
-          "scope",
-          "space",
           "state",
           "title",
           "version"
@@ -752,10 +801,9 @@ export const plugins: Feature = defineFeature({
     "plugin.start": processorPluginStart,
   },
   resources: {
-    "boardUses": resourceBoardUses,
-    "orgTeams": resourceOrgTeams,
     "shared": resourceShared,
     "usageNames": resourceUsageNames,
+    "workflowUses": resourceWorkflowUses,
   },
   schedules: {
     "plugin.renew": schedulePluginRenew,

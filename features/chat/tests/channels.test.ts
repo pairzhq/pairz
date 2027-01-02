@@ -68,7 +68,7 @@ for (const [store, make] of Object.entries(stores)) {
         }, { actor: ana })),
         "invalid",
       );
-      assertEquals((await k.thread(starterOf(k.shop)))?.in, k.shop);
+      assertEquals((await k.thread(starterOf(k.shop)))?.in, [k.shop]);
       assertEquals((await k.thread(starterOf(k.shop)))?.archived, undefined);
     }, { store: make });
   });

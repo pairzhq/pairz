@@ -12,7 +12,14 @@
  * only in words for anyone. (Ported from the orgs host's tests.)
  */
 import { assert, assertEquals } from "@std/assert";
-import { type Actor, createRuntime, defineFeature, type Runtime, setClientAddress } from "pairz";
+import {
+  type Actor,
+  createRuntime,
+  defineFeature,
+  type Runtime,
+  setClientAddress,
+  type Store,
+} from "pairz";
 import { connect } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { listen } from "pairz/web/node";
@@ -703,6 +710,61 @@ test("orgs: an org's runtime closes when idle, and opens again with its rows and
     assertEquals((await again.json()).actor, asAna);
     assertEquals(opened, [org, org]);
   } finally {
+    await app.close();
+  }
+});
+
+test("orgs: while one opens, its people's page says so, by its name; nobody else is told it", async () => {
+  const stores = new Map<string, Store>();
+  let gate: Promise<void> | undefined;
+  const app = await served({
+    open: async (org, given, upgrading) => {
+      if (gate) {
+        upgrading();
+        await gate;
+      }
+      if (!stores.has(org.id)) stores.set(org.id, memoryStore());
+      return await createRuntime({ store: stores.get(org.id)!, features: given });
+    },
+  });
+  let open = () => {};
+  const closed = (id: string) => {
+    gate = new Promise((r) => open = r);
+    return app.orgs.close(id);
+  };
+  try {
+    const ana = browser(app.dir);
+    await ana.signIn("ana@example.com");
+    const { org: acme } = await (await ana.send("POST", "/orgs", { name: "Acme" })).json();
+    await closed(acme.id);
+    const [root, addressed, stranger] = await Promise.all([
+      ana.page("/"),
+      ana.page(`/o/${acme.id}/`),
+      browser(app.dir).page(`/o/${acme.id}/`),
+    ]);
+    assertEquals([root.status, addressed.status, stranger.status], [503, 503, 503]);
+    for (const answer of [root, addressed]) {
+      const text = await answer.text();
+      assert(text.includes("<h1>Opening Acme…</h1>") && text.includes("new version"), text);
+    }
+    assert((await stranger.text()).includes("<h1>Opening…</h1>"));
+    // Its session there gone, she goes in again: the same page first.
+    for (const name of [...ana.jar.keys()].filter((name) => name.startsWith("s_"))) {
+      ana.jar.delete(name);
+    }
+    const again = await ana.page("/");
+    assert((await again.text()).includes("<h1>Opening Acme…</h1>"));
+    // A call waits; and once it's open, the page is the app's.
+    const call = ana.send("POST", `/o/${acme.id}/connect`);
+    open();
+    await (await call).body?.cancel();
+    const entered = await ana.page("/");
+    assertEquals(entered.status, 302);
+    const page = await ana.page("/");
+    assertEquals(page.status, 200);
+    await page.body?.cancel();
+  } finally {
+    open();
     await app.close();
   }
 });

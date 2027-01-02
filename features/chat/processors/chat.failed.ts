@@ -10,7 +10,7 @@ import type { Live } from "../collections/live.ts";
 import type { Message } from "../collections/message.ts";
 import { turnOf } from "../lib/agents.ts";
 import { answer, isDone, tookBy } from "../lib/delivery.ts";
-import { asAgent, spaceOf } from "../lib/acting.ts";
+import { asAgent, placeOfThread } from "../lib/acting.ts";
 import { cameWith } from "../lib/types.ts";
 
 export default defineProcessor({
@@ -45,7 +45,7 @@ const failed = async (system: Context, event: Event) => {
   // A resumed turn that failed is the logical turn it goes on: its answer is that one's.
   const run = t.turn ?? id;
   const by = t.by ?? actor;
-  const where = principalOf(by) ? await spaceOf(system, t.thread) : undefined;
+  const where = principalOf(by) ? await placeOfThread(system, t.thread) : undefined;
   const ctx = asAgent(system, t.agent, t.thread, where, [], by);
   const messages = ctx.db.collection<Message>("message");
   // Answered already, or taken in by another run (this one was stopped before its turn came).

@@ -20,6 +20,7 @@ import { contacts } from "../../contacts/mod.ts";
 import { join } from "../../spaces/tests/join.ts";
 import { test } from "../../../testing/mod.ts";
 import { yesToShares } from "./yes.ts";
+import { leaves, placed, works } from "../../spaces/tests/placed.ts";
 
 const ana: Actor = { kind: "person", id: "ana" };
 const bob: Actor = { kind: "person", id: "bob" };
@@ -108,7 +109,7 @@ async function setup(fn: (rt: Awaited<ReturnType<typeof createRuntime>>) => Prom
   stoppedBefore = {};
   const rt = await createRuntime({
     store: memoryStore(),
-    features: [models, chat, spaces, identity, contacts, app],
+    features: [models, chat, spaces, placed, identity, contacts, app],
   });
   try {
     await fn(rt);
@@ -123,10 +124,8 @@ const team = async (
   agent: string,
 ) => {
   const { space } = await rt.call<{ space: string }>("space.create", { name }, { actor: ana });
-  await rt.call("member.set", { space, member: { kind: "agent", id: agent }, role: "editor" }, {
-    actor: ana,
-  });
-  await rt.call("member.remove", { space, member: { kind: "agent", id: "north" } }, { actor: ana });
+  await works(rt, agent, space, ana);
+  await leaves(rt, "north", space, ana);
   return space;
 };
 const history = (
@@ -155,7 +154,7 @@ test("work handed to another space opens a chat its members see, and its answer 
     // On the record: the hand-over, a grant of its own, by North for Ana from where it works;
     // what it wrote is in the other space.
     const opened = events.find((e) =>
-      e.type === "thread.created" && (e.data.doc as { in?: string }).in === pm
+      e.type === "thread.created" && (e.data.doc as { in?: string[] }).in?.[0] === pm
     )!;
     const by = opened.actor!;
     const via = by.via as Actor;
@@ -249,9 +248,7 @@ test("only where its person may write, and to who answers there", async () => {
     const { space: empty } = await rt.call<{ space: string }>("space.create", { name: "Empty" }, {
       actor: bob,
     });
-    await rt.call("member.remove", { space: empty, member: { kind: "agent", id: "north" } }, {
-      actor: bob,
-    });
+    await leaves(rt, "north", empty, bob);
     assertStringIncludes(await refused(`hand ${empty}: hello`), "no agent answers");
   });
 });
@@ -263,13 +260,7 @@ test("an agent is told where it can hand work, and not where its person can't", 
     const { space: hers } = await rt.call<{ space: string }>("space.create", { name: "Hers" }, {
       actor: bob,
     });
-    await rt.call("member.set", {
-      space: hers,
-      member: { kind: "agent", id: "lead" },
-      role: "editor",
-    }, {
-      actor: bob,
-    });
+    await works(rt, "lead", hers, bob);
     await rt.call("chat.send", { text: "hello", in: mine }, { actor: ana });
     await rt.idle();
     const prompt = told.north.join("\n");
@@ -399,9 +390,7 @@ test("whoever the space says answers takes it, even the agent that sent it", asy
     const { space } = await rt.call<{ space: string }>("space.create", { name: "Both" }, {
       actor: ana,
     });
-    await rt.call("member.set", { space, member: { kind: "agent", id: "lead" }, role: "editor" }, {
-      actor: ana,
-    });
+    await works(rt, "lead", space, ana);
     await rt.call("chat.send", { text: `hand ${space}: whoami`, in: personal }, { actor: ana });
     await rt.idle();
     await yesToShares(rt, ana);
@@ -424,9 +413,7 @@ test("an agent waiting on another goes on, for the same person, when that one fa
     const { space } = await rt.call<{ space: string }>("space.create", { name: "Lab" }, {
       actor: ana,
     });
-    await rt.call("member.set", { space, member: { kind: "agent", id: "dev" }, role: "editor" }, {
-      actor: ana,
-    });
+    await works(rt, "dev", space, ana);
     await rt.call("chat.send", { in: space, text: `hand ${space} dev: break` }, { actor: ana });
     await rt.idle();
     // Dev failed; North, waiting on it, read that and went on: working for Ana still, so what

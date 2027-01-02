@@ -57,9 +57,6 @@ export default `
 .agent-known-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .agent-known-find { flex: 1; min-width: 0; }
 .agent-known-intro { margin: 0; color: var(--muted-foreground); font-size: 13px; }
-.agent-known-role { flex: none; display: inline-flex; align-items: center; gap: 8px; color: var(--muted-foreground);
-  font-size: 13px; }
-.agent-known-role .pairz-select { min-width: 112px; }
 .agent-known-list { list-style: none; display: grid; margin: 0; padding: 4px; border: 1px solid var(--border);
   border-radius: var(--radius-xl); background: var(--card); max-height: min(420px, 52vh); overflow-y: auto;
   scrollbar-width: thin; }
@@ -185,16 +182,6 @@ export default `
 .agent-section-head .pairz-button { margin-right: -6px; }
 .agent-section-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted-foreground);
   font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
-.agent-count { font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.agent-seats { list-style: none; display: grid; margin: 0; padding: 4px; border: 1px solid var(--border);
-  border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--shadow-sm); }
-.agent-seat { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px 8px 10px;
-  border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: background-color .12s; }
-.agent-seat:hover { background: var(--accent); }
-.agent-seat > .pairz-icon { color: var(--muted-foreground); }
-.agent-seat-personal { display: grid; place-items: center; flex: none; width: 28px; height: 28px;
-  border-radius: var(--radius-md); background: var(--primary-soft); color: var(--primary-text); }
-.agent-seat-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 580; text-overflow: ellipsis; white-space: nowrap; }
 .agent-none { margin: 0; color: var(--muted-foreground); font-size: 13.5px; }
 .agent-instructions-read { font-size: 14.5px; line-height: 1.6; }
 .agent-tool-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
@@ -215,7 +202,6 @@ export default `
 .agent-delete-means { display: grid; gap: 10px; margin: 0 0 4px; padding: 0 0 0 18px; color: var(--secondary-foreground);
   font-size: 14px; line-height: 1.5; }
 .agent-delete-means b { color: var(--foreground); font-weight: 620; }
-.agent-delete-means + .pairz-notice { margin-top: 14px; }
 .agent-missing { display: grid; place-items: center; height: 100%; padding: 32px; }
 @container pairz-page (max-width: 560px) {
   .agent-edit-card { padding: 16px; }

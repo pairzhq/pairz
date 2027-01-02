@@ -47,20 +47,22 @@ import { computers } from "pairz/features/computers";
 
 A computer is in its owner's Personal space, or shared into others (its desks: one per space, with a
 folder of its own there), where every member, and their agents, use it; each with their own shell,
-jobs and browser, so they never tread on each other. Running commands, starting jobs and writing
-files wait for a yes (once, for the conversation, for a routine, or always), asked as chat asks for
-everything (its `ask`): of the person the agent works for, or the computer's owner when they keep
-that to themselves. The agent's turn waits for it, and goes on once it's answered, the call running
-then. Work for platform staff on a computer that isn't theirs (an actor marked `staff`) is all
-asked, of its owner, once at a time, whatever the computer asks; and staff change nothing on it from
-its panel, its previews included (see lib/where.ts, `staffOn`). What a job serves gets an address of
-its own for the space's members (`computer.preview`, the `preview` tool), once the app names a
-domain for previews (`computers: { previews }`: see lib/previews.ts); published under a name
+jobs and browser, so they never tread on each other. A conversation more than one space sees has no
+computer: a folder is one space's. Running commands, starting jobs and writing files wait for a yes
+(once, for the conversation, for a routine, or always), asked as chat asks for everything (its
+`ask`): of the person the agent works for, or the computer's owner when they keep that to
+themselves. The agent's turn waits for it, and goes on once it's answered, the call running then.
+Work for platform staff on a computer that isn't theirs (an actor marked `staff`) is all asked, of
+its owner, once at a time, whatever the computer asks; and staff change nothing on it from its
+panel, its previews included (see lib/where.ts, `staffOn`). What a job serves gets an address of its
+own for the space's members (`computer.preview`, the `preview` tool), once the app names a domain
+for previews (`computers: { previews }`: see lib/previews.ts); published under a name
 (`computer.publish`, the `publish` tool, which asks first), it's open to anyone at `<name>.<domain>`
 on each of the app's publish domains (`computers: { publish }`), kept running, and at custom domains
 of the org's own, proven by a DNS TXT record (`domain.claim`, `domain.verify`: see lib/domains.ts).
 A space's environment (variables and secrets, its managers' `env.set`) is what its jobs and shells
-run with, and its apps; secrets are sealed with `computers: { key }`.
+run with, and its apps; one may be several spaces', or all the org's, and a name is there once in
+each. Secrets are sealed with `computers: { key }`.
 
 Files cross between a chat and its space's computer: an agent saves one sent in the chat into the
 folder (`save_file`, a write like any other) and sends one from the folder into the chat
@@ -95,7 +97,7 @@ It keeps 8 collections, 7 of them on the record.
 | `desk`       | documents | `answers`, `approve`, `at`, `computer`, `default`, `folder`, `in`, `info`, `name`, `online`, `owner`, `seen`, `status`               |
 | `domain`     | documents | `at`, `by`, `certificate`, `name`, `space`, `token`, `verified`                                                                      |
 | `enrollment` | documents | `computer`, `expires`, `in`, `owner`                                                                                                 |
-| `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `name`, `sealed`, `secret`, `space`, `value`; private: `sealed`                              |
+| `envVar`     | documents | `app`, `at`, `by`, `computers`, `hint`, `in`, `name`, `sealed`, `secret`, `value`; private: `sealed`                                 |
 | `job`        | documents | `agent`, `at`, `by`, `call`, `computer`, `ended`, `hops`, `id`, `in`, `kind`, `name`, `run`, `scope`, `session`, `thread`, `trigger` |
 | `jobWatch`   | documents | `agent`, `at`, `computer`, `in`, `job`, `name`, `origin`, `person`, `scope`, `thread`                                                |
 | `preview`    | documents | `at`, `by`, `computer`, `folder`, `job`, `name`, `port`, `published`, `space`, `title`, `visibility`, `who`                          |
@@ -120,7 +122,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 47 Actions, people may call 30; agents may call 22; contacts and someone signed out may call
+Of its 48 Actions, people may call 30; agents may call 22; contacts and someone signed out may call
 none.
 
 | Action                        | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                                                       |
@@ -156,8 +158,8 @@ none.
 | `domain.list`                 | yes    | yes   | no      | no     | yes | yes     | no          | The custom domains of a space's published names, or of every space you reach.                                      |
 | `domain.remove`               | yes    | yes   | no      | no     | yes | yes     | no          | Takes a custom domain away: it's no longer served.                                                                 |
 | `domain.verify`               | yes    | yes   | no      | no     | yes | yes     | no          | Looks for a domain's TXT record: found, the domain is served from then on.                                         |
-| `env.set`                     | yes    | yes   | no      | no     | yes | yes     | no          | Sets a variable or secret of a space's environment (or an app's own).                                              |
-| `env.unset`                   | yes    | yes   | no      | no     | yes | yes     | no          | Takes a variable or secret away from a space's environment (or an app's own).                                      |
+| `env.set`                     | yes    | yes   | no      | no     | yes | yes     | no          | Sets a variable or secret of spaces' environment (or an app's own).                                                |
+| `env.unset`                   | yes    | yes   | no      | no     | yes | yes     | no          | Takes a variable or secret away from spaces' environment (or an app's own).                                        |
 
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
@@ -165,7 +167,7 @@ routine is work done for a person, which they set going.
 Only the app's own code calls `computer.admit`, `computer.allowed`, `computer.apps.env`,
 `computer.claimNames`, `computer.connected`, `computer.enrollment`, `computer.gone`,
 `computer.mark`, `computer.provision`, `computer.ready`, `computer.running`, `computer.scope`,
-`computer.watch` and `env.values`: its features, its schedules and the system.
+`computer.watch`, `env.seen` and `env.values`: its features, its schedules and the system.
 
 | Action the app calls  | What it does                                                                             |
 | --------------------- | ---------------------------------------------------------------------------------------- |
@@ -182,6 +184,7 @@ Only the app's own code calls `computer.admit`, `computer.allowed`, `computer.ap
 | `computer.running`    |                                                                                          |
 | `computer.scope`      | Where a space's work goes on its computer.                                               |
 | `computer.watch`      |                                                                                          |
+| `env.seen`            | Gives a variable to other spaces (spaces' seen.set calls it).                            |
 | `env.values`          |                                                                                          |
 
 What each Action takes (`features.json` has each whole schema):
@@ -232,6 +235,7 @@ What each Action takes (`features.json` has each whole schema):
 | `domain.list`                 |                                                            | `in`                                                  |
 | `domain.remove`               | `host`                                                     |                                                       |
 | `domain.verify`               | `host`                                                     |                                                       |
+| `env.seen`                    | `id`, `in`                                                 |                                                       |
 | `env.set`                     | `in`, `name`                                               | `app`, `computers`, `secret`, `value`                 |
 | `env.unset`                   | `in`                                                       | `app`, `name`                                         |
 | `env.values`                  | `in`                                                       | `app`, `computers`                                    |
@@ -307,7 +311,7 @@ It also reads `computerWake`, `customHostnames`, `directory`, `downloads`, `host
 
 The runtime doesn't start without [`chat`](chat.md) and [`spaces`](spaces.md): add them too.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## What it does on its own
 

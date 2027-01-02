@@ -2,6 +2,7 @@
 import type { Words } from "../words.ts";
 
 export const usage: Words = {
+  "usage.tab": "Uso",
   "usage.aComputer": "um computador",
   "usage.aConversation": "uma conversa",
   "usage.activity": "Atividade",
@@ -143,6 +144,7 @@ export const usage: Words = {
   "usage.space": "Espaço",
   "usage.spaceNotReached": "Um espaço ao qual você não tem acesso",
   "usage.spaceNotRecorded": "Espaço não registrado",
+  "usage.spaceOrg": "Da própria organização",
   "usage.spend": "Gasto",
   "usage.spendBy": "Gasto por",
   "usage.spentByYouIn": "gasto por você em {month}",

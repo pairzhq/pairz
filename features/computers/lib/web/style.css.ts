@@ -110,13 +110,16 @@ export default `
 .desks-list { list-style: none; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0; padding: 0; }
 .desk { display: flex; align-items: center; min-width: 0; max-width: 100%; padding: 0 4px 0 0;
   transition: border-color .15s, background-color .15s; }
-.desk[data-chosen] { border-color: var(--primary-border); background: var(--primary-soft); }
 .desk-pick { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 9px 8px 9px 12px; border: 0;
   background: transparent; color: inherit; font: inherit; text-align: left; }
-button.desk-pick { cursor: pointer; }
+.desk-runs { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted-foreground); font-size: 12.5px; }
+/* The org's computers, and a person's own: a row each, the whole width */
+.desks-rows .desks-list { flex-direction: column; flex-wrap: nowrap; }
+.desks-rows .desk-pick { flex: 1; }
+.desks-rows .desk-text { flex: 1; }
+.desks-rows .desks-add { align-self: flex-start; }
 .desk .computer-mark { width: 32px; height: 32px; border-radius: var(--radius-md); }
 .desk .computer-dot { outline-color: var(--card); }
-.desk[data-chosen] .computer-mark { background: var(--card); color: var(--primary-text); }
 .desk-text { display: grid; gap: 1px; min-width: 0; }
 .desk-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 620; }
 .desk-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -164,7 +167,6 @@ button.desk-pick { cursor: pointer; }
 .computer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 13.5px; }
 .computer-facts > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .computer-facts code { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.computer-rename { display: block; max-width: 420px; }
 .computer-forget-text { margin: 0 0 12px; line-height: 1.55; }
 .computer-forget-text code { font-size: .92em; }
 
@@ -529,8 +531,8 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-intro strong { color: var(--foreground); font-weight: 620; }
 .env-table { overflow: hidden; }
 .env-list { list-style: none; margin: 0; padding: 0; }
-.env-row { display: grid; grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) auto auto;
-  grid-template-areas: "key value where actions"; align-items: center; gap: 6px 16px; min-height: 56px;
+.env-row { display: grid; grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "key value where seen actions"; align-items: center; gap: 6px 16px; min-height: 56px;
   padding: 9px 10px 9px 16px; transition: background-color .12s; }
 .env-row + .env-row { border-top: 1px solid var(--border); }
 .env-row:hover { background: color-mix(in oklab, var(--muted) 40%, var(--card)); }
@@ -549,6 +551,8 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-where { grid-area: where; display: inline-flex; align-items: center; gap: 5px; color: var(--muted-foreground);
   font-size: 12.5px; white-space: nowrap; }
 .env-where[data-exposed] { color: var(--warning-text); }
+.env-seen { grid-area: seen; display: flex; justify-content: flex-end; white-space: nowrap; }
+.env-seen:empty { display: none; }
 .env-actions { grid-area: actions; display: flex; align-items: center; gap: 2px; }
 .env-empty { margin-top: 12px; }
 .env-dialog-text { margin: 0 0 12px; line-height: 1.55; }
@@ -561,7 +565,7 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-form-option-note { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; }
 .env-form-limit { margin-top: -4px; }
 @container env (max-width: 600px) {
-  .env-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "key actions" "value value" "where where";
+  .env-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "key actions" "value value" "where seen";
     padding-left: 14px; }
 }
 
@@ -598,22 +602,7 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .plan-code { display: grid; min-width: 0; }
 .plan-code input { font-family: var(--font-mono); }
 .plan-output-code .pairz-code-body { font-size: 12px; }
-/* Your computers (their row on Your AI, their page); the connect flow */
-.yours-link { margin-top: 14px; }
-.yours-list { list-style: none; display: grid; margin: 0; padding: 0; border: 1px solid var(--border);
-  border-radius: var(--radius-xl); background: var(--card); }
-.yours-computer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
-  padding: 12px 14px; }
-.yours-computer + .yours-computer { border-top: 1px solid var(--border); }
-.yours-computer .computer-mark { width: 30px; height: 30px; border-radius: var(--radius-md); }
-.yours-text { display: grid; gap: 2px; min-width: 0; }
-.yours-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.yours-state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; color: var(--muted-foreground);
-  font-size: 13px; }
-@media (max-width: 560px) {
-  .yours-computer { grid-template-columns: auto minmax(0, 1fr); }
-  .yours-computer > .pairz-button { grid-column: 2; justify-self: start; }
-}
+/* The connect flow */
 .flow { display: grid; gap: 14px; }
 .flow-over { margin: 0; padding: 10px 14px; border-radius: var(--radius-lg); background: var(--success-soft);
   color: var(--success-text); line-height: 1.5; }

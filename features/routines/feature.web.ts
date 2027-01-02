@@ -1,6 +1,6 @@
 /**
  * Routines' web front end, for the browser: a space's Routines tab
- * (spaces' `spaceTabs`: each routine who it asks, when it runs next and
+ * (spaces' `tabs`: each routine who it asks, when it runs next and
  * how its last run went; "Run now", pausing and resuming from its row; a new
  * one with a friendly schedule picker, or what starts it, from scratch or an
  * example), a

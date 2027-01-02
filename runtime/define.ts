@@ -17,9 +17,10 @@ import type {
   UpdateResult,
   WithId,
 } from "./collection.ts";
-import type { Actor, Edge, Event, Filter, FindOptions, Update } from "./store.ts";
+import type { Actor, Doc, Edge, Event, Filter, FindOptions, Update } from "./store.ts";
 import type { Owner } from "./owner.ts";
 import type { Use } from "./use.ts";
+import type { Reshape } from "./reshape.ts";
 
 /** The TypeScript type a JSON Schema describes. Deferred so generics stay cheap. */
 export type Infer<S> = S extends JSONSchema ? FromSchema<S> : never;
@@ -510,13 +511,22 @@ export type CollectionDef = {
    * Indexes, each a list of fields (`[["at"], ["tags.tenant", "at"]]`), for
    * the stores to serve filters on them without reading every document. A
    * field must be a scalar its schema types (string, number, integer or
-   * boolean): every write, an update's result too, is checked against it, so
-   * it never holds an array.
+   * boolean): every write, an update's result too, is checked against it.
+   * `tags.1` is one too: what's second in a list.
+   *
+   * One field of an index may hold a list of scalars (`[["spaces", "at"]]`):
+   * it then has an entry for each of the list's values, as MongoDB's
+   * multikey index does. So the latest documents whose `spaces` names one
+   * of some (`{ spaces: { $in: ["alpha", "beta"] } }`, sorted by `at`) are
+   * found as fast among very many as among few. What a read keeps to one
+   * value (`board`) goes before the list, and what it sorts by right after
+   * it (`["board", "spaces", "at"]`). Each value costs a write an entry.
    *
    * One of some documents only says which (`{ fields: ["thread", "at"], where: { private: true } }`,
    * MongoDB's `partialFilterExpression`): a read whose filter has those conditions, written the
    * same, goes past none of the others. They ask a boolean's value, or whether a field is there
-   * (`$exists`).
+   * (`$exists`): `{ fields: ["at"], where: { "spaces.1": { $exists: true } } }` holds those whose
+   * list has two or more, and a read of them goes past no other.
    */
   indexes?: IndexDef[];
   /**
@@ -745,6 +755,13 @@ export type Feature = {
    */
   upgrades?: string[];
   /**
+   * How documents older releases stored become what this one reads, when only their shape
+   * changed, by name (`{ "chat.seen": { collection: "thread", doc } }`; see reshape.ts): each
+   * made once per store as the owner starts, before any upgrade, a page at a time, going on from
+   * where it was if it's stopped. Nothing records it, and no Processor hears of it.
+   */
+  reshapes?: Record<string, Reshape>;
+  /**
    * Checks the configuration it understands once every feature is merged (an
    * agent's model, a context's View…) and throws what's wrong, so a mistake
    * stops the runtime from starting rather than failing its first call. A
@@ -953,6 +970,8 @@ export type Guard = (
      * `due`); a replace's, every field.
      */
     changed?: string[];
+    /** For an insert, the new documents (the filter answered still says which may be). */
+    docs?: Doc[];
     filter?: Filter;
     /** An outsider's own read or write (REST, the socket), asked before it runs. */
     direct?: true;

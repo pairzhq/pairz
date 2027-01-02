@@ -76,7 +76,10 @@ test("private and plain-http addresses are never fetched; the app's OAuth routes
       }),
     );
     console.log("callback with an unknown state:", back.status, back.headers.get("location"));
-    assertEquals([back.status, back.headers.get("location")], [302, "/?mcp_failed=mcp_auth"]);
+    assertEquals([back.status, back.headers.get("location")], [
+      302,
+      "/space/personal%3Aana?tab=tools&mcp=failed",
+    ]);
   } finally {
     await rt.close();
   }

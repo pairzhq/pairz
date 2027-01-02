@@ -124,7 +124,7 @@ test("agents working, each held between its turn's steps: on at once, off once i
 });
 
 test("agents as they show: by their name and emoji, or as they're called", () => {
-  const maya: Agent = { instructions: "", model: "m", name: "Maya", icon: "🦉", in: "launch" };
+  const maya: Agent = { instructions: "", model: "m", name: "Maya", icon: "🦉", in: ["launch"] };
   const researcher: Agent = { instructions: "", model: "m", description: "Digs" };
   assertEquals(shownAs("maya", maya), { name: "Maya", icon: "🦉" });
   assertEquals(shownAs("researcher", researcher), { name: "researcher" });

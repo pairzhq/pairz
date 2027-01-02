@@ -7,6 +7,7 @@
 import { defineAction } from "../../../runtime/mod.ts";
 import type { Thread } from "../collections/thread.ts";
 import { now } from "../lib/agents.ts";
+import { placeIn } from "../lib/chat-of.ts";
 
 export default defineAction({
   description: "Records that an addition went out after an answer",
@@ -26,10 +27,11 @@ export default defineAction({
     note?: string;
   }) => {
     const thread = await ctx.as().db.collection<Thread>("thread").findOne({ _id: input.thread });
+    const place = placeIn(thread);
     ctx.record("shown", {
       _id: `${input.thread}:${input.key}`,
       ...input,
-      ...(thread?.in ? { in: thread.in } : {}),
+      ...(place ? { in: place } : {}),
       at: now(),
     });
     return { shown: `${input.thread}:${input.key}` };

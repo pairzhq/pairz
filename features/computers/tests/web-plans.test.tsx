@@ -6,9 +6,8 @@
  * connect flow in a page, the
  * founder's test end to end (an asleep cloud computer on an old program, its CLI missing: no
  * command shown), an installer that fails (its command only then, with its output and the
- * terminal), and where the plans run when there's no computer; Your computers, on a page of
- * their own, a row on Your AI going there; the welcome's
- * step; how a sign-in is asked again until it's done; what a CLI says, as it's shown; the
+ * terminal), and where the plans run when there's no computer; their computers, in their
+ * Personal space, and the plans each runs; the welcome's step; how a sign-in is asked again until it's done; what a CLI says, as it's shown; the
  * palette; and words: nothing English left once the app gives its own.
  */
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
@@ -25,7 +24,7 @@ import type { Desk } from "../collections/desk.ts";
 import type { Prepared } from "../lib/engines.ts";
 import { INSTALL } from "../lib/install.ts";
 import { plansView } from "../lib/web/plans.tsx";
-import { computersView, yoursLinkView, yoursView } from "../lib/web/yours.tsx";
+import { spaceComputersView } from "../lib/web/space-tab.tsx";
 import { computerCostView } from "../lib/web/cost.tsx";
 import { planItem } from "../lib/web/plan-card.tsx";
 import type { ComputerCost } from "../lib/cost.ts";
@@ -942,30 +941,43 @@ test("the welcome's step: the app's plans and None; picking offers to connect th
   assertStringIncludes(shown, "You can connect them later, in Your AI.");
 });
 
-test("your computers, on their page: each one's state, the plans it runs, its terminal; one shared says so", () => {
-  for (const view of [computersView, yoursView]) {
-    const markup = draw(view({}, ctxOf(READS)));
-    const shown = text(markup);
-    assertStringIncludes(shown, "Your computers");
-    assertStringIncludes(shown, "MacBook Online · Runs Claude plan Terminal");
-    assertStringIncludes(shown, "Cloud computer");
-    assertStringIncludes(
-      shown,
-      "Studio PC Online · Studio PC is shared with others' agents, so plans can't run on it.",
-    );
-    assertStringIncludes(markup, 'href="/computer/mac"');
+/** What their Personal space's Computers tab reads: two of theirs there, and one in Acme alone. */
+const HERE = {
+  ...READS,
+  "space.reached": [{ ...SPACES[0], owner: "ana" }, SPACES[1]],
+  "desk.of.studio": [deskOf("studio", "acme")],
+  "desk.here": [
+    { ...deskOf("mac", "p"), name: "MacBook", default: true },
+    { ...deskOf("cloud", "p"), name: "Cloud computer", status: cloud.status },
+  ],
+  "grant.mine": [],
+  "preview.here": [],
+  "thread.agents": { agents: {} },
+};
+
+test("their Personal space's Computers: every one of theirs, its state, the plans it runs; one elsewhere says where", () => {
+  const markup = draw(spaceComputersView({ _id: "p" }, ctxOf(HERE)));
+  const shown = text(markup);
+  assertStringIncludes(shown, "MacBook Default Yours · Online Runs Claude plan");
+  assertStringIncludes(shown, "Cloud computer");
+  assertStringIncludes(
+    shown,
+    "Studio PC Online Studio PC is shared with others' agents, so plans can't run on it. In Acme",
+  );
+  // One elsewhere opens its own page.
+  assertStringIncludes(markup, 'href="/computer/studio"');
+  for (const does of ["Rename…", "Share with another space…", "Put it in your Personal space"]) {
+    assertStringIncludes(shown, does);
   }
-  // Their page goes back to Your AI, where the app has it.
-  const back = draw(computersView(
-    {},
-    ctxOf(READS, {}, { userMenu: { accounts: { label: "Your AI", href: "/accounts" } } }),
-  ));
-  assertStringIncludes(back, 'href="/accounts"');
-  assertStringIncludes(text(back), "Your AI");
-  // On Your AI, a row that goes there.
-  const link = draw(yoursLinkView());
-  assertStringIncludes(link, 'href="/computers"');
-  assertStringIncludes(text(link), "Your computers");
+  // Someone who runs the org, there: what's in it, and nothing of their own.
+  const drawn = draw(spaceComputersView({ _id: "p" }, {
+    ...ctxOf(HERE),
+    viewer: { name: "own" },
+  } as ReturnType<typeof ctxOf>));
+  const theirs = text(drawn);
+  assertStringIncludes(theirs, "MacBook Default");
+  assert(!drawn.includes('href="/computer/studio"'), theirs);
+  assert(!theirs.includes("Runs Claude plan"), theirs);
 });
 
 test("a computer signed in to a plan isn't shared with others' agents until it's signed out: in English and Portuguese", () => {
@@ -1092,7 +1104,7 @@ test("the palette: each plan to connect, or how it stands", () => {
   assertEquals(plansPaletteView({}, ctxOf({})), null);
 });
 
-test("the front end adds Your plans (the plans among the accounts) to Your AI (its computers are Settings → Computers), their page, its slots and its commands", () => {
+test("the front end adds Your plans (the plans among the accounts) to Your AI, its slots and its commands", () => {
   assertEquals(computersWeb.resources?.accountSections, {
     plans: { view: "computer.plans", order: 10, plans: true },
   });
@@ -1103,9 +1115,6 @@ test("the front end adds Your plans (the plans among the accounts) to Your AI (i
   for (
     const view of [
       "computer.plans",
-      "computer.yours",
-      "computer.yours.link",
-      "computers",
       "computer.plans.welcome",
       "computer.cost",
     ]
@@ -1126,9 +1135,6 @@ test("its words are the app's: nothing English left once they're all given", () 
     const markup = [
       draw(plansView({}, tiers)),
       draw(plansView({}, ctxOf({ ...READS, "computer.mine": [] }))),
-      draw(yoursView({}, ctxOf(READS))),
-      draw(computersView({}, ctxOf(READS))),
-      draw(yoursLinkView()),
       // A row's lines: what it pays for; a computer of theirs to turn on.
       draw(
         <ListGroup

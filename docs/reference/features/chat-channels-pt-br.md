@@ -36,7 +36,8 @@ It has no Views: it shows nowhere on its own.
   `chat.noChatsTitle`, `chat.noChatsYet`, `chat.openNamed`, `chat.otherThreads`,
   `chat.otherThreadsNote`, `chat.renamePlaceholder`, `chat.renameThisChat`,
   `chat.responderThisChat`, `chat.restoreThisChat`, `chat.searchChats`, `chat.searchChatsLabel`,
-  `chat.thisChat`, `chat.thisChatGroup`, `spaces.addNamed`, `spaces.answersAbout`).
+  `chat.seenAsAbove`, `chat.seenWithOutside`, `chat.thisChat`, `chat.thisChatGroup`,
+  `spaces.addNamed`, `spaces.answersAbout`).
 
 ## What it needs
 
@@ -46,7 +47,7 @@ Nothing to set: it works as it comes.
 
 It builds on no other feature.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## Listing
 

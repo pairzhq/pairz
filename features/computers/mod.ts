@@ -47,6 +47,7 @@ import actionDomainClaim from "./actions/domain.claim.ts";
 import actionDomainList from "./actions/domain.list.ts";
 import actionDomainRemove from "./actions/domain.remove.ts";
 import actionDomainVerify from "./actions/domain.verify.ts";
+import actionEnvSeen from "./actions/env.seen.ts";
 import actionEnvSet from "./actions/env.set.ts";
 import actionEnvUnset from "./actions/env.unset.ts";
 import actionEnvValues from "./actions/env.values.ts";
@@ -97,9 +98,10 @@ export * from "./contract.server.ts";
  * work on it. A computer is in its owner's Personal space, or shared into
  * others (its desks: one per space, with a folder of its own there), where
  * every member, and their agents, use it; each with their own shell, jobs
- * and browser, so they never tread on each other. Running commands, starting
- * jobs and writing files wait for a yes (once, for the conversation, for a
- * routine, or always), asked as chat asks for everything (its `ask`): of the
+ * and browser, so they never tread on each other. A conversation more than
+ * one space sees has no computer: a folder is one space's. Running commands,
+ * starting jobs and writing files wait for a yes (once, for the
+ * conversation, for a routine, or always), asked as chat asks for everything (its `ask`): of the
  * person the agent works for, or the computer's owner when they keep that to
  * themselves. The agent's turn waits for it, and goes on once it's answered,
  * the call running then. Work for platform staff on a computer that isn't
@@ -115,7 +117,8 @@ export * from "./contract.server.ts";
  * proven by a DNS TXT record (`domain.claim`, `domain.verify`: see
  * lib/domains.ts). A space's environment (variables and secrets, its
  * managers' `env.set`) is what its jobs and shells run with, and its apps
- * (see collections/envVar.ts); secrets are sealed with `computers: { key }`.
+ * (see collections/envVar.ts); one may be several spaces', or all the org's,
+ * and a name is there once in each. Secrets are sealed with `computers: { key }`.
  *
  * Files cross between a chat and its space's computer: an agent saves one
  * sent in the chat into the folder (`save_file`, a write like any other) and
@@ -1044,6 +1047,29 @@ export const computers: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "env.seen": {
+      ...actionEnvSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
     "env.set": {
       ...actionEnvSet,
       input: {
@@ -1056,7 +1082,17 @@ export const computers: Feature = defineFeature({
             "type": "boolean"
           },
           "in": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -1087,7 +1123,17 @@ export const computers: Feature = defineFeature({
             "type": "string"
           },
           "in": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -1356,6 +1402,12 @@ export const computers: Feature = defineFeature({
           "hint": {
             "type": "string"
           },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "name": {
             "type": "string"
           },
@@ -1365,9 +1417,6 @@ export const computers: Feature = defineFeature({
           "secret": {
             "type": "boolean"
           },
-          "space": {
-            "type": "string"
-          },
           "value": {
             "type": "string"
           }
@@ -1376,9 +1425,9 @@ export const computers: Feature = defineFeature({
           "at",
           "by",
           "computers",
+          "in",
           "name",
-          "secret",
-          "space"
+          "secret"
         ]
       },
     },

@@ -17,6 +17,7 @@ import { outsideIn, talk } from "./conversation.tsx";
 import { takeOpened } from "./lane.ts";
 import { NotesEmpty, NotesLoading, OnlyTeam } from "./notes-lane.tsx";
 import STYLE from "./style.css.ts";
+import { placeIn } from "../chat-of.ts";
 import { say } from "./words.ts";
 
 export const notesView = (chat: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
@@ -34,7 +35,7 @@ export const notesView = (chat: { _id?: string }, ctx: ViewContext<ReactNode>): 
     id,
     thread: notes,
     as: about,
-    ...(parent.in ? { in: parent.in } : {}),
+    ...(parent.in ? { in: placeIn(parent) } : {}),
     placeholder: say("notesPlaceholder"),
     ...(outside ? { sendTo: outside } : {}),
     note: <OnlyTeam />,

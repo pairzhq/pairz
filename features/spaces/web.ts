@@ -4,20 +4,24 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
 import resourceHome from "./resources/web/home.ts";
+import resourceMoved from "./resources/web/moved.ts";
 import resourceNames from "./resources/web/names.ts";
-import resourceOrgSettings from "./resources/web/orgSettings.ts";
+import resourceOverview from "./resources/web/overview.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourcePanel from "./resources/web/panel.ts";
 import resourceRefusals from "./resources/web/refusals.ts";
 import resourceSidebar from "./resources/web/sidebar.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import viewInvitationsHome from "./views/web/invitations.home.ts";
 import viewInvitationsRail from "./views/web/invitations.rail.ts";
 import viewInvitations from "./views/web/invitations.ts";
+import viewMembers from "./views/web/members.ts";
 import viewOrgAbout from "./views/web/org.about.ts";
-import viewOrgMembers from "./views/web/org.members.ts";
+import viewOrgOverview from "./views/web/org.overview.ts";
+import viewOrgPeople from "./views/web/org.people.ts";
+import viewOrg from "./views/web/org.ts";
+import viewSeenSpaces from "./views/web/seen.spaces.ts";
 import viewSpaceInvite from "./views/web/space.invite.ts";
-import viewSpaceMembers from "./views/web/space.members.ts";
 import viewSpaceNotHere from "./views/web/space.not-here.ts";
 import viewSpacePanel from "./views/web/space.panel.ts";
 import viewSpacePick from "./views/web/space.pick.ts";
@@ -31,12 +35,12 @@ export * from "./contract.ts";
 export * from "./contract.web.ts";
 
 /**
- * Spaces' web front end. In the sidebar, the spaces you reach as a tree:
- * each a link to its page, with what other front ends show under it once
- * unfolded (`spaceSidebar`: its latest chats), making a new one, and those
+ * Spaces' web front end. In the sidebar, the org, then the spaces you reach,
+ * as a tree: each a link to its page, with what other front ends show under it
+ * once unfolded (`spaceSidebar`: its latest chats), making a new one, and those
  * archived, apart and folded; over it, invitations to you, to join or
  * decline (and on home, through chat's `home` resource). A space's page
- * (`/space/<id>`): its header, then the tabs front ends add (`spaceTabs`),
+ * (`/space/<id>`): its header, then the tabs front ends add (`tabs`),
  * of which this one adds Members (who's in it, by kind: people, agents as
  * chat shows them, spaces; inviting, and the invitations waiting; requests
  * to join) and Settings (its name, its default responder,
@@ -52,38 +56,45 @@ export * from "./contract.web.ts";
  * picker every "Move to…" opens (`space.pick`, a step's View). The resource
  * kinds are in contract.ts. Add it beside the web shell.
  *
- * Where the app serves many orgs, two sections of the org's page (the web
- * shell's `orgSettings`): About (its name, renamed by its owners; your role;
- * what its owners and admins can see) and Members (its people and their
- * roles; for its owners and admins, inviting by email, the invitations
- * waiting, changing roles and taking someone out, handing over the spaces
- * only they managed). Owners and admins reach every space; the sidebar
- * lists the ones they're in, and the rest of the org's apart.
+ * The org's page (`/org`) is the same page, of the whole org: its Overview
+ * (its spaces, and what front ends show at a glance, `overview`), the tabs
+ * they give the org, Members (its people and their roles; for its owners and
+ * admins, inviting by email, the invitations waiting, changing roles and
+ * taking someone out, handing over the spaces only they managed) and Settings
+ * (About: its name, renamed by its owners; your role; what its owners and
+ * admins can see). In an app that serves one org, the org is the app. Its
+ * guests, who work only in the spaces they're invited to, have no page for
+ * it. Owners and admins reach every space: the sidebar lists the ones they're
+ * in, and the Overview all of them.
  *
- * On the rail, the sidebar folded (the web shell's), the spaces in use are a
- * face each (`spaces.rail`), and invitations one mark (`invitations.rail`).
+ * On the rail, the sidebar folded (the web shell's), the org and the spaces in
+ * use are a face each (`spaces.rail`), and invitations one mark (`invitations.rail`).
  */
 export const spacesWeb: Feature = defineFeature({
   name: "spaces-web",
   ...feature,
   resources: {
     "home": resourceHome,
+    "moved": resourceMoved,
     "names": resourceNames,
-    "orgSettings": resourceOrgSettings,
+    "overview": resourceOverview,
     "palette": resourcePalette,
     "panel": resourcePanel,
     "refusals": resourceRefusals,
     "sidebar": resourceSidebar,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
   },
   views: {
     "invitations.home": viewInvitationsHome,
     "invitations.rail": viewInvitationsRail,
     "invitations": viewInvitations,
+    "members": viewMembers,
     "org.about": viewOrgAbout,
-    "org.members": viewOrgMembers,
+    "org.overview": viewOrgOverview,
+    "org.people": viewOrgPeople,
+    "org": viewOrg,
+    "seen.spaces": viewSeenSpaces,
     "space.invite": viewSpaceInvite,
-    "space.members": viewSpaceMembers,
     "space.not-here": viewSpaceNotHere,
     "space.panel": viewSpacePanel,
     "space.pick": viewSpacePick,

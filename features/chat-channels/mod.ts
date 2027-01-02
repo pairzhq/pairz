@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
 import resourceSpaceSidebar from "./resources/spaceSidebar.ts";
-import resourceSpaceTabs from "./resources/spaceTabs.ts";
+import resourceTabs from "./resources/tabs.ts";
 import resourceThreads from "./resources/threads.ts";
 import resourceWords from "./resources/words.ts";
 
@@ -39,7 +39,7 @@ export const chatChannels: Feature = defineFeature({
   ...feature,
   resources: {
     "spaceSidebar": resourceSpaceSidebar,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "threads": resourceThreads,
     "words": resourceWords,
   },

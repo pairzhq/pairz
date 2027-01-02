@@ -1,6 +1,6 @@
 /**
- * The org's billing (kind `billing.org`, a section of the org's page, the web
- * shell's `orgSettings`, at `/org?tab=billing`). People meet this when they're
+ * The org's billing (kind `billing.org`, in the org's Settings, at
+ * `/org?tab=billing`). People meet this when they're
  * running out, stopped mid-work, or paying, so it opens with what matters most:
  * what the org has left, what that's made of and the order it'll be spent in,
  * and if it can't go on, why, what stopped, and the way forward right there.

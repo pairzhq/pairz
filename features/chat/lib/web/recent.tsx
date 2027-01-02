@@ -1,6 +1,6 @@
 /**
  * A space's latest chats, under it in the sidebar (kind `chats.recent`, item
- * `{ _id }`, the space): a handful, newest first, each a link that opens it
+ * `{ _id }`, the space; the org's, `*`, those all spaces see): a handful, newest first, each a link that opens it
  * full screen, the open one marked (`hints.path`); then all of them, on the
  * space's Chats tab. Where threads are channels (the `threads` resource,
  * lib/threads.ts), its channels instead, by name, its starter first (the
@@ -8,11 +8,13 @@
  * at their foot when people add them there, and all of them on a page of
  * their own (`/channels/<space>`, channels-page.tsx).
  */
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Icon, NavItem, openPalette, Skeleton, Time } from "../../../../hosts/web/mod.ts";
 import { channels, threadsOf } from "../threads.ts";
-import { addStep, byName, threadPath } from "./add.tsx";
+import { ALL, placePath } from "../../../spaces/contract.ts";
+import { AddForSpaces, addStep, byName } from "./add.tsx";
+import { mayAdd, threadPath } from "./here.ts";
 import { type Listed, titleOf } from "./listed.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
@@ -32,6 +34,8 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
   const threads = ctx.db.collection("thread").query<Listed[]>("recent", {
     limit: named ? CHANNELS + 1 : SHOWN,
     in: space,
+    // Only what names it: what all spaces see is under the org (but for who has no org there).
+    ...(ctx.hints.all === true ? {} : { named: true }),
     ...(named ? { channel: true } : {}),
   }).value;
   // Its name, for adding one to it.
@@ -51,9 +55,7 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
     <li>
       <NavItem
         quiet
-        href={named
-          ? `/channels/${encodeURIComponent(space)}`
-          : `/space/${encodeURIComponent(space)}?tab=chats`}
+        href={named ? `/channels/${encodeURIComponent(space)}` : placePath(space, "chats")}
         end={<Icon name="chevron" size={14} />}
       >
         {more ? say("moreChats") : say("allChats")}
@@ -63,8 +65,8 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
   if (named) {
     // The latest 30, by name (all of them on their page).
     const shown = byName(threads.slice(0, CHANNELS));
-    const add = settings.create === "list"
-      ? <AddItem space={space} found={found} existing={shown} call={ctx.call} />
+    const add = settings.create === "list" && mayAdd(ctx, space)
+      ? <AddItem space={space} found={found} existing={shown} ctx={ctx} />
       : null;
     return (
       <ul className="chats-recent" aria-label={say("namedList")}>
@@ -105,7 +107,7 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
         return (
           <li key={t._id}>
             <NavItem
-              href={`${path}?in=${encodeURIComponent(space)}`}
+              href={threadPath(t._id, space)}
               current={ctx.hints.path === path ? "page" : undefined}
               end={<Time at={t.at} />}
               title={titleOf(t)}
@@ -120,31 +122,35 @@ export const recentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>):
   );
 };
 
-/** "Add channel", under a space's channels: its name, then it opens. */
+/** "Add channel", under a space's channels: its name (in the org, who sees it too), then it opens. */
 function AddItem(
-  { space, found, existing, call }: {
+  { space, found, existing, ctx }: {
     space: string;
     found?: Space | null;
     existing: Listed[];
-    call: ViewContext<ReactNode>["call"];
+    ctx: ViewContext<ReactNode>;
   },
 ): ReactNode {
+  const [adding, setAdding] = useState(false);
   return (
     <li>
       <NavItem
         quiet
         icon="plus"
         onClick={() =>
-          openPalette(addStep({
+          space === ALL ? setAdding(true) : openPalette(addStep({
             space,
             name: found?.kind === "personal" ? say("personal") : found?.name ?? "",
             personal: found?.kind === "personal",
             existing,
-            call,
+            call: ctx.call,
           }))}
       >
         {say("addNamed")}
       </NavItem>
+      {adding
+        ? <AddForSpaces ctx={ctx} existing={existing} onClose={() => setAdding(false)} />
+        : null}
     </li>
   );
 }

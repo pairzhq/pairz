@@ -17,11 +17,10 @@ import { tiersWeb } from "@pairz/team/web";
 
 ## How it works
 
-- **The org page's Agents section** (the web shell's `orgSettings`, at `/org?tab=models`): the tiers
-  as cards, each with what a typical message comes to and each kind of work's model; making one the
-  default, customizing one (each kind's models, in the order they're tried, any of them first),
-  making new ones, putting them in order, taking them away, what members can use; and the org's team
-  under them.
+- **Models, in the org's Settings** (spaces' `tabs`, at `/org?tab=models`): the tiers as cards, each
+  with what a typical message comes to and each kind of work's model; making one the default,
+  customizing one (each kind's models, in the order they're tried, any of them first), making new
+  ones, putting them in order, taking them away, what members can use.
 - **Beside the send button** (chat's `composerControls`): the tier a chat runs on, to switch it
   there, or on home the person's default.
 - **On a space's Members tab** (spaces' `spaceAgents`): the tier new chats there start on, for its
@@ -53,8 +52,8 @@ Nobody calls it: it has no Actions, tools or routes.
 Its Views show on the web.
 
 - **On the web:** `tiers.agent`, `tiers.composer`, `tiers.org`, `tiers.setup`, `tiers.space`.
-- **What it adds to resources:** `agentKinds` (`query`), `composerControls` (`tiers`), `orgSettings`
-  (`models`), `planList` (`query`), `spaceAgents` (`tiers`), `welcome` (`tiers`).
+- **What it adds to resources:** `agentKinds` (`query`), `composerControls` (`tiers`), `planList`
+  (`query`), `spaceAgents` (`tiers`), `tabs` (`models`), `welcome` (`tiers`).
 
 ## What it needs
 
@@ -65,7 +64,7 @@ Nothing to set: it works as it comes.
 The runtime doesn't start without [`tiers`](tiers.md), [`web-shell`](web-shell.md),
 [`spaces-web`](spaces-web.md) and [`team-web`](team-web.md): add them too.
 
-It ships in a package of its own, `@pairz/team@1.0.0-rc.135`, for `pairz` `1.0.0-rc.135`: install it
+It ships in a package of its own, `@pairz/team@1.0.0-rc.136`, for `pairz` `1.0.0-rc.136`: install it
 beside `pairz`.
 
 ## Listing

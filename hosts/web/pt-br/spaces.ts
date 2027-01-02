@@ -3,34 +3,34 @@ import type { Words } from "../words.ts";
 
 export const spaces: Words = {
   "spaces.aboutLabel": "Sobre",
-  "spaces.acrossOrg": "Em toda a organização",
-  "spaces.acrossOrgHint":
-    "Os outros espaços da organização: você tem acesso a eles por administrá-la, não como membro",
   "spaces.addAgent": "Adicionar um agente",
   "spaces.addAgentAbout":
     "Os agentes trabalham para quem pede e acessam só o que essa pessoa pode acessar.",
   "spaces.addAgentTitle": "Adicionar um agente a {name}",
   "spaces.addSend": { one: "Adicionar {who} e enviar", other: "Adicioná-los e enviar" },
-  "spaces.agentEditorLets": "Responde às conversas daqui e acrescenta notas, memórias e arquivos",
   "spaces.agents": "Agentes",
+  "spaces.agentGuests": "Convidados podem chamá-lo, nas conversas dos espaços deles",
+  "spaces.agentNowhere": "Não trabalha em nenhum espaço",
+  "spaces.agentsAboutOrg":
+    "Cada um trabalha nos espaços que ele diz, para quem o chama, e só alcança o que essa pessoa alcança.",
   "spaces.agentsAboutPersonal":
     "Eles trabalham aqui para você. Um responde às novas conversas; @nome chama outro.",
   "spaces.agentsAboutShared":
     "Eles trabalham para quem pede e acessam só o que essa pessoa pode acessar. Um responde às novas conversas; @nome chama outro.",
   "spaces.agentsCount": { one: "{count} agente", other: "{count} agentes" },
-  "spaces.agentViewerLets": "Lê o que há aqui para conversas em outros lugares; não responde aqui",
-  "spaces.anAgent": "Um agente",
   "spaces.anRole": "{role}",
   "spaces.answersAbout":
     "Responde em toda conversa daqui que não tenha o seu próprio. Qualquer pessoa ainda pode chamar outro agente com @nome.",
+  "spaces.answersAboutOrg":
+    "Responde nos canais que vários espaços veem, e nos espaços que não escolheram o seu.",
   "spaces.answersLabel": "O agente que responde por padrão no espaço",
+  "spaces.answersLabelOrg": "O agente que responde por padrão na organização",
+  "spaces.asOrg": "O da organização",
+  "spaces.asOrgNow": "O da organização: {name}",
   "spaces.answersNone": "Nenhum agente trabalha aqui: as conversas daqui não têm quem responda.",
   "spaces.answersNow": "{name} agora responde por padrão aqui.",
   "spaces.answersNowNone":
     "Agora nenhum agente responde aqui, a não ser que alguém chame um com @nome.",
-  "spaces.answersViewersOnly":
-    "Os agentes daqui só leem (leitores): torne um deles editor, em Membros, para responder às conversas.",
-  "spaces.appAgent": "Um dos agentes do app",
   "spaces.archiveAbout":
     "Para quando o trabalho aqui terminar: tudo fica como estava, e legível, e o espaço aparece separado, entre os arquivados. Restaure quando quiser.",
   "spaces.archiveApartLead": "Ele aparece separado,",
@@ -63,12 +63,6 @@ export const spaces: Words = {
     other:
       "Sua mensagem não foi enviada. Peça a quem gerencia {where} para adicioná-los, ou envie sem o @.",
   },
-  "spaces.askManagersEditor": {
-    one:
-      "Sua mensagem não foi enviada. Peça a quem gerencia {where} para torná-lo editor, ou envie sem o @.",
-    other:
-      "Sua mensagem não foi enviada. Peça a quem gerencia {where} para torná-los editores, ou envie sem o @.",
-  },
   "spaces.atMost": "No máximo {count} caracteres",
   "spaces.byAs": "Por {by} · como {role}",
   "spaces.cancel": "Cancelar",
@@ -80,7 +74,6 @@ export const spaces: Words = {
   "spaces.declineInvitation": "Recusar o convite para {name}",
   "spaces.details": "Detalhes",
   "spaces.done": "Pronto",
-  "spaces.edit": "Editar {name}",
   "spaces.emailPlaceholder": "nome@exemplo.com",
   "spaces.general": "Geral",
   "spaces.goHome": "Ir para o início",
@@ -142,18 +135,12 @@ export const spaces: Words = {
   "spaces.leaveNamedMore": "Sair de {name}…",
   "spaces.leaveNote":
     "Você não vai mais ver as conversas, memórias nem computadores dele; o que você acrescentou fica lá. Para voltar, alguém que o gerencia precisa convidar você de novo.",
-  "spaces.leaveThisSpace": "Sair deste espaço",
   "spaces.leaveTitle": "Sair de {name}?",
   "spaces.letIn": "Deixar entrar",
   "spaces.listMore": "{rest} e {last}",
   "spaces.listPair": "{first} e {second}",
-  "spaces.madeElsewhere": "Criado em outro espaço",
-  "spaces.madeIn": "Criado em {space}",
   "spaces.makeAnswer": "Fazer responder por padrão",
-  "spaces.makeEditorsSend": {
-    one: "Tornar {who} editor e enviar",
-    other: "Torná-los editores e enviar",
-  },
+  "spaces.makeAnswerOrg": "Fazer responder por padrão na organização",
   "spaces.makeSpace": "Criar o espaço",
   "spaces.managersAdd": "Quem gerencia {name} adiciona pessoas a ele.",
   "spaces.managersAddThis": "Quem gerencia este espaço adiciona pessoas a ele.",
@@ -183,7 +170,7 @@ export const spaces: Words = {
   "spaces.noAgent": "Nenhum agente",
   "spaces.noAgents": "Nenhum agente trabalha aqui ainda: as conversas daqui não têm quem responda.",
   "spaces.nothingHere": "Nada por aqui ainda",
-  "spaces.nothingHereAbout": "Este app não acrescenta nada à página de um espaço.",
+  "spaces.nothingHereAbout": "Este app não acrescenta nada a esta página.",
   "spaces.nothingSent": "Nada foi enviado: a mensagem chamou alguém que não responde aqui.",
   "spaces.notInSpace": "Você não está neste espaço",
   "spaces.notInSpaceAbout":
@@ -196,7 +183,6 @@ export const spaces: Words = {
   "spaces.notYourSpace": "Este espaço não é seu",
   "spaces.ok": "OK",
   "spaces.onlyOwner": "O único dono da organização: defina outro dono primeiro",
-  "spaces.onlyReadsTitle": { one: "{who} só lê {where}", other: "{who} só leem {where}" },
   "spaces.openPage": "Abrir a página de {name}",
   "spaces.orgInvited": {
     one:
@@ -217,7 +203,6 @@ export const spaces: Words = {
   "spaces.partsOf": "{title}: suas partes",
   "spaces.people": "Pessoas",
   "spaces.peopleCount": { one: "{count} pessoa", other: "{count} pessoas" },
-  "spaces.person": "Pessoa",
   "spaces.personal": "Pessoal",
   "spaces.personalAbout":
     "Só seu, com seus agentes. Para trabalhar com outras pessoas, crie um espaço compartilhado.",
@@ -232,7 +217,6 @@ export const spaces: Words = {
   },
   "spaces.removedPlain": "{who} não faz mais parte de {org}.",
   "spaces.removeFromOrg": "Remover da organização…",
-  "spaces.removeFromSpace": "Remover deste espaço",
   "spaces.removeMeansOut":
     "A sessão dessa pessoa em {org} é encerrada na hora, onde quer que ela esteja, e ela sai de todos os espaços da organização.",
   "spaces.removeMeansPersonal":
@@ -285,7 +269,6 @@ export const spaces: Words = {
   "spaces.tabsOf": "Abas de {name}",
   "spaces.takeBack": "Cancelar convite",
   "spaces.takeBackTo": "Cancelar o convite para {email}",
-  "spaces.takeOut": "Tirar {name} do espaço",
   "spaces.theirEmail": "E-mail",
   "spaces.theirPersonal": "Pessoal de {name}",
   "spaces.theirRole": "Papel",
@@ -293,16 +276,11 @@ export const spaces: Words = {
   "spaces.turnDown": "Recusar",
   "spaces.view": "Ver {name}",
   "spaces.waitingAdd": {
-    one: "Sua mensagem está esperando: adicione-o a {where}, como editor, e ela segue como está.",
-    other:
-      "Sua mensagem está esperando: adicione-os a {where}, como editores, e ela segue como está.",
+    one: "Sua mensagem está esperando: adicione-o a {where}, e ela segue como está.",
+    other: "Sua mensagem está esperando: adicione-os a {where}, e ela segue como está.",
   },
-  "spaces.waitingReads": {
-    one:
-      "Sua mensagem está esperando: como editor, ele também responde aqui, e a mensagem segue como está.",
-    other:
-      "Sua mensagem está esperando: como editores, eles também respondem aqui, e a mensagem segue como está.",
-  },
+  "spaces.takeOutHere": "Tirar de {space}",
+  "spaces.worksIn": "Onde trabalha",
   "spaces.waitingToJoin": "Esperando para entrar",
   "spaces.whoToAdd": "Quem adicionar",
   "spaces.workBoth": "{people} e {agents} trabalham aqui.",
@@ -314,4 +292,113 @@ export const spaces: Words = {
   "spaces.youNamed": "Você ({name})",
   "spaces.youreHere": "Você está aqui",
   "spaces.yourRole": "Seu papel",
+  "spaces.orgHint": "{name}: tudo o que os espaços compartilham",
+  "spaces.organization": "Organização",
+  "spaces.notYourOrg": "Você trabalha aqui como convidado",
+  "spaces.notYourOrgAbout":
+    "Esta página é para quem faz parte da organização. Os espaços para os quais você foi convidado estão na barra lateral.",
+  "spaces.personalOrg": "Organização pessoal",
+  "spaces.teamOrg": "Organização de equipe",
+  "spaces.staffAccess": "Acesso da equipe da plataforma",
+  "spaces.orgAboutStaff":
+    "Você está aqui como equipe da plataforma: o que você fizer fica registrado no histórico de {name}.",
+  "spaces.orgAboutPersonal": "Só você, e o que você faz por conta própria.",
+  "spaces.orgAboutRuns": "Os espaços de {name}, as pessoas e como tudo está configurado.",
+  "spaces.orgAboutMember": "Os espaços de {name} e o que eles compartilham.",
+  "spaces.heldBack":
+    "{tab} é para os donos e administradores desta organização. Peça a um deles se precisar mudar algo ali.",
+  "spaces.overview": "Visão geral",
+  "spaces.whichSpaces": "Quais espaços",
+  "spaces.spacesActive": "Em uso",
+  "spaces.spacesPersonal": "Pessoais de cada um",
+  "spaces.spacesArchived": "Arquivados",
+  "spaces.searchSpaces": "Buscar espaços",
+  "spaces.noSpaceNamed": "Nenhum espaço aqui corresponde a “{search}”.",
+  "spaces.noSpaces": "Nenhum espaço compartilhado ainda",
+  "spaces.noSpacesAbout": "Um espaço é onde pessoas e agentes trabalham juntos em alguma coisa.",
+  "spaces.notIn": "Você não está nele",
+  "spaces.notInHint": "Você tem acesso a ele por comandar a organização, não como membro",
+  "spaces.waitingCount": {
+    one: "{count} esperando para entrar",
+    other: "{count} esperando para entrar",
+  },
+  "spaces.seeAll": "Ver tudo",
+  "spaces.seeAllOf": "Ver tudo: {title}",
+  "spaces.orgNameApp": "Este app atende uma só organização, então ela tem o nome do app.",
+  "spaces.kindApp": "A única do app",
+  "spaces.orgJoinBySpace":
+    "As pessoas entram ao serem convidadas para um espaço: convide-as na página dele.",
+  "spaces.seenBy": "Visto por",
+  "spaces.seenByWho": "Visto por: {who}",
+  "spaces.seenByChange": "Visto por: {who}. Mudar",
+  "spaces.seenMore": { one: "mais {count} espaço", other: "mais {count} espaços" },
+  "spaces.seenUnseen": {
+    one: "{count} espaço em que você não está",
+    other: "{count} espaços em que você não está",
+  },
+  "spaces.seenAll": "Todos os espaços",
+  "spaces.seenNowhere": "Nenhum espaço",
+  "spaces.seenAllBut": "Todos menos {spaces}",
+  "spaces.seenAllButUnseen": "Todos menos {count} que você não vê",
+  "spaces.seenWithGuests": "{who}, convidados também",
+  "spaces.seenWithGuestsOf": "{who}, e os convidados de {spaces}",
+  "spaces.seenTitle": "Quem vê “{name}”",
+  "spaces.seenAllNew": "Todos os espaços, e os novos",
+  "spaces.seenAllWho":
+    "Só os proprietários e administradores da organização dizem o que todos os espaços veem.",
+  "spaces.seenSome": "Só estes espaços",
+  "spaces.seenOnlyYou": "Só você, no seu espaço Pessoal",
+  "spaces.seenLeaveOut": "Desmarque um espaço para deixá-lo de fora",
+  "spaces.seenWhich": "Quais espaços",
+  "spaces.seenOthers": "Os espaços em que você não pode fazer isso não aparecem.",
+  "spaces.seenGuestsToo": "Convidados também",
+  "spaces.seenGuestsMean":
+    "Pessoas de fora da organização, em qualquer um dos espaços dela, podem ler.",
+  "spaces.seenNoGuests": "Isto fica só com as pessoas da própria organização.",
+  "spaces.seenGuestsOf": "Convidados de {space} também",
+  "spaces.seenPickOne": "Escolha pelo menos um espaço.",
+  "spaces.seenSomeOnly": "Isto é para os espaços que você escolher, não para todos.",
+  "spaces.seenAllOnly": "Isto é para todos os espaços, não para alguns.",
+  "spaces.create": "Criar",
+  "spaces.seenLocked": "Você não gerencia este espaço, então não pode mudar isso aqui.",
+  "spaces.seenTakeOff": "Tirar {space}",
+  "spaces.seenKeepOn": "Manter {space}",
+  "spaces.seenBack": "Para voltar atrás, peça a quem gerencia todos os espaços que veem isto.",
+  "spaces.seenBackAll":
+    "Para voltar atrás, peça a um dos proprietários ou administradores da organização.",
+  "spaces.seenCounting": "Contando quem vai ver…",
+  "spaces.seenGains": {
+    one: "{spaces}: {count} pessoa vai ver{guests}.",
+    other: "{spaces}: {count} pessoas vão ver{guests}.",
+  },
+  "spaces.seenOfThemGuests": {
+    one: ", {count} delas convidada",
+    other: ", {count} delas convidadas",
+  },
+  "spaces.seenGainsAll": {
+    one: "Todos na organização vão ver: {count} pessoa{guests}, e quem entrar depois.",
+    other: "Todos na organização vão ver: {count} pessoas{guests}, e quem entrar depois.",
+  },
+  "spaces.seenGainsMost": {
+    one: "{count} pessoa{guests} vai ver, e quem entrar depois.",
+    other: "{count} pessoas{guests} vão ver, e quem entrar depois.",
+  },
+  "spaces.seenAndGuests": { one: " e {count} convidado", other: " e {count} convidados" },
+  "spaces.seenGainsYou": "Só você vai ver.",
+  "spaces.seenLost": {
+    one: "{spaces} não vai mais ver.",
+    other: "{spaces} não vão mais ver.",
+  },
+  "spaces.seenAlso": "Também vão ver o que já existe: {what}.",
+  "spaces.bySpace": "Mostrar o que um espaço vê",
+  "spaces.searchMembers": "Buscar pessoas e agentes",
+  "spaces.noMemberNamed": "Ninguém aqui corresponde a “{search}”.",
+  "spaces.memberIn": "Em {spaces}",
+  "spaces.memberAlso": "Também em {spaces}",
+  "spaces.memberNowhere": "Ainda em nenhum espaço",
+  "spaces.inTheOrg": "Na organização",
+  "spaces.roleIn": "{role} em {space}",
+  "spaces.roleOfIn": "Papel de {name} em {space}",
+  "spaces.leaveThisSpace": "Sair deste espaço",
+  "spaces.takeOutOf": "Tirar {name} de {space}",
 };

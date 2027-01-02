@@ -2,10 +2,10 @@
  * A plugin's filters over events (a routine's `schedule.where`, a price's
  * `where` and `use`), looked at before they're saved: whether they use only
  * what the stores' filters have, and what they say about the plugin's own
- * boards: which one they're tied to, and the columns and fields they name.
+ * workflows: which one they're tied to, and the columns and fields they name.
  */
 import { checkFilter } from "pairz";
-import type { BoardSaid } from "./manifest.ts";
+import type { WorkflowSaid } from "./manifest.ts";
 import { idsOf } from "./ids.ts";
 import { filled, type Names } from "./names.ts";
 
@@ -40,10 +40,10 @@ export function heldTo(filter: unknown, field: string): unknown[] {
   return [condition.$eq ?? condition.$in ?? []].flat();
 }
 
-/** The plugin's boards a filter is held to (`"doc.board": "{{board.jobs}}"`), by key. */
-export function boardsHeld(filter: unknown): string[] {
-  const keys = heldTo(filter, "doc.board").map((value) =>
-    /^\{\{\s*board\.(.+?)\s*\}\}$/.exec(String(value))?.[1]
+/** The plugin's workflows a filter is held to (`"doc.workflow": "{{workflow.jobs}}"`), by key. */
+export function workflowsHeld(filter: unknown): string[] {
+  const keys = heldTo(filter, "doc.workflow").map((value) =>
+    /^\{\{\s*workflow\.(.+?)\s*\}\}$/.exec(String(value))?.[1]
   );
   return keys.every((key) => key !== undefined) ? keys as string[] : [];
 }
@@ -64,7 +64,7 @@ export const fieldsHeld = (filter: unknown): string[] => [
 ];
 
 /** Tells what a filter can't do or names wrongly. `names`: any that fill its braces. */
-export function lookAt(filter: unknown, boards: BoardSaid[], names: Names, tell: Tell): void {
+export function lookAt(filter: unknown, workflows: WorkflowSaid[], names: Names, tell: Tell): void {
   if (filter === undefined) return;
   try {
     checkFilter(filled(filter, names) as Filter);
@@ -73,17 +73,17 @@ export function lookAt(filter: unknown, boards: BoardSaid[], names: Names, tell:
     const list = "it isn't a filter: `$and`, `$or`, `$nor`, `$in` and `$nin` each take a list";
     return tell("", code === "invalid" ? message : list);
   }
-  const held = boardsHeld(filter);
-  const board = held.length === 1 ? boards.find((b) => b.key === held[0]) : undefined;
-  if (!board) return;
-  const columns = idsOf(board.columns ?? [], "column");
-  const fields = idsOf((board.fields ?? []).map((f) => f.name), "field");
+  const held = workflowsHeld(filter);
+  const workflow = held.length === 1 ? workflows.find((b) => b.key === held[0]) : undefined;
+  if (!workflow) return;
+  const columns = idsOf(workflow.columns ?? [], "column");
+  const fields = idsOf((workflow.fields ?? []).map((f) => f.name), "field");
   for (const [path, condition] of conditions(filter)) {
     if (path === "doc.column") {
       for (const value of valuesOf(condition).filter((v) => !columns.includes(v as string))) {
         tell(
           '["doc.column"]',
-          `the board "${board.key}" has no column ${JSON.stringify(value)}: ` +
+          `the workflow "${workflow.key}" has no column ${JSON.stringify(value)}: ` +
             `it has ${columns.join(", ")}`,
         );
       }
@@ -92,7 +92,7 @@ export function lookAt(filter: unknown, boards: BoardSaid[], names: Names, tell:
     if (field && !fields.includes(field)) {
       tell(
         `[${JSON.stringify(path)}]`,
-        `the board "${board.key}" has no field "${field}"${
+        `the workflow "${workflow.key}" has no field "${field}"${
           fields.length ? `: it has ${fields.join(", ")}` : ""
         }`,
       );

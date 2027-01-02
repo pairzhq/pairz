@@ -12,12 +12,12 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Button, EmptyState, Page, Skeleton, Title } from "../../../../hosts/web/mod.ts";
+import { addedOf, Button, EmptyState, Page, Skeleton, Title } from "../../../../hosts/web/mod.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Team } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
-import { jobActionsOf, kindsIn } from "./kinds.ts";
+import { type JobAction, kindsIn } from "./kinds.ts";
 import { type Named, namedOf } from "./names.ts";
 import { ComputerPage, type Space } from "./page.tsx";
 import STYLE from "./style.css.ts";
@@ -86,7 +86,7 @@ export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
             </Button>
           }
         >
-          It was forgotten, or it isn't yours. Your computers are in the sidebar.
+          It was forgotten, or it isn't yours. Yours are in your Personal space, in Computers.
         </EmptyState>
       </div>
     );
@@ -107,7 +107,7 @@ export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         call={ctx.call}
         {...(kind ? { kind } : {})}
         previews={previews}
-        jobActions={jobActionsOf(ctx.resources.jobActions)}
+        jobActions={addedOf<JobAction>(ctx.resources.jobActions)}
       />
     </>
   );

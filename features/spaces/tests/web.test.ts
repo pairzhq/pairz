@@ -10,26 +10,24 @@ import { assertEquals } from "@std/assert";
 import type { Member } from "../contract.ts";
 import {
   chosen,
+  givenTab,
+  isFor,
   kindsOf,
   newPath,
+  partNamed,
   sectionOf,
-  spacePath,
   startsOf,
   tabsOf,
 } from "../lib/web/tabs.ts";
-import type { Reached } from "../contract.ts";
+import { placePath, type Reached } from "../contract.ts";
 import {
   addressesOf,
-  AGENT_ROLES,
   apart,
   aRole,
-  byKind,
-  byMember,
   bySpace,
   destinations,
   EMAIL,
   invitedNote,
-  lastManager,
   listed,
   peopleIn,
   roleName,
@@ -46,15 +44,15 @@ test("a space's tabs: in their order, without those taken away, the one asked fo
     memories: null,
     broken: { title: "No view" },
     alpha: { title: "Alpha", view: "alpha", order: 50 },
-  });
+  }, "s1");
   assertEquals(tabs.map((t) => t.key), ["chats", "alpha", "notes", "settings"]);
   assertEquals(chosen(tabs, "notes")?.key, "notes");
   assertEquals(chosen(tabs, "gone")?.key, "chats");
   assertEquals(chosen(tabs, undefined)?.key, "chats");
   assertEquals(chosen([], "chats"), undefined);
-  assertEquals(tabsOf(undefined), []);
-  assertEquals(spacePath("a b"), "/space/a%20b");
-  assertEquals(spacePath("s1", "computer"), "/space/s1?tab=computer");
+  assertEquals(tabsOf(undefined, "s1"), []);
+  assertEquals(placePath("a b"), "/space/a%20b");
+  assertEquals(placePath("s1", "computer"), "/space/s1?tab=computer");
 });
 
 test("a space just made asks what it starts with, only when there's something to", () => {
@@ -89,7 +87,7 @@ test("a tab's sections: under it, in their order; a section's key opens its tab 
     // Its tab isn't there: a tab of its own.
     orphan: { title: "Orphan", view: "orphan", under: "gone", order: 50 },
     taken: null,
-  });
+  }, "s1");
   assertEquals(tabs.map((t) => t.key), ["chats", "orphan", "settings"]);
   assertEquals(tabs[2].sections.map((s) => s.key), ["members", "memories", "whatsapp"]);
   assertEquals(tabs[0].sections, []);
@@ -99,8 +97,8 @@ test("a tab's sections: under it, in their order; a section's key opens its tab 
   // The tab itself: its own View.
   assertEquals(sectionOf(chosen(tabs, "settings"), "settings"), undefined);
   assertEquals(sectionOf(chosen(tabs, "gone"), "gone"), undefined);
-  assertEquals(spacePath("s1", "settings", true), "/space/s1?tab=settings&open=1");
-  assertEquals(spacePath("s1", "memories"), "/space/s1?tab=memories");
+  assertEquals(placePath("s1", "settings", true), "/space/s1?tab=settings&open=1");
+  assertEquals(placePath("s1", "memories"), "/space/s1?tab=memories");
 });
 
 test("who can be added: People first, then the kinds front ends add; Personal takes agents only", () => {
@@ -131,7 +129,7 @@ test("spaces as the sidebar lists them: Personal first, then by name", () => {
   assertEquals(spaceName({ name: "Launch", kind: "shared" }), "Launch");
 });
 
-test("who a member is, members in a list's order, and the last manager", () => {
+test("who a member is, and what each role is called", () => {
   assertEquals(whoOf("person:ana"), { kind: "person", id: "ana", name: "ana" });
   assertEquals(whoOf("agent:maya"), { kind: "agent", id: "maya", name: "maya" });
   assertEquals(whoOf("space:launch:eu"), { kind: "space", id: "launch:eu", name: "launch:eu" });
@@ -162,25 +160,12 @@ test("who a member is, members in a list's order, and the last manager", () => {
     m("person:ana", "manager"),
     m("person:bob"),
   ];
-  assertEquals(byMember(members, "bob").map((x) => x.member), [
-    "person:bob",
-    "person:ana",
-    "person:zoe",
-    "agent:maya",
-    "agent:north",
-    "space:sales",
-  ]);
   assertEquals(peopleIn(members).map((x) => x.member), ["person:zoe", "person:ana", "person:bob"]);
-  assertEquals(lastManager(members, "person:ana"), true);
-  assertEquals(lastManager(members, "person:bob"), false);
-  assertEquals(lastManager([...members, m("person:zoe2", "manager")], "person:ana"), false);
   assertEquals([roleName("viewer"), roleName("manager"), roleName("commenter")], [
     "Viewer",
     "Manager",
     "Commenter",
   ]);
-  // Agents work as editors (answering chats) or viewers (reading only), never managers.
-  assertEquals(AGENT_ROLES.map((r) => r.value), ["editor", "viewer"]);
 });
 
 test("archived spaces apart, and where something may move: spaces in use you may write in", () => {
@@ -203,19 +188,6 @@ test("archived spaces apart, and where something may move: spaces in use you may
   assertEquals(archived.map((s) => s.name), ["Old"]);
   assertEquals(destinations(spaces, "launch").map((s) => s._id), ["personal:ana", "design"]);
   assertEquals(destinations(spaces).map((s) => s._id), ["personal:ana", "design", "launch"]);
-});
-
-test("members by kind: people, agents, and spaces drawing on it", () => {
-  const m = (member: string): Member => ({
-    _id: `s|${member}`,
-    space: "s",
-    member,
-    role: "editor",
-  });
-  const kinds = byKind([m("person:ana"), m("agent:maya"), m("space:sales"), m("agent:north")]);
-  assertEquals(kinds.people.map((x) => x.member), ["person:ana"]);
-  assertEquals(kinds.agents.map((x) => x.member), ["agent:maya", "agent:north"]);
-  assertEquals(kinds.spaces.map((x) => x.member), ["space:sales"]);
 });
 
 test("inviting in words: roles with their article, several addresses, and never who has an account", () => {
@@ -254,19 +226,20 @@ test("Plugins, Computers and Apps: what agents know, where they work, what they 
   // are in the top row too.
   const given = Object.assign(
     {},
-    (await import("../resources/web/spaceTabs.ts")).default,
-    (await import("../../computers/resources/web/spaceTabs.ts")).default,
-    (await import("../../mcpClient/resources/web/spaceTabs.ts")).default,
-    (await import("../../skills/resources/web/spaceTabs.ts")).default,
+    (await import("../resources/web/tabs.ts")).default,
+    (await import("../../computers/resources/web/tabs.ts")).default,
+    (await import("../../mcpClient/resources/web/tabs.ts")).default,
+    (await import("../../skills/resources/web/tabs.ts")).default,
   );
   // As @pairz/plugins puts it there.
-  const plugins = { title: "Plugins", view: "plugins.space", order: 60 };
-  const tabs = tabsOf({ ...given, plugins });
+  const plugins = { title: "Plugins", view: "plugins.place", order: 60 };
+  const tabs = tabsOf({ ...given, plugins }, "s1");
   assertEquals(tabs.map((t) => [t.key, t.sections.map((s) => s.key)]), [
     ["plugins", ["skills", "tools"]],
     ["computer", ["env"]],
     ["apps", []],
-    ["settings", ["members"]],
+    ["members", []],
+    ["settings", ["general"]],
   ]);
   // The addresses there were go on opening the same screen: a section, by its key; and Toolbox,
   // that's gone, what it opened first.
@@ -275,20 +248,92 @@ test("Plugins, Computers and Apps: what agents know, where they work, what they 
     return [tab?.key, (sectionOf(tab, asked) ?? tab)?.view];
   };
   assertEquals(["plugins", "skills", "tools", "computer", "env", "apps", "toolbox"].map(at), [
-    ["plugins", "plugins.space"],
+    ["plugins", "plugins.place"],
     ["plugins", "skills"],
-    ["plugins", "mcp.space"],
+    ["plugins", "mcp.place"],
     ["computer", "computer.space"],
     ["computer", "env.space"],
     ["apps", "computer.apps"],
     ["computer", "computer.space"],
   ]);
   // In an app without plugins, skills and integrations are tabs of their own, in the same place.
-  assertEquals(tabsOf(given).map((t) => t.key), [
+  assertEquals(tabsOf(given, "s1").map((t) => t.key), [
     "skills",
     "tools",
     "computer",
     "apps",
+    "members",
     "settings",
   ]);
+});
+
+test("the org's tabs: its own and those of both, for whom they are; staff see them all", () => {
+  const given = {
+    settings: { title: "Settings", order: 90, menu: "side" },
+    about: { title: "About", view: "org.about", under: "settings", order: 10, for: "org" },
+    general: { title: "General", view: "space.settings", under: "settings", for: "space" },
+    billing: {
+      title: "Billing",
+      view: "billing.org",
+      under: "settings",
+      order: 40,
+      for: "org",
+      roles: ["owner"],
+    },
+    members: { title: "Members", view: "members", order: 20, roles: ["owner", "member"] },
+    partner: {
+      title: "Partner",
+      view: "partner.org",
+      under: "settings",
+      order: 50,
+      for: "org",
+      roles: ["owner"],
+      when: "partner.is",
+    },
+  };
+  const keys = (role: string | null, staff = false, has?: Record<string, boolean>) =>
+    tabsOf(given, "*", { standing: { role, staff }, ...(has ? { has } : {}) })
+      .flatMap((t) => [t.key, ...t.sections.map((s) => `${t.key}/${s.key}`)]);
+  assertEquals(keys("owner"), ["members", "settings", "settings/about", "settings/billing"]);
+  assertEquals(keys("member"), ["members", "settings", "settings/about"]);
+  assertEquals(keys(null), ["settings", "settings/about"]);
+  assertEquals(keys(null, true), keys("owner"));
+  // One only some orgs have: once this one says it does, staff too, and still for whom it is.
+  assertEquals(keys(null, true, { "partner.is": false }), keys("owner"));
+  assertEquals(keys("owner", false, { "partner.is": true }).at(-1), "settings/partner");
+  assertEquals(keys("member", false, { "partner.is": true }), keys("member"));
+  // A space's page has those of both and its own, whatever the person's role in the org.
+  const space = tabsOf(given, "s1");
+  assertEquals(space.map((t) => [t.key, t.sections.map((s) => s.key)]), [
+    ["members", []],
+    ["settings", ["general"]],
+  ]);
+  assertEquals(
+    [isFor({}, "*"), isFor({ for: "space" }, "*"), isFor({ for: "org" }, "s1")],
+    [true, false, false],
+  );
+  // What an address names there, whoever it's for: what isn't theirs can be said.
+  assertEquals(givenTab(given, "*", "billing")?.title, "Billing");
+  assertEquals([givenTab(given, "*", "general"), givenTab(given, "*", "gone")], [
+    undefined,
+    undefined,
+  ]);
+  assertEquals([placePath("*"), placePath("*", "billing")], ["/org", "/org?tab=billing"]);
+});
+
+test("a tab with sections alone opens its first, and says whether the address chose it", () => {
+  const tabs = tabsOf({
+    settings: { title: "Settings", order: 90 },
+    general: { title: "General", view: "g", under: "settings", order: 1 },
+    api: { title: "API", view: "a", under: "settings", order: 2, was: ["keys", "tokens"] },
+  }, "s1");
+  const settings = chosen(tabs, "settings");
+  assertEquals(sectionOf(settings, "settings")?.key, "general");
+  // A phone shows the menu until one is chosen.
+  assertEquals(partNamed(settings, "settings"), undefined);
+  // It took over from several: each of their addresses opens it.
+  for (const asked of ["api", "keys", "tokens"]) {
+    assertEquals([chosen(tabs, asked)?.key, partNamed(settings, asked)?.key], ["settings", "api"]);
+  }
+  assertEquals(partNamed(settings, undefined), undefined);
 });

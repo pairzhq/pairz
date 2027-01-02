@@ -1,6 +1,6 @@
 /**
  * Skills' web front end, for the browser: a space's Skills, in its Plugins (spaces'
- * `spaceTabs`: its own skills and the app's, each opening its page; those
+ * `tabs`: its own skills and the app's, each opening its page; those
  * who manage it write one from a SKILL.md or field by field), a skill's
  * page (`/skill/<id>`: what it says, its files as tabs, changed in place
  * and deleted by its managers), the command palette's (the web shell's

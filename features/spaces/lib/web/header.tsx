@@ -23,7 +23,7 @@ import {
 import type { Member, Reached } from "../../contract.ts";
 import { InviteDialog } from "./invite-dialog.tsx";
 import { archiveStep, leaveStep } from "./steps.ts";
-import { spacePath } from "./tabs.ts";
+import { placePath } from "../places.ts";
 import { peopleIn, roleName, spaceName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -42,9 +42,11 @@ const together = (people: number, agents: number) =>
     : say("workPeopleOnly", { count: people });
 
 export function SpaceHeader(
-  { space, members, manage, me, call, children, names = {}, create = "header" }: {
+  { space, members, agents, manage, me, call, children, names = {}, create = "header" }: {
     space: Reached;
     members: Member[];
+    /** How many agents work here. */
+    agents: number;
     manage: boolean;
     me?: string;
     call: Call;
@@ -64,7 +66,6 @@ export function SpaceHeader(
   const personal = space.kind === "personal";
   const name = spaceName(space, me, names);
   const people = peopleIn(members);
-  const agents = members.filter((m) => whoOf(m.member).kind === "agent").length;
   const role = members.find((m) => m.member === `person:${me}`)?.role;
   const fresh = create === "list"
     ? `/channels/${encodeURIComponent(space._id)}?add=1`
@@ -102,7 +103,7 @@ export function SpaceHeader(
   const more: (MenuItem | "separator")[] = personal ? [] : [
     ...acts,
     ...(acts.length ? ["separator" as const] : []),
-    { label: say("settings"), icon: "settings", href: spacePath(space._id, "settings") },
+    { label: say("settings"), icon: "settings", href: placePath(space._id, "settings") },
   ];
   return (
     <Page
@@ -155,7 +156,7 @@ export function SpaceHeader(
             ? (
               <a
                 className="space-faces"
-                href={`/space/${encodeURIComponent(space._id)}?tab=members`}
+                href={placePath(space._id, "members")}
                 aria-label={say("membersNamed", {
                   names: people.map((p) => whoOf(p.member, names).name).join(", "),
                 })}

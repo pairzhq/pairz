@@ -1,11 +1,10 @@
 /**
  * A skill's page (kind `skill`, at `/skill/<id>`; the app's are
- * `app:<name>`): its name, where it's from and what it's for, then what it
+ * `app:<name>`): its name, who sees it and what it's for, then what it
  * says: its instructions, and each of its files a tab (`?file=`), read as
- * a page (Markdown) or as it's written. Those who manage its space change
- * it in place (`?edit=1`) and delete it, and the org's own, those who run the
- * org; anyone downloads or copies its SKILL.md. The app's skills are read
- * only.
+ * a page (Markdown) or as it's written. Those who manage every space that sees
+ * it change it in place (`?edit=1`), delete it, and say who sees it; anyone
+ * downloads or copies its SKILL.md. The app's skills are read only.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -34,16 +33,13 @@ import { formatSkillMd } from "../../lib/skill-md.ts";
 import type { Shown } from "../../lib/skills.ts";
 import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
-import { markdownish, skillPath, skillsTab } from "../../lib/web/skills.ts";
+import { markdownish, skillPath, skillsTab, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import { nameOf, namesIn, ORG } from "../../../spaces/contract.ts";
-import { runs, useStanding } from "../../../web-shell/contract.ts";
+import { type Around, aroundOf, nameOf, namesIn, only, ORG } from "../../../spaces/contract.ts";
+import { placeName, SeenBy } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Read = { skill: Shown; file: string; text?: string; missing?: true } | null;
-type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-const placeName = (p: Pick<Place, "name" | "kind">) => p.kind === "personal" ? "Personal" : p.name;
 
 /** Saves text as a file, in the browser. */
 function save(name: string, text: string) {
@@ -61,7 +57,7 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
   const shownFile = file === SKILL_MD
     ? main
     : ctx.db.collection("skill").query<Read>("read", { skill: id, file }).value;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const around = aroundOf(ctx);
   // Its files' text, only to change them.
   const editing = query.edit === "1";
   const files = editing
@@ -69,7 +65,7 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
       .value
     : undefined;
   const style = <style href="skills-web" precedence="pairz">{STYLE}</style>;
-  if (main === undefined || shownFile === undefined || !places) {
+  if (main === undefined || shownFile === undefined || !around) {
     return (
       <Page title={<Skeleton width={220} height={30} />} icon="tool">
         {style}
@@ -96,10 +92,10 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
       </div>
     );
   }
-  // Where it's from; the org's own, the space it was opened from.
-  const space = (main.skill.in === ORG ? undefined : main.skill.in) ??
-    (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
-  const place = places.find((p) => p._id === space);
+  // Where it was opened from; else the one space that sees it.
+  const space = typeof ctx.hints.in === "string"
+    ? ctx.hints.in
+    : main.skill.in && only(main.skill.in);
   // Who made it, by name (`person:<id>`, or an agent).
   const by = main.skill.by;
   const maker = by ? nameOf(by, namesIn(ctx, [by])) : undefined;
@@ -108,15 +104,15 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
       {style}
       <SkillPage
         key={id}
+        ctx={ctx}
         skill={main.skill}
         instructions={main.text ?? ""}
         file={file}
         shown={shownFile}
         space={space}
-        place={place}
+        around={around}
         editing={editing}
         files={files}
-        call={ctx.call}
         {...(maker ? { maker } : {})}
       />
     </>
@@ -124,32 +120,28 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
 };
 
 function SkillPage(
-  { skill, instructions, file, shown, space, place, editing: asked, files, call, maker }: {
+  { ctx, skill, instructions, file, shown, space, around, editing: asked, files, maker }: {
+    ctx: ViewContext<ReactNode>;
     skill: Shown;
     instructions: string;
     file: string;
     shown: Read;
+    /** The place it was opened from. */
     space?: string;
-    place?: Place;
+    around: Around;
     /** The address asks for it changed (`?edit=1`). */
     editing: boolean;
     /** Its files' text, while it's being changed. */
     files?: { path: string; text: string }[];
-    call: Call;
     /** Who made it, by name. */
     maker?: string;
   },
 ): ReactNode {
+  const call: Call = ctx.call;
   const app = skill.source === "app";
-  const org = skill.source === "org";
-  const standing = useStanding(call, org);
-  const where = org ? "the org" : place ? placeName(place) : "its space";
-  const manage = org
-    ? !!standing && runs(standing)
-    : !app && !!place?.can?.includes("manage") && !place.archived;
+  const manage = !!skill.in && theirs(skill.in, around);
+  const place = around.places.find((p) => p._id === space);
   const editing = asked && manage;
-  // Where its form keeps it.
-  const home = org ? ORG : space;
   const [deleting, setDeleting] = useState(false);
   const [source, setSource] = useState(false);
   const md = formatSkillMd({ name: skill.name, description: skill.description, instructions });
@@ -180,12 +172,21 @@ function SkillPage(
     <Page
       icon={app ? "lock" : "tool"}
       title={skill.name}
-      back={space && place
-        ? { href: skillsTab(space), label: `${placeName(place)} · Skills` }
+      back={space && (place || space === ORG)
+        ? { href: skillsTab(space), label: place ? `${placeName(place)} · Skills` : "Skills" }
         : undefined}
-      badges={app
-        ? <Badge>Part of the app</Badge>
-        : <Badge tone="primary">{org ? "In every space" : `Made in ${where}`}</Badge>}
+      badges={app ? <Badge>Part of the app</Badge> : skill.in
+        ? (
+          <SeenBy
+            ctx={ctx}
+            on="skill"
+            id={skill._id}
+            name={skill.name}
+            value={skill.in}
+            guests="Agents follow it when they work for guests, in any of your spaces, and guests can read it."
+          />
+        )
+        : null}
       description={skill.description}
       actions={editing ? null : (
         <>
@@ -210,15 +211,14 @@ function SkillPage(
       )}
     >
       <Title text={skill.name} />
-      {editing && home !== undefined
+      {editing
         ? (
           <Card className="skill-edit-card">
             <EditSkill
               skill={skill}
               instructions={instructions}
               files={files}
-              space={home}
-              call={call}
+              ctx={ctx}
               done={stop}
             />
           </Card>
@@ -317,7 +317,6 @@ function SkillPage(
             onClose={() => setDeleting(false)}
             skill={skill._id}
             name={skill.name}
-            space={where}
             call={call}
             deleted={() => go(space ? skillsTab(space) : "/")}
           />
@@ -329,22 +328,20 @@ function SkillPage(
 
 /** Changing it, in place: the form with what it says now, its files read first (`files`). */
 function EditSkill(
-  { skill, instructions, files, space, call, done }: {
+  { skill, instructions, files, ctx, done }: {
     skill: Shown;
     instructions: string;
     files?: { path: string; text: string }[];
-    space: string;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     done(): void;
   },
 ): ReactNode {
   if (!files) return <Skeleton height={320} radius="xl" />;
   return (
     <SkillForm
-      space={space}
       skill={skill._id}
       was={{ name: skill.name, description: skill.description, instructions, files }}
-      call={call}
+      ctx={ctx}
       done={done}
       cancel={done}
     />

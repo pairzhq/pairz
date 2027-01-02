@@ -6,8 +6,8 @@
  *   person signs in, one account for the space, or no sign-in): one with no
  *   sign-in is turned on at once, and the space's one account is connected by
  *   who installs it, at the app's own sign-in page.
- * - In Profile, connecting one by its address makes it the person's own: a
- *   sign-in on the app's page, or an API key.
+ * - In one's Personal space, connecting one by its address makes it their
+ *   own: a sign-in on the app's page, or an API key.
  * - One that takes a key (its entry's `header`) asks for the person's, or lets
  *   them sign in on the app's page instead.
  * - Setting one up gives its client id and secret (the secret is sealed by
@@ -24,9 +24,11 @@ import {
   Input,
   Notice,
   Radio,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { McpInstallMode, McpIntegration } from "../../contract.ts";
 import { type Call, follow, problemOf, type Started } from "./here.ts";
+import { ORG } from "../../../spaces/contract.ts";
 import type { Place } from "./integrations.tsx";
 import { say } from "./words.ts";
 
@@ -52,9 +54,9 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 
 /** The modes a place offers: only a space has one account for everyone. */
 const modesOf = (place: Place): McpInstallMode[] =>
-  "space" in place ? ["each", "space", "none"] : ["each", "none"];
+  place.in === ORG ? ["each", "none"] : ["each", "space", "none"];
 
-/** Installs one (in a space, or for everyone), or connects one by its address (Profile). */
+/** Installs one (in a space, or for everyone), or connects one by its address (one's own). */
 export function InstallDialog(
   { open, call, place, callback, onClose, onDone }: {
     open: boolean;
@@ -66,7 +68,8 @@ export function InstallDialog(
     onDone(said?: string): void;
   },
 ): ReactNode {
-  const mine = "mine" in place;
+  const mine = !!place.personal;
+  const org = place.in === ORG;
   const [mode, setMode] = useState<McpInstallMode>("each");
   const [useKey, setUseKey] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -101,11 +104,10 @@ export function InstallDialog(
         if (!follow(started)) onDone();
         return;
       }
-      const space = "space" in place ? place.space : "*";
       const added = await call<{ server: string; status: string }>("mcp.add", {
         url: url.href,
         name,
-        space,
+        space: place.in,
         tools: ["*"],
         mode,
         ...client,
@@ -144,7 +146,7 @@ export function InstallDialog(
       busy={busy}
       title={mine
         ? say("connectTitle")
-        : "org" in place
+        : org
         ? say("installForEveryoneTitle")
         : say("installTitle")}
       description={mine ? say("connectNote") : say("installNote")}
@@ -241,7 +243,7 @@ export function InstallDialog(
           <Button type="submit" variant="primary" loading={busy}>
             {mine
               ? useKey ? say("connect") : say("continueSignIn")
-              : "org" in place
+              : org
               ? say("installForEveryone")
               : say("install")}
           </Button>
@@ -261,21 +263,17 @@ export function KeyDialog(
     onDone(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
+  const { busy, error: problem, act } = useAct(
+    undefined,
+    (error) => problemOf(error, say("failedAction")),
+  );
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const token = text(new FormData(event.currentTarget), "token");
-    setBusy(true);
-    setProblem(undefined);
-    try {
+    await act(async () => {
       await call("mcp.connect", { server: row.server, token });
       onDone();
-    } catch (error) {
-      setProblem(problemOf(error, say("failedAction")));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <Dialog

@@ -89,13 +89,16 @@ How a conversation moves:
 - A file goes in on its own before the message that sends it (`chat.attach`: one a call, kept as its
   sender's draft, which nobody else reads), and the message names it by id (`chat.send`): no call
   carries more than one file. Drafts not sent within a day go (`chat.prune`, hourly).
-- A person moves a conversation to another space (`chat.move`), with everything in it; not while an
-  agent is writing in it. Moving it is sharing it: front ends say first who'll see it there and what
-  it drew on (`thread.moving`, from its messages' `drew`). An app's rules move one on their own (a
-  contact's chat to people, on an agent's reply) from a Processor that declares a grant (`as`): an
-  agent's turn is a Processor (`turn.requested`), so its tools are a Processor's code, and in a chat
-  shared with a contact, their grants reach only Actions a contact may call (the spaces feature's
-  rule); a Processor acting as its own grant acts for nobody, and isn't asked.
+- A conversation says who sees it (`in`, spaces' lists): one space, several, or all of them
+  (`#general`). What's in it (messages, files) says its place (`placeIn`): that space, `"*"`, or,
+  when several see it, the conversation itself. Who sees it changes through spaces' `seen.set`, or
+  `chat.move`, which shows it to another space instead, with everything in it (`chat.place`); not
+  while an agent is writing in it. That's sharing it: front ends say first who'll see it, how much
+  was said and what it drew on (`thread.moving`, from its messages' `drew`). An app's rules move one
+  on their own (a contact's chat to people, on an agent's reply) from a Processor that declares a
+  grant (`as`): an agent's turn is a Processor (`turn.requested`), so its tools are a Processor's
+  code, and in a chat shared with a contact, their grants reach only Actions a contact may call (the
+  spaces feature's rule); a Processor acting as its own grant acts for nobody, and isn't asked.
 - Whoever may write in a conversation renames it (`chat.rename`), a subthread too, and the latest
   title stands: a person from its header's menu, a thread's lane, a list's row or the palette; an
   agent working for one with `rename_conversation`. Its notes take the title too. A thread is titled
@@ -183,7 +186,7 @@ It keeps 11 collections, 7 of them on the record.
 | `mention`  | documents                           | `at`, `from`, `message`, `owner`, `thread`                                                                                                                                                                                                                                                                                                        |
 | `message`  | documents                           | `also`, `at`, `awaits`, `back`, `drew`, `expectReply`, `failed`, `files`, `firstReply`, `from`, `held`, `home`, `hops`, `in`, `knew`, `mode`, `private`, `quiet`, `replyTo`, `silent`, `state`, `step`, `stopped`, `subthread`, `tap`, `text`, `thread`, `to`, `told`, `took`, `toolCalls`, `turn`, `up`, `via`; private: `home`, `state`, `told` |
 | `shown`    | records, appended and never changed | `after`, `at`, `fallback`, `in`, `key`, `medium`, `note`, `thread`                                                                                                                                                                                                                                                                                |
-| `thread`   | documents                           | `about`, `agents`, `archived`, `at`, `channel`, `fork`, `held`, `in`, `latest`, `messages`, `opened`, `parent`, `starter`, `stopped`, `title`                                                                                                                                                                                                     |
+| `thread`   | documents                           | `about`, `agents`, `archived`, `at`, `channel`, `fork`, `held`, `in`, `latest`, `messages`, `opened`, `parent`, `showing`, `starter`, `stopped`, `title`                                                                                                                                                                                          |
 | `welcome`  | documents                           | `at`                                                                                                                                                                                                                                                                                                                                              |
 
 The access rules cover `file`, `live`, `message`, `shown` and `thread`: each document is in a space,
@@ -198,6 +201,7 @@ Its named queries read for callers, as the rules let them:
 | `grant.forOrigin`      | people, agents for a person, keys and routines                     |
 | `grant.mine`           | people, agents for a person, keys and routines                     |
 | `message.conversation` | people, agents for a person, keys and routines                     |
+| `message.files`        | people, agents for a person, keys and routines                     |
 | `message.history`      | people, agents for a person, keys and routines                     |
 | `message.questions`    | people, keys or routines, depending on input                       |
 | `message.visible`      | the app's code                                                     |
@@ -209,7 +213,7 @@ Its named queries read for callers, as the rules let them:
 
 ## What it lets callers do
 
-Of its 36 Actions, people may call 14; agents may call 5; contacts may call 2; someone signed out
+Of its 37 Actions, people may call 14; agents may call 5; contacts may call 2; someone signed out
 may call none.
 
 | Action                     | Person | Agent | Contact | Anyone | Key | Routine | Maintenance | What it does                                                                                                       |
@@ -239,10 +243,10 @@ may call none.
 An agent works for a person, and calls what both may. A key calls only what its scope names. A
 routine is work done for a person, which they set going.
 
-Only the app's own code calls `chat.erase`, `chat.hung`, `chat.import`, `chat.notice`, `chat.post`,
-`chat.prune`, `chat.quiet`, `chat.replied`, `chat.say`, `chat.shown`, `chat.step`, `chat.told`,
-`chat.tool`, `chat.upgradeResponders` and `chat.upgradeTitles`: its features, its schedules and the
-system.
+Only the app's own code calls `chat.erase`, `chat.hung`, `chat.import`, `chat.notice`, `chat.place`,
+`chat.post`, `chat.prune`, `chat.quiet`, `chat.replied`, `chat.say`, `chat.shown`, `chat.step`,
+`chat.told`, `chat.tool`, `chat.upgradeResponders` and `chat.upgradeTitles`: its features, its
+schedules and the system.
 
 | Action the app calls     | What it does                                                                              |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
@@ -250,6 +254,7 @@ system.
 | `chat.hung`              |                                                                                           |
 | `chat.import`            | Brings in a conversation from another app, as it was, without running anything.           |
 | `chat.notice`            |                                                                                           |
+| `chat.place`             | Takes a conversation, with everything in it, to who sees it now.                          |
 | `chat.post`              |                                                                                           |
 | `chat.prune`             | Drops files uploaded to send that no message sent within a day.                           |
 | `chat.quiet`             | Starts a turn that waited for its chat to be quiet.                                       |
@@ -273,13 +278,14 @@ What each Action takes (`features.json` has each whole schema):
 | `chat.erase`               | `thread`                                                    |                                                                                                                         |
 | `chat.forgetGrant`         | `grant`                                                     |                                                                                                                         |
 | `chat.fork`                | `message`, `thread`                                         | `again`                                                                                                                 |
-| `chat.hung`                | `message`, `reply`, `subthread`                             |                                                                                                                         |
+| `chat.hung`                | `thread`                                                    | `reply`                                                                                                                 |
 | `chat.import`              | `messages`, `thread`                                        | `agents`, `at`, `in`, `title`                                                                                           |
 | `chat.keep`                |                                                             | `batch`, `dryRun`                                                                                                       |
 | `chat.move`                | `thread`, `to`                                              |                                                                                                                         |
 | `chat.notes`               | `thread`                                                    |                                                                                                                         |
-| `chat.notice`              | `agent`, `hops`, `of`, `text`, `thread`, `via`              | `by`, `in`, `replyTo`, `run`, `trigger`                                                                                 |
+| `chat.notice`              | `agent`, `hops`, `of`, `text`, `thread`, `via`              | `by`, `replyTo`, `run`, `trigger`                                                                                       |
 | `chat.open`                | `in`                                                        | `agents`, `channel`, `starter`, `thread`, `title`                                                                       |
+| `chat.place`               | `id`                                                        | `in`                                                                                                                    |
 | `chat.post`                | `agent`, `chat`, `hops`, `run`, `step`, `thread`, `trigger` | `again`, `approved`, `call`, `in`, `message`, `question`                                                                |
 | `chat.prune`               | nothing                                                     |                                                                                                                         |
 | `chat.quiet`               | `agent`, `hops`, `thread`, `trigger`                        |                                                                                                                         |
@@ -353,7 +359,7 @@ It also reads `agentModel`, `agentSources`, `agents`, `contactSend`, `context`, 
 
 The runtime doesn't start without [`models`](models.md): add it too.
 
-It ships with `pairz@1.0.0-rc.135`.
+It ships with `pairz@1.0.0-rc.136`.
 
 ## What it does on its own
 

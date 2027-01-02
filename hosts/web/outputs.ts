@@ -1,17 +1,18 @@
 /**
  * Views observed for what they return, not drawn, as the page's person
  * (`web()`'s connection), while a component is shown: the palette's lists,
- * or what a page reads only once it's asked for (a board's older cards).
+ * or what a page reads only once it's asked for (a workflow's older cards).
  * Given new hints (what's typed), a View is observed again, and keeps its
  * last answer until the new one is ready, so nothing blinks (what both read
  * stays watched, and answers at once); one no longer asked for, or its
  * component gone, stops.
  *
  * ```tsx
- * const { values: [older] } = useOutputs(asked ? [{ kind: "board.cards", item: { _id } }] : []);
+ * const { values: [older] } = useOutputs(asked ? [{ kind: "workflow.cards", item: { _id } }] : []);
  * ```
  */
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useSyncExternalStore } from "react";
+import type { Client } from "../../runtime/client.ts";
 import type { Observation } from "../../runtime/mod.ts";
 import { session } from "./session.ts";
 
@@ -83,4 +84,64 @@ export function useOutputs(
     values: outputs.map((o) => o?.status === "ready" ? o.value : undefined),
     loading: outputs.some((o) => !o || o.status === "loading"),
   };
+}
+
+/** A View many components show something of, observed once while any does. */
+type Once = {
+  client?: Client;
+  observation?: Observation;
+  listeners: Set<() => void>;
+  off?(): void;
+  subscribe(listener: () => void): () => void;
+  now(): unknown;
+};
+const once = new Map<string, Once>();
+
+function onceOf(kind: string): Once {
+  const known = once.get(kind);
+  if (known) return known;
+  const one: Once = {
+    listeners: new Set(),
+    subscribe(listener) {
+      one.listeners.add(listener);
+      const { client, viewer } = session;
+      if (client && one.client !== client) {
+        one.off?.();
+        const observation = client.observe(kind, {}, viewer ? { viewer } : {});
+        const heard = () => one.listeners.forEach((each) => each());
+        const stop = observation.subscribe(heard);
+        Object.assign(one, { client, observation });
+        one.off = () => {
+          stop();
+          observation.close();
+          one.client = one.observation = one.off = undefined;
+        };
+        void observation.ready.then(heard, () => {});
+      }
+      return () => {
+        one.listeners.delete(listener);
+        if (!one.listeners.size) one.off?.();
+      };
+    },
+    now() {
+      const output = one.client === session.client ? one.observation?.get() : undefined;
+      return output?.status === "ready" ? output.value : undefined;
+    },
+  };
+  once.set(kind, one);
+  return one;
+}
+
+/**
+ * What a View returns, not drawn, for a small component a page shows many times (a label on each
+ * row of a list): observed once for all of them, as the page's person, while any is shown;
+ * undefined until its first answer.
+ *
+ * ```tsx
+ * const spaces = useSharedOutput("seen.spaces") as Spaces | undefined;
+ * ```
+ */
+export function useSharedOutput(kind: string): unknown {
+  const one = onceOf(kind);
+  return useSyncExternalStore(one.subscribe, one.now, () => undefined);
 }

@@ -1,6 +1,6 @@
 /**
  * A space's developer keys (kind `api.keys`: its API tab, item `{ _id }`,
- * the space; spaces' `spaceTabs`): what keys are for, the person's own keys
+ * the space; spaces' `tabs`): what keys are for, the person's own keys
  * there (each with what it may use, how it works there, its first
  * characters, when it was made and last used, its reference, and revoking
  * it, after asking), making one, and trying it with curl. Here, each sees
@@ -17,10 +17,10 @@ import {
   Dialog,
   EmptyState,
   Icon,
-  message,
   Notice,
   Skeleton,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { ApiKey, ApiPreset } from "../../contract.ts";
 import { CreateDialog, type Presets } from "./create.tsx";
@@ -217,13 +217,12 @@ export function Revoke(
     theirs?: string;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   return (
     <Dialog
       open={!!apiKey}
       onClose={() => {
-        setError(undefined);
+        clear();
         onClose();
       }}
       size="sm"
@@ -237,16 +236,10 @@ export function Revoke(
             loading={busy}
             onClick={async () => {
               if (!apiKey) return;
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await call("api_key.revoke", { key: apiKey._id });
                 onClose();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             Revoke key

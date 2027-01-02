@@ -76,9 +76,9 @@ the same, as data.
 - [`push-web`](features/push-web.md): Push notifications' web front end, for the browser:
   Notifications (`/notifications`), in the person's menu, where they turn them on for this device
   and off for any of theirs.
-- [`routines`](features/routines.md): Routines: something done by itself in a space, on a schedule
-  or when something happens there ("every weekday at 9:00, ask @researcher for the news on X"; "when
-  a card is done, ask @writer for a summary").
+- [`routines`](features/routines.md): Routines: something done by itself in a space, several or all
+  of them, on a schedule or when something happens there ("every weekday at 9:00, ask @researcher
+  for the news on X"; "when a card is done, ask @writer for a summary").
 - [`routines-web`](features/routines-web.md): Routines' web front end, for the browser.
 - [`skills`](features/skills.md): Skills: know-how an agent reads only when it needs it.
 - [`skills-web`](features/skills-web.md): Skills' web front end, for the browser.
@@ -95,8 +95,8 @@ the same, as data.
   totals, rollups and corrections.
 - [`usage-terminal`](features/usage-terminal.md): Usage's terminal front end: how totals look there,
   and `/usage`.
-- [`usage-web`](features/usage-web.md): Usage's web front end: where the app serves many orgs, the
-  org page's Usage section (the web shell's `orgSettings`).
+- [`usage-web`](features/usage-web.md): Usage's web front end: Usage, in the org's Settings (spaces'
+  `tabs`).
 - [`voice`](features/voice.md): Voice: people call the app's phone number and talk to its agents,
   through Twilio's ConversationRelay (Twilio hears them and speaks for the agent; the app gets and
   sends text).
@@ -114,38 +114,35 @@ the same, as data.
 
 ## In packages of their own
 
-- [`boards`](features/boards.md): Boards: kanban boards in a space, for people and agents, the
-  team's operational source of truth: one real outcome per card, with its owner, what done looks
-  like, an honest column, and any blocker. In `@pairz/work`.
-- [`boards-web`](features/boards-web.md): Boards' web front end, for the browser. In `@pairz/work`.
 - [`column-actions`](features/column-actions.md): Column actions: what happens when a card enters a
-  board's column. In `@pairz/work`.
+  workflow's column. In `@pairz/work`.
 - [`column-actions-web`](features/column-actions-web.md): Column actions' web front end: "When a
-  card enters", in each column's menu (boards' `boardColumnItems`), and a mark on a column that has
-  an action, which opens the same. In `@pairz/work`.
+  card enters", under each column in a workflow's Setup (workflows' `workflowColumnItems`), and a
+  mark on a column that has an action, which leads there. In `@pairz/work`.
 - [`credits`](features/credits.md): Credits: what an org has to spend, and the check that stops it
   at its limit. In `@pairz/billing`.
-- [`credits-web`](features/credits-web.md): Credits' web front end: the org page's Billing section
-  (the web shell's `orgSettings`). In `@pairz/billing`.
+- [`credits-web`](features/credits-web.md): Credits' web front end: Billing, in the org's Settings
+  (spaces' `tabs`). In `@pairz/billing`.
 - [`directory`](features/directory.md): The directory (`@pairz/directory`), for apps that serve many
   orgs behind one address (see design/tenancy.md): a runtime of its own, beside identity and the
   ways to sign in, in front of every org's. In `@pairz/directory`.
 - [`directory-member`](features/directory-member.md): What an org's runtime is given of the
   directory: `dir`, the directory's runtime, and the org. In `@pairz/directory`.
 - [`directory-web`](features/directory-web.md): The directory's web front end, for apps that serve
-  many orgs behind one address: it fills the web shell's `orgs` slot, and draws the org's pages. In
+  many orgs behind one address: it fills the web shell's `orgs` slot, and draws staff's console. In
   `@pairz/directory`.
 - [`documents`](features/documents.md): Documents: shared Markdown in a space, for people and
   agents: the canonical artifact of the thing being made, and its working memory. In `@pairz/work`.
 - [`documents-web`](features/documents-web.md): Documents' web front end, for the browser. In
   `@pairz/work`.
-- [`plugins`](features/plugins.md): Plugins: skills, agents, integrations, boards and routines that
-  go together, installed in a space in one step, and what using them costs. In `@pairz/plugins`.
+- [`plugins`](features/plugins.md): Plugins: skills, agents, integrations, workflows and routines
+  that go together, installed in a space in one step, and what using them costs. In
+  `@pairz/plugins`.
 - [`plugins-pt-br`](features/plugins-pt-br.md): Plugins' words in Brazilian Portuguese (`plugins.*`.
   In `@pairz/plugins`.
 - [`plugins-web`](features/plugins-web.md): Plugins' web front end, for the browser: a space's
-  Plugins (spaces' `spaceTabs`), with its skills and integrations as sections, which their own
-  features put there (`under: "plugins"`). In `@pairz/plugins`.
+  Plugins (spaces' `tabs`), with its skills and integrations as sections, which their own features
+  put there (`under: "plugins"`). In `@pairz/plugins`.
 - [`stripe`](features/stripe.md): Stripe: one way an org pays for `credits`, through Stripe's
   Checkout and customer portal. In `@pairz/billing`.
 - [`stripe-payouts`](features/stripe-payouts.md): Paying partners with Stripe's Global Payouts: a
@@ -161,5 +158,9 @@ the same, as data.
 - [`tiers`](features/tiers.md): Tiers: how hard an app's agents think, chosen by budget rather than
   model by model. In `@pairz/team`.
 - [`tiers-web`](features/tiers-web.md): Tiers' web front end, for the browser. In `@pairz/team`.
-- [`work-pt-br`](features/work-pt-br.md): Work's words in Brazilian Portuguese (boards', column
-  actions' and documents', `boards.*`, `columnActions.*` and `documents.*`. In `@pairz/work`.
+- [`work-pt-br`](features/work-pt-br.md): Work's words in Brazilian Portuguese (workflows', column
+  actions' and documents', `workflows.*`, `columnActions.*` and `documents.*`. In `@pairz/work`.
+- [`workflows`](features/workflows.md): Workflows: columns that cards go through, in a space, for
+  people and agents, the team's operational source of truth. In `@pairz/work`.
+- [`workflows-web`](features/workflows-web.md): Workflows' web front end, for the browser. In
+  `@pairz/work`.

@@ -12,14 +12,17 @@
  * older release wrote: its upgrades are recorded done without running. One
  * that fails stops the owner from opening: it runs again, as the same call,
  * when the owner next starts.
+ *
+ * One undone, for going back to the release before (`undoUpgrade`, by what puts its documents
+ * back), runs again, as another call, when this release comes back.
  */
-import type { Store } from "./store.ts";
+import type { Store, Transaction } from "./store.ts";
 
-/** Upgrades done, by Action: `{ _id, at }`. */
+/** Upgrades done, by Action: `{ _id, at }`; `{ _id, undone }`, one undone since. */
 export const UPGRADES = "sys.upgrades";
 
-/** An upgrade's call: the same each start, so one that completed answers from the record. */
-export const upgradeCall = (action: string): string => `upgrade:${action}`;
+/** An upgrade to run. Its call is the same each start, so one that completed answers from the record. */
+export type Upgrade = { action: string; call: string };
 
 /**
  * Of `upgrades`, those this store hasn't done, in order. In a store with
@@ -29,19 +32,33 @@ export async function pendingUpgrades(
   store: Store,
   epoch: number,
   upgrades: string[],
-): Promise<string[]> {
+): Promise<Upgrade[]> {
   if (!upgrades.length) return [];
-  const done = new Set(
-    (await store.find(UPGRADES, { _id: { $in: upgrades } })).map((doc) => doc._id),
+  const known = new Map(
+    (await store.find(UPGRADES, { _id: { $in: upgrades } })).map((doc) => [doc._id, doc]),
   );
-  const pending = upgrades.filter((name) => !done.has(name));
-  if (!pending.length || (await store.events(0, 1)).length) return pending;
+  const pending = upgrades.filter((name) => !known.get(name)?.at);
+  if (!pending.length || (await store.events(0, 1)).length) {
+    return pending.map((action) => {
+      const undone = known.get(action)?.undone;
+      return { action, call: `upgrade:${action}${undone ? `:${undone}` : ""}` };
+    });
+  }
   const at = new Date().toISOString();
   await store.transaction(epoch, async (tx) => {
     await tx.insert(UPGRADES, pending.map((name) => ({ _id: name, at })), { ifAbsent: true });
   });
   return [];
 }
+
+/** Says an upgrade is undone, with what puts its documents back as the release before kept them. */
+export const undoUpgrade = async (tx: Transaction, action: string): Promise<void> =>
+  void await tx.replace(
+    UPGRADES,
+    { _id: action },
+    { undone: new Date().toISOString() },
+    { upsert: true },
+  );
 
 /** Why an owner didn't open: the upgrade that failed, and its error (its `cause`). */
 export function upgradeFailed(action: string, error: unknown): Error {

@@ -6,13 +6,33 @@
  * give agents their models.
  */
 import { type ReactNode, useState } from "react";
-import { Button, Field, message, Notice, Select, Spinner, Textarea } from "pairz/web";
+import { Button, Field, Notice, Select, Spinner, Textarea, useAct } from "pairz/web";
+import type { ViewContext } from "pairz";
+import { sayText } from "pairz/web/words";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** A kind of work, as tiers name it, with the app's agents that do it. */
 export type KindOption = { kind: string; title: string; agents?: string[] };
+
+/**
+ * The kinds of work there are, where tiers give agents their models (their front end says so:
+ * `agentKinds`), and none elsewhere; undefined while they're read.
+ */
+export function kindsOf(ctx: ViewContext<ReactNode>): { kinds?: KindOption[] } | undefined {
+  if (!(ctx.resources.agentKinds as { query?: string } | undefined)?.query) return {};
+  const offered = ctx.db.collection("modelChoice").query<
+    { kinds: { kind: string; title: string; agents: { name: string }[] }[] }
+  >("offered", {}).value;
+  return offered && {
+    kinds: offered.kinds.map(({ kind, title, agents }) => ({
+      kind,
+      title: sayText(title),
+      agents: agents.map((a) => a.name),
+    })),
+  };
+}
 
 /** What `agent.sketch` drafts. */
 export type Sketch = {
@@ -24,32 +44,25 @@ export type Sketch = {
 };
 
 export function Describe(
-  { kinds, call, onDraft, onSkip, placeholder }: {
+  { kinds, call, onDraft, onSkip }: {
     kinds?: KindOption[];
     call: Call;
     onDraft(sketch: Sketch): void;
     onSkip(): void;
-    placeholder?: string;
   },
 ): ReactNode {
   const [asked, setAsked] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const draft = async () => {
     if (asked.trim().length < 3 || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       onDraft(
         await call<Sketch>("agent.sketch", {
           asked: asked.trim(),
           ...(kinds?.length ? { kinds } : {}),
         }),
       );
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   return (
     <div className="agent-describe">
@@ -63,7 +76,7 @@ export function Describe(
             autoFocus
             disabled={busy}
             maxLength={1000}
-            placeholder={placeholder ?? say("describePlaceholder")}
+            placeholder={say("describePlaceholder")}
             onChange={(e) => setAsked(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void draft();

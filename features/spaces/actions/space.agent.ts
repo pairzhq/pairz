@@ -1,31 +1,45 @@
 /**
- * `space.agent`: a space's default responder (with the chat feature): the
+ * `space.agent`: a place's default responder (with the chat feature): the
  * agent that answers in its conversations when nobody is @named, but where
- * one has its own (`chat.answering`). One of its editors, or null, no agent;
- * chosen by its managers.
+ * one has its own (`chat.answering`). A space's, chosen by its managers; the
+ * org's (`*`), by its owners and admins: it answers where several spaces see
+ * a conversation, and in the spaces that chose nobody. One that works there,
+ * null for no agent, or nothing said, to follow the org (the org itself: the
+ * first agent there).
  */
-import { defineAction, people } from "../../../runtime/mod.ts";
-import { rosterIn } from "../lib/agents.ts";
+import { defineAction, invalid, people } from "../../../runtime/mod.ts";
+import { agentsAt, placesOf } from "../lib/agents.ts";
 import { must } from "../lib/can.ts";
+import { ORG } from "../lib/reach.ts";
+import { ALL } from "../lib/seen.ts";
 
 export default defineAction({
-  description: "Sets a space's default responder: an agent working there, or none",
+  description: "Sets the default responder of a space, or the org's (`*`): an agent, or none",
   allow: people,
   atomic: true,
-  run: async (ctx, input: { space: string; agent: string | null }) => {
-    await must(ctx, "manage", input.space, `You don't manage "${input.space}".`);
+  run: async (ctx, { space, agent }: { space: string; agent?: string | null }) => {
+    await must(
+      ctx,
+      "manage",
+      space,
+      space === ORG
+        ? "Only the org's owners and admins choose who answers for it."
+        : `You don't manage "${space}".`,
+    );
     const system = ctx.as();
-    if (
-      input.agent !== null && !(await rosterIn(system, input.space)).includes(input.agent)
-    ) {
-      throw Object.assign(
-        new Error(`"${input.agent}" doesn't answer in this space: add it as an editor first.`),
-        { code: "invalid" },
-      );
+    // The org's answers where nobody was chosen, and it may have left a space or two.
+    const works = async (one: string) =>
+      space === ORG
+        ? (await placesOf(system, one)).includes(ALL)
+        : (await agentsAt(system, space)).includes(one);
+    if (agent && !await works(agent)) {
+      throw invalid(`"${agent}" doesn't work there: add it first.`);
     }
-    await system.db.collection("space").updateOne({ _id: input.space }, {
-      $set: { agent: input.agent },
-    });
-    return { agent: input.agent };
+    await system.db.collection(space === ORG ? "org" : "space").updateOne(
+      { _id: space },
+      agent === undefined ? { $unset: { agent: "" } } : { $set: { agent } },
+      { upsert: space === ORG },
+    );
+    return { agent: agent ?? null };
   },
 });

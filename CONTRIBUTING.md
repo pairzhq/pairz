@@ -191,7 +191,7 @@ You are a person to the runtime: `--as=ana`, and `/as bob` hands the terminal to
 conversations live in your Personal space.
 
 - `/space <name>` makes a shared space, and new conversations go there.
-- `/invite <email> [role]` invites someone. `/invite agent:researcher viewer` lets an agent in at
+- `/invite <email> [role]` invites someone. `/invite agent:researcher` has an agent work there at
   once.
 - `/spaces` and `/work <n>` move between spaces.
 - `/agents` lists who works in a space, with ● on the one that answers new chats.
@@ -324,8 +324,8 @@ needs and what it requires. The hub lists features from it, and every page in
 `docs/reference/features/` is made from it.
 
 ```sh
-deno run -A scripts/describe.ts packages/work/mod.ts boards             # the declaration, as JSON
-deno run -A scripts/describe.ts packages/work/mod.ts boards --markdown  # its reference page
+deno run -A scripts/describe.ts packages/work/mod.ts workflows             # the declaration, as JSON
+deno run -A scripts/describe.ts packages/work/mod.ts workflows --markdown  # its reference page
 deno run -A scripts/describe.ts --docs                                  # every page, features.json
 deno run -A scripts/describe.ts --docs --check                          # fails when one is stale
 ```

@@ -203,7 +203,7 @@ each(
       assert(pulseRuns.length >= 2, `pulse ran ${pulseRuns.length} times`);
       assertEquals(new Set(pulseRuns.map((r) => r.thread)).size, 1);
       const [listed] = (await list(s, space)).filter((r) => r._id === pulse);
-      assertEquals([listed.thread, listed.last?.outcome, listed.runs], [
+      assertEquals([listed.last?.thread, listed.last?.outcome, listed.runs], [
         pulseRuns[0].thread,
         "sent",
         pulseRuns.length,
@@ -457,7 +457,11 @@ each(
       const [latest] = await runs(s, made._id);
       assert(latest.thread && latest.thread !== origin);
       assertStringIncludes(latest.note ?? "", "gone or moved");
-      assertEquals((await list(s, space))[0].thread, latest.thread);
+      assertEquals((await list(s, space))[0].last?.thread, latest.thread);
+      // And goes on there, with nothing more to say of it.
+      await s.advance(5 * 60_000);
+      const [after] = await runs(s, made._id);
+      assertEquals([after.thread, after.note], [latest.thread, undefined]);
     } finally {
       await s.rt.close();
     }

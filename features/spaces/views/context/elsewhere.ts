@@ -1,7 +1,7 @@
 /**
  * Elsewhere, for agents (the chat feature's `elsewhere` context, each turn):
  * the other spaces an agent can work in for the person it works for, so it
- * knows where to look and act (a tool given a space, `in`: chats, boards,
+ * knows where to look and act (a tool given a space, `in`: chats, workflows,
  * documents, routines, `recall`; a chat there, send_message's `thread`)
  * when what it needs isn't here, and the spaces it can hand work to, with who
  * answers there. An agent reaches only where it works and what that draws on
@@ -11,7 +11,7 @@
  * anywhere never costs a conversation its prompt cache.
  */
 import type { Actor, ViewContext } from "../../../../runtime/mod.ts";
-import { agentsShown, SEND } from "../../../chat/contract.ts";
+import { agentsShown, seenOf, SEND, spaceIn, type Thread } from "../../../chat/contract.ts";
 import type { Member } from "../../collections/member.ts";
 import { nameOf, namesIn } from "../../lib/names.ts";
 
@@ -22,25 +22,28 @@ const LISTED = 30;
 
 type Handoff = { _id: string; name: string; kind: string; agents: string[] };
 
-export default (thread: { in?: string }, ctx: ViewContext<string>) => {
+export default (thread: Thread, ctx: ViewContext<string>) => {
   // Only an agent working for someone: the system reaches everything.
   const person = ctx.actor?.kind === "agent" ? ctx.actor.for as Actor | undefined : undefined;
   if (!person) return undefined;
   const spaces = ctx.db.collection<Space>("space").query<Space[]>("reached", {}).value;
   // What this space draws on, its members see already: reading there marks nothing.
-  const drawn = thread.in
-    ? ctx.db.collection<Member>("member").find({ member: `space:${thread.in}` }).value
+  // Where several spaces see it, each of them is near.
+  const here = spaceIn(thread);
+  const list = here ? [here] : seenOf(ctx, thread) ?? [];
+  const drawn = here
+    ? ctx.db.collection<Member>("member").find({ member: `space:${here}` }).value
     : [];
   const handoffs = ctx.db.collection("space").query<Handoff[]>("handoffs", {}).value;
   const name = ctx.viewer?.name ?? "";
   const agent = agentsShown(ctx, [name]);
   if (!spaces || !drawn || !handoffs || !agent) return undefined;
-  const near = new Set([thread.in, ...drawn.map((m) => m.space)]);
+  const near = new Set([...list, ...drawn.map((m) => m.space)]);
   // Archived spaces are put away: agents aren't told of them.
   const others = spaces.filter((s) => !near.has(s._id) && !s.archived)
     .sort((a, b) => Number(b.kind === "personal") - Number(a.kind === "personal"));
   const hands = (agent[name]?.tools ?? []).includes(SEND)
-    ? handoffs.filter((s) => s._id !== thread.in && s.agents.length)
+    ? handoffs.filter((s) => s._id !== here && s.agents.length)
     : [];
   if (!others.length && !hands.length) return undefined;
   // People by name.
@@ -54,7 +57,7 @@ export default (thread: { in?: string }, ctx: ViewContext<string>) => {
     ...(others.length
       ? [
         `Other spaces you can work in for ${who}, as they can: tools that take a space ` +
-        `(\`in\`) read and change what's there (list_conversations and read_conversation, boards, documents, ` +
+        `(\`in\`) read and change what's there (list_conversations and read_conversation, workflows, documents, ` +
         `routines, recall), and send_message's \`thread\` says something in a chat there, ` +
         `whose answer comes back here. What you read in one marks your answer: here, only ` +
         `those who can see that space read it, until ${who} shares it.`,

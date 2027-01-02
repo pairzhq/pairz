@@ -1,12 +1,12 @@
 /**
- * A space's plugins on the web, or the whole org's: the list (each with what it brings and where
- * it stands), and one's own screen, opened in its place (`?item=`, the web
+ * A space's plugins on the web, or every space's (the org's page): the list (each with what it
+ * brings, where it stands and who sees it), and one's own screen, opened in its place (`?item=`, the web
  * shell's items). The screen says what the plugin adds, reaches and charges,
  * whoever reads it; those who manage the space install it, after a dialog
  * that says the same in short, prices included; installed, it says what to do
- * first, and whom to ask, and changes from there: to another version, or
- * away (./changing.tsx). What the whole org has, a space turns on and off for
- * itself, in its own words (./said.ts, `Where`). Nothing here knows any one plugin.
+ * first, and whom to ask, and changes from there: to other spaces, to another
+ * version, or away (./changing.tsx). On the org's page, installing one asks
+ * who it's for. Nothing here knows any one plugin.
  */
 import { type ReactNode, useState } from "react";
 import {
@@ -23,11 +23,14 @@ import {
   Notice,
   Skeleton,
   type Tone,
+  useItems,
 } from "pairz/web";
-import { ORG } from "pairz/features/spaces/contract";
+import type { ViewContext } from "pairz";
+import { ALL, ORG, OUT, placePath, type Seen } from "pairz/features/spaces/contract";
+import { SeenBy, SeenPick, SeenTag } from "pairz/features/spaces/web";
 import { formatList, sayText } from "pairz/web/words";
 import type { Install, Listed, Shown, State } from "../../contract.ts";
-import { actsSaid, chargeSaid, counted, type Where, whereOf } from "./said.ts";
+import { chargeSaid, counted, forOf, kindSaid } from "./said.ts";
 import { Offers, RemoveDialog, UpdateDialog } from "./changing.tsx";
 import { type Call, stampOf, useList, useOne, wordsOf } from "./load.ts";
 import { Brought, importIn, ImportScreen, itemOf } from "./outside.tsx";
@@ -41,16 +44,23 @@ const TONES: Record<State, Tone> = {
   installed: "success",
 };
 
-function StateBadge(
-  { state, everywhere }: Pick<Listed, "state" | "everywhere">,
-): ReactNode {
-  // The whole org's, which this space hasn't turned on.
-  if (everywhere && state === "offered") return <Badge tone="info">{say("notOnHere")}</Badge>;
-  return (
-    <Badge tone={TONES[state]}>
-      {say(everywhere && state === "installed" ? "everywhere" : state)}
-    </Badge>
-  );
+const StateBadge = ({ state }: { state: State }): ReactNode => (
+  <Badge tone={TONES[state]}>{say(state)}</Badge>
+);
+
+/**
+ * A plugin's item, in a place's list: its name; on the org's page, of an install that isn't for
+ * all spaces, with one that has it, since there may be several.
+ */
+export const itemIn = (place: string, { plugin, in: list }: Pick<Listed, "plugin" | "in">) =>
+  place !== ORG || !list || list.includes(ALL) ? plugin : `${plugin}@${list[0]}`;
+
+/** The plugin an item names, and the place its install is asked at. */
+function namedBy(place: string, item: string): { plugin: string; space: string } {
+  const at = item.indexOf("@");
+  return at < 0
+    ? { plugin: item, space: place }
+    : { plugin: item.slice(0, at), space: item.slice(at + 1) };
 }
 
 /** What a plugin is shown with: its own emoji, or the usual mark. */
@@ -60,13 +70,17 @@ export const Mark = ({ icon, size }: { icon?: string; size: number }): ReactNode
   </span>
 );
 
-/** A space's plugins (or the whole org's, `*`), or (with `item`) one of them. */
+type Ctx = ViewContext<ReactNode>;
+
+/** A space's plugins (or every space's, `*`), or (with `item`) one of them. */
 export function Plugins(
-  { call, space, item, records, compact }: {
-    call: Call;
+  { ctx, space, from, item, records, compact }: {
+    ctx: Ctx;
     space: string;
+    /** Whose are listed: the place's, or, on the org's page, a space's. */
+    from: string;
     item?: string;
-    /** The install records there, live: the space's, and the whole org's. */
+    /** The install records there, live. */
     records?: Install[];
     compact?: boolean;
   },
@@ -76,18 +90,10 @@ export function Plugins(
   return (
     <div className={className}>
       {item && importIn(item) !== undefined
-        ? <ImportScreen key={item} call={call} id={importIn(item)!} />
+        ? <ImportScreen key={item} call={ctx.call} id={importIn(item)!} />
         : item
-        ? (
-          <Opened
-            key={item}
-            call={call}
-            space={space}
-            plugin={item}
-            stamp={stamp}
-          />
-        )
-        : <All call={call} space={space} stamp={stamp} />}
+        ? <Opened key={item} ctx={ctx} place={space} {...namedBy(space, item)} stamp={stamp} />
+        : <All ctx={ctx} page={space} space={from} stamp={stamp} />}
     </div>
   );
 }
@@ -109,14 +115,15 @@ const Failed = ({ words, again }: { words: string; again(): void }): ReactNode =
 );
 
 function All(
-  { call, space, stamp }: { call: Call; space: string; stamp: string },
+  { ctx, page, space, stamp }: { ctx: Ctx; page: string; space: string; stamp: string },
 ): ReactNode {
+  const { call } = ctx;
   const { answer, failed, load } = useList(call, space, stamp);
   if (failed && !answer) return <Failed words={failed} again={() => void load()} />;
   return answer
     ? (
       <>
-        <PluginList plugins={answer.plugins} space={space} />
+        <PluginList plugins={answer.plugins} page={page} space={space} />
         <Brought call={call} space={space} />
       </>
     )
@@ -125,7 +132,12 @@ function All(
 
 /** The list, as it's drawn. */
 export function PluginList(
-  { plugins, space }: { plugins: Listed[]; space: string },
+  { plugins, page, space = page }: {
+    plugins: Listed[];
+    /** The page it's on, and the space whose they are, when the org's has one picked. */
+    page: string;
+    space?: string;
+  },
 ): ReactNode {
   const [words, setWords] = useState("");
   if (!plugins.length) {
@@ -137,7 +149,7 @@ export function PluginList(
   );
   return (
     <>
-      <p className="plugins-intro">{say(space === ORG ? "introOrg" : "intro")}</p>
+      <p className="plugins-intro">{say(page === ORG ? "introOrg" : "intro")}</p>
       {plugins.length > SEARCHED
         ? (
           <Input
@@ -155,11 +167,11 @@ export function PluginList(
           <Card as="div" padding="none">
             <ul className="plugins-list" aria-label={say("tab")}>
               {found.map((one) => (
-                <li key={one.plugin} className="plugins-row">
+                <li key={`${one.plugin} ${one.in}`} className="plugins-row">
                   <Mark icon={one.icon} size={18} />
                   <div className="plugins-text">
                     <ItemLink
-                      item={one.plugin}
+                      item={itemIn(page, one)}
                       className="plugins-name"
                       label={say("open", { name: one.title })}
                     >
@@ -169,7 +181,8 @@ export function PluginList(
                       ? <p className="plugins-about">{sayText(one.description)}</p>
                       : null}
                     <span className="plugins-meta">
-                      <StateBadge state={one.state} everywhere={one.everywhere} />
+                      <StateBadge state={one.state} />
+                      {one.in ? <SeenTag value={one.in} here={space} /> : null}
                       {one.outside ? <Badge tone="neutral">{say("outside")}</Badge> : null}
                       <span>{counted(one.adds)}</span>
                       {one.charges ? <span>{say("hasPrices")}</span> : null}
@@ -188,13 +201,17 @@ export function PluginList(
 }
 
 function Opened(
-  { call, space, plugin, stamp }: {
-    call: Call;
+  { ctx, place, space, plugin, stamp }: {
+    ctx: Ctx;
+    /** The page it's on, and where its install is. */
+    place: string;
     space: string;
     plugin: string;
     stamp: string;
   },
 ): ReactNode {
+  const call: Call = ctx.call;
+  const items = useItems();
   const { answer, failed, load } = useOne(call, plugin, space, stamp);
   const [asking, setAsking] = useState<"install" | "update" | "remove">();
   const [busy, setBusy] = useState<string>();
@@ -213,13 +230,29 @@ function Opened(
     );
   };
   const { update } = shown;
-  const where = whereOf(space, shown);
   const close = () => setAsking(undefined);
+  const install = async ({ running, list }: Chosen) => {
+    await act("install", { running, ...(list ? { space: list } : {}) });
+    // The org's page has one for these spaces now.
+    if (list) items.open(itemIn(place, { plugin, in: list }));
+  };
   return (
     <>
       <PluginScreen
         shown={shown}
-        space={space}
+        space={place}
+        seen={shown.install && shown.in
+          ? (
+            <SeenBy
+              ctx={ctx}
+              on="pluginInstall"
+              id={shown.install}
+              name={shown.title}
+              value={shown.in}
+              guests={say("seenGuests")}
+            />
+          )
+          : null}
         {...(busy ? { busy } : {})}
         {...(refused ? { refused } : {})}
         onAsk={setAsking}
@@ -229,8 +262,8 @@ function Opened(
         ? (
           <InstallDialog
             shown={shown}
-            where={where}
-            onInstall={(running) => act("install", { running })}
+            {...(place === ORG ? { ctx } : {})}
+            onInstall={install}
             onClose={close}
           />
         )
@@ -247,7 +280,7 @@ function Opened(
         ? (
           <RemoveDialog
             shown={shown}
-            where={where}
+            whom={forOf(space, shown)}
             onRemove={(discard) => act("remove", { discard })}
             onClose={close}
           />
@@ -257,50 +290,69 @@ function Opened(
   );
 }
 
-const NOTES = { space: "confirmNote", org: "confirmNoteOrg", part: "confirmNoteOn" } as const;
+/** What someone said as they install one: whether its routines run, and which spaces it's for. */
+export type Chosen = { running: boolean; list?: Seen };
 
-/** Asking before it's installed: what it brings, reaches and charges, and whether its routines run. */
+/**
+ * Asking before it's installed: what it brings, reaches and charges, whether its routines run,
+ * and, with `ctx` (the org's page), who it's for.
+ */
 export function InstallDialog(
-  { shown, where, onInstall, onClose }: {
+  { ctx, shown, onInstall, onClose }: {
+    ctx?: Ctx;
     shown: Shown;
-    where: Where;
-    onInstall(running: boolean): Promise<unknown>;
+    onInstall(chosen: Chosen): Promise<unknown>;
     onClose(): void;
   },
 ): ReactNode {
   const [running, setRunning] = useState(false);
-  const { adds, reaches, charges } = shown;
-  const kept = {
+  const [list, setList] = useState<Seen>();
+  const forAll = shown.where.includes("org");
+  const forSome = shown.where.includes("space");
+  const { adds, reaches, charges, title: name } = shown;
+  const parts = counted({
     agents: adds.agents.length,
     uses: reaches.agents.length,
     skills: adds.skills.length,
     integrations: reaches.integrations.length,
-  };
-  // What a space has its own of, wherever the rest is.
-  const own = { boards: adds.boards.length, routines: adds.routines.length };
-  const parts = counted({ ...where === "part" ? {} : kept, ...where === "org" ? {} : own });
-  const services = where === "part"
-    ? ""
-    : formatList(reaches.integrations.map(({ url }) => hostOf(url)));
-  const { install, installTitle } = actsSaid(where, shown.title);
+    workflows: adds.workflows.length,
+    routines: adds.routines.length,
+  });
+  const services = formatList(reaches.integrations.map(({ url }) => hostOf(url)));
   return (
     <ConfirmDialog
-      title={installTitle}
-      message={where === "part" && !parts
-        ? say("confirmNoteOnPrices")
-        : say(NOTES[where], { parts })}
-      confirmLabel={install}
-      onConfirm={() => onInstall(running)}
+      title={say(ctx ? "confirmTitleMore" : "confirmTitle", { name })}
+      message={say(ctx ? "confirmNoteMore" : "confirmNote", { parts })}
+      confirmLabel={say("install")}
+      onConfirm={() => {
+        if (ctx && !list) throw new Error(say("pickSpaces"));
+        return onInstall({ running, ...(list ? { list } : {}) });
+      }}
       onClose={onClose}
     >
       <div className="plugins-confirm">
-        {where === "org" && counted(own)
-          ? <p>{say("confirmSpaces", { parts: counted(own) })}</p>
+        {ctx
+          ? (
+            <SeenPick
+              ctx={ctx}
+              on="pluginInstall"
+              {...(list ? { value: list } : {})}
+              onChange={setList}
+              guests={say("seenGuests")}
+              {...(forAll && forSome ? {} : { which: forAll ? "all" : "some" })}
+              {
+                // Less those that have one of their own.
+                ...(shown.taken
+                  ? { start: [ALL, OUT, ...shown.taken.map((space) => `${OUT}${space}`)] }
+                  : {})
+              }
+            />
+          )
           : null}
         {services ? <p>{say("confirmReaches", { services })}</p> : null}
         <p>{charges.length ? say("confirmPrices") : say("noCharge")}</p>
         {charges.length ? <Charges shown={shown} /> : null}
-        {adds.routines.length && where !== "org"
+        {adds.routines.length
           ? (
             <div>
               <Checkbox
@@ -324,7 +376,7 @@ const Charges = ({ shown }: { shown: Shown }): ReactNode => (
     {shown.charges.map((charge) => (
       <div key={charge.name}>
         <dt>{sayText(charge.title)}</dt>
-        <dd>{chargeSaid(charge, shown.adds.boards)}</dd>
+        <dd>{chargeSaid(charge, shown.adds.workflows)}</dd>
       </div>
     ))}
   </dl>
@@ -332,9 +384,12 @@ const Charges = ({ shown }: { shown: Shown }): ReactNode => (
 
 /** One plugin's screen, as it's drawn. */
 export function PluginScreen(
-  { shown, space, busy, refused, onAsk, onTake }: {
+  { shown, space, seen, busy, refused, onAsk, onTake }: {
     shown: Shown;
+    /** The page it's on. */
     space: string;
+    /** Who sees it, to be changed (spaces' `SeenBy`). */
+    seen?: ReactNode;
     /** The part being taken. */
     busy?: string;
     /** Why that didn't work. */
@@ -344,19 +399,16 @@ export function PluginScreen(
   },
 ): ReactNode {
   const { state, manage, offered, problems, answers, update, offers } = shown;
-  const where = whereOf(space, shown);
-  const acts = actsSaid(where, shown.title);
-  const at = where === "org" ? [] : [`in=${encodeURIComponent(space)}`];
+  const at = space === ORG ? [] : [`in=${encodeURIComponent(space)}`];
   const page = (kind: string, id?: string, query = at.map((one) => `?${one}`).join("")) =>
     id === undefined ? {} : { href: `/${kind}/${encodeURIComponent(id)}${query}` };
-  const integrations = where === "org"
-    ? "/org?tab=integrations"
-    : `/space/${encodeURIComponent(space)}?tab=tools`;
+  const integrations = placePath(space, "tools");
   const about = [
     shown.maker ? say("by", { maker: shown.maker }) : "",
     say("version", { version: shown.version }),
   ].filter(Boolean).join(" · ");
   const { adds, reaches } = shown;
+  const rest = update?.version === shown.version;
   return (
     <section className="plugins-one" aria-label={shown.title}>
       <header className="plugins-head">
@@ -365,18 +417,10 @@ export function PluginScreen(
           <h2>{shown.title}</h2>
           {shown.description ? <p className="plugins-about">{sayText(shown.description)}</p> : null}
           <span className="plugins-meta">
-            <StateBadge state={state} everywhere={shown.everywhere} />
+            <StateBadge state={state} />
+            {seen}
             <span>{about}</span>
           </span>
-          {shown.spaces && adds.boards.length + adds.routines.length
-            ? (
-              <p className="plugins-about">
-                {shown.spaces.length
-                  ? say("onIn", { spaces: formatList(shown.spaces) })
-                  : say("onNowhere")}
-              </p>
-            )
-            : null}
         </div>
         {offered && manage && state === "offered"
           ? (
@@ -385,12 +429,12 @@ export function PluginScreen(
               disabled={problems.length > 0}
               onClick={() => onAsk("install")}
             >
-              {acts.install}
+              {say("install")}
             </Button>
           )
           : null}
         {manage && state !== "offered"
-          ? <Button variant="ghost" onClick={() => onAsk("remove")}>{acts.remove}</Button>
+          ? <Button variant="ghost" onClick={() => onAsk("remove")}>{say("remove")}</Button>
           : null}
       </header>
       {offered ? null : <Notice tone="neutral">{say("notOffered")}</Notice>}
@@ -409,10 +453,18 @@ export function PluginScreen(
         )
         : null}
       {offered && !manage && state === "offered"
-        ? <Notice tone="neutral" icon="lock">{acts.managers}</Notice>
+        ? (
+          <Notice tone="neutral" icon="lock">
+            {say(space === ORG ? "managersOrg" : "managersInstall")}
+          </Notice>
+        )
         : null}
-      {offered && !manage && state === "installed" && where === "part"
-        ? <Notice tone="neutral" icon="lock">{say("orgChanges")}</Notice>
+      {!manage && shown.in && forOf(space, shown) === "more"
+        ? (
+          <Notice tone="neutral" icon="lock">
+            {say(shown.in.includes(ALL) ? "orgChanges" : "othersChange")}
+          </Notice>
+        )
         : null}
       {problems.length
         ? (
@@ -427,7 +479,7 @@ export function PluginScreen(
         ? (
           <Notice
             tone="info"
-            title={say("newer")}
+            title={rest ? undefined : say("newer")}
             action={
               <Button
                 size="sm"
@@ -435,11 +487,17 @@ export function PluginScreen(
                 disabled={problems.length > 0}
                 onClick={() => onAsk("update")}
               >
-                {say("update")}
+                {say(rest ? "rest" : "update")}
               </Button>
             }
           >
-            {say("newerNote", { version: update.version, installed: shown.version })}
+            {rest
+              ? say("restNote", {
+                parts: formatList(
+                  update.adds.map(({ kind, name }) => `${name} (${kindSaid(kind)})`),
+                ),
+              })
+              : say("newerNote", { version: update.version, installed: shown.version })}
           </Notice>
         )
         : null}
@@ -468,7 +526,7 @@ export function PluginScreen(
       {offers.length
         ? <Offers offers={offers} onTake={onTake} {...(busy ? { busy } : {})} />
         : null}
-      {adds.agents.length + adds.skills.length + adds.boards.length + adds.routines.length
+      {adds.agents.length + adds.skills.length + adds.workflows.length + adds.routines.length
         ? (
           <Section title={say("adds")}>
             {adds.agents.map((one) => (
@@ -491,19 +549,19 @@ export function PluginScreen(
                 {...page("skill", one.id)}
               />
             ))}
-            {adds.boards.map((one) => (
+            {adds.workflows.map((one) => (
               <Item
-                key={`board:${one.name}`}
-                kind={say("kindBoard")}
+                key={`workflow:${one.name}`}
+                kind={say("kindWorkflow")}
                 icon="check-circle"
                 name={one.name}
                 about={[
-                  say("boardHas", { columns: formatList(one.columns) }),
+                  say("workflowHas", { columns: formatList(one.columns) }),
                   one.fields.length
-                    ? say("boardFields", { fields: formatList(one.fields.map((f) => f.name)) })
+                    ? say("workflowFields", { fields: formatList(one.fields.map((f) => f.name)) })
                     : "",
                 ].filter(Boolean).join(". ")}
-                {...page("board", one.id)}
+                {...page("workflow", one.id)}
               />
             ))}
             {adds.routines.map((one) => (

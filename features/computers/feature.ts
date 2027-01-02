@@ -4,9 +4,10 @@
  * work on it. A computer is in its owner's Personal space, or shared into
  * others (its desks: one per space, with a folder of its own there), where
  * every member, and their agents, use it; each with their own shell, jobs
- * and browser, so they never tread on each other. Running commands, starting
- * jobs and writing files wait for a yes (once, for the conversation, for a
- * routine, or always), asked as chat asks for everything (its `ask`): of the
+ * and browser, so they never tread on each other. A conversation more than
+ * one space sees has no computer: a folder is one space's. Running commands,
+ * starting jobs and writing files wait for a yes (once, for the
+ * conversation, for a routine, or always), asked as chat asks for everything (its `ask`): of the
  * person the agent works for, or the computer's owner when they keep that to
  * themselves. The agent's turn waits for it, and goes on once it's answered,
  * the call running then. Work for platform staff on a computer that isn't
@@ -22,7 +23,8 @@
  * proven by a DNS TXT record (`domain.claim`, `domain.verify`: see
  * lib/domains.ts). A space's environment (variables and secrets, its
  * managers' `env.set`) is what its jobs and shells run with, and its apps
- * (see collections/envVar.ts); secrets are sealed with `computers: { key }`.
+ * (see collections/envVar.ts); one may be several spaces', or all the org's,
+ * and a name is there once in each. Secrets are sealed with `computers: { key }`.
  *
  * Files cross between a chat and its space's computer: an agent saves one
  * sent in the chat into the folder (`save_file`, a write like any other) and
@@ -54,6 +56,7 @@
  * in; the feature sends it work through `ctx.workers` (see lib/workloads.ts).
  */
 import { failure, type Feature, personOf } from "../../runtime/mod.ts";
+import { listing } from "../spaces/contract.ts";
 import { UPDATE } from "./lib/program/release.ts";
 import { previewRoutes } from "./lib/previews.ts";
 import { UPLOAD, uploadRoute } from "./lib/upload.ts";
@@ -69,6 +72,7 @@ export default {
   // The jobs agents are told of, as releases before rc.106 kept them, kept as jobs, once per
   // store, before anything runs. Then what each job going was started for.
   upgrades: ["computer.upgradeJobs", "computer.upgradeJobAsks"],
+  reshapes: { "envVar.seen": listing("envVar", "space") },
   workers: {
     computer: {
       admit: "computer.admit",

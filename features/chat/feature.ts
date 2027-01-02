@@ -94,10 +94,14 @@
  *   else reads), and the message names it by id (`chat.send`): no call
  *   carries more than one file. Drafts not sent within a day go
  *   (`chat.prune`, hourly).
- * - A person moves a conversation to another space (`chat.move`), with
- *   everything in it; not while an agent is writing in it. Moving it is
- *   sharing it: front ends say first who'll see it there and what it drew
- *   on (`thread.moving`, from its messages' `drew`). An app's rules move one
+ * - A conversation says who sees it (`in`, spaces' lists): one space, several,
+ *   or all of them (`#general`). What's in it (messages, files) says its place
+ *   (`placeIn`): that space, `"*"`, or, when several see it, the conversation
+ *   itself. Who sees it changes through spaces' `seen.set`, or `chat.move`,
+ *   which shows it to another space instead, with everything in it
+ *   (`chat.place`); not while an agent is writing in it. That's sharing it:
+ *   front ends say first who'll see it, how much was said and what it drew on
+ *   (`thread.moving`, from its messages' `drew`). An app's rules move one
  *   on their own (a contact's chat to people, on an agent's reply) from a
  *   Processor that declares a grant (`as`): an agent's turn is a Processor
  *   (`turn.requested`), so its tools are a Processor's code, and in a chat
@@ -193,6 +197,7 @@
  *   the place that shows it, given `{ thread, answer }` (see `Addition`).
  */
 import { failure, type Feature, personOf } from "../../runtime/mod.ts";
+import { listing } from "../spaces/contract.ts";
 import { agentsOf, modelOf } from "./lib/agents.ts";
 import { drafter } from "./lib/file.ts";
 import { serveFile } from "./lib/serve-file.ts";
@@ -215,6 +220,8 @@ const OWNED = ["approval", "grant", "mention"];
 
 export default {
   requires: ["models"],
+  // Who sees a thread was one space, up to rc.134. What's in it says the same as before.
+  reshapes: { "thread.seen": listing("thread") },
   // What releases before rc.106 kept, kept as chat keeps it now, once per store, before anything
   // runs: a turn's uncommitted step (`intent`), then what its runs waited on (`call`). And the
   // turns rc.123 left waiting for what they sent in `notify` mode, and who answered in each thread.

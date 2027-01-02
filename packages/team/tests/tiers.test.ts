@@ -374,6 +374,11 @@ test("the org's tiers: customized, made, taken away and put back", async () => {
     // Taken away: where it was chosen, what's above applies; put back, it's there again.
     await rt.call("tiers.choose", { space: launch, tier: "expert" }, { actor: ana });
     await rt.call("tiers.remove", { tier: "expert" }, { actor: ana });
+    // Where all spaces see a channel, the org's: it's in no space.
+    assertEquals(
+      await rt.query<Shown>("modelChoice.offered", { space: "*" }, { actor: ana }),
+      await rt.query<Shown>("modelChoice.offered", {}, { actor: ana }),
+    );
     shown = await rt.query<Shown>("modelChoice.offered", { space: launch }, { actor: ana });
     assertEquals(shown.tiers.map((t) => t.name), ["everyday", "balanced"]);
     assertEquals(shown.removed, [{ name: "expert", title: "Expert" }]);
@@ -416,11 +421,6 @@ test("kinds of work: an org's own, from one of the app's; agents people make do 
       in: ORG,
       like: kind,
     }, { actor: ana });
-    await rt.call("member.set", {
-      space: launch,
-      member: { kind: "agent", id: ledger },
-      role: "editor",
-    }, { actor: ana }).catch(() => {});
     assertEquals(await rt.call("tiers.model", { agent: kind, space: launch }), {
       model: "s/sonnet",
       effort: "high",
@@ -952,7 +952,7 @@ test("agents that something else brings are still the app's: their kinds of work
     await rt.call("agent.update", { agent: "east", description: "Builds it" }, { actor: ana });
     const { agents } = await rt.query<Team>("thread.agents", { names: ["east"] }, { actor: ana });
     // Its page tells one of the app's by this.
-    assertEquals([agents.east.in, agents.east.default], ["*", false]);
+    assertEquals([agents.east.from, agents.east.in], ["changed", []]);
   } finally {
     await rt.close();
   }

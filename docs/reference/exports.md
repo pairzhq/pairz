@@ -417,7 +417,7 @@ type CollectionDef = {
   records?: boolean;
   /** `false`: kept in the owner's memory, never in the store. Its writes record no events and are gone when the owner restarts: for state that is only live, like a reply being written. In a transaction its writes apply when the transaction commits, after its other writes, and answer nothing. */
   durable?: false;
-  /** Indexes, each a list of fields (`[["at"], ["tags.tenant", "at"]]`), for the stores to serve filters on them without reading every document. A field must be a scalar its schema types (string, number, integer or boolean): every write, an update's result too, is checked against it, so it never holds an array. One of some documents only says which (`{ fields: ["thread", "at"], where: { private: true } }`, MongoDB's `partialFilterExpression`): a read whose filter has those conditions, written the same, goes past none of the others. They ask a boolean's value, or whether a field is there (`$exists`). */
+  /** Indexes, each a list of fields (`[["at"], ["tags.tenant", "at"]]`), for the stores to serve filters on them without reading every document. A field must be a scalar its schema types (string, number, integer or boolean): every write, an update's result too, is checked against it. `tags.1` is one too: what's second in a list. One field of an index may hold a list of scalars (`[["spaces", "at"]]`): it then has an entry for each of the list's values, as MongoDB's multikey index does. So the latest documents whose `spaces` names one of some (`{ spaces: { $in: ["alpha", "beta"] } }`, sorted by `at`) are found as fast among very many as among few. What a read keeps to one value (`board`) goes before the list, and what it sorts by right after it (`["board", "spaces", "at"]`). Each value costs a write an entry. One of some documents only says which (`{ fields: ["thread", "at"], where: { private: true } }`, MongoDB's `partialFilterExpression`): a read whose filter has those conditions, written the same, goes past none of the others. They ask a boolean's value, or whether a field is there (`$exists`): `{ fields: ["at"], where: { "spaces.1": { $exists: true } } }` holds those whose list has two or more, and a read of them goes past no other. */
   indexes?: IndexDef[];
   /** Fields only trusted code reads (tokens, keys, passwords), as dot paths: where secrets go. No event holds them, so the log never does; what an actor's queries and Views read comes without them; and outsiders (REST, the socket) never read, filter by or write them. Actions and Processors acting for them still read them; what they return is theirs to decide. A path names the same field in every document: settings kept as key and value documents keep their secrets in a collection of their own, with `private: ["value"]`. */
   private?: string[];
@@ -789,6 +789,8 @@ type Feature = {
   schedules?: Record<string, ScheduleDef | SchedulePatch | null>;
   /** Actions that bring what older releases stored to what this one reads, in order, a later feature's after an earlier one's. Each runs once per store, as the owner starts with it: after it claims the store, before anything else runs (no Processor delivery, timer or request until every one is done), so nothing reads or writes what's half upgraded. Called as the system, with `{}`. The owner records each one done (`sys.upgrades`); a new store, with nothing on its record, has nothing an older release wrote, and its upgrades are recorded done without running. One that fails stops the owner from opening, with the Action and its error: it runs again as the owner next starts, as the same call (one that completed answers from the record), so it must be safe to run again. */
   upgrades?: string[];
+  /** How documents older releases stored become what this one reads, when only their shape changed, by name (`{ "chat.seen": { collection: "thread", doc } }`; see reshape.ts): each made once per store as the owner starts, before any upgrade, a page at a time, going on from where it was if it's stopped. Nothing records it, and no Processor hears of it. */
+  reshapes?: Record<string, Reshape>;
   /** Who reaches what (see `Guard`). One feature, the access feature, usually declares it; several restrict together. */
   guard?: Guard;
   /** What reads reveal, carried to what the same job writes (see `Labels`). */
@@ -876,7 +878,7 @@ type Graph = {
 
 ```ts
 import type { Guard } from "pairz";
-type Guard = (actor: Actor, operation: { collection: string; access: "read" | "write"; write?: WriteKind; changed?: string[]; filter?: Filter; direct?: true }, ctx: ReadContext) => Filter | true | undefined | Promise<Filter | true | undefined>
+type Guard = (actor: Actor, operation: { collection: string; access: "read" | "write"; write?: WriteKind; changed?: string[]; docs?: Doc[]; filter?: Filter; direct?: true }, ctx: ReadContext) => Filter | true | undefined | Promise<Filter | true | undefined>
 ```
 
 ### Histogram
@@ -1256,6 +1258,8 @@ type PriceRule = {
   plugin: string;
   install: string;
   space?: string;
+  /** For one of several spaces, a field of the event's data that says whose what it adds is: `doc.own`. */
+  spaceIn?: string;
   /** Its place in the plugin's list, and when the install was made: who goes first. */
   order: number;
   installedAt: string;
@@ -1431,6 +1435,25 @@ type RenderOptions = {
 }
 ```
 
+### Reshape
+
+```ts
+import type { Reshape } from "pairz";
+type Reshape = {
+  collection: string;
+  /** The collection they move to, when its name changed: each goes as it's made, its `_id` the same. */
+  to?: string;
+  /** Those it concerns, when not all. */
+  where?: Filter;
+  /** The document as it's stored now; undefined: it stays as it is. It only looks at the one it's given, and answers the same for it again: given what it made, undefined. */
+  doc(doc: Doc): Doc | undefined;
+  /** The document as the release before stored it, for going back (`unshape`). */
+  back?(doc: Doc): Doc | undefined;
+}
+```
+
+One collection's documents, made what this release reads.
+
 ### Resources
 
 ```ts
@@ -1537,6 +1560,8 @@ type Runtimes = {
   get(id: string): Promise<Runtime | undefined>;
   /** The runtime of `id` if it's open now: never opens it (or counts as its use). */
   peek(id: string): Runtime | undefined;
+  /** Opens `id`, for a request about to ask it something. To a browser navigating, answers the page that says it's opening (and asks again by itself) when that takes over 2 seconds; `name` says what its reader may know it as. Nothing for anyone else, who waits, and once it's open. */
+  opening(request: Request, id: string, name?: () => string | undefined | Promise<string | undefined>): Promise<Response | undefined>;
   /** Every runtime open now, by id. */
   entries(): [string, Runtime][];
   /** Closes the runtime of `id` (each giving its running work `drain` ms, see `Runtime.close`); without an id, every one, and the pool opens no more. */
@@ -1705,8 +1730,8 @@ type Store = Reader & {
   describe?(collections: Record<string, JSONSchema>): void | Promise<void>;
   /** Optional, for maintenance and inspection tools: runs one read-only SQL statement on committed state, with `params` bound ($1, ?1…), and returns at most `limit` rows, fetching none that would pass `bytes`; `timeout` (ms) cancels it. A SQL store has it, refusing it where SQL could reach other tenants' data, and leaving nothing of it on a connection the store's other work shares. */
   inspect?(sql: string, params?: unknown[], options?: { limit?: number; timeout?: number; bytes?: number }): Promise<Inspected>;
-  /** Makes the declared indexes (and drops ones no longer declared). A field's type is what its schema guarantees, so a filter on it may compare it as that type alone. */
-  index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
+  /** Makes the declared indexes (and drops ones no longer declared). A field's type is what its schema guarantees, so a filter on it may compare it as that type alone. Answers once the store serves, with `rest` where some are still to make over much that's there already: the owner calls it once it's open, and reads do without them until they're made. */
+  index?(collections: Record<string, IndexSpec[]>): void | Promise<void | { rest(): Promise<void> }>;
   /** Optional, for the owner's retention sweep (retain.ts): makes what `Transaction.dropPayloads` finds calls by (a SQL store's index on them), where it's missing or a build cut short left it unusable. The owner asks before it first sweeps, and only when some Action has `retain`: a log no one sweeps never pays for it. Asked again, once it's there, it does nothing. */
   indexPayloads?(): Promise<void>;
   /** Optional, for the owner as it starts (actor-migration.ts): rewrites the actors on the record made before actors kept their facts (1.0.0-rc.100 and older: one that came `via` someone and says no `behalf`, or works `for` someone who did; a store may hand `rewrite` more, it says which are). Each such event's `actor`, and a `processor.failed` event's `data.actor`, becomes what `rewrite` answers for it (undefined: it stays; it never throws). A batch at a time, so a long log and its largest actors are never held at once, each fenced as a commit is (by `owner`, the epoch `open` gave). It keeps the last event it looked at, and asked again looks only after it: what an owner wrote since, one of before rolled back to included. Answers how many events it changed. */
@@ -2462,6 +2487,8 @@ function createOwner(options: {
   retainSweep?: number;
   /** Test mode, for a server an app's end-to-end tests drive on this machine (see fetch.ts): it answers this machine's requests alone, and lifts what keeps one person from asking too much: tickets a minute, browsers at once, and what features count (`ctx.testMode`: sign-in's tries). It doesn't start where the app's `links` origin is public. */
   testMode?: boolean;
+  /** Told when what an older release stored is about to be made what this one reads. */
+  upgrading?: () => void;
 }): Promise<Owner>
 ```
 
@@ -2502,6 +2529,8 @@ function createRuntime(options: {
   retainSweep?: number;
   /** Test mode, for a server an app's end-to-end tests drive on this machine: it answers this machine's requests alone (anything else is refused, 403), and lifts what keeps one person from asking too much: tickets a minute (`browsers.tickets`), browsers at once (`browsers.sockets`), and what features count (`ctx.testMode`: sign-in's tries). It doesn't start where the app's `links` origin is public, and `listen` and `serve` serve it on a loopback address only. It trusts loopback: a proxy or a forwarder on this machine makes whoever it passes on this machine's, so it's never for a machine that has one passing outside traffic to the app. */
   testMode?: boolean;
+  /** Told when opening it will take longer: what an older release stored is being made what this one reads (`reshapes`, `upgrades`). `runtimes` and `serve` give one to what opens it, and say so on the page people wait at. */
+  upgrading?: () => void;
 }): Promise<Runtime>
 ```
 
@@ -2805,6 +2834,17 @@ import { matches } from "pairz";
 function matches(doc: unknown, filter?: Filter): boolean
 ```
 
+### navigating
+
+```ts
+import { navigating } from "pairz";
+function navigating(request: Request): boolean
+```
+
+Whether a GET is a browser navigating (`Sec-Fetch-Mode: navigate`; or for a document, as some
+say of one their service worker passed on), or, from one that doesn't say, one asking for a page
+(`Accept` with HTML).
+
 ### nearby
 
 ```ts
@@ -2851,6 +2891,19 @@ or the system, someone who works `for` them, a key, or such work). What
 only a person decides (`inPerson`) never comes this way, and where it is
 narrows what it reaches (the access feature). Read from the actor's
 fields: an `unmigrated` one is done for someone.
+
+### openingPage
+
+```ts
+import { openingPage } from "pairz";
+function openingPage(request: Request, { name, upgrading }?: {
+  name?: string;
+  upgrading?: boolean;
+}): Response
+```
+
+While something opens, `name` it if its reader may know it; `upgrading`, when what an older
+release stored is being made what this one reads, which is what takes long.
 
 ### ownHost
 
@@ -2950,7 +3003,7 @@ them says the one it had.
 
 ```ts
 import { runtimes } from "pairz";
-function runtimes(open: (id: string) => Promise<Runtime | undefined>, options?: {
+function runtimes(open: (id: string, upgrading: () => void) => Promise<Runtime | undefined>, options?: {
   idleMs?: number;
   /** Which unit a request is for: one way, or several tried in order (see units.ts). */
   unitOf?: UnitOf | readonly UnitOf[];
@@ -3055,6 +3108,27 @@ there's no unit, or `send` says there's none (undefined); what a way or
 `runtimes(…).fetch` is it, with the pool's runtimes; `unitWorker` from
 `pairz/workers`, with Durable Objects.
 
+### undoUpgrade
+
+```ts
+import { undoUpgrade } from "pairz";
+function undoUpgrade(tx: Transaction, action: string): Promise<void>
+```
+
+Says an upgrade is undone, with what puts its documents back as the release before kept them.
+
+### unshape
+
+```ts
+import { unshape } from "pairz";
+function unshape(store: Store, epoch: number, reshapes: Record<string, Reshape>): Promise<Record<string, number>>
+```
+
+Undoes reshapes, the last first, for the release before this one to start
+on the store again: each document as `back` makes it, and the reshape
+forgotten, so it's made again when this release comes back. With the app
+stopped. Answers how many documents each changed.
+
 ### untilAnswered
 
 ```ts
@@ -3127,6 +3201,20 @@ function vouched(request: Request, secret: string | undefined): boolean
 ```
 
 Whether the front vouches for a request: it carries the front's secret.
+
+### waitingPage
+
+```ts
+import { waitingPage } from "pairz";
+function waitingPage(request: Request, { title, line, seconds, lang }: {
+  title: string;
+  line?: string;
+  seconds: number;
+  lang?: string;
+}): Response
+```
+
+A page with a title and a line under it that asks again in `seconds`.
 
 ### whereOf
 
@@ -3443,7 +3531,7 @@ function postgresStore(options: {
   trace?: (sql: string) => void;
   /** Who maintenance SQL runs as (`inspect`, a transaction's `execute`; see maintenance.ts), on a server, where raw SQL needs one or the other: `url`, a role of its own, holding exactly maintenance's grants on this schema; or, deliberately, `storeRole: true`, the store's own role (this store's `url`, or its pool's), so the key may do whatever that role may, dropping its tables included. Not both. Either way a new connection for each statement, closed after, `connections` at most at once (2). */
   maintenance?: { url: string; storeRole?: never; connections?: number } | { storeRole: true; url?: never; connections?: number };
-}): Promise<Store & { describe(collections: Record<string, JSONSchema>): Promise<void>; index(collections: Record<string, IndexSpec[]>): Promise<void>; inspect(sql: string, params?: unknown[], options?: { limit?: number; timeout?: number; bytes?: number }): Promise<Inspected>; drop(): Promise<void> }>
+}): Promise<Store & { describe(collections: Record<string, JSONSchema>): Promise<void>; index(collections: Record<string, IndexSpec[]>): Promise<void | { rest(): Promise<void> }>; inspect(sql: string, params?: unknown[], options?: { limit?: number; timeout?: number; bytes?: number }): Promise<Inspected>; drop(): Promise<void> }>
 ```
 
 ## `pairz/stores/latency`
@@ -4124,7 +4212,7 @@ const apiWeb: Feature
 ```
 
 The developer API's web front end, for the browser: a space's API tab
-(spaces' `spaceTabs`), where a person makes keys for their code there,
+(spaces' `tabs`), where a person makes keys for their code there,
 picking what each may use from presets (the `apiPresets` resource) or one
 by one, sees its secret once, follows when each was last used, reads each
 one's reference and revokes it; with what to paste in a terminal to try
@@ -4303,10 +4391,14 @@ How a conversation moves:
   else reads), and the message names it by id (`chat.send`): no call
   carries more than one file. Drafts not sent within a day go
   (`chat.prune`, hourly).
-- A person moves a conversation to another space (`chat.move`), with
-  everything in it; not while an agent is writing in it. Moving it is
-  sharing it: front ends say first who'll see it there and what it drew
-  on (`thread.moving`, from its messages' `drew`). An app's rules move one
+- A conversation says who sees it (`in`, spaces' lists): one space, several,
+  or all of them (`#general`). What's in it (messages, files) says its place
+  (`placeIn`): that space, `"*"`, or, when several see it, the conversation
+  itself. Who sees it changes through spaces' `seen.set`, or `chat.move`,
+  which shows it to another space instead, with everything in it
+  (`chat.place`); not while an agent is writing in it. That's sharing it:
+  front ends say first who'll see it, how much was said and what it drew on
+  (`thread.moving`, from its messages' `drew`). An app's rules move one
   on their own (a contact's chat to people, on an agent's reply) from a
   Processor that declares a grant (`as`): an agent's turn is a Processor
   (`turn.requested`), so its tools are a Processor's code, and in a chat
@@ -4418,7 +4510,7 @@ with what agents are writing right now, a message and its files, where you
 type, and at the top of the sidebar, starting one. With spaces' front end,
 a space's chats: its Chats tab (`chats`, searchable; the archived ones
 apart at its end, folded, `chats.archived`) and, under it in the sidebar,
-its latest (`chats.recent`), through spaces' `spaceTabs` and
+its latest (`chats.recent`), through spaces' `tabs` and
 `spaceSidebar` resources (named here; chat imports nothing of spaces').
 A chat's header, a list's row and the palette rename, move, archive and
 restore it (`chat.archive`); archived, its page says so, with Restore.
@@ -4610,14 +4702,16 @@ type Agent = {
   outside?: boolean;
   /** What it does, for other agents deciding whom to message. */
   description?: string;
-  /** Joins new conversations; with the access feature, joins new spaces (the first their default responder). When no agent does, the first declared does, but one that says `false`: it joins the spaces something else brings it to (a plugin that `uses` it), or a manager adds it to. */
+  /** Joins new conversations; with the access feature, works in every space, new ones too (the first their default responder), until someone says otherwise. When no agent does, the first declared does, but one that says `false`: it works where it's given a place (by a plugin that `uses` it, or whoever manages a space). */
   default?: boolean;
   /** What it's shown as, when not its name (one people made: "Maya", called `maya`). */
   name?: string;
   /** An emoji it's shown with. */
   icon?: string;
-  /** Where one people made belongs: a space, or the org itself (`*`, one of the org's own). */
-  in?: string;
+  /** The spaces it works in, with the access feature: its list of who sees it (spaces' `Seen`). */
+  in?: string[];
+  /** One the app declares, as it is (`app`) or as the org changed it (`changed`): not one people made. */
+  from?: "app" | "changed";
   /** One of the app's agents whose model it takes where the app chooses its agents' models (the `agentModel` resource: the tier's, as that agent's), keeping `model` where nothing chooses: one an org made that works like one of the app's. */
   like?: string;
   /** How much of a conversation it's sent. `maxAge` (ms): what's older, back from the newest message it sees, stays out of its prompt (summaries of it too), and in the chat. The start moves in steps of a tenth of it (`ageStart`), so the prompt only grows between steps. */
@@ -5031,9 +5125,12 @@ type Message = MessageFields & {
 ```ts
 import type { Moving } from "pairz/features/chat/contract";
 type Moving = {
-  to: MovingPlace;
-  /** People in that space, as its page counts them. */
-  people: number;
+  /** Moved to one space: that one, and the people in it, as its page counts them. */
+  to?: MovingPlace;
+  people?: number;
+  /** What anyone who sees it reads in it: its messages, and its files. */
+  messages: number;
+  files: number;
   /** The other spaces it drew on that the asker reaches. */
   drew: MovingPlace[];
   /** How many more it drew on that the asker doesn't reach. */
@@ -5041,7 +5138,7 @@ type Moving = {
 }
 ```
 
-What `thread.moving` answers: who'd see a conversation moved there, and what it drew on.
+What `thread.moving` answers: what a conversation shows to who'd see it next, and what it drew on.
 
 ### MovingPlace
 
@@ -5262,6 +5359,8 @@ A call as its step keeps it; `run_code`'s, with the calls its code made (`calls`
 import type { Team } from "pairz/features/chat/contract";
 type Team = Omit<Seated, "people"> & {
   people: Named[];
+  /** The asker only reads there: what they'd write is refused (a guest, where all spaces write). */
+  reads?: true;
 }
 ```
 
@@ -5311,7 +5410,7 @@ type Tool<I = Record<string, unknown>> = {
   aside?: boolean;
   /** Offered as itself even where a turn's tools are many (past `toolSearch.above`): the others are found with `search_tools` and called with `call_tool` (lib/tool-search.ts). For what most turns use. Its `offer` still decides first. */
   always?: boolean;
-  /** What it's listed under where it's found by search ("board", a server's name): else the word its name ends with (`create_card`: card). */
+  /** What it's listed under where it's found by search ("workflow", a server's name): else the word its name ends with (`create_card`: card). */
   group?: string;
   /** Callable from `run_code`'s code, past the threshold: for what never waits on anyone or sends anything (reading, a plain change, a server's tool). One that asks for a yes all the same, at run time, fails there without running: its agent calls it with `call_tool`. */
   code?: boolean;
@@ -5551,6 +5650,15 @@ with no agent (`run`) waits the same way. Elsewhere (a model outside), it
 says what it waits for: one request for the same thing, however often it's
 asked.
 
+### askPerson
+
+```ts
+import { askPerson } from "pairz/features/chat/contract";
+function askPerson<A extends PersonAsk>(ctx: ToolContext, person: string, asked: A): Promise<true | string>
+```
+
+`ask`, of the person the agent works for: yes this once or no, unless it takes other answers.
+
 ### defaults
 
 ```ts
@@ -5683,6 +5791,16 @@ function originOf(actor: Actor | undefined): Origin | undefined
 What set this actor's work going: theirs, or that of whom an agent works
 for (`for`, kept as they are: see the runtime's actor.ts).
 
+### placeIn
+
+```ts
+import { placeIn } from "pairz/features/chat/contract";
+function placeIn(thread: Pick<Thread, "_id" | "in"> | null | undefined): string | undefined
+```
+
+Where what's in a thread is, and work in it (`message.in`, `ctx.in`): its place (spaces'
+`placeOf`); none, in an app without spaces.
+
 ### planTools
 
 ```ts
@@ -5749,6 +5867,16 @@ function searched(found: Map<string, Listed>, input: unknown): string
 
 What `search_tools` answers: the best matches, with their schemas, as JSON; or why none.
 
+### seenOf
+
+```ts
+import { seenOf } from "pairz/features/chat/contract";
+function seenOf(ctx: Pick<ViewContext, "db">, thread: Pick<Thread, "in"> | null | undefined): Seen | undefined
+```
+
+Who sees a thread, inside a View: its list; of one in a channel several spaces see, the
+channel's (`undefined` while it's read, and in an app without spaces).
+
 ### sourcedNotes
 
 ```ts
@@ -5775,6 +5903,15 @@ function sourcedTools(ctx: Context, at: {
 What the app's `toolSources` offer an agent here, beyond its `tools`. A
 source that fails offers nothing this time: the turn goes on without it.
 
+### spaceIn
+
+```ts
+import { spaceIn } from "pairz/features/chat/contract";
+function spaceIn(thread: Pick<Thread, "_id" | "in"> | null | undefined): string | undefined
+```
+
+The space a thread is in, when only that one sees it.
+
 ### textTold
 
 ```ts
@@ -5791,6 +5928,15 @@ reply went, for one held elsewhere; an answer with no words).
 import { textual } from "pairz/features/chat/contract";
 function textual(type: string): boolean
 ```
+
+### threadPath
+
+```ts
+import { threadPath } from "pairz/features/chat/contract";
+function threadPath(thread: string, at?: string): string
+```
+
+Where a conversation opens: its address, in the space it shows in (`?in=`).
 
 ### toldOf
 
@@ -5870,6 +6016,15 @@ function unwrapped(input: unknown, has: (name: string) => boolean): { name: stri
 
 The call `call_tool` stands for: the tool it names, one this turn has, and its arguments (an
 object, or JSON of one); else what's wrong, for the model.
+
+### usedAt
+
+```ts
+import { usedAt } from "pairz/features/chat/contract";
+function usedAt(place?: string): { space?: string }
+```
+
+Where usage says it was: its space; what several see, the org's (`*`), as its reports say.
 
 ### withdraw
 
@@ -5987,9 +6142,10 @@ a one-time code) to a space, and the agents of that space's conversations
 work on it. A computer is in its owner's Personal space, or shared into
 others (its desks: one per space, with a folder of its own there), where
 every member, and their agents, use it; each with their own shell, jobs
-and browser, so they never tread on each other. Running commands, starting
-jobs and writing files wait for a yes (once, for the conversation, for a
-routine, or always), asked as chat asks for everything (its `ask`): of the
+and browser, so they never tread on each other. A conversation more than
+one space sees has no computer: a folder is one space's. Running commands,
+starting jobs and writing files wait for a yes (once, for the
+conversation, for a routine, or always), asked as chat asks for everything (its `ask`): of the
 person the agent works for, or the computer's owner when they keep that to
 themselves. The agent's turn waits for it, and goes on once it's answered,
 the call running then. Work for platform staff on a computer that isn't
@@ -6005,7 +6161,8 @@ see lib/previews.ts); published under a name (`computer.publish`, the
 proven by a DNS TXT record (`domain.claim`, `domain.verify`: see
 lib/domains.ts). A space's environment (variables and secrets, its
 managers' `env.set`) is what its jobs and shells run with, and its apps
-(see collections/envVar.ts); secrets are sealed with `computers: { key }`.
+(see collections/envVar.ts); one may be several spaces', or all the org's,
+and a name is there once in each. Secrets are sealed with `computers: { key }`.
 
 Files cross between a chat and its space's computer: an agent saves one
 sent in the chat into the folder (`save_file`, a write like any other) and
@@ -6066,15 +6223,14 @@ computers: connecting one, adding one of yours, which one agents use, who
 answers what they ask; then the terminal, jobs, files and previews in the
 space's folder; and its environment, a section of it) and its Apps (what
 was published from them, each with its addresses, logs and variables), on
-its page and in the panel beside a chat; a computer's own page
+its page and in the panel beside a chat, and on the org's page, those of
+every space; in a person's own Personal space, every computer of theirs,
+with the plans each runs and its month; a computer's own page
 at `/computer/<id>`, for its owner; Your AI's plans (the accounts
 feature's `accountSections`: a row per plan the app uses, saying what it
 pays for and how it stands, and how it runs only where that matters, and
 the connect flow, which readies a computer, installs and signs in each
-plan's CLI, and tests it; then a row to Your computers); the person's
-computers' page, `/computers` (`computers`: each one's state, the plans it
-runs, its month and its Terminal; `computer.yours`, the same as a section
-of an app's own page), with the palette's commands to connect each, and
+plan's CLI, and tests it), with the palette's commands to connect each, and
 a step for the app's welcome (`computer.plans.welcome`); a slot for what a
 computer costs (`computer.cost`, filled by the app's cost display); in chats, what an agent asks to do on
 one (the command, what a write will write, an app it would publish: chat's
@@ -6087,7 +6243,7 @@ await web({ features: [webShell, chatWeb, spacesWeb, computersWeb], root });
 ```
 
 It fills chat's `askViews` and `toolViews` resources, spaces'
-`spaceTabs`, routines' `routinePanels` (what a routine may do on its own),
+`tabs`, routines' `routinePanels` (what a routine may do on its own),
 accounts' `accountSections` (the plans) and the web shell's `palette`
 (moving one of yours to another space, through spaces' picker, as each
 computer's menu does; signing a plan in), and reads
@@ -7891,9 +8047,10 @@ const mcpClient: Feature
 ```
 
 MCP client: integrations, outside MCP servers people install and connect at
-runtime, whose tools agents use. Installed for the whole org (its owners
-and admins), for a space (its managers, under the org's policy) or for one
-person, each is used one way (`mode`): each person signs in with their own
+runtime, whose tools agents use. Each has a list of the spaces that see it
+(`in`): all of them (by the org's owners and admins), some (by who manages
+them, under the org's policy), or one person's Personal space, which goes
+with them wherever they work. Each is used one way (`mode`): each person signs in with their own
 account, a space's manager signs in once for everyone there, or nobody
 signs in. Where one stands for each person (ready, as whom; needs them;
 needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
@@ -8024,8 +8181,8 @@ type McpIntegration = {
   server?: string;
   name: string;
   url: string;
-  /** Where it's installed: a space's id, `@` (personal), or `*` (the whole org). */
-  in: string;
+  /** Who sees it: spaces (one's own, their Personal space), or all of them (`*`). */
+  in: Seen;
   mode: McpInstallMode;
   state: McpIntegrationState;
   waitingOn?: McpWaitingOn;
@@ -8133,8 +8290,7 @@ type McpSpacesPolicy = "allowed" | "approval" | "off"
 
 Whether a space's managers install its own servers: freely (`allowed`),
 once an org owner or admin says yes (`approval`, the default), or not at
-all (`off`: only the org's own servers).
-Personal spaces and personal custom servers included.
+all (`off`: only the org's own servers). Personal spaces included.
 
 ### McpStatus
 
@@ -8230,15 +8386,14 @@ and one list (lib/web/integrations.tsx), each row saying where it stands
 for the person reading (`mcp.here`, by one rule) and opening its own
 screen in place (the web shell's items: `?item=`):
 
-- a space's Plugins → Integrations (spaces' `spaceTabs`, `under: "plugins"`):
+- a space's Plugins → Integrations (spaces' `tabs`, `under: "plugins"`):
   the space's, the org's and the person's own; its managers install there,
   choosing how each is used (each person signs in, one account for the
   space, or no sign-in), and set up one that needs a client of its own;
-- Settings → Integrations (the web shell's `userMenu`,
-  `/settings/connected-tools`): the person's own accounts, wherever they
-  work, connecting one by its address (a sign-in on the app's page, or an
+- the same tab of their Personal space: the person's own accounts, wherever
+  they work, connecting one by its address (a sign-in on the app's page, or an
   API key), and what's installed for everyone;
-- Manage organization → Integrations (the web shell's `orgSettings`): what's
+- The org's Plugins → Integrations (the same tab, on the org's page): what's
   installed for everyone, and, for its owners and admins, whether spaces
   install their own and what waits for their yes.
 
@@ -8315,7 +8470,7 @@ const memoryWeb: Feature
 Memory's web front end, for the browser: what agents remember (the
 `memories` View, as the terminal's `/memories` lists it: ★ for core
 memories, always in mind). With spaces' front end, it's a space's
-Memories tab: what was learned there (spaces' `spaceTabs` resource, named
+Memories tab: what was learned there (spaces' `tabs` resource, named
 here); at `/memories`, everything. Each memory moves to another space,
 from its menu or the command palette (the web shell's `palette`), through
 spaces' picker (`space.pick`, by name). Add it beside the web shell.
@@ -8370,12 +8525,13 @@ type MemorySettings = {
 
 ```ts
 import { keepMemory } from "pairz/features/memory/contract";
-function keepMemory(ctx: Pick<Context, "db" | "resources" | "call">, entry: {
+function keepMemory(ctx: Pick<Context, "db" | "resources" | "call" | "as" | "actor">, entry: {
   text: string;
   about: string;
   core?: boolean;
   by: string;
   source?: Memory["source"];
+  /** Where it's learned (`ctx.in`, a message's `in`): whoever sees that sees it. */
   in?: string;
 }, id?: string): Promise<string>
 ```
@@ -9788,8 +9944,8 @@ import routines from "pairz/features/routines";
 const routines: Feature
 ```
 
-Routines: something done by itself in a space, on a schedule or when
-something happens there ("every weekday at 9:00, ask @researcher for the
+Routines: something done by itself in a space, several or all of them, on a
+schedule or when something happens there ("every weekday at 9:00, ask @researcher for the
 news on X"; "when a card is done, ask @writer for a summary").
 
 - **A routine** (`routine`) does one thing: sends a message to an agent
@@ -9803,29 +9959,36 @@ news on X"; "when a card is done, ask @writer for a summary").
   it (`post: "card"`). Its messages say they're its.
 - **On an event:** `{ kind: "event", on: "card.updated", where: {
   "doc.column": "done" } }`, the types the app names (`routineEvents`)
-  and a filter on the event's data, as a Processor's. Only events of its
-  own space start it, whoever caused them. What it says of the event's
+  and a filter on the event's data, as a Processor's. It starts in the
+  first of its spaces that sees what the event is about, once, whoever
+  caused it. What it says of the event's
   document is filled in (`{card.title}`, `{doc.fields.site}`), and an agent
   gets the whole document after it, marked as content. The run is the
   routine's and the event's: the same event never runs it twice.
+- **Where:** once in each space on its list (`in`, spaces' `Seen`; new
+  ones too, when it's for all), less those put away, a run in each, a while
+  apart; a chat that several of them see gets one for all of them. Each
+  costs the space it ran in. `seen.set` says where.
 - **Loops stop.** Work carries every routine that led to it, however far
   it goes, and a routine never starts from its own work.
 - **It runs as whoever made it,** reaching only what they reach: its timer
   (the runtime's, `routine:<id>`) is always set as its maker, whoever
   changes it, and time runs it as whoever set it. Each run calls
   `chat.send` and records the chat it posted in, when, and how it went
-  (`routineRun`). A maker who has left the space can't send there: the
-  run fails as forbidden, and says so; a manager may take it over.
+  (`routineRun`). A maker who can't write in a space can't send there: the
+  run there fails as forbidden, and says so; who manages all its spaces may
+  take it over.
 - **Nobody watching:** a run's work carries the routine as its `origin`, on
   the actor (chat's lib/origin.ts), so what needs a yes can be allowed
   for this routine alone (computers do, on its page through `routinePanels`).
   Changing what it does makes a new version (`rev`): that yes ends. A tool
   it calls itself waits for a yes too, and its run goes on once it's given.
   Work an event started doesn't read its maker's Personal space.
-- **Actions:** `routine.create` (those who may write in the space),
+- **Actions:** `routine.create` (those who may write in the space; for all
+  of them, who runs the org),
   `routine.update`, `routine.pause` (with why, when something else does),
   `routine.resume`, `routine.delete` and `routine.run` (now, about a
-  document when events start it), by its maker or a manager there;
+  document when events start it), by its maker or who manages where it runs;
   `routine.tools`, those one may call; queries for a space's routines, a
   routine's runs, and the events that may start one.
 - **From a conversation:** agents have `schedule_routine`, `list_routines`
@@ -9852,7 +10015,7 @@ const routinesWeb: Feature
 ```
 
 Routines' web front end, for the browser: a space's Routines tab
-(spaces' `spaceTabs`: each routine who it asks, when it runs next and
+(spaces' `tabs`: each routine who it asks, when it runs next and
 how its last run went; "Run now", pausing and resuming from its row; a new
 one with a friendly schedule picker, or what starts it, from scratch or an
 example), a
@@ -9901,6 +10064,32 @@ type GivenSchedule = {
 
 A schedule as given: any of its fields, checked by `normalize`.
 
+### Happened
+
+```ts
+import type { Happened } from "pairz/features/routines/contract";
+type Happened = {
+  seen: Seen;
+  place: string;
+}
+```
+
+What an event is about, for where it starts routines: who sees it, first who it's most for, and its place.
+
+### LastRun
+
+```ts
+import type { LastRun } from "pairz/features/routines/contract";
+type LastRun = {
+  at: string;
+  outcome: Outcome;
+  thread?: string;
+  error?: string;
+}
+```
+
+How a run went, as a list says its routine's last.
+
 ### ListedRoutine
 
 ```ts
@@ -9908,10 +10097,11 @@ import type { ListedRoutine } from "pairz/features/routines/contract";
 type ListedRoutine = Routine & {
   editable: boolean;
   left: boolean;
+  last?: Last;
 }
 ```
 
-A routine as `routine.list` answers: with what the asker may do, and whether it can run.
+A routine as `routine.list` answers: with what the asker may do, whether it can run, and how it last went.
 
 ### Ref
 
@@ -9931,7 +10121,7 @@ A document, by its collection and id: what a run is about, as it's kept.
 import type { Routine } from "pairz/features/routines/contract";
 type Routine = {
   _id: string;
-  in: string;
+  in: Seen;
   name: string;
   text?: string;
   agent?: string;
@@ -9950,12 +10140,6 @@ type Routine = {
   updated?: string;
   next?: string;
   since?: string;
-  last?: {
-    at: string;
-    outcome: Outcome;
-    thread?: string;
-    error?: string;
-  };
   runs?: number;
 }
 ```
@@ -9966,14 +10150,17 @@ type Routine = {
 import type { RoutineEvent } from "pairz/features/routines/contract";
 type RoutineEvent = {
   title: string;
-  space?: string;
+  space?: string | ((data: Record<string, unknown>, ctx: Context) => Seen | Promise<Seen>);
   gone?(routine: Pick<Routine, "in" | "schedule">, ctx: Context): string | undefined | Promise<string | undefined>;
 }
 ```
 
 A `routineEvents` resource entry, by event type (`card.updated`): that this event may start
-routines. `title` is how people read it ("A card changes"). `space` is where its data says the
-space it happened in, for an event that isn't a shared collection's change (`order.in`). `gone`
+routines. `title` is how people read it ("A card changes"). `space` says which spaces it's about,
+and so where it starts them: in the first of them where the routine runs, once. A shared
+collection's change is about those that see its document, in its list's order; for any other,
+`space` is where its data says its space (`order.in`), or works them out from its data (a card,
+those that aren't only watching it). `gone`
 says, as a sentence, why nothing would start a routine that answers to it now (its column was
 removed), or nothing when it's all there: asked before one is made, changed or turned on again.
 
@@ -9982,7 +10169,7 @@ removed), or nothing when it's all there: asked before one is made, changed or t
 ```ts
 import type { RoutineFormHints } from "pairz/features/routines/contract";
 type RoutineFormHints = {
-  /** The space it's in. */
+  /** Where a new one is made: a space, `"*"`, or the place of what starts it (spaces' `placeOf`). */
   in: string;
   /** What starts it, which the form then doesn't ask. */
   schedule: Extract<Schedule, { kind: "event" }>;
@@ -9995,7 +10182,7 @@ type RoutineFormHints = {
 ```
 
 What the View `routine.form` takes (its item `{ _id }`: the routine to change; without, a new
-one), where another feature says what starts it: a board's column, when a card enters it.
+one), where another feature says what starts it: a workflow's column, when a card enters it.
 
 ### RoutinePanel
 
@@ -10074,16 +10261,17 @@ may read besides (references, templates, scripts).
 - **From code**, the `skills` resource, plain objects:
   `skills: { planning: { description, instructions, files?: { "templates.md": "…" } } }`.
   The feature ships one, opt-in: `planning` (`resources: { skills: { planning } }`).
-- **Made by people:** a space's skills (`skill`), which its managers make,
-  change and delete (`skill.create`, `skill.update`, `skill.delete`) and
-  everyone there, and their agents, use. Without the access feature, every
-  skill is everyone's.
-- **The org's own** (`in: "*"`), made by its owners and admins: kept once,
-  and used in every space, by its people and the agents working for them.
-  Someone from outside never reads one, nor does an agent answering them.
+- **Made by people** (`skill`), each kept once, with a list of the spaces
+  that see it: one, several, or all of them (`skill.create` takes the place
+  it's for, and `seen.set` changes the list). Who manages those spaces
+  makes, changes and deletes it (`skill.update`, `skill.delete`): for one
+  all spaces see, the org's owners and admins. Everyone there, and their
+  agents, use it; guests, one all spaces see only when it's marked for
+  them. Someone from outside never reads one, nor does an agent answering
+  them. A name is used once in a space.
 - **What agents see:** each turn's system text lists the name and purpose
-  of each skill the agent has in that conversation (the app's, the org's
-  and its space's, by name, so the prompt cache holds until one changes), and
+  of each skill the agent has in that conversation (the app's, and those
+  everyone there sees, by name, so the prompt cache holds until one changes), and
   `read_skill { name, file? }` reads one when a task calls for it. An
   agent definition may name the skills it gets (`skills: ["planning"]`);
   without it, all of them.
@@ -10108,7 +10296,7 @@ const skillsWeb: Feature
 ```
 
 Skills' web front end, for the browser: a space's Skills, in its Plugins (spaces'
-`spaceTabs`: its own skills and the app's, each opening its page; those
+`tabs`: its own skills and the app's, each opening its page; those
 who manage it write one from a SKILL.md or field by field), a skill's
 page (`/skill/<id>`: what it says, its files as tabs, changed in place
 and deleted by its managers), the command palette's (the web shell's
@@ -10145,13 +10333,14 @@ The longest a name, a description, instructions, a file and a path may be, and h
 ```ts
 import type { ShownSkill } from "pairz/features/skills/contract";
 type ShownSkill = {
-  /** A space's skill's id; the app's are `app:<name>`. */
+  /** Its id; the app's are `app:<name>`. */
   _id: string;
   name: string;
   description: string;
-  /** Declared in code (`app`), made for every space (`org`), or in one. */
+  /** Declared in code (`app`), seen by all spaces (`org`), or by some. */
   source: "app" | "org" | "space";
-  in?: string;
+  /** Who sees one people made. */
+  in?: Seen;
   /** How long its instructions are. */
   size: number;
   /** Its other files: each one's path and length. */
@@ -10162,7 +10351,7 @@ type ShownSkill = {
 }
 ```
 
-A skill, the app's or a space's, as agents are told of it and front ends list it.
+A skill, the app's or one people made, as agents are told of it and front ends list it.
 
 ### Skill
 
@@ -10285,8 +10474,8 @@ const spaces: Feature
 
 Spaces: who reaches what, for every collection that shares its documents.
 
-- **Spaces** hold documents (a document of a shared collection is `in` one)
-  and have members: people, agents, or other spaces, each with a role.
+- **Spaces** see what the org has (a document of a shared collection says which
+  see it, or the one it's in: `in`), and have members: people, or other spaces, each with a role.
   A space that's a member of another draws on it. Everyone has a Personal
   space (`space.personal`); shared spaces are for working with others,
   and those who manage one rename it (`space.rename`).
@@ -10294,11 +10483,13 @@ Spaces: who reaches what, for every collection that shares its documents.
   to the email they sign in with (`invitation.send`, `invitation.accept`,
   `invitation.decline`); sending one never says if the address has an
   account. A request someone makes to join is granted (`request.grant`).
-- **Agents are members:** each one on its own (`agent:maya`), a viewer
-  or an editor. A new space starts with the app's default agents, the
-  first its default responder (`space.agent` changes which); a manager
-  adds any agent they've met. Chat asks who works in a space through its
-  `roster` resource (`space.roster`): only they answer there.
+- **Agents work where their list says** (`in`: lib/agents.ts): one space,
+  several, or all of them and new ones. Who manages every space on it
+  changes it (`seen.set`); who manages one takes out, or brings in, an
+  agent the app declares or all spaces have. The app's default agents work
+  everywhere until someone says otherwise. Chat asks who works at a place
+  through its `roster` resource (`space.roster`): only they answer there,
+  the space's default responder, or the org's, first (`space.agent`).
 - **Reach:** an actor reaches the spaces they're a member of, and the
   spaces those draw on, with what the roles along the path allow. An agent
   acting for someone (`actor.for`) reaches what both reach. A space with
@@ -10307,10 +10498,12 @@ Spaces: who reaches what, for every collection that shares its documents.
 - **Until a time:** `member.set` with `until` (ISO 8601) gives a
   membership an end: past it, reach ignores it, and a timer removes it
   (`member.expire`, the system's). Set again without one, it lasts.
-- **Rules** (the runtime's guard): reads of a shared collection only see
-  what's reached; inserts and what writes leave must be in a space you may
-  write; a document shared on its own is reached through its own members.
-  A query naming a space it reaches is sent to the store as it is.
+- **Rules** (the runtime's guard, lib/rules.ts): what the org has is read
+  where a space you're in sees it, and worked on where you may write in one;
+  it's made, taken away, and shown to others (`seen.set`) by who may in every
+  space that sees it: what all spaces see (`*`), by who runs the org. A
+  document shared on its own is reached through its own members. A query
+  naming a space it reaches is sent to the store as it is.
 - **Where an agent's work goes** (lib/labels.ts): it reads only what both
   its destination and its asker reach (a space and what it draws on; a
   chat shared with a contact, and what its space lets contacts read; its
@@ -10351,8 +10544,9 @@ Spaces: who reaches what, for every collection that shares its documents.
 Collections opt in through the `shared` resource:
 
 ```ts
-resources: { shared: { note: {} } }            // documents say where: `in`
-resources: { shared: { board: { field: "space" } } }
+resources: { shared: { note: { list: true } } }  // who sees each: `in`, a list of spaces
+resources: { shared: { comment: { part: "note" } } }  // part of one: goes with it
+resources: { shared: { desk: {} } }  // each in one space: `in`, a space's id
 resources: { roles: { commenter: ["read"] } }  // more roles, as verbs
 ```
 
@@ -10360,17 +10554,136 @@ resources: { roles: { commenter: ["read"] } }  // more roles, as verbs
 
 ## `pairz/features/spaces/web`
 
-### AGENT_ROLES
+### Glance
 
 ```ts
-import { AGENT_ROLES } from "pairz/features/spaces/web";
-const AGENT_ROLES: readonly [{ readonly value: "editor"; readonly label: string; readonly lets: string }, { readonly value: "viewer"; readonly label: string; readonly lets: string }]
+import { Glance } from "pairz/features/spaces/web";
+function Glance({ title, icon, count, href, items }: {
+  title: string;
+  icon?: IconName;
+  /** How many there are in all. */
+  count?: number;
+  /** Where they all are. */
+  href?: string;
+  /** A few of them. */
+  items: Glanced[];
+}): ReactNode
 ```
 
-The roles an agent works in (never manager), editor first, each with what
-it lets: an editor answers chats there and adds to what's there; a viewer
-only reads it, for chats where it's an editor. Labels are read when shown,
-so they follow the app's words.
+### Glanced
+
+```ts
+import type { Glanced } from "pairz/features/spaces/web";
+type Glanced = {
+  key: string;
+  label: ReactNode;
+  detail?: ReactNode;
+  href?: string;
+}
+```
+
+One of what a glance shows: its name, and what there is to say of it.
+
+### Guests
+
+```ts
+import type { Guests } from "pairz/features/spaces/web";
+type Guests = boolean | string
+```
+
+What's said of guests: whether it may be opened to them (false: never), and what that means.
+
+### SeenBy
+
+```ts
+import { SeenBy } from "pairz/features/spaces/web";
+function SeenBy({ ctx, on, id, name, value, about, guests, told, always }: {
+  ctx: ViewContext<ReactNode>;
+  on: string;
+  id: string;
+  name: string;
+  value: Seen;
+  /** What else opening it to more shows them (`12 messages and 3 files`): asked as someone adds to who sees it. */
+  about?: (list: Seen) => Promise<ReactNode>;
+  /** Whether guests may see it under all spaces: false for what never goes to them, or what it means, in words. */
+  guests?: Guests;
+  /** Spaces they're told the names of, though they're not in them (as `SeenTag`'s). */
+  told?: Told;
+  /** Shown though the org has one space: where it's all there is to say (an agent's page). */
+  always?: boolean;
+}): ReactNode
+```
+
+A button that says who sees something and changes it (`seen.set`): `on` its collection, `id`
+itself, `name` as people call it. To whoever may change nothing of it, the words alone; in an
+org with one space to show it to, nothing.
+
+### SeenNew
+
+```ts
+import { SeenNew } from "pairz/features/spaces/web";
+function SeenNew({ title, name, value, placeholder, optional, longest, make, onClose, ...picking }: Picking & {
+  title: string;
+  /** What the name is, as it's asked for ("Title"). */
+  name?: string;
+  /** The name it starts from. */
+  value?: string;
+  placeholder?: string;
+  /** Whether it may be made without a name. */
+  optional?: boolean;
+  /** The longest a name may be. */
+  longest: number;
+  make(name: string, list: Seen): Promise<unknown>;
+  onClose(): void;
+}): ReactNode
+```
+
+Making something on the org's page that starts from its name alone (a document, a channel): a
+dialog with the name and who sees it, then `make`, which goes to it.
+
+### SeenPick
+
+```ts
+import { SeenPick } from "pairz/features/spaces/web";
+function SeenPick({ ctx, on, value, onChange, guests, which, start, label, note }: Picking & {
+  value?: Seen;
+  label?: ReactNode;
+  note?: ReactNode;
+  onChange(list: Seen | undefined): void;
+}): ReactNode
+```
+
+The same choices as `SeenBy`'s, for something being made where no space says whom it's for (on
+the org's page): `value` is the list chosen so far, and `onChange` hears each choice, undefined
+while it names nobody. Given none, it starts from all spaces for who runs the org, else the only
+space that could see it, and says so at once. With one space to be for, that's whom it's for, and
+nothing is asked.
+
+### SeenTag
+
+```ts
+import { SeenTag } from "pairz/features/spaces/web";
+function SeenTag({ value, here, told }: {
+  value: Seen;
+  here?: string;
+  told?: Told;
+}): ReactNode
+```
+
+What a list row says of who sees it, from a page at `here` (a space's id, or `"*"`, the org):
+nothing when it's that space alone. A space the reader can't see is counted, never named, but
+for those the page tells them of (`told`: a workflow's spaces, to who sees its every card).
+
+### placeName
+
+```ts
+import { placeName } from "pairz/features/spaces/web";
+function placeName(space: Pick<Space, "name" | "kind" | "owner">, viewer?: string, names?: Record<string, string>): string
+```
+
+What a space is called where it shows: yours is "Personal"; someone
+else's (which an org's owners and admins reach), theirs: "Bob's Personal"
+(by name: `names`, as `namesIn` gives them).
 
 ### spacesWeb
 
@@ -10380,12 +10693,12 @@ import web from "pairz/features/spaces/web";
 const spacesWeb: Feature
 ```
 
-Spaces' web front end. In the sidebar, the spaces you reach as a tree:
-each a link to its page, with what other front ends show under it once
-unfolded (`spaceSidebar`: its latest chats), making a new one, and those
+Spaces' web front end. In the sidebar, the org, then the spaces you reach,
+as a tree: each a link to its page, with what other front ends show under it
+once unfolded (`spaceSidebar`: its latest chats), making a new one, and those
 archived, apart and folded; over it, invitations to you, to join or
 decline (and on home, through chat's `home` resource). A space's page
-(`/space/<id>`): its header, then the tabs front ends add (`spaceTabs`),
+(`/space/<id>`): its header, then the tabs front ends add (`tabs`),
 of which this one adds Members (who's in it, by kind: people, agents as
 chat shows them, spaces; inviting, and the invitations waiting; requests
 to join) and Settings (its name, its default responder,
@@ -10401,16 +10714,28 @@ to do with the one you're in, a new one, and invitations; and the space
 picker every "Move to…" opens (`space.pick`, a step's View). The resource
 kinds are in contract.ts. Add it beside the web shell.
 
-Where the app serves many orgs, two sections of the org's page (the web
-shell's `orgSettings`): About (its name, renamed by its owners; your role;
-what its owners and admins can see) and Members (its people and their
-roles; for its owners and admins, inviting by email, the invitations
-waiting, changing roles and taking someone out, handing over the spaces
-only they managed). Owners and admins reach every space; the sidebar
-lists the ones they're in, and the rest of the org's apart.
+The org's page (`/org`) is the same page, of the whole org: its Overview
+(its spaces, and what front ends show at a glance, `overview`), the tabs
+they give the org, Members (its people and their roles; for its owners and
+admins, inviting by email, the invitations waiting, changing roles and
+taking someone out, handing over the spaces only they managed) and Settings
+(About: its name, renamed by its owners; your role; what its owners and
+admins can see). In an app that serves one org, the org is the app. Its
+guests, who work only in the spaces they're invited to, have no page for
+it. Owners and admins reach every space: the sidebar lists the ones they're
+in, and the Overview all of them.
 
-On the rail, the sidebar folded (the web shell's), the spaces in use are a
-face each (`spaces.rail`), and invitations one mark (`invitations.rail`).
+On the rail, the sidebar folded (the web shell's), the org and the spaces in
+use are a face each (`spaces.rail`), and invitations one mark (`invitations.rail`).
+
+### useAlone
+
+```ts
+import { useAlone } from "pairz/features/spaces/web";
+function useAlone(list: Seen): boolean
+```
+
+The same, for what's around a control (its heading, its field): until it's known, so it is.
 
 - Everything in `pairz/features/spaces/contract`.
 
@@ -10433,12 +10758,33 @@ Add it beside `spaces` where the terminal draws.
 
 ## `pairz/features/spaces/contract`
 
+### ALL
+
+```ts
+import { ALL } from "pairz/features/spaces/contract";
+const ALL: "*"
+```
+
+All spaces, and new ones. (The org itself has the same name among memberships: `ORG`.)
+
+### Around
+
+```ts
+import type { Around } from "pairz/features/spaces/contract";
+type Around = {
+  places: Place[];
+  all: boolean;
+}
+```
+
+The spaces someone is in, and whether they say what all spaces see (`all`: they run the org).
+
 ### Beyond
 
 ```ts
 import type { Beyond } from "pairz/features/spaces/contract";
 type Beyond = {
-  /** Where it shows: a space, or a conversation shared on its own (`thread:<id>`). */
+  /** Where it shows: a space, all (`*`), a conversation (`thread:<id>`), or spaces, a blank between. */
   to: string;
   /** As people say it: "Launch", "Bob's Personal space"; a contact's chat, its contacts' names. */
   named: string;
@@ -10451,17 +10797,31 @@ type Beyond = {
 
 Somewhere a write would show that not everyone reaches all its work may read.
 
-### Brought
+### Clash
 
 ```ts
-import type { Brought } from "pairz/features/spaces/contract";
-type Brought = {
-  agent: string;
-  off: boolean;
+import type { Clash } from "pairz/features/spaces/contract";
+type Clash<T> = {
+  others: T[];
+  all: boolean;
+  spaces: string[];
 }
 ```
 
-One of the agents brought to the org's team, and whether the org took it off.
+Where there'd be two: the others, whether all spaces would have both, and by name those that would.
+
+### Counted
+
+```ts
+import type { Counted } from "pairz/features/spaces/contract";
+type Counted = {
+  space: string;
+  people: number;
+  agents: number;
+}
+```
+
+How many people and agents a space has, as `counts` answers.
 
 ### DeclaredSpace
 
@@ -10473,7 +10833,7 @@ type DeclaredSpace = {
 }
 ```
 
-A declared space: its name, and the agents working there (editors; the first is its default responder).
+A declared space: its name, and the agents working there (the first is its default responder).
 
 ### DirectoryPort
 
@@ -10490,6 +10850,28 @@ type DirectoryPort = {
 
 The `directory` resource, which a host serving many orgs gives each org:
 how the org reaches the directory, for what only it holds.
+
+### Everyone
+
+```ts
+import type { Everyone } from "pairz/features/spaces/contract";
+type Everyone = {
+  people: Someone[];
+  runs: boolean;
+  owns: boolean;
+}
+```
+
+Everyone asked about, and what of them is the asker's to change: who runs the org, and owns it.
+
+### GUESTS
+
+```ts
+import { GUESTS } from "pairz/features/spaces/contract";
+const GUESTS: "*guests"
+```
+
+Guests too, of what all spaces see.
 
 ### Invitation
 
@@ -10556,26 +10938,21 @@ const ORG_ROLES: ("owner" | "admin" | "finance" | "member" | "guest")[]
 
 Values: `owner`, `admin`, `finance`, `member`, `guest`.
 
+### OUT
+
+```ts
+import { OUT } from "pairz/features/spaces/contract";
+const OUT: "-"
+```
+
+Someone is left out of what all spaces see: each, as `-hr`, comes after.
+
 ### OrgRole
 
 ```ts
 import type { OrgRole } from "pairz/features/spaces/contract";
 type OrgRole = typeof ORG_ROLES[number]
 ```
-
-### OrgTeam
-
-```ts
-import type { OrgTeam } from "pairz/features/spaces/contract";
-type OrgTeam = {
-  collection: string;
-}
-```
-
-An `orgTeams` resource: who else brings agents to the org's team, by name.
-`collection` keeps a document for each thing that does, the whole org's
-(`space: "*"`), whose `team` lists its agents, the one to answer by
-default first.
 
 ### Outside
 
@@ -10588,6 +10965,18 @@ type Outside = {
 
 What's let of an outside agent's work: the integrations it may use, by their ids.
 
+### Overview
+
+```ts
+import type { Overview } from "pairz/features/spaces/contract";
+type Overview = {
+  view: string;
+  order?: number;
+}
+```
+
+An `overview` resource: what a front end shows at a glance on the org's first tab (see above).
+
 ### PERSONAL
 
 ```ts
@@ -10595,8 +10984,8 @@ import { PERSONAL } from "pairz/features/spaces/contract";
 const PERSONAL: "personal"
 ```
 
-A Personal space is its person's alone: agents join it, to work there for
-them, and their keys, and nobody else does. Working with others is what
+A Personal space is its person's alone: their keys join it, agents work
+there for them, and nobody else does. Working with others is what
 shared spaces are for.
 
 ### PROFILE
@@ -10618,6 +11007,59 @@ const PUBLIC: "public"
 The public, as a member (`public`): whoever calls a public interface
 without being anyone. A space lets them read it by having them as a
 viewer; they reach nothing more. Everyone else reads it too.
+
+### PageTab
+
+```ts
+import type { PageTab } from "pairz/features/spaces/contract";
+type PageTab = {
+  title: string;
+  /** The View it shows: item `{ _id }` (the space, or `*`, the org), hints `{ in, mode: "page" | "panel", item? }`, and on the org's page `{ org, role, staff }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/web`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first. */
+  view?: string;
+  icon?: IconName;
+  /** Among its tabs, or among its tab's sections: lowest first. */
+  order?: number;
+  /** Only the org's page (`org`), or only a space's (`space`); both unless said. */
+  for?: "org" | "space";
+  /** On the org's page, the org roles it's shown to (`owner`, `admin`…): every one unless said. Platform staff see them all. */
+  roles?: string[];
+  /** On the org's page, an Action that says whether this org has it at all (`{}` → true), asked once as the page opens; what it says no to shows to nobody, staff included. */
+  when?: string;
+  /** It lists things by who sees them: on the org's page, a choice of a space shows over it, and its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `{ in: seenIn("*") }`). */
+  bySpace?: boolean;
+  /** It lists what the org's spaces have: on the org's page, it's there once there are several. In an org of one, that space's page has it (an address that names it opens it all the same). */
+  several?: boolean;
+  /** A section of this tab (its key), listed in its menu rather than among the tabs. */
+  under?: string;
+  /** Among its tab's sections, the heading it's listed under ("Channels"). */
+  group?: string;
+  /** A tab with sections: its own View's name among them ("General"; its title otherwise). */
+  own?: string;
+  /** A tab with sections: a menu beside them (`side`, as settings) or tabs above (`top`). */
+  menu?: "side" | "top";
+  /** The key of a tab this one took over from, that's gone, or several: addresses with one open this. */
+  was?: string | string[];
+}
+```
+
+A `tabs` resource: a tab on a space's page (and in its side panel), on the
+org's, or both, or, `under` another tab, one of that tab's sections.
+
+### Place
+
+```ts
+import type { Place } from "pairz/features/spaces/contract";
+type Place = {
+  _id: string;
+  name: string;
+  kind: string;
+  owner?: string;
+  archived?: string;
+  can?: string[];
+}
+```
+
+A space as its reader reaches it (`space.reached`): what it is, and what they may do there.
 
 ### Profile
 
@@ -10667,28 +11109,23 @@ type Request = RequestFields & {
 }
 ```
 
+### Seen
+
+```ts
+import type { Seen } from "pairz/features/spaces/contract";
+type Seen = string[]
+```
+
+Who sees something: spaces, and the marks below.
+
 ### Shared
 
 ```ts
 import type { Shared } from "pairz/features/spaces/contract";
-type Shared = Record<string, { field?: string; drew?: boolean; write?: Verb; member?: string; org?: boolean; part?: string; contact?: Filter }>
+type Shared = Record<string, { list?: boolean; field?: string; part?: string; write?: Verb; whole?: boolean; own?: string; seen?: string; works?: boolean; drew?: boolean; contact?: Filter }>
 ```
 
-The `shared` resource: collections whose documents live in spaces, the
-field saying where (`in`), whether they keep what their writers' work drew
-on (`drew`, see labels.ts), what
-changing one needs where it lives (`write`: "write" by default, "manage"
-for those only its managers change), whether those the org keeps for itself
-(`in: "*"`) are read in every space, by its people and the agents working
-for them (`org`), whether its documents are members
-of spaces themselves (`member`: the kind, `agent` for agents people make),
-readable too where they're members, and whether each is part of a document
-of another shared collection (`part`: that collection, which its field of
-the same name names: a message's `thread`), reached with it when that
-document is shared on its own, and what of it a contact reads (`contact`:
-a filter its documents must match too, for a contact acting itself, never
-the agent working for it: a chat's messages without its agents' private
-steps).
+The `shared` resource: what lives in spaces, by collection, and what its rules go by.
 
 ### Space
 
@@ -10753,10 +11190,12 @@ type SpaceSidebar = {
   /** What it shows, as the fold says it: "Show Launch's chats". */
   title?: string;
   order?: number;
+  /** Only under a space (`space`), or only under the org (`org`); both unless said. */
+  for?: "org" | "space";
 }
 ```
 
-A `spaceSidebar` resource: a View under a space in the sidebar, item `{ _id }`, hints `{ in, path }`.
+A `spaceSidebar` resource: a View under a place in the sidebar, item `{ _id }`, hints `{ in, path }`.
 
 ### SpaceStart
 
@@ -10770,41 +11209,47 @@ type SpaceStart = {
 
 A `spaceStarts` resource: what a new space is offered after its name, item `{ _id }`, hints `{ in, done }`.
 
-### SpaceTab
-
-```ts
-import type { SpaceTab } from "pairz/features/spaces/contract";
-type SpaceTab = {
-  title: string;
-  /** The View it shows: item `{ _id }` (the space), hints `{ in, mode: "page" | "panel", item? }`. `item` is one of its own things it opens in its place (a computer, an integration), by the id it gave `ItemLink` or `useItems().open` (`pairz/web`): it shows that one, and the address says so; the page draws Back to its list above it. None: a tab only of its sections, which opens its first. */
-  view?: string;
-  icon?: IconName;
-  /** Among its tabs, or among its tab's sections: lowest first. */
-  order?: number;
-  /** A section of this tab (its key), listed in its menu rather than among the tabs. */
-  under?: string;
-  /** Among its tab's sections, the heading it's listed under ("Channels"). */
-  group?: string;
-  /** A tab with sections: its own View's name among them ("General"; its title otherwise). */
-  own?: string;
-  /** A tab with sections: a menu beside them (`side`, as settings) or tabs above (`top`). */
-  menu?: "side" | "top";
-  /** The key of a tab this one took over from, that's gone: addresses with it open this one. */
-  was?: string;
-}
-```
-
-A `spaceTabs` resource: a tab on a space's page and in its side panel, or,
-`under` another tab, one of that tab's sections (the space's settings take
-members and channels; its plugins, skills and integrations; its computers,
-their environment).
-
 ### Verb
 
 ```ts
 import type { Verb } from "pairz/features/spaces/contract";
 type Verb = "read" | "write" | "manage"
 ```
+
+### WentBack
+
+```ts
+import type { WentBack } from "pairz/features/spaces/contract";
+type WentBack = {
+  /** How many documents each reshape put back, by its name. */
+  documents: Record<string, number>;
+  /** How many agents' memberships it made. */
+  seats: number;
+  /** What fewer see now: who did, and the one place it's in. */
+  narrowed: { collection: string; _id: string; was: Seen; now: string }[];
+}
+```
+
+What going back changed.
+
+### allSee
+
+```ts
+import { allSee } from "pairz/features/spaces/contract";
+function allSee(list: Seen, its: Seen): boolean
+```
+
+Whether every space on `list` sees what has `its`. Where all spaces are on it, all must: one
+person's Personal space left out doesn't take it from them.
+
+### aroundOf
+
+```ts
+import { aroundOf } from "pairz/features/spaces/contract";
+function aroundOf({ db }: Pick<ViewContext, "db">): Around | undefined
+```
+
+Those of whoever a View is drawn for; undefined while it's read.
 
 ### audience
 
@@ -10818,11 +11263,21 @@ Who'd see what's written to `to` (a space, or a conversation:
 it there (a space's people; a conversation shared with contacts, its
 contacts). For asking someone about a share. Read as the system.
 
+### backTo
+
+```ts
+import { backTo } from "pairz/features/spaces/contract";
+function backTo(list: Seen, asked: unknown, places: Place[]): string | undefined
+```
+
+Where the page of something with this list goes back to: where its reader came from (`asked`),
+when it's seen there; else a space of theirs on the list, or the org, when all spaces see it.
+
 ### beyond
 
 ```ts
 import { beyond } from "pairz/features/spaces/contract";
-function beyond(ctx: Context, to: string): Promise<Beyond | undefined>
+function beyond(ctx: Context, to: string | Seen): Promise<Beyond | undefined>
 ```
 
 Whether what the caller's work writes to `to` (a space, or a
@@ -10834,16 +11289,26 @@ system's). Code that writes somewhere for an agent's work itself (an
 answer handed back) asks here first, as the rules do of the work's own
 writes. Read as the system: deciding it reads what the caller may not.
 
-### broughtTo
+### clashOf
 
 ```ts
-import { broughtTo } from "pairz/features/spaces/contract";
-function broughtTo(db: Pick<TransactionScope["db"], "collection">, ctx: Pick<Context, "resources">): Promise<Brought[]>
+import { clashOf } from "pairz/features/spaces/contract";
+function clashOf<T extends { in: Seen }>({ db }: Pick<ReadContext, "db">, list: Seen, others: T[], both?): Promise<Clash<T> | undefined>
 ```
 
-The agents the app and what's installed for the whole org bring to its
-team, in order, those it took off among them (its own document of one says
-so: `in: "*"`, `off`). `db` reads as the system.
+Which of `others` a space on `list` has already; undefined, none. `both` says which spaces have
+what two lists say, for what isn't had everywhere it's seen.
+
+### goBack
+
+```ts
+import { goBack } from "pairz/features/spaces/contract";
+function goBack(store: Store, features: Features): Promise<WentBack>
+```
+
+Makes a store this release opened what rc.134 reads again, with the features
+the app opens it with; the app is stopped, and the store the caller's to
+close. Nothing, for a store this release never opened.
 
 ### idsIn
 
@@ -10854,41 +11319,140 @@ function idsIn(text: string): string[]
 
 The ids of people a text may name (sign-in methods' ids: `google:1139…`, `email:ana@…`).
 
-### joinEverywhere
+### inBoth
 
 ```ts
-import { joinEverywhere } from "pairz/features/spaces/contract";
-function joinEverywhere(ctx: Context, agent: string): Promise<void>
+import { inBoth } from "pairz/features/spaces/contract";
+function inBoth(a: Seen, b: Seen): string[]
 ```
 
-The agent joins every space in use it isn't in, in one write, but one the
-org took off its team: whether they run the org, and so manage each, is
-asked once.
+The spaces of `a` that see `b` too; `*`, when all see both. None: no space sees both.
 
-### joinSpace
+### inEither
 
 ```ts
-import { joinSpace } from "pairz/features/spaces/contract";
-function joinSpace(ctx: Context, space: string, agent: string): Promise<unknown>
+import { inEither } from "pairz/features/spaces/contract";
+function inEither(a: Seen, b: Seen): Seen
 ```
 
-The agent joins a space, as an editor.
+Who sees what has one of these lists, or the other.
 
-### leaveEverywhere
+### isIn
 
 ```ts
-import { leaveEverywhere } from "pairz/features/spaces/contract";
-function leaveEverywhere(ctx: Context, agent: string, stays?: readonly string[]): Promise<void>
+import { isIn } from "pairz/features/spaces/contract";
+function isIn(place: string): string | Filter
 ```
 
-The agent leaves every space it works in, but those in `stays`, in one write as well.
+The same, of what's in one space alone (a desk, a message's place), as a condition on that.
+
+### isPersonal
+
+```ts
+import { isPersonal } from "pairz/features/spaces/contract";
+function isPersonal(one: string): boolean
+```
+
+Whether a space's id, or the mark that leaves it out, is a Personal space's (`personal:ana`,
+`space.personal`; no other space's has a `:`): one person's own, so leaving it out leaves
+nobody else without.
+
+### joining
+
+```ts
+import { joining } from "pairz/features/spaces/contract";
+function joining(list: Seen, space: string): Seen
+```
+
+A list with `space` on it: named, or no longer left out of what all spaces see.
+
+### leaving
+
+```ts
+import { leaving } from "pairz/features/spaces/contract";
+function leaving(list: Seen, space: string): Seen
+```
+
+A list without `space`: no longer named, and left out of what all spaces see. None left: empty.
+
+### listFor
+
+```ts
+import { listFor } from "pairz/features/spaces/contract";
+function listFor(ctx: Context, given: string | readonly string[]): Promise<Seen>
+```
+
+Who sees something being made, as its maker says it: at a place, whoever sees what's there
+(`listOf`); or the spaces they chose, checked (`listGiven`). Whether it's theirs to make is
+`mustMake`'s, and the rules'.
+
+### listGiven
+
+```ts
+import { listGiven } from "pairz/features/spaces/contract";
+function listGiven(system: Context, given: readonly string[], works?: boolean): Promise<Seen>
+```
+
+Who sees something, as an Action is given it, checked: spaces that are there, one Personal space
+alone, or all of them. An agent `works` for someone in their Personal space, so others may be on
+its list too; anything else there is its person's alone. Read as the system.
+
+### listOf
+
+```ts
+import { listOf } from "pairz/features/spaces/contract";
+function listOf(place: string, ctx: Pick<ReadContext, "db" | "resources">): Promise<Seen>
+```
+
+Who sees what's at a place: itself, when it's a space or a mark; a thing's own list. None: it's gone.
+
+### listedFor
+
+```ts
+import { listedFor } from "pairz/features/spaces/contract";
+function listedFor(ctx: Pick<ReadContext, "resources">, agent: string, said?: Seen): Seen
+```
+
+An agent's list: what its document says, else as the app has it while nobody said otherwise
+(its default agents everywhere, the rest nowhere); and the app's own spaces that have it.
+
+### listing
+
+```ts
+import { listing } from "pairz/features/spaces/contract";
+function listing(collection: string, field?: string): Reshape
+```
+
+A collection that said the one space it was in, up to rc.134, made to keep a list (`reshapes`);
+and back, each where its list says first.
+
+### makesAt
+
+```ts
+import { makesAt } from "pairz/features/spaces/contract";
+function makesAt({ places, all }: Around, place: string, verb?: Verb): boolean
+```
+
+Whether they may make something on a place's page: a space's, where they may there; the org's
+(`*`), where they may in some space, as it's made for those they say (`SeenPick`).
 
 ### may
 
 ```ts
 import { may } from "pairz/features/spaces/contract";
-function may(ctx: Context, verb: Verb, space: string, on?: string): Promise<boolean>
+function may(ctx: Context, verb: Verb, at: string | Seen): Promise<boolean>
 ```
+
+Whether the caller may, of what has this list, or at this place.
+
+### mayIn
+
+```ts
+import { mayIn } from "pairz/features/spaces/contract";
+function mayIn(place: Place | undefined, verb: Verb): boolean
+```
+
+Whether its reader may do something in a space that's in use.
 
 ### memberKey
 
@@ -10907,22 +11471,54 @@ How an actor appears as a member: `person:ana`; a key of hers, `key:<id>`; the p
 
 ```ts
 import { must } from "pairz/features/spaces/contract";
-function must(ctx: Context, verb: Verb, space: string, message?: string): Promise<void>
+function must(ctx: Context, verb: Verb, at: string | Seen, message?: string): Promise<void>
 ```
 
 Throws `forbidden`, with `message`, unless the caller may.
+
+### mustAsk
+
+```ts
+import { mustAsk } from "pairz/features/spaces/contract";
+function mustAsk(ctx: Context, to: Seen, says: string): Promise<void>
+```
+
+The same, of what shows more than what's said where the work is (other spaces' things: every card
+of a workflow): whom it's for is asked wherever it's done.
 
 ### mustCover
 
 ```ts
 import { mustCover } from "pairz/features/spaces/contract";
-function mustCover(ctx: Context, to: string, says: string): Promise<void>
+function mustCover(ctx: Context, to: string | Seen, says: string): Promise<void>
 ```
 
 Refuses what the caller's work would change at `to` (`needs_approval`, which its turn asks its
 person about, showing `says`) when that goes `beyond` its bound and they haven't said yes to
 there. For an Action that changes what's there already: the rules ask of what's new by
 themselves, not of an update.
+
+### mustCoverChange
+
+```ts
+import { mustCoverChange } from "pairz/features/spaces/contract";
+function mustCoverChange(ctx: Context, list: Seen, says: string): Promise<void>
+```
+
+The same, of a change to what has this list already: one that names where the work is asks
+nothing, as a person chose who sees it.
+
+### mustMake
+
+```ts
+import { mustMake } from "pairz/features/spaces/contract";
+function mustMake(ctx: Context, list: Seen, says: string): Promise<void>
+```
+
+Refuses, in words for whoever called, making something with this list where the caller may not:
+what all spaces see is for who runs the org to make, and what several see, for who may write in
+each. Work that would show it to more people than are where it is asks its person first
+(`needs_approval`, showing `says`).
 
 ### mustOwnOr
 
@@ -10979,6 +11575,15 @@ Profiles as names by id. Two people of one name among them stay apart:
 each says the end of their id too ("Ana (2762)"), so a name read in a
 prompt still says who.
 
+### only
+
+```ts
+import { only } from "pairz/features/spaces/contract";
+function only(list: Seen): string | undefined
+```
+
+The one space a list names, when that's all it says.
+
 ### orgRoleOf
 
 ```ts
@@ -10987,6 +11592,15 @@ function orgRoleOf(actor: Actor, ctx: ReadContext): Promise<OrgRole | undefined>
 ```
 
 Someone's role in the org, if they have one: never a key's.
+
+### outOf
+
+```ts
+import { outOf } from "pairz/features/spaces/contract";
+function outOf(list: Seen): string[]
+```
+
+The spaces a list leaves out of all of them.
 
 ### outsideOf
 
@@ -10999,6 +11613,15 @@ What an actor's work is held to, when an agent from outside is behind it:
 the actor itself, whom it works for (as chat keeps them between turns), or
 who works on their behalf.
 
+### personalOf
+
+```ts
+import { personalOf } from "pairz/features/spaces/contract";
+function personalOf(person: string): string
+```
+
+A person's Personal space, by its id: there from when it's first asked for (`space.personal`).
+
 ### picturesIn
 
 ```ts
@@ -11010,6 +11633,39 @@ function picturesIn(ctx: {
 ```
 
 Pictures by id, in a View: a face beside a name, for the people who have one.
+
+### placeOf
+
+```ts
+import { placeOf } from "pairz/features/spaces/contract";
+function placeOf(on: string, doc: {
+  _id: string;
+  in: Seen;
+}): string
+```
+
+Where what's part of a thing is, and work in it: what its list says, when that's one thing;
+else the thing itself.
+
+### placePath
+
+```ts
+import { placePath } from "pairz/features/spaces/contract";
+function placePath(place: string, tab?: string, chose?: boolean): string
+```
+
+A place's page (a space's id, or `*`, the org), at a tab: a section's key opens its tab there.
+With `chose`, the address says the tab's own View was chosen, not just its tab opened: a phone
+shows a tab's menu of sections until one is.
+
+### placesOf
+
+```ts
+import { placesOf } from "pairz/features/spaces/contract";
+function placesOf(ctx: Reads, agent: string): Promise<Seen>
+```
+
+Where an agent works, by its list (none: nowhere). `ctx` reads as the system.
 
 ### present
 
@@ -11034,6 +11690,16 @@ reach; a key, what it and its person both reach; either, somewhere
 (`in`), only there and what it draws on. Kept (see the module's header):
 never change what it answers.
 
+### rightsTo
+
+```ts
+import { rightsTo } from "pairz/features/spaces/contract";
+function rightsTo(ctx: ReadContext, list: Seen, verb?: Verb): Promise<{ write: boolean; whole: boolean }>
+```
+
+What the asker may do with what has this list, for a page to offer: work on it (`write`), and,
+as who may in every space on it, take it away or say who sees it (`whole`).
+
 ### runsOrg
 
 ```ts
@@ -11043,14 +11709,25 @@ function runsOrg(role?: string | null): boolean
 
 Whether an org role runs the org.
 
-### seatsOf
+### seenIn
 
 ```ts
-import { seatsOf } from "pairz/features/spaces/contract";
-function seatsOf(ctx: Pick<Context, "db">, agent: string): Promise<string[]>
+import { seenIn } from "pairz/features/spaces/contract";
+function seenIn(place: string): Filter
 ```
 
-The spaces an agent works in.
+What's seen at a place, as a condition on a list: in a space, its own and what all spaces see
+unless it's left out; for the org (`"*"`), or where several spaces see it, all its reader (or
+the work there) sees, but what's kept in Personal spaces.
+
+### sees
+
+```ts
+import { sees } from "pairz/features/spaces/contract";
+function sees(list: Seen, space: string): boolean
+```
+
+Whether a space sees what has this list: it's named, or all are and it isn't left out.
 
 ### seesOrgUsage
 
@@ -11065,11 +11742,86 @@ Whether an org role sees what the whole org used: who runs it, and finance.
 
 ```ts
 import { sharedWith } from "pairz/features/spaces/contract";
-function sharedWith(ctx: Pick<Context, "as">, on: string, id: string): Promise<string[]>
+function sharedWith(key: string, ctx: ReadContext): Promise<string[]>
 ```
 
-Who a document is shared with on its own (a chat's contacts:
-`contact:c1`), read as the system: none for one that isn't.
+Who a document is shared with on its own (`thread:t1`): contacts in a chat, say.
+
+### spaceAt
+
+```ts
+import { spaceAt } from "pairz/features/spaces/contract";
+function spaceAt(place?: string): string | undefined
+```
+
+The space a place is, when it's one: not what all spaces see, nor a thing several do.
+
+### spacesOn
+
+```ts
+import { spacesOn } from "pairz/features/spaces/contract";
+function spacesOn(list: Seen): string[]
+```
+
+The spaces a list names: not its marks.
+
+### tabOf
+
+```ts
+import { tabOf } from "pairz/features/spaces/contract";
+function tabOf(item: {
+  _id?: string;
+}, { hints }: Pick<ViewContext, "hints">): { place: string; from: string }
+```
+
+What a place's tab is of: the page it's on (`place`: a space's, or `*`, the org's), and whose
+things it lists (`from`): that place's, or a space's, picked on the org's page.
+
+### thingAt
+
+```ts
+import { thingAt } from "pairz/features/spaces/contract";
+function thingAt(place: string): { on: string; id: string } | undefined
+```
+
+The thing a place is, by its collection and id, when it's one (`thread:t1`).
+
+### tidy
+
+```ts
+import { tidy } from "pairz/features/spaces/contract";
+function tidy(list: readonly string[]): Seen | undefined
+```
+
+A list as it's kept: each once, marks that say nothing gone. Undefined: it isn't one.
+
+### usedIn
+
+```ts
+import { usedIn } from "pairz/features/spaces/contract";
+function usedIn(list: Seen): Filter
+```
+
+What's used where something with this list is (its skills, its apps), as a filter: what every
+space on it sees, whoever is asking there. Guests aside: what's used isn't told.
+
+### verbsAt
+
+```ts
+import { verbsAt } from "pairz/features/spaces/contract";
+function verbsAt(ctx: Context, at: string | Seen): Promise<ReadonlySet<Verb>>
+```
+
+What the caller may do with what has this list, or at this place (`ctx.in`, a space, `thread:t1`).
+
+### verbsOn
+
+```ts
+import { verbsOn } from "pairz/features/spaces/contract";
+function verbsOn(list: Seen, reach: Reach): Set<Verb>
+```
+
+What they may do with what has this list.
 
 ### withNames
 
@@ -11081,6 +11833,25 @@ function withNames(text: string, names: Record<string, string>): string
 Text with people's ids in place of their names (something written before
 names were known: an agent's note "google:1139…'s computer…"), each id
 given its name. Only whole ids: never part of a word.
+
+### within
+
+```ts
+import { within } from "pairz/features/spaces/contract";
+function within(to: Seen, from: Seen): boolean
+```
+
+Whether everyone who sees what has the list `to` also sees what has the list `from`: work in a
+channel several spaces see drew only on what they all do.
+
+### without
+
+```ts
+import { without } from "pairz/features/spaces/contract";
+function without(space: string): string
+```
+
+How a list says `space` is left out.
 
 ## `pairz/features/terminal`
 
@@ -11321,8 +12092,8 @@ them (`Event.usage`), and nowhere else.
   names for what they're grouped by) and `usage.activity` (what was done,
   newest first: turns, computers' sessions, apps' days) give its owners,
   admins and finance everyone's, and anyone else their own, at their
-  price (cost too for staff). Its web front end (`usageWeb`) is the org page's
-  Usage section.
+  price (cost too for staff). Its web front end (`usageWeb`) is
+  Usage, in the org's Settings.
 - **Names** for what tags point to (a space, a conversation, a computer)
   come from whoever owns it: the `usageNames` resource kind (a tag, the
   collection and the field naming it; see lib/names.ts), read as the
@@ -11347,8 +12118,7 @@ import web from "pairz/features/usage/web";
 const usageWeb: Feature
 ```
 
-Usage's web front end: where the app serves many orgs, the org page's
-Usage section (the web shell's `orgSettings`): what was spent in the
+Usage's web front end: Usage, in the org's Settings (spaces' `tabs`): what was spent in the
 billing month, against the budget and the credits left (`billing.state`,
 when the credits feature is there) and the same point of the month
 before; day by day and ranked by kind, space, person, agent or model;
@@ -12125,6 +12895,9 @@ id), and has a menu: their name, which they change or clear there
 resource: `{ label, icon?, href, order? }`, pages of the person's own,
 such as Connected accounts), then signing out.
 
+A page that's elsewhere now keeps its address: the `moved` resource says, by
+the address it had, where it is for who's looking, and the shell goes there.
+
 Where the page comes in several languages, the `languages` resource gives
 Settings (`/settings`) the choice: each by its code, with its own name and
 the page that shows it (`{ label, href, current? }`). With fewer than two,
@@ -12134,13 +12907,10 @@ The shell knows no orgs. Where the app serves many, the front end that
 knows them fills the `orgs` slot (`@pairz/directory`'s `directoryWeb`):
 its switcher at the top of the sidebar, beside the app's mark (and on the
 rail, its `rail`, under the mark); its overlay beside every page; and, from
-its hook, groups in the palette and the person's email. The org's own pages
-are its switcher's to link, never the person's menu's: that front end draws
-the org's page
-(`/org`), made of sections front ends add (the `orgSettings` resource:
-`{ title, view, icon?, order?, roles? }`, each a View given item `{ _id }`
-and hints `{ org, role, staff, mode }`), and staff's console (`/console`).
-The person's standing in the org (spaces' `org.me`) is `useStanding`, for
+its hook, groups in the palette, the person's email and the org they're in.
+That front end draws staff's console (`/console`) too; the org's page
+(`/org`) is spaces', drawn as a space's is. The person's standing in the
+org (spaces' `org.me`) is `useStanding`, and the org with it `useOrg`, for
 any front end. The resource kinds' shapes are in contract.ts.
 
 ```ts
@@ -12149,9 +12919,9 @@ resources: {
   shell: { sidebar: "rail" },
   panel: { view: "space.panel", on: ["thread"], title: "Space" },
   palette: { spaces: { view: "spaces.palette", order: 10 } },
-  orgSettings: { members: { title: "Members", view: "org.members", icon: "users", order: 20 } },
   orgs: { switcher: "orgs.switcher", rail: "orgs.rail", overlay: "orgs.overlay", use: useShellOrgs },
   userMenu: { accounts: { label: "Connected accounts", icon: "lock", href: "/accounts" } },
+  moved: { "/notes": (person) => `/space/personal:${person}?tab=notes` },
   languages: {
     en: { label: "English", href: "/?lang=en", current: true },
     pt: { label: "Português", href: "/?lang=pt" },
@@ -12163,6 +12933,16 @@ resources: {
 
 ## `pairz/features/web-shell/contract`
 
+### Moved
+
+```ts
+import type { Moved } from "pairz/features/web-shell/contract";
+type Moved = Record<string, ((viewer: string) => string) | null>
+```
+
+The `moved` resource: by the address a page had (`/computers`), where it is now, for who's
+looking (their id).
+
 ### ORG_ROLES
 
 ```ts
@@ -12172,26 +12952,19 @@ const ORG_ROLES: readonly { readonly value: "owner" | "admin" | "finance" | "mem
 
 The roles in an org, in the order they let more, each with what it lets (said when read).
 
-### OrgSection
+### OrgHere
 
 ```ts
-import type { OrgSection } from "pairz/features/web-shell/contract";
-type OrgSection = {
-  title: string;
-  view: string;
-  icon?: IconName;
-  order?: number;
-  roles?: string[];
-  when?: string;
+import type { OrgHere } from "pairz/features/web-shell/contract";
+type OrgHere = {
+  id: string;
+  name: string;
+  kind: "personal" | "team" | "app";
 }
 ```
 
-An `orgSettings` resource: a section of the org's page, from the feature it
-belongs to. Its View gets item `{ _id }` (the org's id) and hints `{ org,
-role, staff, mode: "page" }`. `roles`: the org roles it shows to (every
-one, unless given); platform staff see every section. `when`: an Action
-that says whether this org has it at all (`{}` → true), asked once as the
-page opens; a section it says no to shows to nobody, staff included.
+The org the person is in, as its page and the sidebar show it: one of the app's (their own,
+`personal`, or a `team`'s), or, where the app serves one, the app itself (`app`), by its name.
 
 ### OrgsShown
 
@@ -12202,6 +12975,8 @@ type OrgsShown = {
   email?: string | null;
   /** Groups in the command palette (switching, invitations, a new org). */
   palette?: PaletteGroup[];
+  /** The org they're in, by the name it has now. */
+  org?: OrgHere;
 }
 ```
 
@@ -12234,8 +13009,8 @@ without it, there's no switcher, and nothing of orgs in the palette.
   drawer, on a phone): what going between orgs shows over the page.
 - `use`: what the shell's own parts list for the person's orgs, kept
   current: a React hook the frame calls on every draw, given how it calls
-  Actions. Their email under their name, and groups in the command palette
-  (the org's own pages are the switcher's to link, not their menu's).
+  Actions. Their email under their name, groups in the command palette,
+  and the org they're in, for its page and its row in the sidebar (spaces').
   Nothing while it doesn't know yet, or where the server serves one org:
   the top of the sidebar is then the app's whole logo, as without the slot.
 
@@ -12345,6 +13120,16 @@ A `userMenu` resource: a page of the person's own, in their menu (Connected acco
 `tab`, it's a tab of their Settings (`/settings/<key>`, the View its `href` names drawn there),
 and the menu reaches it through Settings; its own address goes on working.
 
+### inOrg
+
+```ts
+import { inOrg } from "pairz/features/web-shell/contract";
+function inOrg(standing: Standing | undefined): boolean
+```
+
+Whether the org's page is theirs: anyone's in it (platform staff too), but its guests', who
+work only in the spaces they're invited to. In an app of one org nobody need have a role.
+
 ### onOrgsChanged
 
 ```ts
@@ -12398,6 +13183,17 @@ function seesOrgUsage(standing: Standing | undefined): boolean
 ```
 
 Whether someone sees what the whole org used: who runs it, finance, and staff.
+
+### useOrg
+
+```ts
+import { useOrg } from "pairz/features/web-shell/contract";
+function useOrg(given: unknown, call: <R = unknown>(action: string, input?: unknown) => Promise<R>): { org: OrgHere; standing: Standing } | undefined
+```
+
+The org the person is in and their standing there, once known. Where the app serves many, the
+front end that fills the `orgs` resource (`given`) says what it's called now; where it serves
+one, the org is the app.
 
 ### useStanding
 
@@ -12710,7 +13506,7 @@ const whatsappWeb: Feature
 ```
 
 WhatsApp's web front end, for the browser: a space's WhatsApp tab
-(spaces' `spaceTabs`): its number (connecting one, by those who manage
+(spaces' `tabs`): its number (connecting one, by those who manage
 the space; its webhook; replacing its token; disconnecting it), and your
 phone: linking it with a code you send from WhatsApp, and where your
 messages go; and, in the command palette, getting there from a space.
@@ -13477,6 +14273,8 @@ type ConfirmOptions = {
   children?: ReactNode;
   /** The confirm button's words: "Delete" with `danger`, "Confirm" otherwise. */
   confirmLabel?: ReactNode;
+  /** An icon on the confirm button: `trash`. */
+  icon?: IconName;
   /** The cancel button's words: "Cancel". */
   cancelLabel?: ReactNode;
   /** A destructive action: a destructive button, and Cancel has the focus, so Enter never does it. */
@@ -14938,7 +15736,7 @@ function Popover({ label, trigger, side, align, width, className, children }: {
   /** Its width, in pixels (300 by default). */
   width?: number;
   className?: string;
-  children: ReactNode | ((close: () => void) => ReactNode);
+  children: ReactNode | ((close: () => void, open: boolean) => ReactNode);
   trigger(props: PopoverTrigger): ReactNode;
 }): ReactNode
 ```
@@ -16192,8 +16990,9 @@ type Where = {
 }
 ```
 
-What the shell is shown: the address, where the person works, and the
-address's other parameters (`?tab=files`: `{ tab: "files" }`).
+What the shell is shown: the address, where the person works (what the
+address says, `?in=`, else where they last were), and the address's
+parameters (`?tab=files`: `{ tab: "files" }`), `in` among them.
 
 ### Who
 
@@ -16246,6 +17045,15 @@ function addMonths(day: string, count: number): string
 
 The same day `count` months on (or back), kept in its month: from January 31 a month on is
 February's last day, not March 3.
+
+### addedOf
+
+```ts
+import { addedOf } from "pairz/web";
+function addedOf<T extends { view: string; order?: number }>(given: unknown): (T & { key: string })[]
+```
+
+Those a resource has, lowest `order` first (by key when they tie), leaving out what's taken away (`null`).
 
 ### addressQuery
 
@@ -16386,6 +17194,23 @@ function code39(value: string, { check }?: {
 ```
 
 Encodes a Code 39 label as alternating bar and space widths, with an optional Mod 43 check character.
+
+### confirmStep
+
+```ts
+import { confirmStep } from "pairz/web";
+function confirmStep({ key, yes, keep, ...asked }: {
+  /** What it's about, by its kind: `document`. */
+  key: string;
+  title: string;
+  note: string;
+  yes: Omit<PaletteItem, "key">;
+  keep?: string;
+}): PaletteStep
+```
+
+A question before something's done: what it means (`note`), then doing it (`yes`), or going back
+(`keep`, in words): "Delete “Plan”?", with "Delete it" and "Keep it".
 
 ### dateOfDayTime
 
@@ -17226,6 +18051,17 @@ function turnPushOn(key: string, call: Call): Promise<PushState>
 
 Turns notifications on for this browser: from a tap. Answers the state it's left in.
 
+### useAct
+
+```ts
+import { useAct } from "pairz/web";
+function useAct(subject?: unknown, said?: (error: unknown) => string): { busy: boolean; error?: string; act(doing: () => unknown, stay?: boolean): Promise<boolean>; clear(): void }
+```
+
+Doing one thing at a time for whoever asked: whether it's under way, and why the last one failed
+(`said` puts it in words). Another `subject` (what a dialog is about, or whether it's open)
+starts afresh, as `clear` does.
+
 ### useConfirm
 
 ```ts
@@ -17291,6 +18127,21 @@ function useRefresh(ms: number): void
 ```
 
 In a widget, its reads asked again every `ms` while the caller is mounted (at least a second).
+
+### useSharedOutput
+
+```ts
+import { useSharedOutput } from "pairz/web";
+function useSharedOutput(kind: string): unknown
+```
+
+What a View returns, not drawn, for a small component a page shows many times (a label on each
+row of a list): observed once for all of them, as the page's person, while any is shown;
+undefined until its first answer.
+
+```tsx
+const spaces = useSharedOutput("seen.spaces") as Spaces | undefined;
+```
 
 ### useShortcuts
 
@@ -17765,7 +18616,7 @@ import type { ServeOptions } from "pairz/web/node";
 type ServeOptions = ListenOptions & {
   /** Takes the store's lease before the app opens, so one process at a time writes it (`(on) => lease(pool, { revision, ...on })`): this process waits for the one holding it, and hands over to the next. */
   hold?: (holding: Holding) => Promise<{ release(): Promise<void> }>;
-  /** What a request gets until the app is open: a 503 to retry in 2 s (a page that reloads itself) by default. */
+  /** What a request gets until the app is open: by default a 503 to retry in 2 s, for a browser a page that says it's opening and asks again by itself. */
   starting?: (request: Request) => Response | Promise<Response>;
   /** How long running work gets to finish when it stops, in ms: 8 000 by default. */
   drain?: number;
@@ -17797,12 +18648,14 @@ included. A runtime's own handler, lost, stops it and the process (above).
 
 ```ts
 import { serve } from "pairz/web/node";
-function serve<A extends App>(open: () => Promise<A>, options?: ServeOptions): Promise<{ app: A; server: Listener; stop(): Promise<void> }>
+function serve<A extends App>(open: (upgrading: () => void) => Promise<A>, options?: ServeOptions): Promise<{ app: A; server: Listener; stop(): Promise<void> }>
 ```
 
 Serves an app the way a deploy needs: it listens first, so the platform
 sees it's up (requests are told it's starting), takes the store's lease if
-it's given one (`hold`), then opens the app and serves it. It stops when
+it's given one (`hold`), then opens the app and serves it. `open` passes the
+`upgrading` it's given to `createRuntime`, so that page says why when it's
+what an older release stored being made this one's. It stops when
 its `signal` aborts (SIGTERM), when `stop` is called, or when a newer
 process asks for the lease: it stops listening (its sockets close, and
 browsers reconnect, to the newer process), the app's running work gets
@@ -18872,7 +19725,7 @@ of caller (a contact, a key) reaches only what's opened to it. This synchronous
 inventory throws for an async or database-backed check. Test that rule with the running app.
 
 ```ts
-assertEquals(openTo({ kind: "contact", id: "c-1" }, [boards, documents]), []);
+assertEquals(openTo({ kind: "contact", id: "c-1" }, [workflows, documents]), []);
 ```
 
 ### runtime

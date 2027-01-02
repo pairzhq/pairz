@@ -6,6 +6,9 @@
  * archived, restore it.
  */
 import type { ReactNode } from "react";
+import { SeenTag } from "../../../spaces/contract.web.ts";
+import { spaceIn } from "../chat-of.ts";
+import { pageIn, threadPath } from "./here.ts";
 import { Icon, Menu, openPalette, Time } from "../../../../hosts/web/mod.ts";
 import { archiveItem } from "./archive.tsx";
 import { lastOf, type Listed, titleOf } from "./listed.ts";
@@ -25,25 +28,26 @@ export const rowLatest = (t: Listed, drawn: Listed[]) => {
 };
 
 export function ChatRow(
-  { thread: t, latest = t.latest, compact, call, named = false }: {
+  { thread: t, latest = t.latest, compact, here, call, named = false }: {
     thread: Listed;
     /** Threads are named channels here: renaming one makes it one. */
     named?: boolean;
     /** What it shows last (see `rowLatest`): its own latest, unless said. */
     latest?: string | null;
     compact: boolean;
+    /** The page it's listed on, a space's or the org's (`*`): who else sees it, it says. */
+    here?: string;
     call: Call;
   },
 ): ReactNode {
   const title = titleOf(t);
   const last = lastOf(t);
+  const at = pageIn(t, here);
   return (
     <li className="chats-item">
       <a
         className="chats-row"
-        href={`/thread/${encodeURIComponent(t._id)}${
-          t.in ? `?in=${encodeURIComponent(t.in)}` : ""
-        }`}
+        href={threadPath(t._id, at)}
       >
         {compact ? null : (
           <span className="chats-row-icon" aria-hidden="true">
@@ -51,7 +55,10 @@ export function ChatRow(
           </span>
         )}
         <span className="chats-row-text">
-          <span className="chats-row-title">{title}</span>
+          <span className="chats-row-title">
+            {title}
+            {t.in && here ? <SeenTag value={t.in} here={here} /> : null}
+          </span>
           {last ? <span className="chats-row-last">{last}</span> : null}
         </span>
         <span className="chats-row-meta">
@@ -75,16 +82,15 @@ export function ChatRow(
               {
                 label: say("moveToSpace"),
                 icon: "move" as const,
-                onSelect: () => openPalette(moveStep({ thread: t._id, title, from: t.in, call })),
+                onSelect: () =>
+                  openPalette(moveStep({ thread: t._id, title, from: spaceIn(t), call })),
               },
             ]),
             ...(t.starter ? [] : [archiveItem({
               thread: t._id,
               archived: !!t.archived,
               latest,
-              open: `/thread/${encodeURIComponent(t.about ?? t._id)}${
-                t.in ? `?in=${encodeURIComponent(t.in)}` : ""
-              }`,
+              open: threadPath(t.about ?? t._id, at),
               call,
             })]),
           ]}

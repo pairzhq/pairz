@@ -47,7 +47,8 @@ export default {
       { upsert: true },
     );
     const named = who.kind === "person" ? nameOf(who.id, await namesFor(ctx, [who.id])) : who.id;
-    return `Asked ${found.name}'s managers to let ${named} in. They'll decide; nothing ` +
+    // As it was named: found by its id, its name isn't theirs to learn.
+    return `Asked ${space}'s managers to let ${named} in. They'll decide; nothing ` +
       "changes until they do.";
   },
 } satisfies Tool<Asking>;

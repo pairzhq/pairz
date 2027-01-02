@@ -6,15 +6,13 @@ import feature from "./feature.web.ts";
 import resourceAgentPanels from "./resources/web/agentPanels.ts";
 import resourceAskViews from "./resources/web/askViews.ts";
 import resourceComposerNotes from "./resources/web/composerNotes.ts";
-import resourceOrgSettings from "./resources/web/orgSettings.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
-import resourceUserMenu from "./resources/web/userMenu.ts";
-import viewConnectedTools from "./views/web/connected-tools.ts";
+import resourceOverview from "./resources/web/overview.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import viewMcpAgent from "./views/web/mcp.agent.ts";
 import viewMcpAsk from "./views/web/mcp.ask.ts";
 import viewMcpComposer from "./views/web/mcp.composer.ts";
-import viewMcpOrg from "./views/web/mcp.org.ts";
-import viewMcpSpace from "./views/web/mcp.space.ts";
+import viewMcpGlance from "./views/web/mcp.glance.ts";
+import viewMcpPlace from "./views/web/mcp.place.ts";
 
 export * from "./contract.ts";
 
@@ -24,15 +22,14 @@ export * from "./contract.ts";
  * for the person reading (`mcp.here`, by one rule) and opening its own
  * screen in place (the web shell's items: `?item=`):
  *
- * - a space's Plugins → Integrations (spaces' `spaceTabs`, `under: "plugins"`):
+ * - a space's Plugins → Integrations (spaces' `tabs`, `under: "plugins"`):
  *   the space's, the org's and the person's own; its managers install there,
  *   choosing how each is used (each person signs in, one account for the
  *   space, or no sign-in), and set up one that needs a client of its own;
- * - Settings → Integrations (the web shell's `userMenu`,
- *   `/settings/connected-tools`): the person's own accounts, wherever they
- *   work, connecting one by its address (a sign-in on the app's page, or an
+ * - the same tab of their Personal space: the person's own accounts, wherever
+ *   they work, connecting one by its address (a sign-in on the app's page, or an
  *   API key), and what's installed for everyone;
- * - Manage organization → Integrations (the web shell's `orgSettings`): what's
+ * - The org's Plugins → Integrations (the same tab, on the org's page): what's
  *   installed for everyone, and, for its owners and admins, whether spaces
  *   install their own and what waits for their yes.
  *
@@ -52,17 +49,15 @@ export const mcpClientWeb: Feature = defineFeature({
     "agentPanels": resourceAgentPanels,
     "askViews": resourceAskViews,
     "composerNotes": resourceComposerNotes,
-    "orgSettings": resourceOrgSettings,
-    "spaceTabs": resourceSpaceTabs,
-    "userMenu": resourceUserMenu,
+    "overview": resourceOverview,
+    "tabs": resourceTabs,
   },
   views: {
-    "connected-tools": viewConnectedTools,
     "mcp.agent": viewMcpAgent,
     "mcp.ask": viewMcpAsk,
     "mcp.composer": viewMcpComposer,
-    "mcp.org": viewMcpOrg,
-    "mcp.space": viewMcpSpace,
+    "mcp.glance": viewMcpGlance,
+    "mcp.place": viewMcpPlace,
   },
 });
 

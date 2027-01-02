@@ -1,5 +1,5 @@
 /**
- * The org page's Partner section (kind `partner.org`, at `/org?tab=partner`),
+ * Partner, in the org's Settings (kind `partner.org`, at `/org?tab=partner`),
  * in an org that's a partner, for who runs it: its link to copy, the plugin
  * the orgs it brings start with (chosen among those approved for it), how many
  * signed up and how many have paid, what it earned (due, held and paid), and
@@ -19,10 +19,11 @@ import {
   Notice,
   Select,
   Skeleton,
+  useAct,
 } from "pairz/web";
 import { lang } from "pairz/web/words";
 import { dollarsOf } from "./codes.ts";
-import { FormDialog, Retry, useAct, useAsked } from "./console-parts.tsx";
+import { FormDialog, Retry, useAsked } from "./console-parts.tsx";
 import type { PayoutState } from "./orgs.ts";
 import { monthSaid, payoutSaid } from "./payouts.ts";
 import { say } from "./words.ts";
@@ -265,7 +266,7 @@ export function PayeeDialog(
       ready={code.length === 2}
       busy={busy}
       error={error}
-      onSubmit={() => void act(() => toForm({ country: code, kind }), () => {})}
+      onSubmit={() => void act(() => toForm({ country: code, kind }))}
     >
       <Field label={say("payeeCountry")} hint={countryName(code) ?? say("payeeCountryHint")}>
         {(control) => (

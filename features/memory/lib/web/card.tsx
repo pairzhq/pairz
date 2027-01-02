@@ -1,10 +1,11 @@
 /**
  * One memory: the statement (★ when it's core), who wrote it (an agent as
- * it's named), when (and what it said before an update), the space it was
- * learned in, a link to the chat it came from, and its menu: moving it to
+ * it's named), when (and what it said before an update), who else
+ * sees it, a link to the chat it came from, and its menu: moving it to
  * another space (the command palette's space picker).
  */
 import type { ReactNode } from "react";
+import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   Badge,
   Button,
@@ -17,21 +18,22 @@ import {
 import type { Memory } from "../../collections/memory.ts";
 import { moveStep } from "./move.ts";
 import { say } from "./words.ts";
-import { nameOf, withNames } from "../../../spaces/contract.ts";
-
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
+import { nameOf, only, withNames } from "../../../spaces/contract.ts";
+import { SeenTag } from "../../../spaces/contract.web.ts";
 
 export function MemoryCard(
-  { memory: m, by, space, call, names = {} }: {
+  { memory: m, by, here, ctx, names = {} }: {
     memory: Memory;
     /** Who wrote it, as they're named (an agent, a person). */
     by?: string;
-    space?: string;
-    call: Call;
+    /** The page it's listed on, a space's or the org's (`*`): who else sees it, it says. */
+    here?: string;
+    ctx: ViewContext<ReactNode>;
     /** People by name, for one that names someone by id (written before names were known). */
     names?: Record<string, string>;
   },
 ): ReactNode {
+  const at = m.in && only(m.in);
   const from = m.source?.thread ?? (m.about.startsWith("thread:") ? m.about.slice(7) : undefined);
   return (
     <Card as="li" className={`mem-card${m.core ? " mem-core" : ""}`}>
@@ -43,7 +45,7 @@ export function MemoryCard(
           items={[{
             label: say("moveToSpace"),
             icon: "move",
-            onSelect: () => openPalette(moveStep(m, call)),
+            onSelect: () => openPalette(moveStep(m, ctx.call)),
           }]}
         />
       </span>
@@ -74,14 +76,7 @@ export function MemoryCard(
             )
             : <Badge>{say("updated")}</Badge>
           : null}
-        {space
-          ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{space}</span>
-            </>
-          )
-          : null}
+        {m.in ? <SeenTag value={m.in} {...(here ? { here } : {})} /> : null}
         {from
           ? (
             <Button
@@ -90,7 +85,7 @@ export function MemoryCard(
               icon="chat"
               className="mem-source"
               href={`/thread/${encodeURIComponent(from)}${
-                m.in ? `?in=${encodeURIComponent(m.in)}` : ""
+                at ? `?in=${encodeURIComponent(at)}` : ""
               }`}
             >
               {say("chat")}

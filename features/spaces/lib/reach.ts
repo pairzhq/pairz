@@ -1,55 +1,36 @@
 /**
- * What an actor reaches: the spaces they're a member of, and the spaces those
- * draw on, each with what the roles along the path allow (`read`, `write`,
- * `manage`), and the documents shared with them on their own (a contact's
- * chat), each with the space it lives in (`home`). An agent acting for
- * someone reaches what both reach: a space, or a document one of them reaches
- * on its own and the other through its space. A key of a person's
- * (`actor.key`) is a member of its space, `key:<id>`, and works for its
- * person the same way: it reaches what its membership and its person both
- * reach, and has no org role, so even an admin's key reaches only its space,
- * at its role. Everything that asks what someone may do asks here, so those
- * limits hold everywhere.
+ * What an actor reaches: each space, with what may be done there (`read`, `write`, `manage`), and
+ * each document shared with them on its own (a contact's chat), with the space it lives in
+ * (`home`). Everything that asks what someone may do asks here, so its limits hold everywhere.
  *
- * **What the public reads, anyone reads.** A space with the public as a
- * viewer is read by every actor too, whoever and wherever they are (marked
- * `open`, when that's all that lets them): a person, a contact, an agent, a
- * key. Nothing there is anyone's to hide, so no narrowing takes it away.
+ * - **Anyone** reaches the spaces they're a member of, and what those draw on, each as the roles
+ *   along the path allow. A membership whose `until` is past is none (a timer removes it:
+ *   `member.expire`).
+ * - **An agent** reaches the spaces its list says it works in, as an editor; working for someone,
+ *   what both reach.
+ * - **A key** of a person's (`actor.key`) is a member of its space, and works for its person the
+ *   same way. It has no org role: even an admin's reaches only its space.
+ * - **What the public reads**, everyone reads, wherever they are (`open`, where that's all that
+ *   lets them): nothing there is anyone's to hide.
  *
- * **Until.** A membership with an `until` past is no membership: reach
- * ignores it as it reads, and a timer removes it then (`member.expire`).
+ * **Where the work is.** Work for someone that is somewhere (`actor.in`) reaches only there, and
+ * what that place draws on: North working for Ana in Launch reaches Launch and its sources, never
+ * Ana's other spaces, whose words would end up before Launch's members. That's an agent's work, a
+ * key's, and what's done as a person for them (`onBehalf`: a tool, a routine); never what a person
+ * does themselves. Of its person's own Personal space:
+ * - work there reaches all they do, as only they see it; but for work an event started
+ *   (`byEvent`), narrowed there as anywhere, since what starts it is anyone's to write;
+ * - work anywhere else reads it: what's theirs, they may ask for where they are (never a key, nor
+ *   work an event started: `ownPersonalOf`);
+ * - work an agent from outside is behind (outside.ts) reaches nobody's.
  *
- * **Where the work is.** Work for someone (an agent's, a key's) that is
- * somewhere (`actor.in`, a space) reaches only there, and what that space
- * draws on, at most with the role it draws on it with: the person's reach ∩
- * the agent's memberships ∩ where it works. So North working for Ana in
- * Launch reaches Launch and its sources, never Ana's other spaces, whose
- * words would otherwise end up before Launch's members. Ana's own Personal
- * space is the one exception: only she sees it, so her agents there reach
- * all she does; and work for her anywhere also reads it (read only): what's
- * hers she may ask for where she is, and what it says of it is hers to answer
- * for (`ownPersonalOf`; never a key's). Work in a conversation shared on its own with someone
- * outside its space (`thread`: a contact's chat) reaches only that
- * conversation, and what its space lets its contacts read (a space it
- * draws on with `contacts: "read"`): what everyone it's shown to reaches,
- * never more. Work done as a person for them (`onBehalf`: a tool acting
- * as its agent's person, a routine as its maker) is narrowed the same way.
- * Work that something which happened started (the runtime's `byEvent`: a card
- * moved, and a routine ran as its maker) reads no Personal space from
- * elsewhere, and in its person's own it's narrowed as in any space: what
- * starts it is anyone's to write there, and what it says is read there, so
- * nothing written there gets a person's own notes said. A
- * person acting themselves isn't (they reach what they reach from any page),
- * nor is code acting as them for themselves, nor work that's nowhere in
- * particular. Work an agent from outside is behind (outside.ts) reaches no
- * Personal space at all, its person's nor anyone's.
+ * Work in a conversation shared on its own with someone outside its space (`thread`: a contact's
+ * chat) reaches only what everyone it's shown to does: that conversation, and what its space lets
+ * its contacts read (`contacts: "read"`).
  *
- * **Kept.** Reach is asked on every op an actor's work makes. It's kept in
- * the owner by everything it depends on (who, for whom, where: `reachKey`)
- * until a commit changes a membership or a space it read (the runtime's
- * `kept`), and an agent's keeps its person's and its own memberships apart,
- * so they're worked out once for every place it works. What's kept is
- * shared: callers never change a `Reach` they're given.
+ * **Kept.** It's asked on every op, so it's kept by all it depends on (`reachKey`) until a commit
+ * changes what it read (the runtime's `kept`), an agent's places and its person's apart, so they're
+ * worked out once. It's shared: callers never change a `Reach` they're given.
  */
 import {
   type Actor,
@@ -60,8 +41,21 @@ import {
   whereOf,
 } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
+import { placesOf, worksIn } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
 import { PERSONAL } from "./personal.ts";
+import {
+  GUESTS,
+  isAll,
+  listOf,
+  placeKey,
+  placeOf,
+  type Seen,
+  spaceAt,
+  spacesOn,
+  thingAt,
+} from "./seen.ts";
+import { verbsOn } from "./standing.ts";
 
 export type Verb = "read" | "write" | "manage";
 /**
@@ -69,14 +63,18 @@ export type Verb = "read" | "write" | "manage";
  * own say their collection (`on`) and the space they live in (`home`).
  */
 export type Reach = Map<string, Reached>;
-/** `open`: reached only because the public reads it (see the module's header). */
-type Reached = { can: Set<Verb>; on?: string; home?: string; open?: true };
-
 /**
- * Where a document shared on its own is kept among reach and memberships: its
- * own name, `note:n1`, so a document never passes for a space with the same id.
+ * `own`: its person's own Personal space. `open`: reached only because the public reads it.
+ * `things`: of the org (`"*"`), what all its spaces see, not who's in it.
  */
-export const docKey = (on: string, id: string) => `${on}:${id}`;
+type Reached = {
+  can: Set<Verb>;
+  on?: string;
+  home?: string;
+  own?: true;
+  open?: true;
+  things?: true;
+};
 
 /** Roles by name, each a list of verbs: the `roles` resource, these by default. */
 export const ROLES: Record<string, Verb[]> = {
@@ -103,6 +101,7 @@ export const runsOrg = (role?: string | null): boolean => !!role && RUN.has(role
 /** Whether an org role sees what the whole org used: who runs it, and finance. */
 export const seesOrgUsage = (role?: string | null): boolean => runsOrg(role) || role === "finance";
 const ALL: Verb[] = ["read", "write", "manage"];
+const READS: Set<Verb> = new Set(["read"]);
 
 /** The key of a person's an actor calls with (`actor.key`), if it's one. */
 export const keyOf = (actor: { kind: string; key?: unknown }): string | undefined =>
@@ -137,18 +136,43 @@ export const rolesOf = (ctx: Pick<ReadContext, "resources">): Record<string, Ver
 /**
  * Spaces reached from `key`, through the spaces it's in, each with the verbs
  * along the path: one query per level (the owner keeps them cached), with
- * where each document reached on its own lives; kept apart, as an agent's
- * are the same wherever it works and whomever for.
+ * where each document reached on its own lives.
  */
 const membershipsOf = (key: string, ctx: ReadContext): Promise<Reach> =>
-  ctx.kept(`spaces.members:${key}`, async (ctx) => await housed(await walk(key, ctx), ctx));
+  ctx.kept(
+    `spaces.members:${key}`,
+    async (ctx) => await housed(await walk(new Map([[key, new Set(ALL)]]), new Map(), ctx), ctx),
+  );
 
-async function walk(key: string, ctx: ReadContext): Promise<Reach> {
+/**
+ * The spaces an agent works in, by its list, as an editor there, and what
+ * those draw on; kept apart, as they're the same wherever its work is and
+ * whomever for.
+ */
+const worksOf = (agent: string, ctx: ReadContext): Promise<Reach> =>
+  ctx.kept(`spaces.works:${agent}`, async (ctx) => {
+    const list = await placesOf(ctx, agent);
+    const spaces = list.includes(ORG)
+      ? (await ctx.db.collection("space").find({})).map(({ _id }) => String(_id))
+        .filter((space) => worksIn(ctx, { in: list }, space))
+      : spacesOn(list);
+    const can = new Set((rolesOf(ctx).editor ?? []).filter((verb) => verb !== "manage"));
+    return await walk(
+      new Map(spaces.map((space) => [`space:${space}`, can])),
+      new Map(spaces.map((space) => [space, { can }])),
+      ctx,
+    );
+  });
+
+/** `reach`, and what those in `frontier` are members of, with at most what each is allowed. */
+async function walk(
+  frontier: Map<string, Set<Verb>>,
+  reach: Reach,
+  ctx: ReadContext,
+): Promise<Reach> {
   const roles = rolesOf(ctx);
   const members = ctx.db.collection<Member>("member");
-  const reach: Reach = new Map();
   const now = new Date().toISOString();
-  let frontier = new Map<string, Set<Verb>>([[key, new Set<Verb>(["read", "write", "manage"])]]);
   for (let depth = 0; frontier.size && depth < 8; depth++) {
     const keys = [...frontier.keys()];
     const found = await members.find(
@@ -181,11 +205,32 @@ export async function orgRoleOf(actor: Actor, ctx: ReadContext): Promise<OrgRole
 }
 
 /** Everything in the org, every verb: what its owners, admins and staff reach. */
-async function everything(ctx: ReadContext): Promise<Reach> {
+async function everything(ctx: ReadContext, mine?: string): Promise<Reach> {
   const spaces = await ctx.db.collection("space").find({});
-  const reach: Reach = new Map(spaces.map((s) => [String(s._id), { can: new Set(ALL) }]));
+  const reach: Reach = new Map(
+    spaces.map(({ _id }) => [_id, { can: new Set(ALL), ...(_id === mine ? { own: true } : {}) }]),
+  );
   reach.set(ORG, { can: new Set(ALL) });
+  reach.set(GUESTS, { can: new Set(ALL) });
   return reach;
+}
+
+/** What `reach` has of spaces themselves, not of documents, the org, nor what only the public reads. */
+const inSpaces = (reach: Reach): Reached[] =>
+  [...reach].filter(([key, held]) => !held.on && !held.open && !isAll(key))
+    .map(([, held]) => held);
+
+/**
+ * What all the org's spaces see, for someone in one of them (`reach`), or in the org (`role`):
+ * its people work on it, guests only read what's open to them too.
+ */
+function seeingAll(reach: Reach, kind: string, role?: OrgRole): void {
+  const works: Verb[] = kind === "person" ? ["read", "write"] : ["read"];
+  if (role === "guest") return void reach.set(GUESTS, { can: READS });
+  // Anyone who signs in has a Personal space: that alone isn't being among the org's people.
+  if (!role && !inSpaces(reach).some((held) => !held.own)) return;
+  reach.set(ORG, { can: new Set(works), ...(role ? {} : { things: true }) });
+  reach.set(GUESTS, { can: new Set(works) });
 }
 
 /**
@@ -201,6 +246,13 @@ export function reachOf(actor: Actor, ctx: ReadContext): Promise<Reach> {
   });
 }
 
+/** What whoever `actor` works for reaches themselves, wherever the work is (themselves, when it's nobody's). */
+export const reachBehind = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
+  reachOf(
+    { ...(principalOf(actor) ?? actor), in: undefined, outside: outsideOf(actor) } as Actor,
+    ctx,
+  );
+
 /** `reach` without any Personal space, nor a document that lives in one: an outside agent's. */
 async function sharedOnly(reach: Reach, ctx: ReadContext): Promise<Reach> {
   const at = (key: string, held: Reached) => held.on ? held.home : key;
@@ -209,7 +261,9 @@ async function sharedOnly(reach: Reach, ctx: ReadContext): Promise<Reach> {
     (await ctx.db.collection("space").find({ _id: { $in: places }, kind: PERSONAL }))
       .map((s) => String(s._id)),
   );
-  return new Map([...reach].filter(([key, held]) => !personal.has(at(key, held) ?? "")));
+  return new Map(
+    [...reach].filter(([key, held]) => !isAll(key) && !personal.has(at(key, held) ?? "")),
+  );
 }
 
 /**
@@ -259,7 +313,9 @@ async function reaching(actor: Actor, ctx: ReadContext): Promise<Reach> {
   if (!narrows(actor) || where === undefined) return opened(reach, await openOf(ctx));
   const within = await narrowed(reach, where, worksFor(actor) ?? actor, actor, ctx);
   const thread = threadOf(actor);
-  const there = thread === undefined ? within : await conversed(within, docKey(CHAT, thread), ctx);
+  const there = thread === undefined
+    ? within
+    : await conversed(within, placeKey(CHAT, thread), ctx);
   return opened(there, await openOf(ctx));
 }
 
@@ -274,7 +330,7 @@ const openOf = (ctx: ReadContext): Promise<Reach> =>
     return new Map(
       open.filter((m) => !m.on && m.space !== ORG && live(m, now)).map((m) => [
         m.space,
-        { can: new Set<Verb>(["read"]) },
+        { can: READS },
       ]),
     );
   });
@@ -283,13 +339,18 @@ const openOf = (ctx: ReadContext): Promise<Reach> =>
 function opened(reach: Reach, open: Reach): Reach {
   for (const space of open.keys()) {
     const held = reach.get(space);
-    if (!held) reach.set(space, { can: new Set<Verb>(["read"]), open: true });
+    if (!held) reach.set(space, { can: READS, open: true });
     else if (!held.can.has("read")) {
       reach.set(space, { ...held, can: new Set([...held.can, "read"]) });
     }
   }
   return reach;
 }
+
+/** Whether its person said yes to this work showing at one of these places (`approved`, set by its turn). */
+export const approved = (actor: Actor | undefined, ...places: unknown[]): boolean =>
+  Array.isArray(actor?.approved) &&
+  places.some((one) => (actor.approved as unknown[]).includes(one));
 
 /** Chats: a conversation's documents (`thread`), named so in a key (`thread:t1`). */
 export const CHAT = "thread";
@@ -303,18 +364,6 @@ export const sharedWith = async (key: string, ctx: ReadContext): Promise<string[
   (await ctx.db.collection<Member>("member").find({ space: key })).filter((m) => live(m))
     .map((m) => m.member);
 
-/**
- * Whether an actor's work stays among the org's people: a person, or work for
- * one (or an agent's own), where only they are. Not a contact, the public,
- * work in a conversation shared with someone outside, nor an outside agent's.
- */
-export async function amongUs(actor: Actor, ctx: ReadContext): Promise<boolean> {
-  if (!["person", "agent"].includes(principalOf(actor)?.kind ?? actor.kind)) return false;
-  if (outsideOf(actor)) return false;
-  const thread = narrows(actor) ? threadOf(actor) : undefined;
-  return thread === undefined || !(await sharedWith(docKey(CHAT, thread), ctx)).length;
-}
-
 /** The actor a member key names (`contact:c1`, `person:ana`). */
 const actorOf = (member: string): Actor => {
   const at = member.indexOf(":");
@@ -326,18 +375,17 @@ async function theirs(outside: string[], ctx: ReadContext): Promise<Reach> {
   const each = await Promise.all(outside.map((member) => reachOf(actorOf(member), ctx)));
   const all: Reach = new Map();
   for (const [key, held] of each[0] ?? []) {
-    if (key === ORG || !each.every((r) => r.has(key))) continue;
-    const can = [...held.can].filter((verb) => each.every((r) => r.get(key)!.can.has(verb)));
-    if (can.length) all.set(key, { ...held, can: new Set(can) });
+    if (isAll(key) || !each.every((r) => r.has(key))) continue;
+    const can = each.reduce((can, r) => can.intersection(r.get(key)!.can), held.can);
+    if (can.size) all.set(key, { ...held, can });
   }
   return all;
 }
 
 /**
- * `reach`, for work in a conversation (`key`) shared on
- * its own with someone outside its space: only what they all reach too (the
- * conversation, a contact's own record, what its space lets contacts read),
- * at most as `reach` allows it. A conversation nobody outside shares stays as
+ * `reach`, for work in a conversation (`key`) shared on its own with someone outside its space:
+ * only what they all reach too (the conversation, a contact's own record, what its space lets
+ * contacts read), at most as `reach` allows it. A conversation nobody outside shares stays as
  * its space has it.
  */
 async function conversed(reach: Reach, key: string, ctx: ReadContext) {
@@ -346,8 +394,8 @@ async function conversed(reach: Reach, key: string, ctx: ReadContext) {
   const within: Reach = new Map();
   for (const [held, other] of await theirs(outside, ctx)) {
     const mine = reach.get(held) ?? (other.home ? reach.get(other.home) : undefined);
-    const can = mine ? [...other.can].filter((verb) => mine.can.has(verb)) : [];
-    if (can.length) within.set(held, { ...other, can: new Set(can) });
+    const can = mine && other.can.intersection(mine.can);
+    if (can?.size) within.set(held, { ...other, can });
   }
   return within;
 }
@@ -365,7 +413,7 @@ async function contactsRead(space: string, ctx: ReadContext): Promise<Reach> {
   return new Map(
     drawn.filter((m) => !m.on && m.space !== ORG && live(m)).map((m) => [
       m.space,
-      { can: new Set<Verb>(["read"]) },
+      { can: READS },
     ]),
   );
 }
@@ -393,6 +441,16 @@ export async function coverOf(target: string, ctx: ReadContext): Promise<Set<str
 }
 
 /**
+ * What everyone who sees something with this list reaches besides it: what each space on it
+ * does. A list that says all spaces: only what all see.
+ */
+export async function coverOfAll(list: Seen, ctx: ReadContext): Promise<Set<string>> {
+  if (list.includes(ORG)) return new Set([ORG]);
+  const each = await Promise.all(spacesOn(list).map((space) => coverOf(space, ctx)));
+  return new Set([...each[0] ?? []].filter((key) => each.every((keys) => keys.has(key))));
+}
+
+/**
  * `reach`, for work done in `space` for `principal`: only that space, and
  * what it draws on, with at most the verbs it draws on it with (its role
  * there), documents shared on their own where they live. In the
@@ -407,24 +465,42 @@ async function narrowed(
   ctx: ReadContext,
 ): Promise<Reach> {
   if (!byEvent(actor) && await personalOf(space, principal, ctx)) return reach;
-  const drawn = await reachOf({ kind: "space", id: space }, ctx);
+  const within: Reach = new Map();
+  if (spaceAt(space)) {
+    const drawn = await reachOf({ kind: "space", id: space }, ctx);
+    for (const [key, held] of reach) {
+      const at = held.on ? held.home ?? "" : key;
+      // What all spaces see, it reads (what it may change of it, its person says: rules.ts).
+      const most = isAll(key)
+        ? READS
+        : at === space
+        ? held.can
+        : drawn.get(at)?.on
+        ? undefined
+        : drawn.get(at)?.can;
+      const can = most && held.can.intersection(most);
+      // Read there only as the public does, it's no more theirs to be left out of.
+      const open = at !== space && !!drawn.get(at)?.open;
+      if (can?.size) {
+        within.set(key, {
+          ...held,
+          can,
+          ...(isAll(key) ? { things: true } : {}),
+          ...(open ? { open } : {}),
+        });
+      }
+    }
+  } else {
+    // Somewhere all spaces see, or several do: there, and what all who see it do (rules.ts).
+    const can = verbsOn(await listOf(space, ctx), reach);
+    const on = thingAt(space)?.on;
+    if (can.size) within.set(space, on ? { can, on, home: space } : { can, things: true });
+  }
   // Its person's own Personal space too, read only, wherever the work is: the person it works
   // for may ask for what's theirs anywhere (what it says of it there is theirs to answer for).
   const own = await ownPersonalOf(actor, ctx);
-  const all = new Set<Verb>(ALL);
-  const within: Reach = new Map();
-  for (const [key, held] of reach) {
-    const at = held.on ? held.home : key;
-    const can = at === space
-      ? all
-      : at !== undefined && !drawn.get(at)?.on
-      ? drawn.get(at)?.can
-      : undefined;
-    const verbs = can ? [...held.can].filter((verb) => can.has(verb)) : [];
-    if (verbs.length) within.set(key, { ...held, can: new Set(verbs) });
-  }
   if (own && reach.get(own)?.can.has("read") && !within.has(own)) {
-    within.set(own, { can: new Set<Verb>(["read"]) });
+    within.set(own, { can: READS, own: true });
   }
   return within;
 }
@@ -461,15 +537,21 @@ const worksFor = (actor: Actor): Actor | undefined =>
   (actor.for as Actor | undefined) ??
     (keyOf(actor) !== undefined ? { kind: "person", id: actor.id } : undefined);
 
+/** What an actor reaches itself: an agent, by its list; anyone else, by their memberships. */
+const mineOf = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
+  actor.kind === "agent" ? worksOf(actor.id, ctx) : membershipsOf(memberKey(actor), ctx);
+
 async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   const principal = worksFor(actor);
   // The public reads the spaces that have it as a member, those alone (not what they draw on).
   if (actor.kind === PUBLIC) return new Map(await openOf(ctx));
   if (!principal) {
-    if (actor.kind === "person" && actor.staff === true) return await everything(ctx);
+    const mine = await ownPersonalOf(actor, ctx);
     const role = await orgRoleOf(actor, ctx);
-    if (runsOrg(role)) return await everything(ctx);
-    const own = new Map(await membershipsOf(memberKey(actor), ctx));
+    if (runsOrg(role) || (actor.kind === "person" && actor.staff === true)) {
+      return await everything(ctx, mine);
+    }
+    const own = new Map(await mineOf(actor, ctx));
     // A contact reads, too, what the spaces its conversations live in let their contacts read.
     if (actor.kind === "contact") {
       const homes = new Set([...own.values()].flatMap((held) => held.home ? [held.home] : []));
@@ -479,17 +561,18 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
         }
       }
     }
+    if (mine && own.has(mine)) own.set(mine, { ...own.get(mine)!, own: true });
     // Members (finance too) see who's in the org; guests only the spaces they're in.
-    if (role === "member" || role === "finance") own.set(ORG, { can: new Set<Verb>(["read"]) });
+    if (actor.kind === "person" || actor.kind === "agent") seeingAll(own, actor.kind, role);
     return own;
   }
-  const own = await membershipsOf(memberKey(actor), ctx);
+  const own = await mineOf(actor, ctx);
   const theirs = await reachOf(principal, ctx);
   const both: Reach = new Map();
   /** `held` (one side's), with only the verbs the other side's `other` allows too. */
   const keep = (key: string, held: Reached, other: Reached | undefined) => {
-    const can = new Set([...held.can].filter((verb) => other?.can.has(verb)));
-    if (can.size) both.set(key, { ...held, can });
+    const can = other && held.can.intersection(other.can);
+    if (can?.size) both.set(key, { ...held, can, ...(other?.open ? { open: true } : {}) });
   };
   for (const [key, mine] of own) {
     // The same space or document; else a document it reaches on its own, in a space they reach.
@@ -498,6 +581,15 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   for (const [key, other] of theirs) {
     // A document they reach on its own, in a space it reaches.
     if (!own.has(key) && other.home) keep(key, other, own.get(other.home));
+  }
+  for (const [key, held] of theirs) {
+    if (held.own && both.has(key)) both.set(key, { ...both.get(key)!, own: true });
+  }
+  // What all spaces see, as their person does, with what its own places let it do.
+  const verbs = new Set(inSpaces(own).flatMap((held) => [...held.can]));
+  for (const key of [ORG, GUESTS]) {
+    const can = theirs.get(key)?.can.intersection(verbs);
+    if (can?.size) both.set(key, { can, things: true });
   }
   return both;
 }
@@ -521,9 +613,9 @@ async function housed(reach: Reach, ctx: ReadContext): Promise<Reach> {
       wanted.length === 1 ? { _id: wanted[0] } : { _id: { $in: wanted } },
     );
     for (const doc of docs) {
-      const key = docKey(on, String(doc._id));
-      const home = doc[field];
-      if (typeof home === "string") reach.set(key, { ...reach.get(key)!, home });
+      const key = placeKey(on, String(doc._id));
+      const home = livesAt(on, doc, field);
+      if (home !== undefined) reach.set(key, { ...reach.get(key)!, home });
     }
   }
   return reach;
@@ -539,25 +631,12 @@ export async function homeOf(key: string, ctx: ReadContext): Promise<string | un
   const shared = (ctx.resources.shared ?? {}) as Record<string, { field?: string }>;
   if (at < 1 || !Object.hasOwn(shared, on)) return undefined;
   const doc = await ctx.db.collection(on).findOne({ _id: id });
-  const home = doc?.[shared[on].field ?? "in"];
-  return typeof home === "string" ? home : undefined;
+  return doc ? livesAt(on, doc, shared[on].field ?? "in") : undefined;
 }
 
-/** Lists made of a reach, by verb and kind: a reach is kept, so they're made once each. */
-const listed = new WeakMap<Reach, Map<string, readonly string[]>>();
-
-/** The spaces (or documents) reached where `verb` is allowed. Shared: never change it. */
-export const where = (reach: Reach, verb: Verb, on?: string): string[] => {
-  let lists = listed.get(reach);
-  if (!lists) listed.set(reach, lists = new Map());
-  const key = `${verb}\u0000${on ?? ""}`;
-  let found = lists.get(key);
-  if (!found) {
-    found = Object.freeze(
-      [...reach].filter(([, r]) => r.can.has(verb) && (on === undefined ? !r.on : r.on === on))
-        .map(([space]) => on === undefined ? space : space.slice(on.length + 1)),
-    );
-    lists.set(key, found);
-  }
-  return found as string[];
-};
+/** Where a document is, and what's part of it: the space it says, or its list's place. */
+function livesAt(on: string, doc: Record<string, unknown>, field = "in") {
+  const home = doc[field];
+  if (Array.isArray(home)) return placeOf(on, { _id: String(doc._id), in: home as string[] });
+  return typeof home === "string" ? home : undefined;
+}
