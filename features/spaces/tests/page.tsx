@@ -5,6 +5,7 @@
 import { Window } from "happy-dom";
 import { act } from "react";
 import type { Actor, Runtime } from "../../../runtime/mod.ts";
+import { queryOf } from "../../../hosts/web/host.tsx";
 import { LazyView } from "../../../hosts/web/mod.ts";
 import { session } from "../../../hosts/web/session.ts";
 import { restand } from "../../web-shell/contract.ts";
@@ -63,7 +64,7 @@ export async function at(
   await restand((action, input) => rt.call(action, input, { actor }) as never);
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(document.body.appendChild(document.createElement("main")));
-  const query = Object.fromEntries(url.searchParams);
+  const query = queryOf(url.search) ?? {};
   // As the page says it: where they work is what the address says, else where they last were.
   const where = { path: url.pathname, query, space: query.in ?? worked ?? `personal:${who}` };
   try {

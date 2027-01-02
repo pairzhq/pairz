@@ -3,7 +3,7 @@
  * ticket from the runtime's `/connect`, which trades the cookie the runtime
  * keeps: the signed-in person, or a site visitor, let in first when the page
  * asks, `arrive`: `POST /web/<name>`), observes the web shell for the address it's at (its path, where
- * the person works, `?in=`, and its other parameters), and draws it with
+ * the person works, and its parameters, `?in=` among them), and draws it with
  * React, each part a component redrawn on its own. Where you are is the address: links are
  * followed without reloading, back and forward work, two tabs differ. A page followed to shows
  * once it's ready, the one before staying until then, with a thin bar at the top saying it's on
@@ -75,14 +75,15 @@ export type WebOptions = {
 export type Who = { kind: string; id: string };
 
 /**
- * What the shell is shown: the address, where the person works, and the
- * address's other parameters (`?tab=files`: `{ tab: "files" }`).
+ * What the shell is shown: the address, where the person works (what the
+ * address says, `?in=`, else where they last were), and the address's
+ * parameters (`?tab=files`: `{ tab: "files" }`), `in` among them.
  */
 export type Where = { path: string; space?: string; query?: Record<string, string> };
 
-/** An address's parameters, but `in` (where the person works, which `Where` says apart). */
+/** An address's parameters. */
 export function queryOf(search: string): Record<string, string> | undefined {
-  const params = [...new URLSearchParams(search)].filter(([name]) => name !== "in");
+  const params = [...new URLSearchParams(search)];
   return params.length ? Object.fromEntries(params) : undefined;
 }
 
@@ -254,18 +255,19 @@ export async function web(options: WebOptions): Promise<Client | undefined> {
   // Each page drawn at once, on its way until it's ready; the one before closes then.
   const showing = screens<Observation>((shell, going) => draw(<Part part={shell} />, going));
   const show = () => {
-    const asked = new URLSearchParams(location.search).get("in");
-    if (asked) space = asked;
     const query = queryOf(location.search);
+    // Where they work stays as they go on; the org (`*`) is where this page alone was opened from.
+    if (query?.in && query.in !== "*") space = query.in;
+    const working = query?.in || space;
     const where: Where = {
       path: location.pathname,
-      ...(space ? { space } : {}),
+      ...(working ? { space: working } : {}),
       ...(query ? { query } : {}),
     };
     // Where the page is: a space's page is in that space, any other where the person works. What
     // its Views call is done there (`in`, the work's), as the shell says (`hints.in`).
     const [kind, ...rest] = location.pathname.split("/").filter(Boolean).map(decodeURIComponent);
-    const here = kind === "space" && rest.length ? rest.join("/") : space;
+    const here = kind === "space" && rest.length ? rest.join("/") : working;
     const shell = client.observe("web.shell", where, {
       viewer: session.viewer,
       ...(here ? { actor: { ...first.actor, in: here } } : {}),
