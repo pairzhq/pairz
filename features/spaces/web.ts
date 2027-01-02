@@ -19,6 +19,7 @@ import viewOrgAbout from "./views/web/org.about.ts";
 import viewOrgOverview from "./views/web/org.overview.ts";
 import viewOrgPeople from "./views/web/org.people.ts";
 import viewOrg from "./views/web/org.ts";
+import viewSeenSpaces from "./views/web/seen.spaces.ts";
 import viewSpaceInvite from "./views/web/space.invite.ts";
 import viewSpaceNotHere from "./views/web/space.not-here.ts";
 import viewSpacePanel from "./views/web/space.panel.ts";
@@ -90,6 +91,7 @@ export const spacesWeb: Feature = defineFeature({
     "org.overview": viewOrgOverview,
     "org.people": viewOrgPeople,
     "org": viewOrg,
+    "seen.spaces": viewSeenSpaces,
     "space.invite": viewSpaceInvite,
     "space.not-here": viewSpaceNotHere,
     "space.panel": viewSpacePanel,
