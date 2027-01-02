@@ -72,10 +72,13 @@ const dir = await createRuntime({
     }),
   ],
 });
-const orgs = runtimes(async (id) => {
+const orgs = runtimes(async (id, upgrading) => {
   const org = await dir.query("org.info", { org: id });
-  return org &&
-    await createRuntime({ store: storeOf(org), features: [...app, directoryMember(dir, org)] });
+  return org && await createRuntime({
+    store: storeOf(org),
+    features: [...app, directoryMember(dir, org)],
+    upgrading,
+  });
 });
 Deno.serve(dir.fetch);
 ```

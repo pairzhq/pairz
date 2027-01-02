@@ -1074,6 +1074,11 @@
           "on": [
             "member.deleted"
           ],
+          "where": {
+            "_id": {
+              "$regex": "\\|(key|person):[^|]*$"
+            }
+          },
           "keyed": false
         }
       ],
@@ -2688,20 +2693,6 @@
               "showing": {
                 "type": "object",
                 "properties": {
-                  "at": {
-                    "type": "object",
-                    "properties": {
-                      "after": {
-                        "type": "string"
-                      },
-                      "thread": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "thread"
-                    ]
-                  },
                   "done": {
                     "type": "integer"
                   },
@@ -3566,8 +3557,19 @@
                 "type": "boolean"
               },
               "in": {
-                "type": "string",
-                "minLength": 1
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               },
               "starter": {
                 "type": "boolean"
@@ -5050,7 +5052,6 @@
             "chat.addNamedNotePersonal": {},
             "chat.addNamedPlaceholder": {},
             "chat.addNamedTitle": {},
-            "chat.addNamedTitleAll": {},
             "chat.addNamedTo": {},
             "chat.allChats": {},
             "chat.archiveThisChat": {},
@@ -5135,11 +5136,9 @@
           "words": {
             "chat.addNamed": {},
             "chat.addNamedNote": {},
-            "chat.addNamedNoteAll": {},
             "chat.addNamedNotePersonal": {},
             "chat.addNamedPlaceholder": {},
             "chat.addNamedTitle": {},
-            "chat.addNamedTitleAll": {},
             "chat.addNamedTo": {},
             "chat.allChats": {},
             "chat.archiveThisChat": {},
@@ -8703,6 +8702,11 @@
           "on": [
             "member.deleted"
           ],
+          "where": {
+            "_id": {
+              "$regex": "\\|person:[^|]*$"
+            }
+          },
           "keyed": false
         },
         {
@@ -9183,7 +9187,7 @@
               "view": "computer.space"
             },
             "env": {
-              "title": "Environments",
+              "title": "Variables",
               "view": "env.space"
             }
           },
@@ -14137,8 +14141,19 @@
             "type": "object",
             "properties": {
               "in": {
-                "type": "string",
-                "minLength": 1
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               },
               "text": {
                 "type": "string",
@@ -14382,7 +14397,7 @@
       "tools": [
         {
           "name": "append_document",
-          "summary": "Add text to the end of a document of this space (by its title or id), after a blank line. Markdown. In another space you can work in, give in (its id), or * for what all spaces see.",
+          "summary": "Add text to the end of a document of this space (by its title or id), after a blank line. Markdown.",
           "input": {
             "type": "object",
             "properties": {
@@ -14393,7 +14408,7 @@
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them), or *, all of them."
+                "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
               },
               "text": {
                 "type": "string",
@@ -14411,7 +14426,7 @@
         },
         {
           "name": "edit_document",
-          "summary": "Change part of a document of this space (by its title or id): replace text that occurs exactly once in it (old, copied exactly, with enough around it to be unique) with new text. Read it first. In another space you can work in, give in (its id), or * for what all spaces see.",
+          "summary": "Change part of a document of this space (by its title or id): replace text that occurs exactly once in it (old, copied exactly, with enough around it to be unique) with new text. Read it first.",
           "input": {
             "type": "object",
             "properties": {
@@ -14422,7 +14437,7 @@
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them), or *, all of them."
+                "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
               },
               "new": {
                 "type": "string",
@@ -14445,13 +14460,13 @@
         },
         {
           "name": "list_documents",
-          "summary": "List this space's documents, latest saved first: each one's title (a link to it), version, size, who saved it last and when, and how it opens. Read one with read_document before you change it. Only the latest 50, unless you say how many. In another space you can work in, give in (its id), or * for what all spaces see.",
+          "summary": "List this space's documents, latest saved first: each one's title (a link to it), version, size, who saved it last and when, and how it opens. Read one with read_document before you change it. Only the latest 50, unless you say how many.",
           "input": {
             "type": "object",
             "properties": {
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them), or *, all of them."
+                "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
               },
               "latest": {
                 "type": "integer",
@@ -14465,7 +14480,7 @@
         },
         {
           "name": "read_document",
-          "summary": "Read a document of this space, by its title or id: its text (Markdown), with its version and who saved it. With version, an older one, as it was then. In another space you can work in, give in (its id), or * for what all spaces see.",
+          "summary": "Read a document of this space, by its title or id: its text (Markdown), with its version and who saved it. With version, an older one, as it was then.",
           "input": {
             "type": "object",
             "properties": {
@@ -14476,7 +14491,7 @@
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them), or *, all of them."
+                "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
               },
               "version": {
                 "type": "integer",
@@ -14493,7 +14508,7 @@
         },
         {
           "name": "write_document",
-          "summary": "Make a new document in this space (title and text), or, naming one with document, replace its whole text (and title, if given). To change part of one, prefer edit_document or append_document: they keep what others wrote. Markdown. In another space you can work in, give in (its id), or * for what all spaces see.",
+          "summary": "Make a new document in this space (title and text), or, naming one with document, replace its whole text (and title, if given). To change part of one, prefer edit_document or append_document: they keep what others wrote. Markdown.",
           "input": {
             "type": "object",
             "properties": {
@@ -14503,7 +14518,7 @@
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them), or *, all of them."
+                "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
               },
               "text": {
                 "type": "string",
@@ -14572,19 +14587,19 @@
           },
           "tools": {
             "append_document": {
-              "description": "Add text to the end of a document of this space (by its title or id), after a blank line. Markdown. In another space you can work in, give in (its id), or * for what all spaces see."
+              "description": "Add text to the end of a document of this space (by its title or id), after a blank line. Markdown."
             },
             "edit_document": {
-              "description": "Change part of a document of this space (by its title or id): replace text that occurs exactly once in it (old, copied exactly, with enough around it to be unique) with new text. Read it first. In another space you can work in, give in (its id), or * for what all spaces see."
+              "description": "Change part of a document of this space (by its title or id): replace text that occurs exactly once in it (old, copied exactly, with enough around it to be unique) with new text. Read it first."
             },
             "list_documents": {
-              "description": "List this space's documents, latest saved first: each one's title (a link to it), version, size, who saved it last and when, and how it opens. Read one with read_document before you change it. Only the latest 50, unless you say how many. In another space you can work in, give in (its id), or * for what all spaces see."
+              "description": "List this space's documents, latest saved first: each one's title (a link to it), version, size, who saved it last and when, and how it opens. Read one with read_document before you change it. Only the latest 50, unless you say how many."
             },
             "read_document": {
-              "description": "Read a document of this space, by its title or id: its text (Markdown), with its version and who saved it. With version, an older one, as it was then. In another space you can work in, give in (its id), or * for what all spaces see."
+              "description": "Read a document of this space, by its title or id: its text (Markdown), with its version and who saved it. With version, an older one, as it was then."
             },
             "write_document": {
-              "description": "Make a new document in this space (title and text), or, naming one with document, replace its whole text (and title, if given). To change part of one, prefer edit_document or append_document: they keep what others wrote. Markdown. In another space you can work in, give in (its id), or * for what all spaces see."
+              "description": "Make a new document in this space (title and text), or, naming one with document, replace its whole text (and title, if given). To change part of one, prefer edit_document or append_document: they keep what others wrote. Markdown."
             }
           }
         },
@@ -22027,19 +22042,8 @@
           "helper": "inPerson"
         },
         {
-          "name": "plugin.upgradeSeen",
-          "summary": "Makes what each space had of the org's plugins that space's own install",
-          "input": {
-            "type": "object",
-            "additionalProperties": false
-          },
-          "recorded": true,
-          "private": [],
-          "internal": true
-        },
-        {
-          "name": "plugin.upgradeWorkflows",
-          "summary": "Keeps what plugins made as nobody's change, once workflows have their name",
+          "name": "plugin.upgradeInstalls",
+          "summary": "Brings what was installed before to workflows' name and to who has it, as a list",
           "input": {
             "type": "object",
             "additionalProperties": false
@@ -23186,6 +23190,7 @@
             "event",
             "in",
             "key",
+            "last",
             "message",
             "note",
             "outcome",
@@ -23258,6 +23263,9 @@
               "key": {
                 "type": "string"
               },
+              "last": {
+                "type": "boolean"
+              },
               "message": {
                 "type": "string"
               },
@@ -23311,7 +23319,15 @@
             [
               "routine",
               "key"
-            ]
+            ],
+            {
+              "fields": [
+                "routine"
+              ],
+              "where": {
+                "last": true
+              }
+            }
           ],
           "queries": []
         }
@@ -23353,8 +23369,19 @@
                 "maxLength": 120
               },
               "in": {
-                "type": "string",
-                "minLength": 1
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               },
               "name": {
                 "type": "string",
@@ -23764,8 +23791,19 @@
                 "type": "boolean"
               },
               "in": {
-                "type": "string",
-                "minLength": 1
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               }
             },
             "required": [
@@ -23931,6 +23969,18 @@
             "maintenance": "no"
           },
           "helper": "people"
+        },
+        {
+          "name": "routine.upgradeLast",
+          "summary": "Marks the latest run of each routine from before, in each place it ran",
+          "input": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "recorded": true,
+          "private": [],
+          "internal": true
         }
       ],
       "tools": [
@@ -24204,6 +24254,10 @@
         },
         {
           "name": "routine.form",
+          "place": "web"
+        },
+        {
+          "name": "routine.has",
           "place": "web"
         },
         {
@@ -24509,8 +24563,19 @@
                 "maxItems": 200
               },
               "in": {
-                "type": "string",
-                "minLength": 1
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               },
               "instructions": {
                 "type": "string",
@@ -26216,6 +26281,17 @@
           "private": [],
           "atomic": true,
           "internal": true
+        },
+        {
+          "name": "space.several",
+          "summary": "Whether the org has more than one shared space in use",
+          "input": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
+          "internal": true
         }
       ],
       "tools": [
@@ -27250,7 +27326,19 @@
                 "maxLength": 16
               },
               "in": {
-                "type": "string"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               },
               "instructions": {
                 "type": "string"
@@ -33476,26 +33564,326 @@
             "columnActions.title": {},
             "columnActions.uses": {},
             "columnActions.waiting": {},
+            "documents.aDocument": {},
+            "documents.allSpaces": {},
+            "documents.allVersions": {},
+            "documents.alsoHere": {},
+            "documents.and": {},
+            "documents.andOthers": {},
+            "documents.archived": {},
+            "documents.asItRead": {},
+            "documents.askAgent": {},
+            "documents.atMost": {},
+            "documents.atVersion": {},
+            "documents.back": {},
+            "documents.bold": {},
+            "documents.both": {},
+            "documents.bothFirst": {},
+            "documents.bothTitle": {},
+            "documents.bothTitles": {},
+            "documents.brief": {},
+            "documents.briefText": {},
+            "documents.briefTitle": {},
+            "documents.bringBack": {},
+            "documents.broughtBack": {},
+            "documents.bullets": {},
+            "documents.cancel": {},
+            "documents.changesFrom": {},
+            "documents.checklist": {},
+            "documents.chosen": {},
+            "documents.clashAbout": {},
+            "documents.clashKeep": {},
+            "documents.clashNear": {},
+            "documents.clashOf": {},
+            "documents.clashTitle": {},
+            "documents.code": {},
+            "documents.codeBlock": {},
+            "documents.copyLink": {},
+            "documents.copyMarkdown": {},
+            "documents.copyThem": {},
+            "documents.create": {},
+            "documents.createTitle": {},
+            "documents.createUntitled": {},
+            "documents.decision": {},
+            "documents.decisionText": {},
+            "documents.decisionTitle": {},
+            "documents.deleteAbout": {},
+            "documents.deleteAsk": {},
+            "documents.deleteDocument": {},
+            "documents.deleteMenu": {},
+            "documents.deleteNamed": {},
+            "documents.deleteNamedMenu": {},
+            "documents.discard": {},
+            "documents.discardThem": {},
+            "documents.documentField": {},
+            "documents.download": {},
+            "documents.draftBack": {},
+            "documents.draftLeft": {},
+            "documents.edit": {},
+            "documents.editFirst": {},
+            "documents.editingNow": {},
+            "documents.editingToo": {},
+            "documents.editorsAdd": {},
+            "documents.emptyAbout": {},
+            "documents.emptyTitle": {},
+            "documents.formatting": {},
+            "documents.goHome": {},
+            "documents.gone": {},
+            "documents.hadDraft": {},
+            "documents.hasItOpen": {},
+            "documents.headingTool": {},
+            "documents.headings": {},
+            "documents.hereEditing": {},
+            "documents.history": {},
+            "documents.historyAbout": {},
+            "documents.howAppended": {},
+            "documents.howEdited": {},
+            "documents.howMade": {},
+            "documents.howMerged": {},
+            "documents.howRenamed": {},
+            "documents.howRenamedFrom": {},
+            "documents.howRestored": {},
+            "documents.howSaved": {},
+            "documents.howShown": {},
+            "documents.howWrote": {},
+            "documents.indent": {},
+            "documents.intro": {},
+            "documents.introOrg": {},
+            "documents.isEditing": {},
+            "documents.italic": {},
+            "documents.itsSpace": {},
+            "documents.keepIt": {},
+            "documents.keepMine": {},
+            "documents.keepMineAbout": {},
+            "documents.linesChanged": {},
+            "documents.link": {},
+            "documents.linkCopied": {},
+            "documents.linkKeys": {},
+            "documents.madeBy": {},
+            "documents.makingIt": {},
+            "documents.meeting": {},
+            "documents.meetingText": {},
+            "documents.mergeByHand": {},
+            "documents.mergeByHandAbout": {},
+            "documents.merged": {},
+            "documents.mergedWith": {},
+            "documents.more": {},
+            "documents.nameLater": {},
+            "documents.newDocument": {},
+            "documents.newIn": {},
+            "documents.newMenu": {},
+            "documents.newName": {},
+            "documents.newTitle": {},
+            "documents.noClashes": {},
+            "documents.noMatch": {},
+            "documents.noSuch": {},
+            "documents.noTextChanges": {},
+            "documents.notHere": {},
+            "documents.notHereAbout": {},
+            "documents.notSaved": {},
+            "documents.nothingToSave": {},
+            "documents.nothingYet": {},
+            "documents.now": {},
+            "documents.numbers": {},
+            "documents.onlyRead": {},
+            "documents.onlyTitles": {},
+            "documents.open": {},
+            "documents.orgDocuments": {},
+            "documents.outdent": {},
+            "documents.ownLines": {},
+            "documents.plainText": {},
+            "documents.plan": {},
+            "documents.planText": {},
+            "documents.planTitle": {},
+            "documents.preview": {},
+            "documents.putAside": {},
+            "documents.quote": {},
+            "documents.renameAbout": {},
+            "documents.renameAsk": {},
+            "documents.renameMenu": {},
+            "documents.renameNamed": {},
+            "documents.renameTo": {},
+            "documents.restoreAbout": {},
+            "documents.restoreAsk": {},
+            "documents.restoreIt": {},
+            "documents.restoreThis": {},
+            "documents.save": {},
+            "documents.saveKeys": {},
+            "documents.saveMerge": {},
+            "documents.saved": {},
+            "documents.savedByOther": {},
+            "documents.savedVersion": {},
+            "documents.savedWhile": {},
+            "documents.saving": {},
+            "documents.search": {},
+            "documents.searchAll": {},
+            "documents.searchCount": {},
+            "documents.settleNow": {},
+            "documents.settledOf": {},
+            "documents.shortcuts": {},
+            "documents.shortcutsNote": {},
+            "documents.show": {},
+            "documents.showOlder": {},
+            "documents.sinceVersion": {},
+            "documents.spaceArchived": {},
+            "documents.spaceDocuments": {},
+            "documents.split": {},
+            "documents.startFrom": {},
+            "documents.startWriting": {},
+            "documents.stepAdded": {},
+            "documents.stepAdding": {},
+            "documents.stepEdited": {},
+            "documents.stepEditing": {},
+            "documents.stepGone": {},
+            "documents.stepListed": {},
+            "documents.stepListedNone": {},
+            "documents.stepListing": {},
+            "documents.stepMade": {},
+            "documents.stepRead": {},
+            "documents.stepReading": {},
+            "documents.stepRewriting": {},
+            "documents.stepRewrote": {},
+            "documents.stepUnchanged": {},
+            "documents.stepUnfinished": {},
+            "documents.stepWriting": {},
+            "documents.strike": {},
             "documents.tab": {},
+            "documents.tabAbout": {},
+            "documents.takeTheirs": {},
+            "documents.takeTheirsAbout": {},
+            "documents.takenOut": {},
+            "documents.theChanges": {},
+            "documents.theOrg": {},
+            "documents.theOrgHere": {},
+            "documents.theTitle": {},
+            "documents.theirTitle": {},
+            "documents.thisDocument": {},
+            "documents.thisMore": {},
+            "documents.thisSpace": {},
+            "documents.thisSpaceTitle": {},
+            "documents.title": {},
+            "documents.titleChanged": {},
+            "documents.titleKeep": {},
+            "documents.titleToo": {},
+            "documents.toChoose": {},
+            "documents.toSave": {},
+            "documents.tookTheirs": {},
+            "documents.tryAgain": {},
+            "documents.unchanged": {},
+            "documents.unsaved": {},
+            "documents.untitled": {},
+            "documents.useLines": {},
+            "documents.useTheirs": {},
+            "documents.useYours": {},
+            "documents.version": {},
+            "documents.versionGone": {},
+            "documents.versions": {},
+            "documents.versionsList": {},
+            "documents.viewOnly": {},
+            "documents.wasEmpty": {},
+            "documents.whatChanged": {},
+            "documents.whatTheyChanged": {},
+            "documents.whatWhoChanged": {},
+            "documents.whatYouChanged": {},
+            "documents.whichChanges": {},
+            "documents.whoFor": {},
+            "documents.whose": {},
+            "documents.whoseChanges": {},
+            "documents.willClash": {},
+            "documents.willMerge": {},
+            "documents.wordsCount": {},
+            "documents.write": {},
+            "documents.writeIt": {},
+            "documents.you": {},
+            "documents.youStart": {},
+            "documents.yourChanges": {},
+            "documents.yourOwn": {},
+            "documents.yourTitle": {},
+            "documents.yours": {},
+            "documents.yoursTheirs": {},
+            "workflows.aboutHint": {},
+            "workflows.add": {},
+            "workflows.addAbout": {},
+            "workflows.addCard": {},
+            "workflows.addCardDescription": {},
+            "workflows.addCardTo": {},
+            "workflows.addColumn": {},
+            "workflows.addDescription": {},
             "workflows.addField": {},
+            "workflows.addLabels": {},
             "workflows.addOption": {},
+            "workflows.addThisColumn": {},
+            "workflows.addTo": {},
+            "workflows.added": {},
+            "workflows.addedColumn": {},
             "workflows.addingCard": {},
+            "workflows.agentHint": {},
+            "workflows.agents": {},
+            "workflows.allSpaces": {},
+            "workflows.andYou": {},
+            "workflows.archive": {},
+            "workflows.archived": {},
+            "workflows.archivedAbout": {},
+            "workflows.archivedCount": {},
             "workflows.asTheir": {},
             "workflows.board": {},
             "workflows.bringBack": {},
             "workflows.cancel": {},
             "workflows.card": {},
+            "workflows.cardDescription": {},
+            "workflows.cardMore": {},
+            "workflows.cardTitle": {},
             "workflows.cards": {},
+            "workflows.cardsCount": {},
+            "workflows.cardsMany": {},
             "workflows.cardsOf": {},
             "workflows.cardsOfAny": {},
+            "workflows.cardsPart": {},
+            "workflows.cardsShown": {},
+            "workflows.changeLabels": {},
+            "workflows.changedBy": {},
             "workflows.changingCard": {},
             "workflows.changingWorkflow": {},
             "workflows.checkbox": {},
             "workflows.choice": {},
+            "workflows.clear": {},
+            "workflows.clearDue": {},
             "workflows.clearValue": {},
             "workflows.close": {},
+            "workflows.column": {},
             "workflows.columnName": {},
+            "workflows.columnSaid": {},
+            "workflows.copyLink": {},
+            "workflows.create": {},
+            "workflows.createCard": {},
+            "workflows.createsIt": {},
             "workflows.date": {},
+            "workflows.deleteAbout": {},
+            "workflows.deleteAsk": {},
+            "workflows.deleteCard": {},
+            "workflows.deleteCardAsk": {},
+            "workflows.deleteCards": {},
+            "workflows.deleteGone": {},
+            "workflows.deleteMenu": {},
+            "workflows.deleteNamed": {},
+            "workflows.deleteNone": {},
+            "workflows.deleteOthers": {},
+            "workflows.deleteWorkflow": {},
+            "workflows.described": {},
+            "workflows.description": {},
+            "workflows.descriptionHint": {},
+            "workflows.dismiss": {},
+            "workflows.doneCount": {},
+            "workflows.down": {},
+            "workflows.due": {},
+            "workflows.dueDate": {},
+            "workflows.dueIn": {},
+            "workflows.dueToday": {},
+            "workflows.editDescription": {},
+            "workflows.editorsMake": {},
+            "workflows.emptyAbout": {},
+            "workflows.emptyTitle": {},
+            "workflows.failed": {},
             "workflows.fieldHolds": {},
             "workflows.fieldMany": {},
             "workflows.fieldName": {},
@@ -33505,43 +33893,118 @@
             "workflows.fieldRequiredFirst": {},
             "workflows.fields": {},
             "workflows.fieldsAbout": {},
+            "workflows.filterBoard": {},
+            "workflows.filterCards": {},
+            "workflows.filterWords": {},
             "workflows.findCard": {},
             "workflows.findCardFor": {},
+            "workflows.findColumn": {},
+            "workflows.findHere": {},
+            "workflows.findLabel": {},
+            "workflows.findOrMake": {},
+            "workflows.findSomeone": {},
             "workflows.findSpace": {},
+            "workflows.fold": {},
             "workflows.foundNone": {},
+            "workflows.goBottom": {},
+            "workflows.goHome": {},
+            "workflows.goTop": {},
+            "workflows.howItWorks": {},
             "workflows.inUse": {},
             "workflows.inUseConfirm": {},
             "workflows.inUseKeep": {},
+            "workflows.intro": {},
+            "workflows.isArchived": {},
+            "workflows.keysAbout": {},
+            "workflows.label": {},
+            "workflows.labels": {},
+            "workflows.left": {},
             "workflows.link": {},
             "workflows.linkedFrom": {},
+            "workflows.lookedAt": {},
+            "workflows.lookedAtMany": {},
             "workflows.lookingAtWorkflows": {},
+            "workflows.madeBy": {},
+            "workflows.madeWorkflow": {},
+            "workflows.makeLabel": {},
+            "workflows.makeNamed": {},
+            "workflows.makeOne": {},
+            "workflows.makeWorkflow": {},
             "workflows.makingWorkflow": {},
+            "workflows.more": {},
             "workflows.moreSpaces": {},
+            "workflows.moveAndRemove": {},
             "workflows.moveDown": {},
+            "workflows.moveTitle": {},
+            "workflows.moveTo": {},
             "workflows.moveUp": {},
+            "workflows.moved": {},
             "workflows.movingCard": {},
+            "workflows.myWorkflow": {},
             "workflows.nameNeeded": {},
             "workflows.needed": {},
+            "workflows.newCard": {},
+            "workflows.newCardHere": {},
+            "workflows.newCardIn": {},
+            "workflows.newColumnName": {},
+            "workflows.newSeenAbout": {},
+            "workflows.newWorkflow": {},
+            "workflows.newWorkflowIn": {},
+            "workflows.newWorkflowMenu": {},
             "workflows.no": {},
+            "workflows.noAnswer": {},
             "workflows.noCards": {},
+            "workflows.noCardsYet": {},
+            "workflows.noDescription": {},
             "workflows.noFields": {},
+            "workflows.noMatches": {},
+            "workflows.noSuch": {},
             "workflows.noValue": {},
+            "workflows.nobody": {},
+            "workflows.nobodyCalled": {},
+            "workflows.notHere": {},
+            "workflows.notHereAbout": {},
             "workflows.notLink": {},
             "workflows.notNumber": {},
+            "workflows.nothingToPreview": {},
             "workflows.number": {},
             "workflows.oldChoice": {},
+            "workflows.open": {},
             "workflows.openLink": {},
+            "workflows.openPage": {},
             "workflows.optionNeeded": {},
             "workflows.optionNumber": {},
             "workflows.options": {},
+            "workflows.org": {},
+            "workflows.orgWorkflows": {},
+            "workflows.outcome": {},
+            "workflows.overdue": {},
+            "workflows.overdueBy": {},
+            "workflows.ownedBy": {},
+            "workflows.owner": {},
             "workflows.ownerLeft": {},
+            "workflows.owners": {},
+            "workflows.people": {},
+            "workflows.pickedUp": {},
+            "workflows.preview": {},
+            "workflows.quickKeys": {},
+            "workflows.readWorkflow": {},
             "workflows.readingWorkflow": {},
+            "workflows.removeCards": {},
+            "workflows.removeColumn": {},
+            "workflows.removeColumnMenu": {},
+            "workflows.removeNamed": {},
             "workflows.rename": {},
+            "workflows.restore": {},
+            "workflows.right": {},
             "workflows.save": {},
+            "workflows.saves": {},
+            "workflows.savesMarkdown": {},
             "workflows.seenBy": {},
             "workflows.setup": {},
             "workflows.setupColumns": {},
             "workflows.setupColumnsAbout": {},
+            "workflows.setupColumnsShared": {},
             "workflows.setupDelete": {},
             "workflows.setupDeleteAbout": {},
             "workflows.setupDeleteButton": {},
@@ -33549,8 +34012,12 @@
             "workflows.setupRead": {},
             "workflows.setupSeen": {},
             "workflows.setupSeenAbout": {},
+            "workflows.show": {},
             "workflows.showOlder": {},
+            "workflows.shownOf": {},
             "workflows.space": {},
+            "workflows.spaceWorkflow": {},
+            "workflows.spaceWorkflows": {},
             "workflows.spaces": {},
             "workflows.stageBacklog": {},
             "workflows.stageBlocked": {},
@@ -33559,26 +34026,61 @@
             "workflows.stageOf": {},
             "workflows.stageReview": {},
             "workflows.stageTodo": {},
+            "workflows.startsWith": {},
             "workflows.tab": {},
+            "workflows.tabAbout": {},
+            "workflows.takeIt": {},
             "workflows.takeOff": {},
             "workflows.takenOff": {},
             "workflows.takenOffAbout": {},
+            "workflows.teachAgents": {},
+            "workflows.teachOutcome": {},
+            "workflows.teachOutcomeAbout": {},
+            "workflows.teachOwner": {},
+            "workflows.teachOwnerAbout": {},
             "workflows.text": {},
+            "workflows.theApp": {},
+            "workflows.theOrg": {},
             "workflows.thisField": {},
             "workflows.thisOption": {},
+            "workflows.thisSpace": {},
+            "workflows.thisSpaceTitle": {},
+            "workflows.thisWorkflow": {},
+            "workflows.title": {},
+            "workflows.titleIn": {},
+            "workflows.toBottom": {},
+            "workflows.toTop": {},
+            "workflows.today": {},
+            "workflows.tomorrow": {},
+            "workflows.typeLabel": {},
+            "workflows.typeName": {},
+            "workflows.typeTitle": {},
             "workflows.unseenCard": {},
             "workflows.unseenCards": {},
             "workflows.unseenWorkflow": {},
+            "workflows.up": {},
+            "workflows.wasDue": {},
             "workflows.watch": {},
             "workflows.watchAbout": {},
             "workflows.watchNone": {},
             "workflows.watching": {},
+            "workflows.whereCards": {},
+            "workflows.whereItIs": {},
+            "workflows.whichWorkflow": {},
             "workflows.whose": {},
             "workflows.whoseAll": {},
             "workflows.whoseFirst": {},
             "workflows.whoseNone": {},
+            "workflows.workflowExample": {},
+            "workflows.workflowFor": {},
+            "workflows.workflowForHint": {},
+            "workflows.workflowName": {},
             "workflows.workingOnWorkflow": {},
-            "workflows.yes": {}
+            "workflows.write": {},
+            "workflows.writeOrPreview": {},
+            "workflows.yes": {},
+            "workflows.yesterday": {},
+            "workflows.you": {}
           }
         },
         "reads": []
@@ -34038,6 +34540,35 @@
                 },
                 "required": [
                   "lists"
+                ],
+                "additionalProperties": false
+              },
+              "callers": {
+                "person": "yes",
+                "agent": "yes",
+                "contact": "no",
+                "anonymous": "no",
+                "key": "yes",
+                "routine": "yes",
+                "maintenance": "no"
+              },
+              "helper": "people"
+            },
+            {
+              "name": "spaces",
+              "summary": "The spaces that see workflows, by name, for who sees their every card",
+              "input": {
+                "type": "object",
+                "properties": {
+                  "workflows": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "workflows"
                 ],
                 "additionalProperties": false
               },
@@ -34833,8 +35364,19 @@
                 }
               },
               "in": {
-                "type": "string",
-                "minLength": 1
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
               },
               "name": {
                 "maxLength": 80,
@@ -34947,6 +35489,28 @@
           "private": [],
           "atomic": true,
           "as": "workflows",
+          "internal": true
+        },
+        {
+          "name": "workflow.spaces",
+          "summary": "Names the spaces that see workflows, to who sees their every card",
+          "input": {
+            "type": "object",
+            "properties": {
+              "workflows": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "workflows"
+            ],
+            "additionalProperties": false
+          },
+          "recorded": false,
+          "private": [],
           "internal": true
         },
         {
@@ -35114,13 +35678,13 @@
       "tools": [
         {
           "name": "create_card",
-          "summary": "Add a card to a workflow in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The workflow is the space's first unless you name one; the column, its first. The card is this space's, unless the workflow's other spaces have a part in it: say them in for. read_workflow says which fields of its own the workflow has. In another space you can work in, give in (its id).",
+          "summary": "Add a card to a workflow in this space (its first, unless you name one): one real outcome, with its owner, what done looks like and any blocker in its description, and an honest column (the first, unless you say). It's this space's, unless others that see the workflow have a part in it: say them in for. read_workflow says which fields of its own the workflow has.",
           "input": {
             "type": "object",
             "properties": {
               "assignee": {
                 "type": "string",
-                "description": "Who owns it: me (you), an agent's name, or a person's name or email."
+                "description": "me (you), an agent's name, or a person's name or email."
               },
               "at": {
                 "type": "string",
@@ -35128,15 +35692,15 @@
                   "bottom",
                   "top"
                 ],
-                "description": "Where in the column (by default the bottom, or a finished column's top)."
+                "description": "By default the bottom, or a finished column's top."
               },
               "column": {
                 "type": "string",
-                "description": "The column's name or id."
+                "description": "Its name or id."
               },
               "description": {
                 "type": "string",
-                "description": "Markdown: the outcome, how we'll know it's done, any blocker."
+                "description": "Markdown."
               },
               "due": {
                 "type": "string",
@@ -35166,18 +35730,18 @@
                     }
                   ]
                 },
-                "description": "The workflow's own fields, by name, a choice by its option's, a card by its title or id: {\"Pages\": 12, \"Size\": \"Small\", \"Needs\": [\"Saved cards\"]}."
+                "description": "By name; a choice by its option's, a card by its title or id: {\"Pages\": 12, \"Size\": \"Small\", \"Needs\": [\"Saved cards\"]}."
               },
               "for": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "The spaces it's for, by name or id, or all, among those that see the workflow."
+                "description": "The spaces it's for, by name or id, or all."
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               },
               "labels": {
                 "type": "array",
@@ -35194,7 +35758,7 @@
               },
               "workflow": {
                 "type": "string",
-                "description": "The workflow's name or id."
+                "description": "Its name or id."
               }
             },
             "required": [
@@ -35206,7 +35770,7 @@
         },
         {
           "name": "create_workflow",
-          "summary": "Make a workflow in this space: columns that cards go through, shown as a board, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id).",
+          "summary": "Make a workflow in this space: columns that cards go through, shown as a board, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give it fields for what every card should say (a link, a number, a choice…).",
           "input": {
             "type": "object",
             "properties": {
@@ -35230,7 +35794,7 @@
                         "review",
                         "todo"
                       ],
-                      "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                      "description": "What its cards are, whatever its name: \"Lab work\" is doing."
                     }
                   },
                   "required": [
@@ -35239,7 +35803,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "Its columns, left to right (only if the usual ones don't fit)."
+                "description": "Left to right, if the usual ones don't fit."
               },
               "description": {
                 "type": "string",
@@ -35252,7 +35816,7 @@
                   "properties": {
                     "many": {
                       "type": "boolean",
-                      "description": "A card field's: it points to several cards (the epic is one; what it needs may be many)."
+                      "description": "A card field's: it points to several."
                     },
                     "name": {
                       "type": "string",
@@ -35264,11 +35828,11 @@
                       "items": {
                         "type": "string"
                       },
-                      "description": "A choice's options, by name."
+                      "description": "A choice's."
                     },
                     "required": {
                       "type": "boolean",
-                      "description": "A card needs it filled in to leave the first column."
+                      "description": "Needed to leave the first column."
                     },
                     "type": {
                       "type": "string",
@@ -35281,7 +35845,7 @@
                         "number",
                         "text"
                       ],
-                      "description": "What it holds."
+                      "description": "What a workflow's own field holds."
                     }
                   },
                   "required": [
@@ -35294,7 +35858,7 @@
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               },
               "name": {
                 "type": "string",
@@ -35311,13 +35875,13 @@
         },
         {
           "name": "list_workflows",
-          "summary": "List the workflows in this conversation's space (a workflow is columns that cards go through; its board shows them): each one's name, link, who else sees it, and how many of this space's cards are in each column (50+: that many and older ones). Read one with read_workflow. In another space you can work in, give in (its id).",
+          "summary": "List this space's workflows (columns that cards go through, shown as a board): each one's name, link, who else sees it, and how many of this space's cards are in each column (50+: that many, and older ones). read_workflow reads one.",
           "input": {
             "type": "object",
             "properties": {
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               }
             },
             "additionalProperties": false
@@ -35326,7 +35890,7 @@
         },
         {
           "name": "move_card",
-          "summary": "Move a card in this space (by its id from read_workflow, or its title) to a column of its workflow, by the column's name or id: when its state changes, not later. At the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: read_workflow says which. In another space you can work in, give in (its id).",
+          "summary": "Move a card in this space to a column of its workflow when its state changes, not later. It goes to the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: read_workflow says which.",
           "input": {
             "type": "object",
             "properties": {
@@ -35339,19 +35903,19 @@
               },
               "card": {
                 "type": "string",
-                "description": "Its id, or its title."
+                "description": "Its id (from read_workflow), or its title."
               },
               "column": {
                 "type": "string",
-                "description": "The column's name or id."
+                "description": "Its name or id."
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               },
               "workflow": {
                 "type": "string",
-                "description": "The workflow's name or id, if the title is on several."
+                "description": "Its name or id, if the title is on several."
               }
             },
             "required": [
@@ -35364,21 +35928,21 @@
         },
         {
           "name": "read_workflow",
-          "summary": "Read a workflow in this space, its board (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. A finished column has its latest on top. Read it before you change it. With card, that card alone: all it says, and the cards it points to or that point to it. In another space you can work in, give in (its id).",
+          "summary": "Read a workflow in this space (its first, unless you name one): its own fields; its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description; and which columns start work when a card enters them. A finished column has its latest on top. Read it before you change it. With card, that card alone: all it says, the cards it points to and those that point to it.",
           "input": {
             "type": "object",
             "properties": {
               "card": {
                 "type": "string",
-                "description": "One card, by its id or title, whole: nothing else of the workflow."
+                "description": "Its id or title."
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               },
               "latest": {
                 "type": "integer",
-                "description": "How many of the latest cards of a finished column: 50, unless given.",
+                "description": "How many of a finished column's latest: 50, unless given.",
                 "minimum": 1
               },
               "workflow": {
@@ -35392,7 +35956,7 @@
         },
         {
           "name": "update_card",
-          "summary": "Change a card in this space (by its id from read_workflow, or its title): its title, description, assignee, labels (the whole set), due date, the workflow's own fields, or the spaces it's for. An empty value, or null, clears one. Moving it is move_card. In another space you can work in, give in (its id).",
+          "summary": "Change a card in this space: its title, description, assignee, labels, due date, the workflow's own fields, or the spaces it's for. Empty, or null, clears one. move_card moves it.",
           "input": {
             "type": "object",
             "properties": {
@@ -35401,25 +35965,25 @@
                   "string",
                   "null"
                 ],
-                "description": "me, an agent's name, a person's name or email; empty to unassign."
+                "description": "me (you), an agent's name, or a person's name or email."
               },
               "card": {
                 "type": "string",
-                "description": "Its id, or its title."
+                "description": "Its id (from read_workflow), or its title."
               },
               "description": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Markdown; replaces what it says."
+                "description": "Markdown; replaces it whole."
               },
               "due": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "YYYY-MM-DD; empty to clear."
+                "description": "YYYY-MM-DD"
               },
               "fields": {
                 "type": "object",
@@ -35445,18 +36009,18 @@
                     }
                   ]
                 },
-                "description": "The workflow's own fields to change, by name: {\"Pages\": 12}; a card field's cards by title or id, the whole list. The others stay as they are."
+                "description": "Those to change, by name: {\"Pages\": 12}; a card field's cards, all of them, by title or id."
               },
               "for": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "The spaces it's for, by name or id, or all: the whole list, among those that see the workflow."
+                "description": "Every space it's for, by name or id, or all."
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               },
               "labels": {
                 "type": [
@@ -35466,7 +36030,8 @@
                 "items": {
                   "type": "string",
                   "maxLength": 32
-                }
+                },
+                "description": "All of them."
               },
               "title": {
                 "type": "string",
@@ -35475,7 +36040,7 @@
               },
               "workflow": {
                 "type": "string",
-                "description": "The workflow's name or id, if the title is on several."
+                "description": "Its name or id, if the title is on several."
               }
             },
             "required": [
@@ -35487,13 +36052,12 @@
         },
         {
           "name": "update_workflow",
-          "summary": "Set up a workflow in this space (its first unless you name one): its name, what it's for, its columns and its cards' own fields: add one, rename it, change it, move it, take it off or bring it back (what you don't name stays as it is); who sees it, and who sees every card; or archive or delete it. Every space that sees it has the same setup, so changing it takes someone who may change things in each. What a card entering a column starts is a routine, on card.created and card.updated, where doc.workflow and doc.column are theirs (their ids) and changed is column. In another space you can work in, give in (its id).",
+          "summary": "Set up a workflow of this space (its first, unless you name one): its name, what it's for, its columns and its cards' own fields (add, rename, change, move, take off, bring back: what you don't name stays as it is), who sees it and who sees every card; or archive or delete it. Every space that sees it has the same setup, so changing it takes someone who may change things in each. To have a card that enters a column start something, set up a routine on card.created and card.updated, where doc.workflow and doc.column are their ids and changed is column.",
           "input": {
             "type": "object",
             "properties": {
               "archived": {
-                "type": "boolean",
-                "description": "Whether it's put away, apart from those in use."
+                "type": "boolean"
               },
               "columns": {
                 "type": "array",
@@ -35502,25 +36066,23 @@
                   "properties": {
                     "into": {
                       "type": "string",
-                      "description": "With remove: the column its cards go to, by name or id."
+                      "description": "With remove: the column its cards go to."
                     },
                     "name": {
                       "type": "string",
-                      "description": "The column's name now (or its id), or a new column's.",
+                      "description": "Its name now, or its id, or a new one's.",
                       "minLength": 1,
                       "maxLength": 40
                     },
                     "place": {
                       "type": "number",
-                      "description": "Its place, left to right: 1 is first."
+                      "description": "1 is leftmost."
                     },
                     "remove": {
-                      "type": "boolean",
-                      "description": "Take it off the workflow; into says where its cards go."
+                      "type": "boolean"
                     },
                     "rename": {
                       "type": "string",
-                      "description": "Its new name.",
                       "minLength": 1,
                       "maxLength": 40
                     },
@@ -35534,7 +36096,7 @@
                         "review",
                         "todo"
                       ],
-                      "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                      "description": "What its cards are, whatever its name: \"Lab work\" is doing."
                     }
                   },
                   "required": [
@@ -35542,25 +36104,25 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "The columns to change, by name, one change each."
+                "description": "One change for each column named."
               },
               "delete": {
                 "type": "boolean",
-                "description": "Delete it, with its cards: your person is asked first."
+                "description": "With its cards; your person is asked first."
               },
               "description": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "What it's for, in a line or two; empty to clear."
+                "description": "What it's for; empty clears."
               },
               "every_card": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "The spaces, of those, that see every card, whoever's it is: the whole list; none for nobody."
+                "description": "Those of them that see every card, whoever's; [] for none."
               },
               "fields": {
                 "type": "array",
@@ -35569,11 +36131,11 @@
                   "properties": {
                     "many": {
                       "type": "boolean",
-                      "description": "A card field's: whether it points to several cards, rather than one."
+                      "description": "A card field's: it points to several."
                     },
                     "name": {
                       "type": "string",
-                      "description": "The field's name now, or a new field's.",
+                      "description": "Its name now, or a new one's.",
                       "minLength": 1,
                       "maxLength": 60
                     },
@@ -35582,25 +36144,24 @@
                       "items": {
                         "type": "string"
                       },
-                      "description": "A choice's options, by name: the whole list, in order. Cards keep one you take off."
+                      "description": "A choice's, all of them, in order. Cards keep one taken off."
                     },
                     "place": {
                       "type": "number",
-                      "description": "Its place among the fields: 1 is first, and the first two show on the cards."
+                      "description": "1 is first; the first two show on the cards."
                     },
                     "remove": {
                       "type": "boolean",
-                      "description": "Take it off the workflow. Cards keep their values: name it again to bring it back."
+                      "description": "Take it off. Naming it again brings it back, with its cards' values."
                     },
                     "rename": {
                       "type": "string",
-                      "description": "Its new name.",
                       "minLength": 1,
                       "maxLength": 60
                     },
                     "required": {
                       "type": "boolean",
-                      "description": "A card needs it filled in to leave the first column."
+                      "description": "Needed to leave the first column."
                     },
                     "type": {
                       "type": "string",
@@ -35613,14 +36174,14 @@
                         "number",
                         "text"
                       ],
-                      "description": "What it holds: say it for a new field."
+                      "description": "Said for a new one."
                     },
                     "workflow": {
                       "type": [
                         "string",
                         "null"
                       ],
-                      "description": "A card field's: the only workflow whose cards it points to, by name or id; empty for any."
+                      "description": "A card field's: only this workflow's cards (its name or id); empty, any."
                     }
                   },
                   "required": [
@@ -35628,11 +36189,11 @@
                   ],
                   "additionalProperties": false
                 },
-                "description": "The fields to change, by name, one change each."
+                "description": "One change for each field named."
               },
               "in": {
                 "type": "string",
-                "description": "Another space, by its id (your context lists them)."
+                "description": "Another space you can work in, by its id (your context lists them)."
               },
               "name": {
                 "type": "string",
@@ -35645,7 +36206,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "The spaces that see it, by name or id, or all: the whole list."
+                "description": "Every space that's to see it, by name or id, or all."
               },
               "workflow": {
                 "type": "string",
@@ -35751,6 +36312,9 @@
               },
               {
                 "changed": "watching"
+              },
+              {
+                "changed": "in"
               }
             ]
           },
@@ -35774,25 +36338,25 @@
           },
           "tools": {
             "create_card": {
-              "description": "Add a card to a workflow in this space: one real outcome, with its owner (assignee), what done looks like and any blocker in its description, and an honest column. The workflow is the space's first unless you name one; the column, its first. The card is this space's, unless the workflow's other spaces have a part in it: say them in for. read_workflow says which fields of its own the workflow has. In another space you can work in, give in (its id)."
+              "description": "Add a card to a workflow in this space (its first, unless you name one): one real outcome, with its owner, what done looks like and any blocker in its description, and an honest column (the first, unless you say). It's this space's, unless others that see the workflow have a part in it: say them in for. read_workflow says which fields of its own the workflow has."
             },
             "create_workflow": {
-              "description": "Make a workflow in this space: columns that cards go through, shown as a board, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give it fields for what every card should say (a link, a number, a choice…). In another space you can work in, give in (its id)."
+              "description": "Make a workflow in this space: columns that cards go through, shown as a board, for work that takes more than one step. It starts with Backlog, To do, Doing, Blocked, In review and Done, unless you say its columns. Give it fields for what every card should say (a link, a number, a choice…)."
             },
             "list_workflows": {
-              "description": "List the workflows in this conversation's space (a workflow is columns that cards go through; its board shows them): each one's name, link, who else sees it, and how many of this space's cards are in each column (50+: that many and older ones). Read one with read_workflow. In another space you can work in, give in (its id)."
+              "description": "List this space's workflows (columns that cards go through, shown as a board): each one's name, link, who else sees it, and how many of this space's cards are in each column (50+: that many, and older ones). read_workflow reads one."
             },
             "move_card": {
-              "description": "Move a card in this space (by its id from read_workflow, or its title) to a column of its workflow, by the column's name or id: when its state changes, not later. At the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: read_workflow says which. In another space you can work in, give in (its id)."
+              "description": "Move a card in this space to a column of its workflow when its state changes, not later. It goes to the column's bottom (a finished column's top) unless you say. A card entering some columns starts work: read_workflow says which."
             },
             "read_workflow": {
-              "description": "Read a workflow in this space, its board (by its name or id; without one, the space's first): its own fields, and its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description, and which columns start work when a card enters them. A finished column has its latest on top. Read it before you change it. With card, that card alone: all it says, and the cards it points to or that point to it. In another space you can work in, give in (its id)."
+              "description": "Read a workflow in this space (its first, unless you name one): its own fields; its columns in order, with their cards, each with its id, title, owner, labels, due date, fields and a line of its description; and which columns start work when a card enters them. A finished column has its latest on top. Read it before you change it. With card, that card alone: all it says, the cards it points to and those that point to it."
             },
             "update_card": {
-              "description": "Change a card in this space (by its id from read_workflow, or its title): its title, description, assignee, labels (the whole set), due date, the workflow's own fields, or the spaces it's for. An empty value, or null, clears one. Moving it is move_card. In another space you can work in, give in (its id)."
+              "description": "Change a card in this space: its title, description, assignee, labels, due date, the workflow's own fields, or the spaces it's for. Empty, or null, clears one. move_card moves it."
             },
             "update_workflow": {
-              "description": "Set up a workflow in this space (its first unless you name one): its name, what it's for, its columns and its cards' own fields: add one, rename it, change it, move it, take it off or bring it back (what you don't name stays as it is); who sees it, and who sees every card; or archive or delete it. Every space that sees it has the same setup, so changing it takes someone who may change things in each. What a card entering a column starts is a routine, on card.created and card.updated, where doc.workflow and doc.column are theirs (their ids) and changed is column. In another space you can work in, give in (its id)."
+              "description": "Set up a workflow of this space (its first, unless you name one): its name, what it's for, its columns and its cards' own fields (add, rename, change, move, take off, bring back: what you don't name stays as it is), who sees it and who sees every card; or archive or delete it. Every space that sees it has the same setup, so changing it takes someone who may change things in each. To have a card that enters a column start something, set up a routine on card.created and card.updated, where doc.workflow and doc.column are their ids and changed is column."
             }
           }
         },
