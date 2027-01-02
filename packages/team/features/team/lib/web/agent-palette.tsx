@@ -19,14 +19,15 @@ import { Avatar, go, type PaletteControl, type PaletteGroup, type PaletteItem } 
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { deleteStep, spaceStep } from "./agent-steps.tsx";
 import { agentPath, shownAs } from "./agents.ts";
+import { mayChange } from "../for-person.ts";
 import {
-  changes,
-  type Everywhere,
-  joins,
+  around,
+  elsewhere,
   managed,
   manages,
   type Place,
   placeName,
+  theirsIn,
   worksIn,
 } from "./places.ts";
 import { joining, ORG, placePath } from "pairz/features/spaces/contract";
@@ -43,13 +44,13 @@ export const agentPaletteView = (
   const space = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const page = (ctx.hints.page ?? {}) as { kind?: string; id?: string };
   const open = page.kind === "agent" ? page.id : undefined;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const its = around(ctx);
   const known = ctx.db.collection("agent").query<Record<string, Agent>>("known", {}).value;
   const roster = space
     ? ctx.db.collection("thread").query<Team>("agents", { in: space }).value
     : { here: [], default: [], people: [], agents: {} };
-  const seeing = ctx.db.collection("space").query<Everywhere>("seeing", {}).value;
-  if (!places || !known || !roster || !seeing) return null;
+  if (!its || !known || !roster) return null;
+  const { places } = its;
   const call = ctx.call;
   const here = places.find((p) => p._id === space);
   const mine = managed(places);
@@ -74,9 +75,7 @@ export const agentPaletteView = (
     const agent = known[open];
     const { name } = shownAs(open, agent);
     const working = places.filter((p) => worksIn(agent, p));
-    const elsewhere = joins(agent, places, seeing.all)
-      ? mine.filter((p) => !worksIn(agent, p))
-      : [];
+    const others = elsewhere(agent, its);
     const items: PaletteItem[] = [];
     if (here && worksIn(agent, here) && manages(here) && here.agent !== open) {
       items.push({
@@ -87,7 +86,7 @@ export const agentPaletteView = (
         run: () => call("space.agent", { space: here._id, agent: open }),
       });
     }
-    if (elsewhere.length) {
+    if (others.length) {
       items.push({
         key: "agent:add-to",
         label: say("addNamedTo", { name }),
@@ -96,7 +95,7 @@ export const agentPaletteView = (
         step: spaceStep({
           title: say("addToTitle", { name }),
           note: say("addNamedNote"),
-          places: elsewhere,
+          places: others,
           pick: (place) =>
             call("seen.set", {
               on: "agent",
@@ -106,7 +105,7 @@ export const agentPaletteView = (
         }),
       });
     }
-    if (changes(agent, places, seeing.all)) {
+    if (mayChange(theirsIn(its), agent)) {
       items.push({
         key: "agent:edit",
         label: say("editNamed", { name }),

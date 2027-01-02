@@ -241,6 +241,7 @@ function useActs(
   conn: HereRow | undefined,
   call: Call,
   reload: () => Promise<unknown>,
+  callback?: string,
 ) {
   const [busy, setBusy] = useState<string>();
   const [problem, setProblem] = useState<string>();
@@ -269,20 +270,37 @@ function useActs(
     });
   // One that takes a key asks for it first, and signs in only if they'd rather.
   const [keying, setKeying] = useState<{ onPending?(): void }>();
-  const keyDialog = keying
-    ? (
-      <KeyDialog
+  const [setting, setSetting] = useState(0);
+  const setUp = () => setSetting((n) => n + 1);
+  const dialogs = (
+    <>
+      {keying
+        ? (
+          <KeyDialog
+            row={row}
+            call={call}
+            onSignIn={() => (setKeying(undefined), void connect(keying.onPending))}
+            onClose={() => setKeying(undefined)}
+            onDone={() => (setKeying(undefined), void reload())}
+          />
+        )
+        : null}
+      <SetupDialog
+        key={setting}
+        open={setting > 0}
         row={row}
         call={call}
-        onSignIn={() => (setKeying(undefined), void connect(keying.onPending))}
-        onClose={() => setKeying(undefined)}
-        onDone={() => (setKeying(undefined), void reload())}
+        callback={callback}
+        onClose={() => setSetting(0)}
+        onDone={() => (setSetting(0), void reload())}
       />
-    )
-    : null;
+    </>
+  );
   const begin = (onPending?: () => void) =>
     row.header && row.server ? setKeying({ onPending }) : void connect(onPending);
-  return { busy, problem, run, connect: begin, keyDialog };
+  /** The one action its row offers, done. */
+  const act = (onPending?: () => void) => row.state === "needs_setup" ? setUp() : begin(onPending);
+  return { busy, problem, run, connect: begin, act, setUp, dialogs };
 }
 
 /** The one action a row offers for where it stands, if any. */
@@ -311,8 +329,7 @@ function Row(
   },
 ): ReactNode {
   const call: Call = ctx.call;
-  const { busy, problem, connect, keyDialog } = useActs(row, conn, call, reload);
-  const [setting, setSetting] = useState(0);
+  const { busy, problem, act, dialogs } = useActs(row, conn, call, reload, callback);
   const reconnect = !!conn && conn.status === "needs_reconnect" && row.state === "needs_you";
   const state = stateOf(row, reconnect);
   const action = primaryOf(row, conn);
@@ -356,8 +373,7 @@ function Row(
                 size="sm"
                 variant="primary"
                 loading={busy === "connect"}
-                onClick={() =>
-                  row.state === "needs_setup" ? setSetting((n) => n + 1) : connect(onPending)}
+                onClick={() => act(onPending)}
               >
                 {action}
               </Button>
@@ -373,16 +389,7 @@ function Row(
         </div>
       </div>
       {problem ? <Notice tone="destructive" className="mcp-row-note">{problem}</Notice> : null}
-      {keyDialog}
-      <SetupDialog
-        key={setting}
-        open={setting > 0}
-        row={row}
-        call={call}
-        callback={callback}
-        onClose={() => setSetting(0)}
-        onDone={() => (setSetting(0), void reload())}
-      />
+      {dialogs}
     </li>
   );
 }
@@ -398,9 +405,14 @@ function Integration(
   },
 ): ReactNode {
   const call: Call = ctx.call;
-  const { busy, problem, run, connect, keyDialog } = useActs(row, conn, call, reload);
+  const { busy, problem, run, connect, act, setUp, dialogs } = useActs(
+    row,
+    conn,
+    call,
+    reload,
+    callback,
+  );
   const [note, setNote] = useState<string>();
-  const [setting, setSetting] = useState(0);
   const [dialog, confirm] = useConfirm();
   const items = useItems();
   const disconnect = () =>
@@ -456,7 +468,7 @@ function Integration(
       ? [{
         label: say("editSetup"),
         icon: "pencil" as const,
-        onSelect: () => setSetting((n) => n + 1),
+        onSelect: setUp,
       }]
       : []),
     ...(mine
@@ -503,10 +515,7 @@ function Integration(
               <Button
                 variant="primary"
                 loading={busy === "connect"}
-                onClick={() =>
-                  row.state === "needs_setup"
-                    ? setSetting((n) => n + 1)
-                    : connect(() => setNote(say("pendingNote")))}
+                onClick={() => act(() => setNote(say("pendingNote")))}
               >
                 {action}
               </Button>
@@ -519,7 +528,6 @@ function Integration(
       </header>
       {note ? <Notice tone="info" role="status">{note}</Notice> : null}
       {problem ? <Notice tone="destructive" role="alert">{problem}</Notice> : null}
-      {keyDialog}
       {why ? <Notice tone="warning">{why}</Notice> : null}
       {row.state === "needs_setup"
         ? <Notice tone="warning">{say("needsSetupNote")}</Notice>
@@ -579,15 +587,7 @@ function Integration(
         )
         : null}
       <Allowed allowed={row.allowed} call={call} reload={reload} />
-      <SetupDialog
-        key={setting}
-        open={setting > 0}
-        row={row}
-        call={call}
-        callback={callback}
-        onClose={() => setSetting(0)}
-        onDone={() => (setSetting(0), void reload())}
-      />
+      {dialogs}
       {dialog}
     </section>
   );

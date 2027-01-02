@@ -1,8 +1,7 @@
 /**
- * What the person an agent works for could do with agents themselves: what
- * their agents' tools ask them to allow (`propose_agent`, `change_agent`),
- * and nothing more. Asked of their own reach, not of the agent's work, which
- * manages nothing.
+ * What a person may do with agents themselves: what their pages offer, and
+ * what their agents' tools ask them to allow (`propose_agent`,
+ * `change_agent`), and nothing more.
  */
 import type { Context } from "pairz";
 import type { Agent } from "pairz/features/chat/contract";
@@ -11,6 +10,7 @@ import { ORG, reachOf } from "pairz/features/spaces/contract";
 /** What someone manages: a space, or the org (`*`). */
 export type Theirs = { manages(place: string): boolean };
 
+/** Of their own reach, not of the work of an agent that asks for them, which manages nothing. */
 export async function theirs(ctx: Context, person: string): Promise<Theirs> {
   const reach = await reachOf({ kind: "person", id: person }, ctx.as());
   return { manages: (place) => !!reach.get(place)?.can.has("manage") };
