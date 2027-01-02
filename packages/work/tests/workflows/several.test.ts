@@ -14,9 +14,8 @@ import type {
   Pointing,
   Workflow,
 } from "../../features/workflows/contract.ts";
-import { ana, failure, outputs, start, stores } from "./start.ts";
+import { ana, failure, org, outputs, PEOPLE, person, stores } from "./start.ts";
 
-const person = (id: string): Actor => ({ kind: "person", id });
 /** An agent at work for someone, in a space, `*`, or a channel. */
 const north = (id: string, at: string): Actor => ({
   kind: "agent",
@@ -24,67 +23,6 @@ const north = (id: string, at: string): Actor => ({
   for: person(id),
   in: at,
 });
-
-/** Who's who: each one's spaces and role there, and their role in the org. */
-const PEOPLE: Record<string, [org: string, spaces: Record<string, string>]> = {
-  ana: ["owner", {}],
-  al: ["member", { alpha: "manager" }],
-  bob: ["member", { alpha: "editor" }],
-  vic: ["member", { alpha: "viewer" }],
-  bea: ["member", { beta: "editor" }],
-  dee: ["member", { alpha: "editor", beta: "editor" }],
-  rita: ["member", { mgmt: "manager" }],
-  gus: ["guest", { alpha: "editor" }],
-  nia: ["member", {}],
-};
-
-/** The org, its spaces and people, straight in the store; and `made`, what each test starts from. */
-async function org(make: Parameters<typeof start>[0], seen = ["alpha", "beta", "mgmt"]) {
-  const rt = await start(make);
-  const put = (collection: string, docs: Record<string, unknown>[]) =>
-    rt.call("test.put", { collection, docs });
-  await put("space", [
-    ...["alpha", "beta", "mgmt"].map((id) => ({ _id: id, name: id, kind: "shared" })),
-  ]);
-  const member = (space: string, who: string, role: string) => ({
-    _id: `${space}|${who}`,
-    space,
-    member: who,
-    role,
-  });
-  await put("member", [
-    ...Object.entries(PEOPLE).flatMap(([id, [role, spaces]]) => [
-      member("*", `person:${id}`, role),
-      ...Object.entries(spaces).map(([space, r]) => member(space, `person:${id}`, r)),
-    ]),
-    ...["alpha", "beta", "mgmt"].map((space) => member(space, "agent:north", "editor")),
-  ]);
-  const as = (actor: Actor | string) => ({
-    actor: typeof actor === "string" ? person(actor) : actor,
-  });
-  const call = <R = Record<string, unknown>>(who: Actor | string, action: string, input: unknown) =>
-    rt.call<R>(action, input as never, as(who));
-  const { workflow } = await call<{ workflow: string }>("ana", "workflow.create", {
-    in: "alpha",
-    name: "Delivery",
-    fields: [
-      { name: "Epic", type: "card", required: true },
-      { name: "Needs", type: "card", many: true },
-    ],
-  });
-  await call("ana", "seen.set", { on: "workflow", id: workflow, in: seen });
-  const card = async (who: Actor | string, title: string, more: Record<string, unknown> = {}) =>
-    (await call<{ card: string }>(who, "card.create", { workflow, title, ...more })).card;
-  const all = <T = Card>(who: Actor | string, collection = "card") =>
-    call<T[]>(who, "test.read", { collection });
-  const read = async (who: Actor | string, id: string) =>
-    (await all(who)).find((c) => c._id === id);
-  const titles = async (who: Actor | string) =>
-    (await all(who)).map((c) => c.title).sort().join(" ");
-  const links = (who: Actor | string, id: string) =>
-    rt.query<Links>("card.links", { card: id }, as(who));
-  return { rt, call, all, workflow, card, read, titles, links, as };
-}
 
 const denied = async (work: Promise<unknown>) => (await failure(work)).code;
 
