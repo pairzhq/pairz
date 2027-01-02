@@ -26,8 +26,9 @@ import {
   tidy,
 } from "pairz/features/spaces/contract";
 import type { ByPart, Import, Install } from "../contract.ts";
+import { answersIn } from "./answers.ts";
 import { KINDS } from "./kinds.ts";
-import { offeredTo } from "./offered.ts";
+import { offeredTo, pluginsOf } from "./offered.ts";
 import type { Plugin } from "./plugin.ts";
 import { hashOf, installsIn, installsOf, plain } from "./record.ts";
 import { termsOf } from "./terms.ts";
@@ -98,6 +99,12 @@ export async function everywhere(ctx: Context): Promise<number> {
       in: [ALL, GUESTS, ...out.map((space) => `${OUT}${space}`)],
     });
     agents++;
+  }
+  // And the one a plugin says to talk to first answers in new spaces, as the first of its team did.
+  const offered = pluginsOf(system, "org");
+  for (const install of installs) {
+    const plugin = offered.find(({ manifest }) => manifest.name === install.plugin);
+    if (plugin && install.state === "installed") await answersIn(system, plugin, install, false);
   }
   return agents;
 }

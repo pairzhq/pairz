@@ -250,3 +250,64 @@ test("going back: each install says its one space again, and the org's its team"
     assert(parts(doc.parts).every(([kind]) => kind !== "workflows"));
   }
 });
+
+for (const had of [true, false]) {
+  test(`who answers in new spaces is who did, its plugin ${had ? "there" : "given to it now"}`, async () => {
+    const open = Object.values(stores)[0]();
+    const rt = await start(open("again"), [], features);
+    await rt.call("org.join", { person: "ana" });
+    await rt.close();
+    // As rc.134 kept it: Zoe led the team, and had left Shop.
+    const store = await open("again");
+    const { epoch } = await store.open();
+    const its = { uses: { abe: "abe", zoe: "zoe" } };
+    const team = ["zoe", "abe"];
+    const seats = KEPT.space.flatMap(({ _id: space }) =>
+      team.filter((one) => one !== "zoe" || space !== "shop").map((one): Doc => ({
+        _id: `${space}|agent:${one}`,
+        member: `agent:${one}`,
+        space,
+        role: "editor",
+      }))
+    );
+    const before = KEPT.pluginInstall.find((doc) => doc._id === "idle@org")!;
+    await store.transaction(epoch, async (tx) => {
+      await tx.delete("sys.upgrades", {}, { many: true });
+      await tx.insert("space", structuredClone(KEPT.space));
+      await tx.insert("member", seats);
+      if (had) {
+        await tx.insert("pluginInstall", [
+          { ...before, _id: "crew@org", plugin: "crew", team, parts: its, hashes: its, said: its },
+        ]);
+      }
+    });
+    await store.close();
+
+    const agent = (name: string) => ({
+      name,
+      instructions: "Help.",
+      model: "fake/echo",
+      default: false,
+    });
+    const crewed = defineFeature({
+      name: "crewed",
+      ...(had ? {} : { upgrades: ["plugin.adopt"] }),
+      resources: {
+        plugins: { crew: said("crew", { uses: team, answers: "zoe" }, {}) },
+        pluginDefaults: { org: "crew" },
+        agents: { assistant: agent("Assistant"), zoe: agent("Zoe"), abe: agent("Abe") },
+      },
+    });
+    const now = await start(open("again"), [reading, crewed], features);
+    try {
+      type Roster = { agents: string[]; default?: string };
+      const later = await now.call<Roster>("space.roster", {
+        space: await spaceOf(now, ana, "Later"),
+      });
+      assertEquals([later.agents.toSorted(), later.default], [["abe", "zoe"], "zoe"]);
+      assertEquals((await now.call<Roster>("space.roster", { space: "shop" })).agents, ["abe"]);
+    } finally {
+      await now.close();
+    }
+  });
+}

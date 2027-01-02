@@ -3,7 +3,7 @@
  * (`answers`). And who's installing, as records keep it.
  */
 import type { Context } from "pairz";
-import { ALL, ORG } from "pairz/features/spaces/contract";
+import { ALL, ORG, placesOf } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import type { Plugin } from "./plugin.ts";
 
@@ -36,8 +36,13 @@ export async function answersIn(
     const roster = await ctx.call<{ agents: string[]; default?: string }>("space.roster", {
       space: _id,
     });
-    if (!roster.agents.includes(first)) continue;
-    if (always || Object.values(its).includes(roster.default!)) {
+    // The org's may have left a space or two: it answers in the rest, and in new ones.
+    const there = _id === ORG
+      ? (await placesOf(ctx, first)).includes(ALL)
+      : roster.agents.includes(first);
+    if (!there) continue;
+    const { default: now } = roster;
+    if (always || now === undefined || Object.values(its).includes(now)) {
       await ctx.call("space.agent", { space: _id, agent: first });
     }
   }

@@ -8,9 +8,10 @@
  * first agent there).
  */
 import { defineAction, invalid, people } from "../../../runtime/mod.ts";
-import { agentsAt } from "../lib/agents.ts";
+import { agentsAt, placesOf } from "../lib/agents.ts";
 import { must } from "../lib/can.ts";
 import { ORG } from "../lib/reach.ts";
+import { ALL } from "../lib/seen.ts";
 
 export default defineAction({
   description: "Sets the default responder of a space, or the org's (`*`): an agent, or none",
@@ -26,7 +27,12 @@ export default defineAction({
         : `You don't manage "${space}".`,
     );
     const system = ctx.as();
-    if (agent && !(await agentsAt(system, space)).includes(agent)) {
+    // The org's answers where nobody was chosen, and it may have left a space or two.
+    const works = async (one: string) =>
+      space === ORG
+        ? (await placesOf(system, one)).includes(ALL)
+        : (await agentsAt(system, space)).includes(one);
+    if (agent && !await works(agent)) {
       throw invalid(`"${agent}" doesn't work there: add it first.`);
     }
     await system.db.collection(space === ORG ? "org" : "space").updateOne(
