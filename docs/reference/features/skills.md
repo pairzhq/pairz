@@ -115,7 +115,7 @@ Nothing to set. It reads `skills`, resource kinds the app and other features fil
 
 The runtime doesn't start without [`chat`](chat.md): add it too.
 
-It ships with `pairz@1.0.0-rc.136`.
+It ships with `pairz@1.0.0-rc.137`.
 
 ## Listing
 

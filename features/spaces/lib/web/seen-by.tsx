@@ -70,11 +70,11 @@ export function SeenTag(
 
 /**
  * A button that says who sees something and changes it (`seen.set`): `on` its collection, `id`
- * itself, `name` as people call it. To whoever may change nothing of it, the words alone; in an
- * org with one space to show it to, nothing.
+ * itself, `name` as people call it. To whoever may change nothing of it, the words alone; to a
+ * guest of one space, nothing.
  */
 export function SeenBy(
-  { ctx, on, id, name, value, about, guests, told, always }: {
+  { ctx, on, id, name, value, about, guests, told }: {
     ctx: ViewContext<ReactNode>;
     on: string;
     id: string;
@@ -86,14 +86,12 @@ export function SeenBy(
     guests?: Guests;
     /** Spaces they're told the names of, though they're not in them (as `SeenTag`'s). */
     told?: Told;
-    /** Shown though the org has one space: where it's all there is to say (an agent's page). */
-    always?: boolean;
   },
 ): ReactNode {
   const known = useSeeing(told);
   const [open, setOpen] = useState(false);
   if (!known) return <Skeleton width={120} height={30} />;
-  if (!always && alone(value, known)) return null;
+  if (alone(value, known)) return null;
   const { short, full } = seenWords(value, known);
   const { whole, leaves } = theirs(value, on, known);
   const said = say("seenByWho", { who: full });
@@ -310,8 +308,7 @@ type Picking = {
  * The same choices as `SeenBy`'s, for something being made where no space says whom it's for (on
  * the org's page): `value` is the list chosen so far, and `onChange` hears each choice, undefined
  * while it names nobody. Given none, it starts from all spaces for who runs the org, else the only
- * space that could see it, and says so at once. With one space to be for, that's whom it's for, and
- * nothing is asked.
+ * space that could see it, and says so at once.
  */
 export function SeenPick(
   { ctx, on, value, onChange, guests, which, start, label = say("seenBy"), note }: Picking & {
@@ -324,13 +321,10 @@ export function SeenPick(
   const known = useSeeing();
   const [draft, setDraft] = useState<Draft>();
   const open = known ? openTo(on, known) : [];
-  const one = known && !known.several && open.length === 1 ? open[0]._id : undefined;
   useEffect(() => {
     if (!known || draft) return;
     const first = value?.length
       ? value
-      : one
-      ? [one]
       : known.all && which !== "some"
       ? start ?? [ALL]
       : open.length === 1
@@ -340,7 +334,6 @@ export function SeenPick(
     if (!value?.length && first.length) onChange(first);
   }, [known, draft]);
   if (!known || !draft) return <Skeleton height={60} />;
-  if (one) return null;
   const list = listOfDraft(draft);
   return (
     <section className="seen-pick">

@@ -80,7 +80,7 @@ It also reads `hosts`, resource kinds the app and other features fill.
 
 The runtime doesn't start without [`identity`](identity.md): add it too.
 
-It ships in a package of its own, `@pairz/directory@1.0.0-rc.136`, for `pairz` `1.0.0-rc.136`:
+It ships in a package of its own, `@pairz/directory@1.0.0-rc.137`, for `pairz` `1.0.0-rc.137`:
 install it beside `pairz`.
 
 ## Listing

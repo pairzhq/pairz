@@ -18,7 +18,7 @@ export function BySpace(
   const known = useSeeing();
   const spaces = known?.spaces;
   // With one space, there's nothing to choose.
-  if (!spaces || ((!known.several || spaces.length < 2) && !space)) return null;
+  if (!spaces || (spaces.length < 2 && !space)) return null;
   const last = (one: (typeof spaces)[number]) => one.kind === "personal" ? 2 : one.archived ? 1 : 0;
   const options = [
     { value: "", label: say("seenAll") },

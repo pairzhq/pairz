@@ -7,7 +7,6 @@ export default {
       return say("memories");
     },
     view: "memories",
-    several: true,
     bySpace: true,
     icon: "note",
     order: 80,

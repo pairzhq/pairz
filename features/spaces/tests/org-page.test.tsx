@@ -283,8 +283,8 @@ test("an app of one org is its own org, for whoever signs in to it", async () =>
       assertEquals(heading(), "Pairz");
       assertEquals(tabs(), ["Overview", "Settings"]);
       assertEquals(listed(), ["Plans1 person"]);
-      // With one space there, the org is no place of its own in the sidebar.
-      assertFalse(rows().some((row) => row.endsWith("/org")));
+      // With one space there too, the org is a place of its own, and the first.
+      assertEquals(rows()[0], "Pairz /org");
       assertEquals(all(".pairz-page-badges .pairz-badge"), []);
     });
     await at(rt, "dan", "/org?tab=about", () => {

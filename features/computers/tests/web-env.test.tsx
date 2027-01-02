@@ -115,7 +115,6 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
     icon: "lock",
     under: "computer",
     order: 66,
-    several: true,
   });
 });
 

@@ -16,15 +16,9 @@ export type ShownTab = PageTab & { key: string; sections: ShownTab[] };
 
 /**
  * For whom the org's tabs are: the person's standing in it, what it says of those only some orgs
- * have (`when`), by the Action each names, whether it has several spaces (so, unless it says it
- * doesn't), and the tab its address asks for.
+ * have (`when`), by the Action each names.
  */
-export type Asker = {
-  standing?: Standing;
-  has?: Record<string, boolean>;
-  several?: boolean;
-  asked?: unknown;
-};
+export type Asker = { standing?: Standing; has?: Record<string, boolean> };
 
 const ordered = (a: ShownTab, b: ShownTab) =>
   (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key);
@@ -41,14 +35,12 @@ const givenAt = (given: unknown, place: string): ShownTab[] =>
 
 /**
  * Whether one of the org's tabs is the asker's: their role is among those it names (staff see
- * every one), the org has it, and, where it lists what several spaces have, there are several (or
- * its address asks for it).
+ * every one), and the org has it.
  */
-const isTheirs = (tab: ShownTab, { standing, has, several = true, asked }: Asker) =>
+const isTheirs = (tab: ShownTab, { standing, has }: Asker) =>
   (!tab.roles || !!standing?.staff ||
     (!!standing?.role && tab.roles.includes(standing.role))) &&
-  (!tab.when || has?.[tab.when] === true) &&
-  (several || !tab.several || named(tab, asked));
+  (!tab.when || has?.[tab.when] === true);
 
 /**
  * The tabs given for a place, lowest `order` first (by key when they tie),

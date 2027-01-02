@@ -44,7 +44,7 @@ export function Answers(
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ error?: string; saved?: boolean }>({});
-  // With one space, the org's is that one's: nothing to follow.
+  // A guest of one space isn't told of the org's.
   const org = !useAlone([ALL]) && place !== ORG;
   const here = roster?.here ?? [];
   const current = roster?.default[0];
