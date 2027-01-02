@@ -260,9 +260,12 @@ export type Inspected = Row[] & { cut?: true; inline?: true };
 /** What a maintenance statement did: rows it returned (`RETURNING`), and rows it changed. */
 export type Executed = { rows: Row[]; changed: number };
 
-/** A declared index: its fields, each a scalar of one type. */
+/**
+ * A declared index: its fields, each a scalar of one type. One of them may hold a list of them
+ * (`list`): the index then has an entry for each of its values.
+ */
 export type IndexSpec = {
-  fields: { path: string; type: ScalarType }[];
+  fields: { path: string; type: ScalarType; list?: true }[];
   /** The documents it holds, when not all (`CollectionDef.indexes`), and the scalars that asks of. */
   where?: { filter: Filter; fields: { path: string; type: ScalarType }[] };
 };

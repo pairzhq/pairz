@@ -99,6 +99,7 @@ import {
   type Event,
   fenced,
   type Filter,
+  type FindOptions,
   type IndexSpec,
   type Inspected,
   type Reader,
@@ -116,6 +117,9 @@ import {
   withoutPatterns,
 } from "../shared/filter.ts";
 import { each, PATTERN_FUNCTION, scalar, sqlite, sqliteAggregates } from "./dialect.ts";
+import { among, ENTRIES, type ListIndex, pageOf } from "../shared/lists.ts";
+import { listRead } from "../../../runtime/lists.ts";
+import { listsOf } from "./lists.ts";
 import { grouped } from "../shared/aggregate.ts";
 import { statement as checked } from "../shared/statement.ts";
 import { asksOwn, USAGE_SCALARS, usageDoc } from "../shared/usage.ts";
@@ -466,6 +470,22 @@ export async function sqliteStore(options: {
   // Collections with declared indexes: their fields' types, for filters to use the indexes.
   // Such a collection is named literally in queries, as its partial indexes are.
   const scalars = new Map<string, Scalars>();
+  /** Their indexes whose fields are all scalars: those SQLite keeps itself. */
+  const plain = new Map<string, IndexSpec[]>();
+  /** Those that hold a list, which the store keeps itself (lists.ts). */
+  const lists = listsOf({
+    all: (sql, params) => all(writer, sql, params),
+    run: (sql, params) => run(writer, sql, params),
+  });
+  /** How a read goes through one of them, when one serves it best. */
+  const through = (collection: string, filter?: Filter, sort?: FindOptions["sort"]) =>
+    listRead(lists.of(collection), plain.get(collection) ?? [], filter, sort);
+  /** A filter on a collection's documents, as a condition its indexes serve. */
+  const served = (collection: string, filter: Filter, bind: Bind) => {
+    const read = through(collection, filter);
+    const types = scalars.get(collection);
+    return read ? among(read, lists.sql, bind, types) : where(filter, sqlite, bind, types);
+  };
   const named = (collection: string, bind: Bind) =>
     scalars.has(collection) ? `'${collection.replaceAll("'", "''")}'` : bind(collection);
   /** An index's name: short, and the same for the same collection, fields and documents. */
@@ -488,6 +508,7 @@ export async function sqliteStore(options: {
         from: `main.nodes WHERE collection = ${named(collection, bind)}`,
         dialect: sqlite,
         scalars: scalars.get(collection),
+        where: served(collection, filter, bind),
         columns: "doc",
         read: (row: Row) => JSON.parse(String(row.doc)) as Doc,
       };
@@ -508,6 +529,7 @@ export async function sqliteStore(options: {
         `${reach} LIMIT -1) WHERE TRUE`,
       dialect: { ...sqlite, natural: "seq, i" },
       scalars: USAGE_SCALARS,
+      where: where(filter, sqlite, bind, USAGE_SCALARS),
       columns: "id, event, doc",
       read: (row: Row) => usageDoc(row.id, row.event, JSON.parse(String(row.doc))),
     };
@@ -518,9 +540,18 @@ export async function sqliteStore(options: {
     const find: Reader["find"] = async (collection, filter = {}, options = {}) => {
       const here = apart(filter);
       const { bind, params } = binder();
-      const at = source(collection, filter, bind, asksOwn(filter, options.sort));
-      const sql = `SELECT ${at.columns} FROM ${at.from} AND ` +
-        `${where(here ? withoutPatterns(filter) : filter, at.dialect, bind, at.scalars)}` +
+      const asked = here ? withoutPatterns(filter) : filter;
+      const read = here || options.limit === undefined
+        ? undefined
+        : through(collection, filter, options.sort);
+      if (read?.sorted) {
+        const sql = pageOf(read, options, lists.sql, bind, scalars.get(collection));
+        return await Promise.resolve(
+          all(db, sql, params).map((row) => JSON.parse(String(row.doc)) as Doc),
+        );
+      }
+      const at = source(collection, asked, bind, asksOwn(filter, options.sort));
+      const sql = `SELECT ${at.columns} FROM ${at.from} AND ${at.where}` +
         page(here ? { sort: options.sort } : options, at.dialect, bind, at.scalars);
       const docs = await Promise.resolve(all(db, sql, params).map(at.read));
       // Sorted in SQL; matched and paged here.
@@ -566,15 +597,14 @@ export async function sqliteStore(options: {
         const query = grouped({ ...plan, group: plan.group }, sqlite, sqliteAggregates, bind);
         const at = source(collection, plan.match, bind, asksOwn(plan.match, plan.group));
         const sql = `SELECT ${query.select} FROM ${at.from} AND ` +
-          `${where(plan.match, at.dialect, bind, at.scalars)}${query.groupBy}`;
+          `${at.where}${query.groupBy}`;
         return await Promise.resolve(query.read(all(db, sql, params)));
       },
       async count(collection, filter = {}) {
         if (apart(filter)) return (await find(collection, filter)).length;
         const { bind, params } = binder();
         const at = source(collection, filter, bind, asksOwn(filter));
-        const sql = `SELECT count(*) AS n FROM ${at.from} AND ` +
-          where(filter, at.dialect, bind, at.scalars);
+        const sql = `SELECT count(*) AS n FROM ${at.from} AND ${at.where}`;
         return await Promise.resolve(Number(one(db, sql, params)?.n ?? 0));
       },
       edges(query) {
@@ -657,19 +687,22 @@ export async function sqliteStore(options: {
           doc._id,
           JSON.stringify(doc),
         ]);
-        return true;
       } catch (error) {
         if (!String(error).includes("UNIQUE")) throw error;
         if (ifAbsent) return false;
         throw duplicateKey(collection, doc._id);
       }
+      lists.keep(collection, doc._id, { fresh: true });
+      return true;
     };
-    const write = (collection: string, doc: Doc) =>
+    const write = (collection: string, doc: Doc) => {
       run(writer, "UPDATE main.nodes SET doc = ? WHERE collection = ? AND id = ?", [
         JSON.stringify(doc),
         collection,
         doc._id,
       ]);
+      lists.keep(collection, doc._id);
+    };
     return {
       ...read,
       insert(collection, docs, options = {}) {
@@ -726,6 +759,7 @@ export async function sqliteStore(options: {
             collection,
             doc._id,
           ]);
+          lists.keep(collection, doc._id);
         }
         return {
           deleted: found.length,
@@ -739,6 +773,7 @@ export async function sqliteStore(options: {
       clear(collection) {
         run(writer, "DELETE FROM main.vectors WHERE collection = ?", [collection]);
         const gone = run(writer, "DELETE FROM main.nodes WHERE collection = ?", [collection]);
+        lists.clear(collection);
         return Promise.resolve(Number(gone.changes));
       },
       link(edge: Edge) {
@@ -852,6 +887,7 @@ export async function sqliteStore(options: {
               "Processors' positions): it was rolled back.",
           );
         }
+        if (changed) lists.remake();
         return { rows, changed };
       },
     };
@@ -878,6 +914,8 @@ export async function sqliteStore(options: {
     }
   };
 
+  /** The epoch this store opened at, once it's the owner's. */
+  let owned: number | undefined;
   const epochNow = () =>
     Number(one(writer, "SELECT value FROM main.meta WHERE key = 'epoch'")?.value);
   /** Which store this is, in what a fenced owner logs. */
@@ -889,7 +927,10 @@ export async function sqliteStore(options: {
       serially(() =>
         atomically(() => {
           run(writer, "UPDATE main.meta SET value = value + 1 WHERE key = 'epoch'");
-          return Promise.resolve({ epoch: epochNow() });
+          owned = epochNow();
+          lists.opened();
+          lists.settle(owned);
+          return Promise.resolve({ epoch: owned });
         })
       ),
     positions: () =>
@@ -997,12 +1038,19 @@ export async function sqliteStore(options: {
       }),
     index(collections) {
       const wanted = new Set<string>();
+      /** Those that hold a list, which the store keeps itself. */
+      const holding: ListIndex[] = [];
       for (const [collection, specs] of Object.entries(collections)) {
         const types = scalarsOf(specs);
         scalars.set(collection, types);
+        plain.set(collection, specs.filter((spec) => !spec.fields.some((field) => field.list)));
         for (const spec of specs) {
           const some = spec.where && partial(spec.where.filter, sqlite, types);
           const name = indexName(collection, spec.fields.map((f) => f.path), some);
+          if (spec.fields.some((field) => field.list)) {
+            holding.push({ ...spec, collection, name: name.replace("ix_", ENTRIES) });
+            continue;
+          }
           wanted.add(name);
           writer.exec(
             `CREATE INDEX IF NOT EXISTS main.${quote(name)} ON nodes ` +
@@ -1025,6 +1073,8 @@ export async function sqliteStore(options: {
       if ([...wanted].some((name) => !had.has(name))) {
         analyze();
       }
+      lists.declare(holding, scalars);
+      if (owned !== undefined) lists.settle(owned);
     },
     /**
      * One read-only statement. On the file itself (the runtime's own SQLite):

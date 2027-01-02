@@ -4,6 +4,7 @@
  * matcher, registered on each connection as a function (`PATTERN_FUNCTION`).
  */
 import type { Aggregates } from "../shared/aggregate.ts";
+import type { Pattern } from "../../../runtime/pattern.ts";
 import type { Bind, Dialect } from "../shared/filter.ts";
 
 /** A dot path as a JSON path. Numeric segments index arrays. */
@@ -19,7 +20,7 @@ const TYPES: Record<string, string> = {
   string: "= 'text'",
 };
 /** A scalar type's JSON types, booleans included (read as 1 and 0). */
-const KINDS: Record<string, string> = { ...TYPES, boolean: "IN ('true','false')" };
+export const KINDS: Record<string, string> = { ...TYPES, boolean: "IN ('true','false')" };
 
 /**
  * Values bound as one JSON array, read back as rows of `value`: one parameter however many there
@@ -56,9 +57,28 @@ const element = (path: unknown, bind: Bind, condition: string) =>
  */
 export const PATTERN_FUNCTION = "runtime_regex";
 
+/** Whether a pattern matches a text. */
+const matched = (text: string, pattern: Pattern, bind: Bind) =>
+  `${PATTERN_FUNCTION}(${text}, ${bind(pattern.source)}, ${bind(pattern.options)})`;
+
+/**
+ * Whether an array's element (`type`, `value`) is one of these scalars: of their type too, as a
+ * boolean reads as the number 1 or 0. Never NULL.
+ */
+const oneOf = (values: unknown[], bind: Bind) => {
+  const parts = Object.entries(KINDS).flatMap(([kind, types]) => {
+    const of = values.filter((value) => (typeof value as string) === kind);
+    return of.length ? [`(type ${types} AND value IN ${each(of, bind)})`] : [];
+  });
+  if (values.includes(null)) parts.push("type = 'null'");
+  return parts.join(" OR ") || "FALSE";
+};
+
+/** A dot path as a JSON path, written out. */
+export const pathOf = (field: string) => `'${jsonPath(field).replaceAll("'", "''")}'`;
+
 /** An indexed scalar's expression: the same text in its index and in every filter on it. */
-export const scalar = (field: string) =>
-  `json_extract(doc, '${jsonPath(field).replaceAll("'", "''")}')`;
+export const scalar = (field: string) => `json_extract(doc, ${pathOf(field)})`;
 
 export const sqlite: Dialect = {
   path: jsonPath,
@@ -66,7 +86,7 @@ export const sqlite: Dialect = {
   // Booleans read as 1 and 0.
   operand: (type, value, bind) => type === "boolean" ? (value ? "1" : "0") : bind(value),
   // SQLite orders NULL (missing) below everything.
-  sorted: (field, _type, direction) => `${scalar(field)} ${direction === -1 ? "DESC" : "ASC"}`,
+  sorted: (expression, direction) => `${expression} ${direction === -1 ? "DESC" : "ASC"}`,
   key: "id",
   natural: "rowid",
   unlimited: "-1",
@@ -103,15 +123,11 @@ export const sqlite: Dialect = {
       element(path, bind, `type ${type} AND value ${SQL_OPS[op]} ${bind(value)}`)
     }, 0)`;
   },
-  exists: (field, present) =>
-    `(json_type(doc, '${jsonPath(field).replaceAll("'", "''")}') IS ${present ? "NOT " : ""}NULL)`,
-  regex(path, pattern, bind) {
-    const matched = (text: string) =>
-      `${PATTERN_FUNCTION}(${text}, ${bind(pattern.source)}, ${bind(pattern.options)})`;
-    return `COALESCE((json_type(doc, ${bind(path)}) = 'text' AND ${
-      matched(`json_extract(doc, ${bind(path)})`)
-    }) OR ${element(path, bind, `type = 'text' AND ${matched("value")}`)}, 0)`;
-  },
+  exists: (field, present) => `(json_type(doc, ${pathOf(field)}) IS ${present ? "NOT " : ""}NULL)`,
+  regex: (path, pattern, bind) =>
+    `COALESCE((json_type(doc, ${bind(path)}) = 'text' AND ${
+      matched(`json_extract(doc, ${bind(path)})`, pattern, bind)
+    }) OR ${element(path, bind, `type = 'text' AND ${matched("value", pattern, bind)}`)}, 0)`,
   among(path, type, values, bind) {
     const kind = KINDS[type];
     return `COALESCE((json_type(doc, ${bind(path)}) ${kind} AND json_extract(doc, ${
@@ -121,9 +137,17 @@ export const sqlite: Dialect = {
     }, 0)`;
   },
   oneOf: (expression, _type, values, bind) => `${expression} IN ${each(values, bind)}`,
-  elemMatch: (path, op, values, bind) =>
+  elemMatch: (path, asks, bind) =>
     `COALESCE(${
-      element(path, bind, `${op === "$nin" ? "NOT " : ""}(value IN ${each(values, bind)})`)
+      element(
+        path,
+        bind,
+        asks.map((ask) =>
+          "pattern" in ask
+            ? `type = 'text' AND ${matched("value", ask.pattern, bind)}`
+            : `${ask.not ? "NOT " : ""}(${oneOf(ask.among, bind)})`
+        ).join(" AND "),
+      )
     }, 0)`,
   // MongoDB's order across types: null and missing (equal), numbers, strings,
   // objects, arrays, booleans; then the value, within numbers, strings and booleans.

@@ -23,6 +23,11 @@
  *   its cards, on its page                        87 / 1,709      24 / 30
  *   finishing one more                            139 / 1,739     56 / 58
  *   a turn in its space                           180 / 1,753     88 / 105
+ *
+ * Measured 2027-01-01, in pages, with 1,000 / 20,000 documents, each naming the spaces that see it:
+ *
+ *                                                 1.0.0-rc.134    since
+ *   the latest 50 a space sees                    120 / 2,231     182 / 187
  */
 import { assert, assertEquals } from "@std/assert";
 import type { Outline } from "../../features/history/mod.ts";
@@ -250,7 +255,42 @@ const board = (url: string, n: number) =>
     return { shown, moved, turn };
   });
 
+/** The pages it takes to find the latest 50 of `n` documents that one of 20 spaces sees. */
+const seen = (url: string, n: number) =>
+  within(url, async (base, schema) => {
+    const { seen, pool } = counting(base);
+    const store = await postgresStore({ pool, schema });
+    const { epoch } = await store.open();
+    const string = { type: "string" as const };
+    await store.index({
+      note: [{ fields: [{ path: "in", ...string, list: true }, { path: "at", ...string }] }],
+    });
+    for (let from = 0; from < n; from += 1_000) {
+      await store.transaction(epoch, (tx) =>
+        tx.insert(
+          "note",
+          Array.from({ length: 1_000 }, (_, i) => ({
+            _id: `note-${from + i}`,
+            in: i % 5 ? [`space-${i % 19}`, `space-${i % 7}`] : ["*"],
+            at: new Date(1.8e12 + (from + i) * 60_000).toISOString(),
+            text: crypto.randomUUID().repeat(20),
+          })),
+        ));
+    }
+    await base.writes.query(`ANALYZE "${schema}".nodes`);
+    seen.pages = 0;
+    const filter = { in: { $in: ["space-18", "*"] } };
+    assertEquals((await store.find("note", filter, { sort: { at: -1 }, limit: 50 })).length, 50);
+    await store.close();
+    return seen.pages;
+  });
+
 for (const [name, url] of Object.entries(databases)) {
+  test(`${name}: what a space sees is found as quickly among many documents as among few`, async () => {
+    const [few, many] = [await seen(url, 1_000), await seen(url, 20_000)];
+    assert(many < few * 1.5, `${many} pages at 20,000 documents, ${few} at 1,000`);
+  });
+
   test(`${name}: a turn reads as much of the database in a long channel as in a short one`, async () => {
     const [short, long] = [await turn(url, 1_000), await turn(url, 20_000)];
     assert(long < short * 1.5, `${long} pages at 20,000 messages, ${short} at 1,000`);

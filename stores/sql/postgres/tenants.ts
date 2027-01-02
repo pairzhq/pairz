@@ -28,6 +28,7 @@ import {
   TABLES,
 } from "./layout.ts";
 import { defaultSchema } from "./legacy.ts";
+import { entryTables } from "./lists.ts";
 import { type PostgresPool, postgresPool } from "./pool.ts";
 
 /** Where tenants are: a schema (default "app"), reached by a shared pool or a URL. */
@@ -285,18 +286,21 @@ export async function dropTenant(
     if (!made.made) return counts;
     await prepare(pool, schema);
     const batch = options.batch ?? 5000;
-    for (const table of TABLES) {
+    const empty = async (table: string) => {
       const name = `${ident(schema)}.${table}`;
-      for (;;) {
+      for (let gone = 0;;) {
         const { rows: [row] } = await pool.writes.query(
           `WITH gone AS (DELETE FROM ${name} WHERE ctid = ANY (ARRAY (SELECT ctid FROM ${name} ` +
             `WHERE tenant = $1 LIMIT $2)) RETURNING 1) SELECT count(*)::int AS n FROM gone`,
           [options.tenant, batch],
         );
-        counts[table] += Number(row.n);
-        if (Number(row.n) < batch) break;
+        gone += Number(row.n);
+        if (Number(row.n) < batch) return gone;
       }
-    }
+    };
+    for (const table of TABLES) counts[table] = await empty(table);
+    // And its entries in the indexes that hold a list (lists.ts): they're made of those rows.
+    for (const table of await entryTables(pool.writes, schema)) await empty(table);
     return counts;
   } finally {
     if (!options.pool) await pool.close();

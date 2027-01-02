@@ -24,6 +24,9 @@ lives, how people sign in and move between orgs, who administers what, and how i
   - events are numbered per org (`(tenant, seq)`), by the org's writer;
   - blobs are keyed `(tenant, id)`, so content dedupes within an org, never across;
   - `meta (tenant, key)` holds each org's write epoch and its observers' positions.
+
+  So do the tables that index lists (`lx_…`), which its owner makes from its documents: nothing
+  copies or exports them.
 - **Placement is a deployment choice:**
   - small and personal orgs share a few pooled schemas;
   - a big org gets a schema, or a database, of its own.

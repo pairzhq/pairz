@@ -511,13 +511,22 @@ export type CollectionDef = {
    * Indexes, each a list of fields (`[["at"], ["tags.tenant", "at"]]`), for
    * the stores to serve filters on them without reading every document. A
    * field must be a scalar its schema types (string, number, integer or
-   * boolean): every write, an update's result too, is checked against it, so
-   * it never holds an array.
+   * boolean): every write, an update's result too, is checked against it.
+   * `tags.1` is one too: what's second in a list.
+   *
+   * One field of an index may hold a list of scalars (`[["spaces", "at"]]`):
+   * it then has an entry for each of the list's values, as MongoDB's
+   * multikey index does. So the latest documents whose `spaces` names one
+   * of some (`{ spaces: { $in: ["alpha", "beta"] } }`, sorted by `at`) are
+   * found as fast among very many as among few. What a read keeps to one
+   * value (`board`) goes before the list, and what it sorts by right after
+   * it (`["board", "spaces", "at"]`). Each value costs a write an entry.
    *
    * One of some documents only says which (`{ fields: ["thread", "at"], where: { private: true } }`,
    * MongoDB's `partialFilterExpression`): a read whose filter has those conditions, written the
    * same, goes past none of the others. They ask a boolean's value, or whether a field is there
-   * (`$exists`).
+   * (`$exists`): `{ fields: ["at"], where: { "spaces.1": { $exists: true } } }` holds those whose
+   * list has two or more, and a read of them goes past no other.
    */
   indexes?: IndexDef[];
   /**

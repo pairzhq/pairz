@@ -20,6 +20,11 @@ const element = (path: unknown, bind: Bind, condition: string) =>
   `CASE WHEN jsonb_typeof(${at(path, bind)}) = 'array' THEN EXISTS (SELECT 1 FROM ` +
   `jsonb_array_elements(${at(path, bind)}) e WHERE ${condition}) ELSE FALSE END`;
 
+/** Whether a jsonb value is a string a pattern (written, and bound) matches. */
+const matching = (json: string, written: string) =>
+  `CASE WHEN jsonb_typeof(${json}) = 'string' THEN (${json} #>> '{}') COLLATE "C" ~ ` +
+  `${written} ELSE FALSE END`;
+
 /** A dot path as a SQL text-array literal: `'{"tags","tenant"}'`. */
 const literalPath = (field: string) =>
   `'{${
@@ -42,8 +47,8 @@ export const postgres: Dialect = {
   path: segments,
   scalar,
   // Indexes hold NULL (missing) first: forwards ascending, backwards descending.
-  sorted: (field, type, direction) =>
-    `${scalar(field, type)} ${direction === -1 ? "DESC NULLS LAST" : "ASC NULLS FIRST"}`,
+  sorted: (expression, direction) =>
+    `${expression} ${direction === -1 ? "DESC NULLS LAST" : "ASC NULLS FIRST"}`,
   // A boolean is written out: an index of some documents says it so.
   operand: (type, value, bind) =>
     type === "boolean"
@@ -86,10 +91,9 @@ export const postgres: Dialect = {
   regex(path, pattern, bind) {
     // Code points, whatever the database's collation: the pattern spells out every class.
     const written = `${bind(postgresPattern(pattern))}::text`;
-    const matched = (json: string) =>
-      `CASE WHEN jsonb_typeof(${json}) = 'string' THEN (${json} #>> '{}') COLLATE "C" ~ ` +
-      `${written} ELSE FALSE END`;
-    return `COALESCE(${matched(at(path, bind))} OR ${element(path, bind, matched("e"))}, FALSE)`;
+    return `COALESCE(${matching(at(path, bind), written)} OR ${
+      element(path, bind, matching("e", written))
+    }, FALSE)`;
   },
   // jsonb equality is type-strict, as MongoDB's: one list serves every type.
   among(path, _type, values, bind) {
@@ -98,14 +102,18 @@ export const postgres: Dialect = {
       element(path, bind, `e IN ${list()}`)
     }, FALSE)`;
   },
-  elemMatch: (path, op, values, bind) =>
+  elemMatch: (path, asks, bind) =>
     `COALESCE(${
       element(
         path,
         bind,
-        `${op === "$nin" ? "NOT " : ""}(e IN (SELECT jsonb_array_elements(${
-          bind(JSON.stringify(values))
-        }::jsonb)))`,
+        asks.map((ask) =>
+          "pattern" in ask
+            ? matching("e", `${bind(postgresPattern(ask.pattern))}::text`)
+            : `${ask.not ? "NOT " : ""}(e IN (SELECT jsonb_array_elements(${
+              bind(JSON.stringify(ask.among))
+            }::jsonb)))`
+        ).join(" AND "),
       )
     }, FALSE)`,
   oneOf: (expression, type, values, bind) =>

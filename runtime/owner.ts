@@ -771,7 +771,8 @@ export async function createOwner(
     metrics,
   });
 
-  // Indexed fields must be scalars their schema types, so stores may compare them as such.
+  // Indexed fields must be scalars their schema types, or a list of them (one a index), so stores
+  // may compare them as such.
   const indexes = Object.fromEntries(
     Object.entries(registry.collections).filter(([name, def]) =>
       def.indexes?.length && !fleeting.has(name)
@@ -781,21 +782,29 @@ export async function createOwner(
       name,
       def.indexes!.map((index): IndexSpec => {
         const { fields, where } = Array.isArray(index) ? { fields: index } : index;
+        const typed = fields.map((path) => {
+          const field = path === "_id" ? undefined : indexedOf(def.schema, path);
+          if (!field) {
+            const absent = path === "_id" ? undefined : absentField(def.schema, path);
+            throw invalid(
+              absent
+                ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
+                  `${absent}. Add "${path}" to the schema, or index one of its fields`
+                : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
+                  `string, number or boolean, or a list of them`,
+            );
+          }
+          return { path, ...field };
+        });
+        const lists = typed.filter((field) => field.list);
+        if (lists.length > 1) {
+          throw invalid(
+            `Collection "${name}" indexes ${lists.map(({ path }) => `"${path}"`).join(" and ")} ` +
+              `together, which both hold a list: an index has one at most`,
+          );
+        }
         return {
-          fields: fields.map((path) => {
-            const type = path === "_id" ? undefined : scalarOf(def.schema, path);
-            if (!type) {
-              const absent = path === "_id" ? undefined : absentField(def.schema, path);
-              throw invalid(
-                absent
-                  ? `Collection "${name}" indexes "${path}", a field its schema doesn't have: ` +
-                    `${absent}. Add "${path}" to the schema, or index one of its fields`
-                  : `Collection "${name}" indexes "${path}", which its schema doesn't type as a ` +
-                    `string, number or boolean`,
-              );
-            }
-            return { path, type };
-          }),
+          fields: typed,
           ...(where
             ? {
               where: {
@@ -3462,17 +3471,44 @@ function absentField(schema: unknown, path: string): string | undefined {
   return undefined;
 }
 
-/** The scalar type a schema gives a dot path (through properties and additionalProperties), if one. */
-function scalarOf(schema: unknown, path: string): ScalarType | undefined {
-  let node = schema as Record<string, unknown> | undefined;
+/** The scalar type a schema gives a dot path, if one. */
+const scalarOf = (schema: unknown, path: string): ScalarType | undefined =>
+  scalar(at(schema, path));
+
+/** What an index holds a dot path as: a scalar of a type, or each value of a list of them. */
+function indexedOf(schema: unknown, path: string): { type: ScalarType; list?: true } | undefined {
+  const node = at(schema, path);
+  const type = scalar(node);
+  if (type) return { type };
+  const item = typesOf(node).join() === "array" ? scalar(node?.items as Node) : undefined;
+  return item && { type: item, list: true };
+}
+
+type Node = Record<string, unknown> | undefined;
+
+/** The schema of a dot path (through properties, additionalProperties and a list's items, by place). */
+function at(schema: unknown, path: string): Node {
+  let node = schema as Node;
   for (const key of path.split(".")) {
+    if (/^\d+$/.test(key) && typesOf(node).join() === "array") {
+      node = node?.items as Node;
+      continue;
+    }
     const properties = node?.properties as Record<string, unknown> | undefined;
     const more = node?.additionalProperties;
     node = (properties?.[key] ?? (more && typeof more === "object" ? more : undefined)) as
       | Record<string, unknown>
       | undefined;
   }
-  const types = [node?.type].flat().filter((type) => type && type !== "null");
+  return node;
+}
+
+/** The types a schema allows, but null. */
+const typesOf = (node: Node) => [node?.type].flat().filter((type) => type && type !== "null");
+
+/** The one scalar type a schema allows, if that's what it does. */
+function scalar(node: Node): ScalarType | undefined {
+  const types = typesOf(node);
   if (types.length !== 1) return undefined;
   const [type] = types;
   return type === "string"

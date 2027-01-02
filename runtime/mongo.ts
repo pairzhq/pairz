@@ -159,6 +159,9 @@ const OPERATORS = new Set([
   "$options",
 ]);
 
+/** Those `$elemMatch` asks of an element. */
+const ELEMENT = new Set(["$in", "$nin", "$eq", "$ne", "$regex", "$options"]);
+
 /** A condition made of operators (`{ $gt: 1 }`), as opposed to a value to equal. */
 const operatorObject = (condition: unknown): condition is Record<string, unknown> =>
   condition !== null && typeof condition === "object" && !Array.isArray(condition) &&
@@ -182,7 +185,7 @@ const rank = (v: unknown) =>
     : 5;
 
 /** Sort order. Objects (and arrays) keep their insertion order among themselves. */
-function compare(a: unknown, b: unknown): number {
+export function compare(a: unknown, b: unknown): number {
   const ranks = rank(a) - rank(b);
   if (ranks || rank(a) === 0 || rank(a) === 3 || rank(a) === 4) return ranks;
   return (a as number) < (b as number) ? -1 : (a as number) > (b as number) ? 1 : 0;
@@ -247,7 +250,7 @@ function test(value: unknown, condition: unknown): boolean {
         return (value !== undefined) === Boolean(arg);
       case "$not":
         return !test(value, arg);
-      // An array with an element meeting the condition (`$in`, `$nin`, `$eq`, `$ne`).
+      // An array with an element meeting the condition, all of it (`ELEMENT`).
       case "$elemMatch":
         return Array.isArray(value) && value.some((item) => test(item, arg));
       case "$regex":
@@ -276,16 +279,21 @@ export function checkOptions(condition: Record<string, unknown>): void {
  * outside what every store reads alike is `invalid`.
  */
 export function check(filter: Filter): void {
-  // What every store matches array elements on: one of these, with scalars.
+  // What every store matches one of an array's elements on: these, all of it, with scalars.
   const elementCondition = (arg: unknown) => {
-    const ops = operatorObject(arg) ? Object.entries(arg as Record<string, unknown>) : [];
-    const [op, values] = ops[0] ?? [];
+    const ops = operatorObject(arg) ? Object.entries(arg) : [];
     if (
-      ops.length !== 1 || !["$in", "$nin", "$eq", "$ne"].includes(op!) ||
-      [values].flat().some((v) => v !== null && typeof v === "object")
+      !ops.length ||
+      ops.some(([op, values]) =>
+        !ELEMENT.has(op) || [values].flat().some((v) => v !== null && typeof v === "object")
+      )
     ) {
-      throw new Error("$elemMatch takes one of $in, $nin, $eq or $ne, with scalars");
+      throw Object.assign(
+        new Error("$elemMatch takes $in, $nin, $eq, $ne and $regex, with scalars"),
+        { code: "invalid" },
+      );
     }
+    condition(arg);
   };
   const condition = (value: unknown): void => {
     if (!operatorObject(value)) return;

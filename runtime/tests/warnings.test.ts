@@ -142,10 +142,10 @@ test("an index on a field the schema lacks names the field and the fields it has
     `Collection "expense" indexes "supplier.id", a field its schema doesn't have: the fields of ` +
       `"supplier" are name. Add "supplier.id" to the schema, or index one of its fields`,
   );
-  // A field it has, but not a scalar: as before.
+  // A field it has, but neither a scalar nor a list of them.
   assertEquals(
-    await said([["notes"]]),
-    `Collection "expense" indexes "notes", which its schema doesn't type as a string, number or ` +
-      `boolean`,
+    await said([["supplier"]]),
+    `Collection "expense" indexes "supplier", which its schema doesn't type as a string, number or ` +
+      `boolean, or a list of them`,
   );
 });

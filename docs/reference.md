@@ -390,18 +390,18 @@ A schema says what a document is, and every write keeps to it. Generated object 
 One written by hand names each field and its type, says what's required, and closes itself
 (`additionalProperties: false`).
 
-| Field     | What it does                                                                                                                   |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave                                        |
-| `queries` | named reads: a function, or `{ allow?, description?, input?, run }` for actors from outside                                    |
-| `vectors` | fields holding embeddings, kept as the store's vectors and searched with `nearest`                                             |
-| `indexes` | lists of scalar fields to find by (`[["thread", "at"]]`), made as the store opens; of some documents only: `{ fields, where }` |
-| `private` | fields only trusted code reads: an actor's queries and Views get the documents without them                                    |
-| `records` | `true`: a ledger, appended to and never changed, whose documents are their own record                                          |
-| `durable` | `false`: kept in the owner's memory, never in the store, with no events                                                        |
-| `events`  | `false`: its writes record no events                                                                                           |
-| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it                                       |
-| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved                                        |
+| Field     | What it does                                                                                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `schema`  | the JSON Schema every write keeps to: inserts, replaces, and what updates set and leave                                             |
+| `queries` | named reads: a function, or `{ allow?, description?, input?, run }` for actors from outside                                         |
+| `vectors` | fields holding embeddings, kept as the store's vectors and searched with `nearest`                                                  |
+| `indexes` | lists of fields to find by (`[["thread", "at"]]`), one of which [may hold a list](#indexes-on-a-list); of some: `{ fields, where }` |
+| `private` | fields only trusted code reads: an actor's queries and Views get the documents without them                                         |
+| `records` | `true`: a ledger, appended to and never changed, whose documents are their own record                                               |
+| `durable` | `false`: kept in the owner's memory, never in the store, with no events                                                             |
+| `events`  | `false`: its writes record no events                                                                                                |
+| `from`    | `"usage"`: what events say was used, read as documents; nothing writes it, or indexes it                                            |
+| `prices`  | the grant that writes it: its documents are price rules, applied as each event is saved                                             |
 
 `ctx.db.collection(name)` has `insertOne`, `insertMany`, `find` (a cursor), `findOne`,
 `countDocuments`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany`, `aggregate`,
@@ -457,6 +457,27 @@ Action whose input or result holds a secret says so in its own `private`: the lo
 without it, and a result that had one is kept whole apart (`sys.results`), so a retry answers with
 all of it. Maintenance SQL goes around all of this: it reads the store as it is, and records each
 write's statement and params, so a secret is written through an Action, never through SQL.
+
+#### Indexes on a list
+
+An index may have one field that holds a list (`spaces: string[]`). It keeps an entry for each of
+the list's values, as MongoDB's does:
+
+```ts
+defineCollection<Note>({ indexes: [["spaces", "at"]] });
+// The latest 50 of Alpha's, or everyone's: as quick among 100,000 notes as among 1,000.
+ctx.db.collection("note").find({ spaces: { $in: ["alpha", "*"] } }).sort({ at: -1 }).limit(50);
+```
+
+- Put first what reads keep to one value, then the list, then what they sort by:
+  `["board", "spaces", "at"]`. Each value costs a write an entry (about 400 bytes of PostgreSQL's
+  log).
+- It serves equality and `$in` on the list, in `$and` too, or in every branch of a `$or`; whatever
+  else is asked (`$ne`, `$nin`, another field) is asked of those it finds, one by one. Where another
+  index, on scalars, narrows a read as much, that one serves it.
+- A place in a list is a scalar (`"spaces.1"`, what's second). To find the few whose list has two or
+  more, hold only those: `{ fields: ["at"], where: { "spaces.1": { $exists: true } } }`, read with
+  `{ "spaces.1": { $exists: true } }`.
 
 ### Actions
 

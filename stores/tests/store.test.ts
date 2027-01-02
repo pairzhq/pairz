@@ -27,7 +27,7 @@ const DOCS: Doc[] = [
     nil: null,
   },
   { _id: "c", n: 3.5, s: "z", tags: [], at: "2026-01-02" },
-  { _id: "d", s: "10", list: [1, 2, 3], objs: [{ x: 1 }, { x: 2 }] },
+  { _id: "d", s: "10", list: [1, 2, 3], objs: [{ x: 1 }, { x: 2 }], mixed: [true, null] },
   {
     _id: "e",
     n: 2,
@@ -36,6 +36,7 @@ const DOCS: Doc[] = [
     nested: { k: 1, deep: { v: "q" } },
     nil: null,
     arr: [[1, 2], [3]],
+    mixed: [1, "a"],
   },
 ];
 
@@ -84,6 +85,31 @@ const FILTERS: Filter[] = [
   { tags: { $not: { $elemMatch: { $nin: ["red", "blue"] } } } },
   { list: { $elemMatch: { $in: [2] } } },
   { s: { $elemMatch: { $in: ["x"] } } },
+  { tags: { $elemMatch: { $regex: "^r" } } },
+  { tags: { $elemMatch: { $regex: "^R", $options: "i", $ne: "red" } } },
+  { tags: { $elemMatch: { $regex: "e", $nin: ["red", "blue"] } } },
+  { tags: { $not: { $elemMatch: { $regex: "^g" } } } },
+  // Of each element's own type: a yes isn't a 1, and null is none of what's named.
+  { mixed: { $elemMatch: { $in: [1] } } },
+  { mixed: { $elemMatch: { $in: [true] } } },
+  { mixed: { $elemMatch: { $nin: [1, true, "a"] } } },
+  { mixed: { $elemMatch: { $eq: null } } },
+  { mixed: { $elemMatch: { $ne: null, $nin: ["a", 1] } } },
+  { mixed: 1 },
+  { mixed: true },
+  { mixed: null },
+  { mixed: { $in: [1, null] } },
+  { mixed: { $ne: 1 } },
+  { mixed: { $nin: [true, "a"] } },
+  // A list's second, by its place.
+  { "tags.1": { $exists: true } },
+  { "tags.1": { $exists: false } },
+  { "tags.1": "blue" },
+  { "tags.1": { $ne: "blue" } },
+  { tags: { $in: ["red", "green"], $ne: "blue" } },
+  { tags: { $in: ["red", "green"], $nin: ["blue", "x"] } },
+  { tags: { $not: { $in: ["red"] } } },
+  { tags: { $ne: null } },
   { _id: { $in: ["a", "b", "e"] } },
   { b: { $exists: true } },
   { b: { $exists: false } },
@@ -502,7 +528,7 @@ for (const [name, make] of Object.entries(adapters)) {
     assertEquals(await store.find("things", {}, { sort: { _id: 1 } }), [
       { _id: "b", n: 3, s: "y", b: false, tags: ["x", "y"], nested: { k: 2 }, at: "2026-01-02" },
       { _id: "c", replaced: true },
-      { _id: "d", s: "10", list: [1, 2, 3], objs: [{ x: 1 }, { x: 2 }] },
+      { _id: "d", s: "10", list: [1, 2, 3], objs: [{ x: 1 }, { x: 2 }], mixed: [true, null] },
       { _id: "y", made: 1 },
       { _id: "z", kind: "new", n: 7 },
     ]);
