@@ -432,7 +432,6 @@ export function SeenNew(
           {(control) => (
             <Input
               {...control}
-              autoFocus
               autoComplete="off"
               maxLength={longest}
               placeholder={placeholder}
