@@ -9,8 +9,6 @@ import { defineWords } from "../../../../hosts/web/words.ts";
 export const say = defineWords("mcpClient", {
   // Titles and where an integration works
   integrations: "Integrations",
-  integrationsNote:
-    "Apps your agents use: installed for everyone, for a space, or connected with your own account.",
 
   // Where one stands (lib/status.ts)
   stateReady: "Ready",

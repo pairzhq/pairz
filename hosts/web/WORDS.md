@@ -749,7 +749,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.installNote` | Its address is its MCP server's. Choose how people use it; you can change it later. |
 | `mcpClient.installTitle` | Install an integration |
 | `mcpClient.integrations` | Integrations |
-| `mcpClient.integrationsNote` | Apps your agents use: installed for everyone, for a space, or connected with your own account. |
 | `mcpClient.keyNote` | It takes an API key. Make one in the app, and paste it here. |
 | `mcpClient.keyTitle` | Connect {name} with your key |
 | `mcpClient.loadFailed` | Integrations couldn't load. Try again in a moment. |

@@ -8,6 +8,7 @@ export default {
       return say("integrations");
     },
     view: "mcp.place",
+    bySpace: true,
     icon: "tool",
     under: "plugins",
     order: 62,

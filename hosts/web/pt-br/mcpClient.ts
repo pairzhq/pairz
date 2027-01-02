@@ -7,8 +7,6 @@ import type { Words } from "../words.ts";
 
 export const mcpClient: Words = {
   "mcpClient.integrations": "Integrações",
-  "mcpClient.integrationsNote":
-    "Apps que seus agentes usam: instalados para todos, para um espaço ou conectados com a sua própria conta.",
 
   "mcpClient.stateReady": "Pronto",
   "mcpClient.stateReadyAs": "Pronto · como {name}",
