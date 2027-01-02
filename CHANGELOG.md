@@ -70,12 +70,22 @@
 
 ### Upgrading
 
-- **Stored data moves by itself, once, as each org opens.** Nobody uses an org while it does, and a
-  page says so. Let the old release finish what it's doing before you switch: an event it recorded
-  and hadn't delivered keeps its old names.
-- **Going back to rc.134** takes two calls with the app stopped, before the older release starts:
-  `seated` (`pairz/features/spaces`), then `unshape`. What several spaces see goes back to the first
-  on its list.
+- **Stored data moves by itself, once, as each org opens.** Nobody uses an org while it does: about
+  a second for a small one, 5 to 15 for 20,000 cards. People see a page that says so, and opens by
+  itself. Pass the `upgrading` that `runtimes` (or `serve`) gives your `open` on to `createRuntime`,
+  and the page says why. Let the old release finish what it's doing before you switch: an event it
+  recorded and hadn't delivered keeps its old names.
+- **Going back to rc.134** is one call for each org, with the app stopped, before the older release
+  starts: `goBack(store, features)` (`pairz/features/spaces`), from this release's code. Start
+  rc.134 without it and every org looks empty: nothing is lost, so stop it, go back, and start it
+  again.
+  - Nobody sees a thing there who didn't here. What several spaces see goes to the first on its
+    list. What all see but some goes to one space that saw it, or to the Personal space of the org's
+    owner. `goBack` answers each one (`narrowed`), to put where you want it.
+  - What all spaces see stays everyone's in the org, and a conversation, a document or a workflow of
+    theirs is on no space's page there.
+  - It doesn't keep fields that point to cards, spaces that watch a workflow, or a routine's `last`.
+    A plugin's parts that say `workflow` count as changed by someone there.
 - **`in` is a list** on `document`, `thread`, `workflow` (was `board`), `card`, `routine`, `skill`,
   `agent`, `memory`, `mcpServer`, `envVar` (was `space`) and `pluginInstall` (was `space`). Read it
   with `spaceIn`, `placeIn`, `sees` or `seenIn`. `ctx.in` may be `"*"`, `"*guests"` or

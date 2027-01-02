@@ -151,6 +151,10 @@ request or executor's work. They run in order, a later feature's after an earlie
 completion, called as the system with `{}`. So nothing that runs after them meets data in the old
 shape.
 
+Documents that change only their shape are made what this release reads before that, by reshapes: a
+page at a time, before their indexes are made, with nothing on the record. A store's indexes over
+what's there already are made once it's open, while it works.
+
 The owner records each one done in `sys.upgrades`, so it runs once per store. A new store's are
 recorded done without running: there's nothing to move. What an upgrade emits is delivered as
 anything is, once they're all done.

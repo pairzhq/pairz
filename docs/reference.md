@@ -1298,6 +1298,19 @@ upgrades: ["notes.upgradeTags", "notes.upgradeLinks"],
 - **Failing:** one that fails stops the owner from opening. `createRuntime` throws `upgrade_failed`
   with the upgrade and its error, and nothing else ran. It runs again, as the same call, as the
   owner next starts: its Action must be safe to run again.
+- **Only a shape:** when documents change shape alone (a field that holds a list now, a collection's
+  name), a reshape does it, as a pure function:
+  `reshapes: { "note.seen": { collection, doc, back } }`. The owner makes each one before upgrades,
+  a page at a time, so it's never held whole and goes on from where it was if it's stopped. Nothing
+  records it.
+- **While it takes:** people wait at a page that says so, when `createRuntime` is given the
+  `upgrading` that `runtimes` and `serve` give to what opens it.
+- **Going back:** a release whose reshapes have `back` can be undone for the one before it to start
+  on the store again, with the app stopped. `goBack(store, features)`, from `pairz/features/spaces`,
+  does all of it for a store: who sees each thing, where agents work, and every reshape (`unshape`).
+  It answers what fewer see now (`narrowed`). Stopped halfway, call it again. An older release
+  started without it finds nothing under the names it knows: nothing is lost, so stop it and go
+  back.
 - **Declared:** an upgrade names an Action a feature declares, once: an unknown one, or one named
   twice, stops the runtime from starting. Let operators in (`allow: isMaintenance`) to run it again,
   or dry first.
