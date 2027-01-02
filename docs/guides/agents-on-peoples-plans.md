@@ -295,8 +295,6 @@ keys. Computers' front end adds two sections:
   `modelChoice.harnesses`): those a tier runs on, and those the person has connected, Cursor's too
   when its list runs none of the tiers' models (tested on the first model it lists). Without, every
   plan the app has shows. Either way in the plans' order: there's no order to set.
-- **A row to Your computers** (`accountSections.computers`, the `computer.yours.link` View), which
-  goes to their page.
 
 What a plan pays for is `models.plans`, from each plan's `serves` map: a maker's every model
 (`anthropic/*`) by what people call its models (the first word most of the maker's model names start
@@ -311,11 +309,12 @@ await runtime.call("models.plans", {}, { actor: person });
 
 ### Your computers
 
-The person's computers have a page of their own, `/computers` (the `computers` View, with a link
-back to Your AI): each one's state, the plans it runs, or that it's shared with others' agents, its
-month (the `computer.cost` View, in `month` mode), and its Terminal. The connect flow's "In the
-cloud" says a new one's price (`price`). An app with a page of computers of its own shows the same
-list there as a section, with its heading: `ctx.show("computer.yours", {})`.
+The person's computers are in their Personal space, in its Computers tab (the `computer.space`
+View): every one of theirs, wherever it is, with its state, the plans it runs, or that it's shared
+with others' agents, the other spaces it's in, and its month (the `computer.cost` View, in `month`
+mode). One that's there opens its terminal, jobs and files; one elsewhere, its page
+(`/computer/<id>`). A computer's menu renames it, shares it with another space or moves it there.
+The connect flow's "In the cloud" says a new one's price (`price`).
 
 `computer.plans.welcome` is a step for chat's `welcome` resource: "Which AI plans do you have?",
 then the same flow.

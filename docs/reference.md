@@ -1824,7 +1824,7 @@ What an app needs, a line each: the job, the API that does it, and the page that
   [A test, on the plan](guides/agents-on-peoples-plans.md#a-test-on-the-plan).
 - Show a person's plans, what each pays for → Your AI, `accountSections` (`plans: true`),
   `planList`, `models.plans` → [Your AI](guides/agents-on-peoples-plans.md#your-ai).
-- Show a person's computers → `/computers` (`computers`), `computer.yours` →
+- Show a person's computers → `computer.space`, in their Personal space →
   [Your computers](guides/agents-on-peoples-plans.md#your-computers).
 - Ask about plans in the app's welcome → `computer.plans.welcome` →
   [Your AI](guides/agents-on-peoples-plans.md#your-ai).

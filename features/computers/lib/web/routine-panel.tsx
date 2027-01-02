@@ -1,6 +1,6 @@
 /**
  * What a routine's agent may do on its own (kind `computer.routine`, on its
- * page, given the routine): for each computer of the spaces it runs in that the viewer
+ * page, given the routine): for each computer of its space that the viewer
  * answers for, whether it may run commands, start jobs and change files when
  * this routine runs (`computer.allowOrigin`), so a run nobody watches doesn't
  * stop to ask. Over it, what this routine's runs wait on the viewer for, with
@@ -15,7 +15,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Button, Card, Checkbox, Icon, message, Notice } from "../../../../hosts/web/mod.ts";
 import { agentsShown, originKey } from "../../../chat/contract.ts";
 import type { Routine } from "../../../routines/contract.ts";
-import { ALL, nameOf, namesIn, sees, spacesOn } from "../../../spaces/contract.ts";
+import { nameOf, namesIn } from "../../../spaces/contract.ts";
 import type { Approval, Grant } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { answererOf } from "../where.ts";
@@ -39,14 +39,7 @@ const threadPath = (a: Approval) =>
 
 export const routinePanelView = (item: Routine, ctx: ViewContext<ReactNode>): ReactNode => {
   const key = originKey({ kind: "routine", id: item._id });
-  // The computers of each space it runs in.
-  const seen = [item.in].flat();
-  const found = (seen.includes(ALL) ? [ALL] : spacesOn(seen)).map((place) =>
-    ctx.db.collection("desk").query<Desk[]>("here", { in: place }).value
-  );
-  const desks = found.every((some) => !!some)
-    ? found.flatMap((some) => some!).filter((d) => sees(seen, d.in))
-    : undefined;
+  const desks = ctx.db.collection("desk").query<Desk[]>("here", { in: item.in }).value;
   // What it lets on computers (a yes to share somewhere for it is another kind of ask's).
   const grants = ctx.db.collection("grant").query<Grant[]>("forOrigin", { origin: key }).value
     ?.filter((g) => WORK.some((w) => w.work === g.work));
