@@ -53,8 +53,7 @@ export const say = defineWords("routines", {
   everySpace: "All spaces",
   newFor: "New routine in {place}",
   newForAll: "New routine for all spaces",
-  orgIntro: "Routines that run in every space, and those of the spaces you're in. One made here " +
-    "runs once in each space, new ones too.",
+  orgIntro: "Routines that run in every space, and those of the spaces you're in.",
   orgNone: "One made here runs once in each space, new ones too, and its chats are there.",
   orgWho: "The org's owners and admins make routines for all spaces; yours go in a space.",
   runIn: "Run it now in",

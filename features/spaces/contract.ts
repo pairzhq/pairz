@@ -108,6 +108,7 @@ export { type Outside, outsideOf } from "./lib/outside.ts";
 export {
   audience,
   beyond,
+  listGiven,
   may,
   must,
   mustCover,

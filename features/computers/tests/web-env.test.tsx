@@ -46,7 +46,7 @@ const spaceOf = (
 
 const varOf = (over: Partial<EnvVar>): EnvVar => ({
   _id: `s1||${over.name}`,
-  space: "s1",
+  in: ["s1"],
   name: "API_URL",
   secret: false,
   computers: true,
@@ -65,7 +65,11 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   const tab = (can: string[]) =>
     draw(envSpaceView(
       { _id: "s1" },
-      ctxOf({ "envVar.here": VARS, "space.reached": [spaceOf(can)] }),
+      ctxOf({
+        "envVar.here": VARS,
+        "space.reached": [spaceOf(can)],
+        "space.seeing": { all: false },
+      }),
     ));
   const managed = tab(["read", "write", "manage"]);
   const shown = text(managed);
@@ -85,7 +89,7 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertStringIncludes(shown, "Add a variable");
   // Its dialog, for a new one: a secret given to computers says what that means.
   assertStringIncludes(shown, "New variable");
-  assertStringIncludes(shown, "Give it to this space's computers");
+  assertStringIncludes(shown, "Give it to Acme's computers");
 
   // Its other members see it, and change nothing.
   const member = tab(["read", "write"]);
@@ -95,7 +99,11 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
 
   const empty = text(draw(envSpaceView(
     { _id: "s1" },
-    ctxOf({ "envVar.here": [], "space.reached": [spaceOf(["read", "write", "manage"])] }),
+    ctxOf({
+      "envVar.here": [],
+      "space.reached": [spaceOf(["read", "write", "manage"])],
+      "space.seeing": { all: false },
+    }),
   )));
   assertStringIncludes(empty, "No variables yet");
   assertStringIncludes(empty, "agents see only their names");
@@ -104,7 +112,7 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertEquals({ ...(computersWeb.resources?.tabs?.env as object) }, {
     title: "Environments",
     view: "env.space",
-    for: "space",
+    bySpace: true,
     icon: "lock",
     under: "computer",
     order: 66,

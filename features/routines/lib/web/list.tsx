@@ -373,7 +373,7 @@ function Routines(
         <div className="routines-head">
           <p className="routines-intro">
             {org
-              ? say("orgIntro")
+              ? `${say("orgIntro")} ${say(writes ? "orgNone" : "orgWho")}`
               : "Messages sent to agents here on a schedule, each as whoever " +
                 "made it. Each run's chat is in Chats."}
           </p>

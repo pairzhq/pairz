@@ -532,8 +532,8 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-intro strong { color: var(--foreground); font-weight: 620; }
 .env-table { overflow: hidden; }
 .env-list { list-style: none; margin: 0; padding: 0; }
-.env-row { display: grid; grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) auto auto;
-  grid-template-areas: "key value where actions"; align-items: center; gap: 6px 16px; min-height: 56px;
+.env-row { display: grid; grid-template-columns: minmax(150px, 240px) minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "key value where seen actions"; align-items: center; gap: 6px 16px; min-height: 56px;
   padding: 9px 10px 9px 16px; transition: background-color .12s; }
 .env-row + .env-row { border-top: 1px solid var(--border); }
 .env-row:hover { background: color-mix(in oklab, var(--muted) 40%, var(--card)); }
@@ -552,6 +552,8 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-where { grid-area: where; display: inline-flex; align-items: center; gap: 5px; color: var(--muted-foreground);
   font-size: 12.5px; white-space: nowrap; }
 .env-where[data-exposed] { color: var(--warning-text); }
+.env-seen { grid-area: seen; display: flex; justify-content: flex-end; white-space: nowrap; }
+.env-seen:empty { display: none; }
 .env-actions { grid-area: actions; display: flex; align-items: center; gap: 2px; }
 .env-empty { margin-top: 12px; }
 .env-dialog-text { margin: 0 0 12px; line-height: 1.55; }
@@ -560,11 +562,13 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-form-options { display: grid; gap: 12px; padding: 12px 14px; border: 1px solid var(--border);
   border-radius: var(--radius-lg); background: color-mix(in oklab, var(--muted) 40%, var(--popover)); }
 .env-form-options .pairz-checkbox > span { display: grid; gap: 1px; }
+.env-form-spaces { display: grid; gap: 8px; }
+.env-form-spaces > p { display: grid; gap: 1px; margin: 0; }
 .env-form-option { font-size: 14px; font-weight: 580; }
 .env-form-option-note { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; }
 .env-form-limit { margin-top: -4px; }
 @container env (max-width: 600px) {
-  .env-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "key actions" "value value" "where where";
+  .env-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "key actions" "value value" "where seen";
     padding-left: 14px; }
 }
 

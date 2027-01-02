@@ -55,6 +55,7 @@
  * in; the feature sends it work through `ctx.workers` (see lib/workloads.ts).
  */
 import { failure, type Feature, personOf } from "../../runtime/mod.ts";
+import { listing } from "../spaces/contract.ts";
 import { UPDATE } from "./lib/program/release.ts";
 import { previewRoutes } from "./lib/previews.ts";
 import { UPLOAD, uploadRoute } from "./lib/upload.ts";
@@ -70,6 +71,7 @@ export default {
   // The jobs agents are told of, as releases before rc.106 kept them, kept as jobs, once per
   // store, before anything runs. Then what each job going was started for.
   upgrades: ["computer.upgradeJobs", "computer.upgradeJobAsks"],
+  reshapes: { "envVar.seen": listing("envVar", "space") },
   workers: {
     computer: {
       admit: "computer.admit",

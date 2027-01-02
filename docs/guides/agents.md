@@ -383,15 +383,17 @@ assert.match(prompt.system[1], /^# How we work/); // the rules, right after its 
 ## Routines: an agent asked by itself
 
 A **routine** does one thing by itself in a space, as whoever made it. It runs at a time, or when
-something happens there. The app names the events that may start one, in the `routineEvents`
-resource, with how people read each:
+something happens there. Like most of what an org has, it says which spaces see it (`in`): one,
+several, or all of them, new ones too (`"*"`, made by who runs the org). Then it runs once in each.
+The app names the events that may start one, in the `routineEvents` resource, with how people read
+each:
 
 ```ts
 resources: {
   routineEvents: {
     "card.created": { title: "A card is added" },
     "card.updated": { title: "A card changes" },
-    // Not a shared collection's change: where its data says the space.
+    // Not a shared collection's change: where its data says the space, or the spaces.
     "order.paid": { title: "An order is paid", space: "order.in" },
   },
 },
@@ -429,14 +431,23 @@ await runtime.call("routine.create", {
   the document would choose what runs.
 - **Where it posts** (`post`): always the `same` chat, a `new` one each run, or one for each
   document (`card`).
-- **Only its own space's events start it.** A shared collection's change happened where its document
-  lives. Any other event says where in its entry (`space`); without it, the app doesn't start.
-- **It runs as its maker, in its space.** Its maker must be able to read the document. Work an event
-  started doesn't read its maker's Personal space, nor use the apps they connected with their own
-  sign-in, since they didn't ask and others write what starts it. It uses the integrations that have
-  one account shared with the space, and those nobody signs in to. The same goes for a run someone
-  else started, and for a routine someone else had do something else (`changedBy`), until its maker
-  saves it. A person's key makes and changes none.
+- **In several spaces, it runs once in each,** in a chat there, one space's run two seconds after
+  another's, so two hundred spaces don't start two hundred turns at once. All spaces are the shared
+  ones in use when its time comes: one put away since has no run, a new one does, and a Personal
+  space never does. One that posts in a chat several of its spaces see runs there once for them. Who
+  sees a routine changes with `seen.set`, and where it runs with it.
+- **Only its own spaces' events start it, once for each event.** A shared collection's change
+  happened where its document is seen. Any other event says where in its entry (`space`); without
+  it, the app doesn't start. When several of the routine's spaces see what it's about, it runs in
+  the first of them. An entry says which come first with a function:
+  `space: (data, ctx) => data.doc.in`, the spaces it's about, most of all first.
+- **It runs as its maker, in each space.** One where its maker can't write doesn't run there, and
+  its run says so. What it costs is that space's. Its maker must be able to read the document. Work
+  an event started doesn't read its maker's Personal space, nor use the apps they connected with
+  their own sign-in, since they didn't ask and others write what starts it. It uses the integrations
+  that have one account shared with the space, and those nobody signs in to. The same goes for a run
+  someone else started, and for a routine someone else had do something else (`changedBy`), until
+  its maker saves it. A person's key makes and changes none.
 - **An agent from outside stays held.** What its work sets off uses no more than it may.
 - **Loops stop.** An actor carries every routine that led to its work (`routines`), through agents,
   tools and jobs, and one already there doesn't start: work goes through each routine once at most,
@@ -459,7 +470,8 @@ again until it says nothing. On the web, its page can show routines' own form, t
 `routine.form`, with what starts one already said (`RoutineFormHints`, in the contract).
 
 `routine.run` runs one now. One that events start takes what to run it about:
-`{ routine, about: { collection: "card", id } }`.
+`{ routine, about: { collection: "card", id } }`. One in several spaces runs in all of them, or in
+the one it's told (`in`).
 
 ## Related
 
