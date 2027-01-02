@@ -95,6 +95,7 @@ const app = defineFeature({
           "send_message",
         ],
       },
+      scout: { instructions: "Scout.", model: "s/x" },
     },
     tools: {
       // All it can read of chats, as any tool of an app's reads it.
@@ -159,6 +160,8 @@ async function org(fn: (here: Here) => Promise<void>, store: Store = memoryStore
         member("alpha", "person:gus", "editor"),
         member("beta", "person:be", "editor"),
         ...["alpha", "beta", "gamma"].map((s) => member(s, "agent:lead", "editor")),
+        member("alpha", "agent:scout", "editor"),
+        member("beta", "agent:scout", "editor"),
       ],
     });
     for (const p of [al, own]) await rt.call("space.personal", {}, { actor: p });
@@ -308,6 +311,33 @@ test("who makes one for all spaces runs the org; a reply's thread there is anyon
       [true, false],
     );
     assertEquals(await team(al, "both", "thread:both"), false);
+  });
+});
+
+test("who answers there: the agents every space on it has, and whom it says by default", async () => {
+  await org(async ({ rt }) => {
+    const team = async (at: string, thread: string, who = al) => {
+      const t = await rt.query<Team>("thread.agents", { in: at, thread }, { actor: who });
+      return [t.here.join(" "), t.default.join(" "), t.people.map((p) => p.id).sort().join(" ")];
+    };
+    assertEquals(await team("alpha", "alpha"), ["lead scout", "lead", "gus"]);
+    assertEquals(await team("thread:both", "both"), ["lead scout", "lead", "be gus"]);
+    // All spaces: the org's own team, and its people to mention, but its guests unless they read.
+    const [, usual, people] = await team("*", "general");
+    assertEquals([usual, people], ["lead", "be nia own"]);
+    assertEquals((await team("*guests", "open"))[2], "be gus nia own");
+    // Its default is who runs the org's to say.
+    assertEquals(
+      await code(rt.call("space.agent", { space: "*", agent: "scout" }, { actor: al })),
+      "forbidden",
+    );
+    // (One some spaces don't have isn't the org's: what it answers there, they'd read.)
+    assertEquals(
+      await code(rt.call("space.agent", { space: "*", agent: "scout" }, { actor: own })),
+      "invalid",
+    );
+    await rt.call("space.agent", { space: "*", agent: null }, { actor: own });
+    assertEquals((await team("*", "general"))[1], "");
   });
 });
 
