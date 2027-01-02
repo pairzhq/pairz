@@ -3,8 +3,8 @@
  * see it, the conversations that read it keep what they
  * read, and it can't be brought back.
  */
-import { type ReactNode, useState } from "react";
-import { Button, Dialog, message, Notice } from "../../../../hosts/web/mod.ts";
+import type { ReactNode } from "react";
+import { ConfirmDialog } from "../../../../hosts/web/mod.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -19,39 +19,18 @@ export function DeleteSkill(
     deleted?(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   return (
-    <Dialog
+    <ConfirmDialog
       open={open}
       onClose={onClose}
-      size="sm"
       title={`Delete ${name}?`}
-      footer={
-        <>
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button
-            variant="destructive"
-            icon="trash"
-            loading={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
-                await call("skill.delete", { skill });
-                onClose();
-                deleted?.();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Delete skill
-          </Button>
-        </>
-      }
+      confirmLabel="Delete skill"
+      icon="trash"
+      danger
+      onConfirm={async () => {
+        await call("skill.delete", { skill });
+        deleted?.();
+      }}
     >
       <ul className="skill-delete-means">
         <li>
@@ -64,7 +43,6 @@ export function DeleteSkill(
           <b>It can't be brought back.</b> Download its SKILL.md first to keep a copy.
         </li>
       </ul>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-    </Dialog>
+    </ConfirmDialog>
   );
 }

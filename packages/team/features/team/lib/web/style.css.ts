@@ -202,7 +202,6 @@ export default `
 .agent-delete-means { display: grid; gap: 10px; margin: 0 0 4px; padding: 0 0 0 18px; color: var(--secondary-foreground);
   font-size: 14px; line-height: 1.5; }
 .agent-delete-means b { color: var(--foreground); font-weight: 620; }
-.agent-delete-means + .pairz-notice { margin-top: 14px; }
 .agent-missing { display: grid; place-items: center; height: 100%; padding: 32px; }
 @container pairz-page (max-width: 560px) {
   .agent-edit-card { padding: 16px; }
