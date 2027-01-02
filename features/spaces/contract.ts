@@ -130,6 +130,7 @@ export {
   seenIn,
   sees,
   spacesOn,
+  thingAt,
   tidy,
   without,
 } from "./lib/seen.ts";

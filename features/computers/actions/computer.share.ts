@@ -11,9 +11,8 @@
  */
 import { defineAction, people } from "../../../runtime/mod.ts";
 import type { Computer } from "../collections/computer.ts";
-import { deskIn } from "../lib/desks.ts";
+import { deskIn, mustWorkIn } from "../lib/desks.ts";
 import { shareable } from "../lib/engines.ts";
-import { must } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Puts one of your computers in a space, for its members and their agents",
@@ -22,7 +21,7 @@ export default defineAction({
     // The rules reach only the person's own computers.
     const computer = await ctx.db.collection<Computer>("computer").findOne({ _id: input.computer });
     if (!computer) throw Object.assign(new Error("No such computer of yours"), { code: "invalid" });
-    await must(ctx, "write", input.in, "You can't work in this space.");
+    await mustWorkIn(ctx, input.in);
     const desk = await deskIn(ctx, computer, input.in, input.answers);
     if (input.answers && desk.answers !== input.answers) {
       await shareable(ctx, computer, input.in, input.answers);

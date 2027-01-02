@@ -12,6 +12,7 @@
  * too, for the space's members: the computer itself is its owner's alone.
  */
 import { defineCollection, people, personOf } from "../../../runtime/mod.ts";
+import { listedIn } from "../lib/where.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface DeskFields {
@@ -43,13 +44,16 @@ interface DeskFields {
 export default defineCollection<DeskFields>({
   indexes: [["in"], ["computer"]],
   queries: {
-    /** A space's computers: its default first, then those online. */
+    /**
+     * A space's computers: its default first, then those online. In the org's page (`"*"`), those
+     * of every space the asker reaches but Personal ones.
+     */
     here: {
       description: "A space's computers: its default first, then those online",
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
       run: (desks, params) =>
-        desks.find({ in: (params as { in: string }).in }, {
+        desks.find({ in: listedIn((params as { in: string }).in) }, {
           sort: { default: -1, online: -1, name: 1 },
         }),
     },
