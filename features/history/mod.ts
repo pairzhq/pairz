@@ -43,9 +43,6 @@ export const history: Feature = defineFeature({
           "cutAt": {
             "type": "string"
           },
-          "last": {
-            "type": "string"
-          },
           "lines": {
             "type": "array"
           },

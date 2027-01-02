@@ -17051,7 +17051,6 @@
             "complete",
             "count",
             "cutAt",
-            "last",
             "lines",
             "since",
             "steps",
@@ -17077,9 +17076,6 @@
                 "type": "integer"
               },
               "cutAt": {
-                "type": "string"
-              },
-              "last": {
                 "type": "string"
               },
               "lines": {
