@@ -1,109 +1,632 @@
 {
   "message": [
-    {"thread":"f1aa6986-f514-489d-a1f8-4453f5647da4","from":"ana","in":"launch","to":["assistant"],"text":"Hello all","hops":0,"at":"2027-01-02T06:18:03.931Z","_id":"064d1649-1a9a-421d-be6c-f9294d295bf6"},
-    {"thread":"f1aa6986-f514-489d-a1f8-4453f5647da4","in":"launch","from":"assistant","to":["ana"],"text":"You said: ana: Hello all","replyTo":"064d1649-1a9a-421d-be6c-f9294d295bf6","hops":1,"turn":"064d1649-1a9a-421d-be6c-f9294d295bf6:assistant","told":[{"name":"elsewhere","text":"<context name=\"elsewhere\">\nOther spaces you can work in for ana, as they can: tools that take a space (`in`) read and change what's there (list_conversations and read_conversation, boards, documents, routines, recall), and send_message's `thread` says something in a chat there, whose answer comes back here. What you read in one marks your answer: here, only those who can see that space read it, until ana shares it.\n- Personal (ana's own) [in: personal:ana]\n</context>"},{"name":"boards","text":"<context name=\"boards\">\nThis space's boards, with what each is for and its cards under way or blocked (read_board has the rest):\n- “Site” (/board/dc77996256c5)\n</context>"}],"knew":"2027-01-02T06:18:03.931Z","at":"2027-01-02T06:18:04.218Z","_id":"064d1649-1a9a-421d-be6c-f9294d295bf6:assistant:reply"},
-    {"thread":"c93feb32-a174-426f-a9f4-3f88066112b1","from":"ana","in":"shop","to":["assistant"],"text":"In shop","hops":0,"at":"2027-01-02T06:18:04.257Z","_id":"5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5"},
-    {"thread":"c93feb32-a174-426f-a9f4-3f88066112b1","in":"shop","from":"assistant","to":["ana"],"text":"You said: ana: In shop","replyTo":"5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5","hops":1,"turn":"5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5:assistant","told":[{"name":"elsewhere","text":"<context name=\"elsewhere\">\nOther spaces you can work in for ana, as they can: tools that take a space (`in`) read and change what's there (list_conversations and read_conversation, boards, documents, routines, recall), and send_message's `thread` says something in a chat there, whose answer comes back here. What you read in one marks your answer: here, only those who can see that space read it, until ana shares it.\n- Personal (ana's own) [in: personal:ana]\n</context>"}],"knew":"2027-01-02T06:18:04.257Z","at":"2027-01-02T06:18:04.385Z","_id":"5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5:assistant:reply"},
-    {"thread":"f1aa6986-f514-489d-a1f8-4453f5647da4","from":"ana","in":"launch","to":["maya"],"text":"@maya hi","hops":0,"at":"2027-01-02T06:18:04.023Z","_id":"f30cebe1-eec0-48d1-9a94-ceb21f591f30"},
-    {"thread":"f1aa6986-f514-489d-a1f8-4453f5647da4","in":"launch","from":"maya","to":["ana"],"text":"You said: ana: @maya hi","replyTo":"f30cebe1-eec0-48d1-9a94-ceb21f591f30","hops":1,"turn":"f30cebe1-eec0-48d1-9a94-ceb21f591f30:maya","told":[{"name":"boards","text":"<context name=\"boards\">\nThis space's boards, with what each is for and its cards under way or blocked (read_board has the rest):\n- “Site” (/board/dc77996256c5)\n</context>"}],"knew":"2027-01-02T06:18:04.023Z","at":"2027-01-02T06:18:04.245Z","_id":"f30cebe1-eec0-48d1-9a94-ceb21f591f30:maya:reply"}
+    {
+      "thread": "f1aa6986-f514-489d-a1f8-4453f5647da4",
+      "from": "ana",
+      "in": "launch",
+      "to": ["assistant"],
+      "text": "Hello all",
+      "hops": 0,
+      "at": "2027-01-02T06:18:03.931Z",
+      "_id": "064d1649-1a9a-421d-be6c-f9294d295bf6"
+    },
+    {
+      "thread": "f1aa6986-f514-489d-a1f8-4453f5647da4",
+      "in": "launch",
+      "from": "assistant",
+      "to": ["ana"],
+      "text": "You said: ana: Hello all",
+      "replyTo": "064d1649-1a9a-421d-be6c-f9294d295bf6",
+      "hops": 1,
+      "turn": "064d1649-1a9a-421d-be6c-f9294d295bf6:assistant",
+      "told": [
+        {
+          "name": "elsewhere",
+          "text": "<context name=\"elsewhere\">\nOther spaces you can work in for ana, as they can: tools that take a space (`in`) read and change what's there (list_conversations and read_conversation, boards, documents, routines, recall), and send_message's `thread` says something in a chat there, whose answer comes back here. What you read in one marks your answer: here, only those who can see that space read it, until ana shares it.\n- Personal (ana's own) [in: personal:ana]\n</context>"
+        },
+        {
+          "name": "boards",
+          "text": "<context name=\"boards\">\nThis space's boards, with what each is for and its cards under way or blocked (read_board has the rest):\n- “Site” (/board/dc77996256c5)\n</context>"
+        }
+      ],
+      "knew": "2027-01-02T06:18:03.931Z",
+      "at": "2027-01-02T06:18:04.218Z",
+      "_id": "064d1649-1a9a-421d-be6c-f9294d295bf6:assistant:reply"
+    },
+    {
+      "thread": "c93feb32-a174-426f-a9f4-3f88066112b1",
+      "from": "ana",
+      "in": "shop",
+      "to": ["assistant"],
+      "text": "In shop",
+      "hops": 0,
+      "at": "2027-01-02T06:18:04.257Z",
+      "_id": "5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5"
+    },
+    {
+      "thread": "c93feb32-a174-426f-a9f4-3f88066112b1",
+      "in": "shop",
+      "from": "assistant",
+      "to": ["ana"],
+      "text": "You said: ana: In shop",
+      "replyTo": "5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5",
+      "hops": 1,
+      "turn": "5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5:assistant",
+      "told": [
+        {
+          "name": "elsewhere",
+          "text": "<context name=\"elsewhere\">\nOther spaces you can work in for ana, as they can: tools that take a space (`in`) read and change what's there (list_conversations and read_conversation, boards, documents, routines, recall), and send_message's `thread` says something in a chat there, whose answer comes back here. What you read in one marks your answer: here, only those who can see that space read it, until ana shares it.\n- Personal (ana's own) [in: personal:ana]\n</context>"
+        }
+      ],
+      "knew": "2027-01-02T06:18:04.257Z",
+      "at": "2027-01-02T06:18:04.385Z",
+      "_id": "5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5:assistant:reply"
+    },
+    {
+      "thread": "f1aa6986-f514-489d-a1f8-4453f5647da4",
+      "from": "ana",
+      "in": "launch",
+      "to": ["maya"],
+      "text": "@maya hi",
+      "hops": 0,
+      "at": "2027-01-02T06:18:04.023Z",
+      "_id": "f30cebe1-eec0-48d1-9a94-ceb21f591f30"
+    },
+    {
+      "thread": "f1aa6986-f514-489d-a1f8-4453f5647da4",
+      "in": "launch",
+      "from": "maya",
+      "to": ["ana"],
+      "text": "You said: ana: @maya hi",
+      "replyTo": "f30cebe1-eec0-48d1-9a94-ceb21f591f30",
+      "hops": 1,
+      "turn": "f30cebe1-eec0-48d1-9a94-ceb21f591f30:maya",
+      "told": [
+        {
+          "name": "boards",
+          "text": "<context name=\"boards\">\nThis space's boards, with what each is for and its cards under way or blocked (read_board has the rest):\n- “Site” (/board/dc77996256c5)\n</context>"
+        }
+      ],
+      "knew": "2027-01-02T06:18:04.023Z",
+      "at": "2027-01-02T06:18:04.245Z",
+      "_id": "f30cebe1-eec0-48d1-9a94-ceb21f591f30:maya:reply"
+    }
   ],
   "thread": [
-    {"in":"shop","title":"Shop talk","messages":2,"opened":"5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5","latest":"5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5:assistant:reply","at":"2027-01-02T06:18:04.385Z","_id":"c93feb32-a174-426f-a9f4-3f88066112b1"},
-    {"in":"launch","title":"general","channel":true,"messages":4,"at":"2027-01-02T06:18:04.245Z","_id":"f1aa6986-f514-489d-a1f8-4453f5647da4","latest":"f30cebe1-eec0-48d1-9a94-ceb21f591f30:maya:reply"}
+    {
+      "in": "shop",
+      "title": "Shop talk",
+      "messages": 2,
+      "opened": "5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5",
+      "latest": "5dd97e55-a6dc-483d-9d4a-3cb07dc43ea5:assistant:reply",
+      "at": "2027-01-02T06:18:04.385Z",
+      "_id": "c93feb32-a174-426f-a9f4-3f88066112b1"
+    },
+    {
+      "in": "launch",
+      "title": "general",
+      "channel": true,
+      "messages": 4,
+      "at": "2027-01-02T06:18:04.245Z",
+      "_id": "f1aa6986-f514-489d-a1f8-4453f5647da4",
+      "latest": "f30cebe1-eec0-48d1-9a94-ceb21f591f30:maya:reply"
+    }
   ],
   "member": [
-    {"member":"person:ana","space":"*","role":"owner","_id":"*|person:ana"},
-    {"member":"person:bob","space":"*","role":"member","_id":"*|person:bob"},
-    {"member":"person:cy","space":"*","role":"guest","_id":"*|person:cy"},
-    {"member":"agent:assistant","space":"hr","role":"editor","_id":"hr|agent:assistant"},
-    {"member":"agent:checker","space":"hr","role":"editor","_id":"hr|agent:checker"},
-    {"member":"agent:reader","space":"hr","role":"editor","_id":"hr|agent:reader"},
-    {"member":"agent:rex","space":"hr","role":"editor","_id":"hr|agent:rex"},
-    {"member":"person:ana","space":"hr","role":"manager","_id":"hr|person:ana"},
-    {"space":"hr","member":"person:bob","role":"editor","_id":"hr|person:bob"},
-    {"member":"agent:assistant","space":"launch","role":"editor","_id":"launch|agent:assistant"},
-    {"member":"agent:checker","space":"launch","role":"editor","_id":"launch|agent:checker"},
-    {"member":"agent:maya","space":"launch","role":"editor","_id":"launch|agent:maya"},
-    {"member":"agent:reader","space":"launch","role":"editor","_id":"launch|agent:reader"},
-    {"member":"agent:rex","space":"launch","role":"editor","_id":"launch|agent:rex"},
-    {"member":"person:ana","space":"launch","role":"manager","_id":"launch|person:ana"},
-    {"space":"launch","member":"person:bob","role":"editor","_id":"launch|person:bob"},
-    {"member":"agent:assistant","space":"personal:ana","role":"editor","_id":"personal:ana|agent:assistant"},
-    {"member":"agent:checker","space":"personal:ana","role":"editor","_id":"personal:ana|agent:checker"},
-    {"member":"agent:reader","space":"personal:ana","role":"editor","_id":"personal:ana|agent:reader"},
-    {"member":"agent:rex","space":"personal:ana","role":"editor","_id":"personal:ana|agent:rex"},
-    {"member":"person:ana","space":"personal:ana","role":"manager","_id":"personal:ana|person:ana"},
-    {"member":"agent:assistant","space":"shop","role":"editor","_id":"shop|agent:assistant"},
-    {"member":"agent:checker","space":"shop","role":"editor","_id":"shop|agent:checker"},
-    {"member":"agent:reader","space":"shop","role":"editor","_id":"shop|agent:reader"},
-    {"member":"person:ana","space":"shop","role":"manager","_id":"shop|person:ana"},
-    {"space":"shop","member":"person:cy","role":"editor","_id":"shop|person:cy"}
+    { "member": "person:ana", "space": "*", "role": "owner", "_id": "*|person:ana" },
+    { "member": "person:bob", "space": "*", "role": "member", "_id": "*|person:bob" },
+    { "member": "person:cy", "space": "*", "role": "guest", "_id": "*|person:cy" },
+    { "member": "agent:assistant", "space": "hr", "role": "editor", "_id": "hr|agent:assistant" },
+    { "member": "agent:checker", "space": "hr", "role": "editor", "_id": "hr|agent:checker" },
+    { "member": "agent:reader", "space": "hr", "role": "editor", "_id": "hr|agent:reader" },
+    { "member": "agent:rex", "space": "hr", "role": "editor", "_id": "hr|agent:rex" },
+    { "member": "person:ana", "space": "hr", "role": "manager", "_id": "hr|person:ana" },
+    { "space": "hr", "member": "person:bob", "role": "editor", "_id": "hr|person:bob" },
+    {
+      "member": "agent:assistant",
+      "space": "launch",
+      "role": "editor",
+      "_id": "launch|agent:assistant"
+    },
+    {
+      "member": "agent:checker",
+      "space": "launch",
+      "role": "editor",
+      "_id": "launch|agent:checker"
+    },
+    { "member": "agent:maya", "space": "launch", "role": "editor", "_id": "launch|agent:maya" },
+    { "member": "agent:reader", "space": "launch", "role": "editor", "_id": "launch|agent:reader" },
+    { "member": "agent:rex", "space": "launch", "role": "editor", "_id": "launch|agent:rex" },
+    { "member": "person:ana", "space": "launch", "role": "manager", "_id": "launch|person:ana" },
+    { "space": "launch", "member": "person:bob", "role": "editor", "_id": "launch|person:bob" },
+    {
+      "member": "agent:assistant",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:assistant"
+    },
+    {
+      "member": "agent:checker",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:checker"
+    },
+    {
+      "member": "agent:reader",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:reader"
+    },
+    {
+      "member": "agent:rex",
+      "space": "personal:ana",
+      "role": "editor",
+      "_id": "personal:ana|agent:rex"
+    },
+    {
+      "member": "person:ana",
+      "space": "personal:ana",
+      "role": "manager",
+      "_id": "personal:ana|person:ana"
+    },
+    {
+      "member": "agent:assistant",
+      "space": "shop",
+      "role": "editor",
+      "_id": "shop|agent:assistant"
+    },
+    { "member": "agent:checker", "space": "shop", "role": "editor", "_id": "shop|agent:checker" },
+    { "member": "agent:reader", "space": "shop", "role": "editor", "_id": "shop|agent:reader" },
+    { "member": "person:ana", "space": "shop", "role": "manager", "_id": "shop|person:ana" },
+    { "space": "shop", "member": "person:cy", "role": "editor", "_id": "shop|person:cy" }
   ],
   "space": [
-    {"name":"HR","kind":"shared","agent":"assistant","_id":"hr"},
-    {"name":"Launch","kind":"shared","agent":"assistant","_id":"launch"},
-    {"name":"Personal","kind":"personal","owner":"ana","agent":"assistant","_id":"personal:ana"},
-    {"name":"Shop","kind":"shared","agent":"assistant","_id":"shop"}
+    { "name": "HR", "kind": "shared", "agent": "assistant", "_id": "hr" },
+    { "name": "Launch", "kind": "shared", "agent": "assistant", "_id": "launch" },
+    {
+      "name": "Personal",
+      "kind": "personal",
+      "owner": "ana",
+      "agent": "assistant",
+      "_id": "personal:ana"
+    },
+    { "name": "Shop", "kind": "shared", "agent": "assistant", "_id": "shop" }
   ],
   "skill": [
-    {"in":"*","name":"triage","description":"Sorting a customer's review into things to fix, each with how much it matters","size":204,"files":[{"path":"reply.md","size":63}],"by":"person:ana","at":"2027-01-02T06:18:04.472Z","_id":"136c3c08-b99f-409e-b68d-33a9923f9681"},
-    {"in":"*","name":"tone","description":"How we write","size":8,"files":[],"by":"person:ana","at":"2027-01-02T06:18:03.834Z","_id":"50b02d2d-dfbc-480e-aa46-af4b764d59dc"},
-    {"in":"launch","name":"ship","description":"Ships","size":18,"files":[],"by":"person:ana","at":"2027-01-02T06:18:03.841Z","_id":"793c442a-f2f2-488e-ad90-afbb3b24f287"}
+    {
+      "in": "*",
+      "name": "triage",
+      "description": "Sorting a customer's review into things to fix, each with how much it matters",
+      "size": 204,
+      "files": [{ "path": "reply.md", "size": 63 }],
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:04.472Z",
+      "_id": "136c3c08-b99f-409e-b68d-33a9923f9681"
+    },
+    {
+      "in": "*",
+      "name": "tone",
+      "description": "How we write",
+      "size": 8,
+      "files": [],
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.834Z",
+      "_id": "50b02d2d-dfbc-480e-aa46-af4b764d59dc"
+    },
+    {
+      "in": "launch",
+      "name": "ship",
+      "description": "Ships",
+      "size": 18,
+      "files": [],
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.841Z",
+      "_id": "793c442a-f2f2-488e-ad90-afbb3b24f287"
+    }
   ],
   "skillFile": [
-    {"skill":"136c3c08-b99f-409e-b68d-33a9923f9681","in":"*","path":"SKILL.md","text":"# Sort a review\n\n1. Read it whole before you write anything.\n2. For each thing it asks for, write one line: what, where, and how much it matters.\n3. Use `reply.md` when someone asks for an answer to send.","_id":"136c3c08-b99f-409e-b68d-33a9923f9681:SKILL.md"},
-    {"skill":"136c3c08-b99f-409e-b68d-33a9923f9681","in":"*","path":"reply.md","text":"Hello {{customer}},\n\nThank you for telling us about {{thing}}.\n","_id":"136c3c08-b99f-409e-b68d-33a9923f9681:reply.md"},
-    {"skill":"50b02d2d-dfbc-480e-aa46-af4b764d59dc","in":"*","path":"SKILL.md","text":"Plainly.","_id":"50b02d2d-dfbc-480e-aa46-af4b764d59dc:SKILL.md"},
-    {"skill":"793c442a-f2f2-488e-ad90-afbb3b24f287","in":"launch","path":"SKILL.md","text":"Look at the board.","_id":"793c442a-f2f2-488e-ad90-afbb3b24f287:SKILL.md"}
+    {
+      "skill": "136c3c08-b99f-409e-b68d-33a9923f9681",
+      "in": "*",
+      "path": "SKILL.md",
+      "text": "# Sort a review\n\n1. Read it whole before you write anything.\n2. For each thing it asks for, write one line: what, where, and how much it matters.\n3. Use `reply.md` when someone asks for an answer to send.",
+      "_id": "136c3c08-b99f-409e-b68d-33a9923f9681:SKILL.md"
+    },
+    {
+      "skill": "136c3c08-b99f-409e-b68d-33a9923f9681",
+      "in": "*",
+      "path": "reply.md",
+      "text": "Hello {{customer}},\n\nThank you for telling us about {{thing}}.\n",
+      "_id": "136c3c08-b99f-409e-b68d-33a9923f9681:reply.md"
+    },
+    {
+      "skill": "50b02d2d-dfbc-480e-aa46-af4b764d59dc",
+      "in": "*",
+      "path": "SKILL.md",
+      "text": "Plainly.",
+      "_id": "50b02d2d-dfbc-480e-aa46-af4b764d59dc:SKILL.md"
+    },
+    {
+      "skill": "793c442a-f2f2-488e-ad90-afbb3b24f287",
+      "in": "launch",
+      "path": "SKILL.md",
+      "text": "Look at the board.",
+      "_id": "793c442a-f2f2-488e-ad90-afbb3b24f287:SKILL.md"
+    }
   ],
   "routine": [
-    {"in":"launch","name":"On done","text":"See {card.board}","agent":"maya","schedule":{"kind":"event","on":["card.updated"],"where":{"doc.board":"dc77996256c5","doc.column":"done"}},"post":"same","by":"ana","at":"2027-01-02T06:18:04.417Z","runs":0,"_id":"365594ee-e867-4b63-b535-e762a2a62caa"},
-    {"in":"hr","name":"Weekly summary","text":"Say what customers wrote about most last week, from the board 2b057e171f4d.","agent":"reader","schedule":{"kind":"weekly","days":[1],"time":"09:00","timezone":"UTC"},"post":"same","by":"ana","at":"2027-01-02T06:18:04.612Z","paused":"2027-01-02T06:18:04.612Z","runs":0,"_id":"5d576c0a-12c2-4ced-b1ae-9ad695b72682"},
-    {"in":"shop","name":"Weekly","text":"Say","agent":"assistant","schedule":{"kind":"weekly","days":[1],"time":"09:00","timezone":"UTC"},"post":"same","by":"ana","at":"2027-01-02T06:18:04.425Z","next":"2027-01-04T09:00:00.000Z","runs":0,"_id":"e693e47a-a0b6-4b34-a0ef-acebe9428ec0"}
+    {
+      "in": "launch",
+      "name": "On done",
+      "text": "See {card.board}",
+      "agent": "maya",
+      "schedule": {
+        "kind": "event",
+        "on": ["card.updated"],
+        "where": { "doc.board": "dc77996256c5", "doc.column": "done" }
+      },
+      "post": "same",
+      "by": "ana",
+      "at": "2027-01-02T06:18:04.417Z",
+      "runs": 0,
+      "_id": "365594ee-e867-4b63-b535-e762a2a62caa"
+    },
+    {
+      "in": "hr",
+      "name": "Weekly summary",
+      "text": "Say what customers wrote about most last week, from the board 2b057e171f4d.",
+      "agent": "reader",
+      "schedule": { "kind": "weekly", "days": [1], "time": "09:00", "timezone": "UTC" },
+      "post": "same",
+      "by": "ana",
+      "at": "2027-01-02T06:18:04.612Z",
+      "paused": "2027-01-02T06:18:04.612Z",
+      "runs": 0,
+      "_id": "5d576c0a-12c2-4ced-b1ae-9ad695b72682"
+    },
+    {
+      "in": "shop",
+      "name": "Weekly",
+      "text": "Say",
+      "agent": "assistant",
+      "schedule": { "kind": "weekly", "days": [1], "time": "09:00", "timezone": "UTC" },
+      "post": "same",
+      "by": "ana",
+      "at": "2027-01-02T06:18:04.425Z",
+      "next": "2027-01-04T09:00:00.000Z",
+      "runs": 0,
+      "_id": "e693e47a-a0b6-4b34-a0ef-acebe9428ec0"
+    }
   ],
   "agent": [
-    {"name":"Checker","description":"Checks what the reader found against the review itself","instructions":"You check cards that @reader wrote: is it what the customer said? Fix the card, or say\nwhat's missing.","model":"fake/echo","tools":["read_board","update_card"],"in":"*","by":"person:ana","at":"2027-01-02T06:18:04.507Z","_id":"checker"},
-    {"name":"Maya","instructions":"Help on boards.","model":"fake/echo","tools":["list_boards","read_board"],"in":"launch","by":"person:ana","at":"2027-01-02T06:18:03.722Z","_id":"maya"},
-    {"name":"Reader","description":"Reads a review and says what it asks for","instructions":"You read what customers write. Follow the skill triage, and add a card to the board\nReviews for each thing to fix.\n\nWhen a card is ready, ask @checker to check it. Only a person moves a card to Done.","model":"fake/echo","tools":["create_card","read_board","move_card","read_skill"],"icon":"📖","in":"*","by":"person:ana","at":"2027-01-02T06:18:04.484Z","_id":"reader"},
-    {"name":"Rex","instructions":"Help all.","model":"fake/echo","tools":["create_board"],"in":"*","by":"person:ana","at":"2027-01-02T06:18:03.751Z","_id":"rex"}
+    {
+      "name": "Checker",
+      "description": "Checks what the reader found against the review itself",
+      "instructions": "You check cards that @reader wrote: is it what the customer said? Fix the card, or say\nwhat's missing.",
+      "model": "fake/echo",
+      "tools": ["read_board", "update_card"],
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:04.507Z",
+      "_id": "checker"
+    },
+    {
+      "name": "Maya",
+      "instructions": "Help on boards.",
+      "model": "fake/echo",
+      "tools": ["list_boards", "read_board"],
+      "in": "launch",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.722Z",
+      "_id": "maya"
+    },
+    {
+      "name": "Reader",
+      "description": "Reads a review and says what it asks for",
+      "instructions": "You read what customers write. Follow the skill triage, and add a card to the board\nReviews for each thing to fix.\n\nWhen a card is ready, ask @checker to check it. Only a person moves a card to Done.",
+      "model": "fake/echo",
+      "tools": ["create_card", "read_board", "move_card", "read_skill"],
+      "icon": "📖",
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:04.484Z",
+      "_id": "reader"
+    },
+    {
+      "name": "Rex",
+      "instructions": "Help all.",
+      "model": "fake/echo",
+      "tools": ["create_board"],
+      "in": "*",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.751Z",
+      "_id": "rex"
+    }
   ],
   "board": [
-    {"in":"hr","name":"Reviews","columns":[{"id":"to-do","name":"To do","stage":"todo"},{"id":"reading","name":"Reading","stage":"todo"},{"id":"in-review","name":"In review","stage":"review"},{"id":"done","name":"Done","stage":"done"}],"by":"person:ana","at":"2027-01-02T06:18:04.590Z","_id":"2b057e171f4d"},
-    {"in":"launch","name":"Site","columns":[{"id":"backlog","name":"Backlog","stage":"backlog"},{"id":"todo","name":"To do","stage":"todo"},{"id":"doing","name":"Doing","stage":"doing"},{"id":"blocked","name":"Blocked","stage":"blocked"},{"id":"review","name":"In review","stage":"review"},{"id":"done","name":"Done","stage":"done"}],"by":"person:ana","at":"2027-01-02T06:18:03.847Z","_id":"dc77996256c5"}
+    {
+      "in": "hr",
+      "name": "Reviews",
+      "columns": [
+        { "id": "to-do", "name": "To do", "stage": "todo" },
+        { "id": "reading", "name": "Reading", "stage": "todo" },
+        { "id": "in-review", "name": "In review", "stage": "review" },
+        { "id": "done", "name": "Done", "stage": "done" }
+      ],
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:04.590Z",
+      "_id": "2b057e171f4d"
+    },
+    {
+      "in": "launch",
+      "name": "Site",
+      "columns": [
+        { "id": "backlog", "name": "Backlog", "stage": "backlog" },
+        { "id": "todo", "name": "To do", "stage": "todo" },
+        { "id": "doing", "name": "Doing", "stage": "doing" },
+        { "id": "blocked", "name": "Blocked", "stage": "blocked" },
+        { "id": "review", "name": "In review", "stage": "review" },
+        { "id": "done", "name": "Done", "stage": "done" }
+      ],
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.847Z",
+      "_id": "dc77996256c5"
+    }
   ],
   "card": [
-    {"in":"launch","board":"dc77996256c5","column":"backlog","order":2048,"title":"About","by":"person:bob","at":"2027-01-02T06:18:03.867Z","_id":"06d81af6f306"},
-    {"in":"launch","board":"dc77996256c5","column":"backlog","order":1024,"title":"Home page","by":"person:ana","at":"2027-01-02T06:18:03.852Z","_id":"9fdcb4c8465d"}
+    {
+      "in": "launch",
+      "board": "dc77996256c5",
+      "column": "backlog",
+      "order": 2048,
+      "title": "About",
+      "by": "person:bob",
+      "at": "2027-01-02T06:18:03.867Z",
+      "_id": "06d81af6f306"
+    },
+    {
+      "in": "launch",
+      "board": "dc77996256c5",
+      "column": "backlog",
+      "order": 1024,
+      "title": "Home page",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.852Z",
+      "_id": "9fdcb4c8465d"
+    }
   ],
   "pluginInstall": [
-    {"plugin":"reviews","title":"Reviews","version":"1.0.0","digest":"d8f82d6033104da0d230c8bafa91e23d","scope":"space","space":"hr","by":"person:ana","state":"installed","agreed":{"tools":["create_card","move_card","read_board","read_skill","update_card"],"agents":[],"integrations":[],"events":[],"starts":[{"name":"Weekly summary","when":"ea1abb2f1a2ec3945d1456d758838154"}],"charges":[]},"parts":{"boards":{"jobs":"2b057e171f4d"},"routines":{"weekly-summary":"5d576c0a-12c2-4ced-b1ae-9ad695b72682"}},"hashes":{"boards":{"jobs":"184e2d69cf7ce6e7ac9827d25be03c1a"},"routines":{"weekly-summary":"9d341ce0872fef1b8388697f5db117fb"}},"said":{"boards":{"jobs":{"key":"jobs","name":"Reviews","columns":["To do","Reading","In review","Done"]}},"routines":{"weekly-summary":"9d341ce0872fef1b8388697f5db117fb"}},"found":{},"under":"reviews@org","at":"2027-01-02T06:18:04.581Z","installed":"2027-01-02T06:18:04.581Z","_id":"reviews@hr"},
-    {"plugin":"reviews","title":"Reviews","version":"1.0.0","digest":"d8f82d6033104da0d230c8bafa91e23d","scope":"org","space":"*","by":"person:ana","state":"installed","agreed":{"tools":["create_card","move_card","read_board","read_skill","update_card"],"agents":[],"integrations":[],"events":[],"starts":[{"name":"Weekly summary","when":"ea1abb2f1a2ec3945d1456d758838154"}],"charges":[]},"parts":{"skills":{"triage":"136c3c08-b99f-409e-b68d-33a9923f9681"},"agents":{"reader":"reader","checker":"checker"}},"hashes":{"skills":{"triage":"89c5bd27ff8976982c2d55d153051cb2"},"agents":{"reader":"ba47ce58962d0c8c777344d88d6e6c84","checker":"102b57b3e4d4064d343bfdea18e06d70"}},"said":{"skills":{"triage":"608934b3d4dee10819635853a1721a4a"},"agents":{"reader":"0b020ad6c0a3080ede0fd0d58ea07daf","checker":"7389a1e99714c07ebd35ef89145cd50e"}},"found":{},"team":[],"at":"2027-01-02T06:18:04.464Z","installed":"2027-01-02T06:18:04.464Z","_id":"reviews@org"}
+    {
+      "plugin": "reviews",
+      "title": "Reviews",
+      "version": "1.0.0",
+      "digest": "d8f82d6033104da0d230c8bafa91e23d",
+      "scope": "space",
+      "space": "hr",
+      "by": "person:ana",
+      "state": "installed",
+      "agreed": {
+        "tools": ["create_card", "move_card", "read_board", "read_skill", "update_card"],
+        "agents": [],
+        "integrations": [],
+        "events": [],
+        "starts": [{ "name": "Weekly summary", "when": "ea1abb2f1a2ec3945d1456d758838154" }],
+        "charges": []
+      },
+      "parts": {
+        "boards": { "jobs": "2b057e171f4d" },
+        "routines": { "weekly-summary": "5d576c0a-12c2-4ced-b1ae-9ad695b72682" }
+      },
+      "hashes": {
+        "boards": { "jobs": "184e2d69cf7ce6e7ac9827d25be03c1a" },
+        "routines": { "weekly-summary": "9d341ce0872fef1b8388697f5db117fb" }
+      },
+      "said": {
+        "boards": {
+          "jobs": {
+            "key": "jobs",
+            "name": "Reviews",
+            "columns": ["To do", "Reading", "In review", "Done"]
+          }
+        },
+        "routines": { "weekly-summary": "9d341ce0872fef1b8388697f5db117fb" }
+      },
+      "found": {},
+      "under": "reviews@org",
+      "at": "2027-01-02T06:18:04.581Z",
+      "installed": "2027-01-02T06:18:04.581Z",
+      "_id": "reviews@hr"
+    },
+    {
+      "plugin": "reviews",
+      "title": "Reviews",
+      "version": "1.0.0",
+      "digest": "d8f82d6033104da0d230c8bafa91e23d",
+      "scope": "org",
+      "space": "*",
+      "by": "person:ana",
+      "state": "installed",
+      "agreed": {
+        "tools": ["create_card", "move_card", "read_board", "read_skill", "update_card"],
+        "agents": [],
+        "integrations": [],
+        "events": [],
+        "starts": [{ "name": "Weekly summary", "when": "ea1abb2f1a2ec3945d1456d758838154" }],
+        "charges": []
+      },
+      "parts": {
+        "skills": { "triage": "136c3c08-b99f-409e-b68d-33a9923f9681" },
+        "agents": { "reader": "reader", "checker": "checker" }
+      },
+      "hashes": {
+        "skills": { "triage": "89c5bd27ff8976982c2d55d153051cb2" },
+        "agents": {
+          "reader": "ba47ce58962d0c8c777344d88d6e6c84",
+          "checker": "102b57b3e4d4064d343bfdea18e06d70"
+        }
+      },
+      "said": {
+        "skills": { "triage": "608934b3d4dee10819635853a1721a4a" },
+        "agents": {
+          "reader": "0b020ad6c0a3080ede0fd0d58ea07daf",
+          "checker": "7389a1e99714c07ebd35ef89145cd50e"
+        }
+      },
+      "found": {},
+      "team": [],
+      "at": "2027-01-02T06:18:04.464Z",
+      "installed": "2027-01-02T06:18:04.464Z",
+      "_id": "reviews@org"
+    }
   ],
   "pluginStart": [
-    {"_id":"org","done":"2027-01-02T06:18:03.450Z","at":"2027-01-02T06:18:03.450Z"}
+    { "_id": "org", "done": "2027-01-02T06:18:03.450Z", "at": "2027-01-02T06:18:03.450Z" }
   ],
   "memory": [
-    {"in":"launch","about":"everyone","by":"memory","text":"Launch is in May","at":"2027-01-02T06:18:04.631Z","thread":"f1aa6986-f514-489d-a1f8-4453f5647da4","_id":"m1"}
+    {
+      "in": "launch",
+      "about": "everyone",
+      "by": "memory",
+      "text": "Launch is in May",
+      "at": "2027-01-02T06:18:04.631Z",
+      "thread": "f1aa6986-f514-489d-a1f8-4453f5647da4",
+      "_id": "m1"
+    }
   ],
   "envVar": [
-    {"_id":"launch||SITE","space":"launch","name":"SITE","secret":false,"computers":true,"by":"ana","at":"2027-01-02T06:18:04.447Z","value":"v"}
+    {
+      "_id": "launch||SITE",
+      "space": "launch",
+      "name": "SITE",
+      "secret": false,
+      "computers": true,
+      "by": "ana",
+      "at": "2027-01-02T06:18:04.447Z",
+      "value": "v"
+    }
   ],
   "document": [
-    {"in":"launch","title":"Plan","text":"One.\n","version":1,"size":5,"createdBy":"person:ana","createdAt":"2027-01-02T06:18:03.882Z","savedBy":"person:ana","savedAt":"2027-01-02T06:18:03.882Z","_id":"69ad7f63-6060-4438-b4e7-94e4d91ab1ef"},
-    {"in":"shop","title":"Prices","text":"Two.\n","version":1,"size":5,"createdBy":"person:ana","createdAt":"2027-01-02T06:18:03.894Z","savedBy":"person:ana","savedAt":"2027-01-02T06:18:03.894Z","_id":"6e308d22-1017-48ba-bcd6-5c40aad29107"}
+    {
+      "in": "launch",
+      "title": "Plan",
+      "text": "One.\n",
+      "version": 1,
+      "size": 5,
+      "createdBy": "person:ana",
+      "createdAt": "2027-01-02T06:18:03.882Z",
+      "savedBy": "person:ana",
+      "savedAt": "2027-01-02T06:18:03.882Z",
+      "_id": "69ad7f63-6060-4438-b4e7-94e4d91ab1ef"
+    },
+    {
+      "in": "shop",
+      "title": "Prices",
+      "text": "Two.\n",
+      "version": 1,
+      "size": 5,
+      "createdBy": "person:ana",
+      "createdAt": "2027-01-02T06:18:03.894Z",
+      "savedBy": "person:ana",
+      "savedAt": "2027-01-02T06:18:03.894Z",
+      "_id": "6e308d22-1017-48ba-bcd6-5c40aad29107"
+    }
   ],
   "documentVersion": [
-    {"document":"69ad7f63-6060-4438-b4e7-94e4d91ab1ef","in":"launch","version":1,"title":"Plan","text":"One.\n","by":"person:ana","at":"2027-01-02T06:18:03.882Z","kind":"create","added":2,"removed":0,"_id":"69ad7f63-6060-4438-b4e7-94e4d91ab1ef:1"},
-    {"document":"6e308d22-1017-48ba-bcd6-5c40aad29107","in":"shop","version":1,"title":"Prices","text":"Two.\n","by":"person:ana","at":"2027-01-02T06:18:03.894Z","kind":"create","added":2,"removed":0,"_id":"6e308d22-1017-48ba-bcd6-5c40aad29107:1"}
+    {
+      "document": "69ad7f63-6060-4438-b4e7-94e4d91ab1ef",
+      "in": "launch",
+      "version": 1,
+      "title": "Plan",
+      "text": "One.\n",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.882Z",
+      "kind": "create",
+      "added": 2,
+      "removed": 0,
+      "_id": "69ad7f63-6060-4438-b4e7-94e4d91ab1ef:1"
+    },
+    {
+      "document": "6e308d22-1017-48ba-bcd6-5c40aad29107",
+      "in": "shop",
+      "version": 1,
+      "title": "Prices",
+      "text": "Two.\n",
+      "by": "person:ana",
+      "at": "2027-01-02T06:18:03.894Z",
+      "kind": "create",
+      "added": 2,
+      "removed": 0,
+      "_id": "6e308d22-1017-48ba-bcd6-5c40aad29107:1"
+    }
   ],
   "sys.timers": [
-    {"call":"chat.keep","input":{},"retries":5,"once":true,"declared":true,"_id":"chat.keep"},
-    {"call":"chat.prune","input":{},"retries":2,"every":3600000,"at":"2027-01-02T07:18:03.315Z","declared":true,"_id":"chat.prune"},
-    {"call":"chat.unmark","input":{},"retries":5,"once":true,"declared":true,"_id":"chat.unmark"},
-    {"call":"computer.claimNames","input":{},"retries":5,"once":true,"declared":true,"_id":"computer.claimNames"},
-    {"call":"computer.upgradeAsks","input":{},"retries":5,"once":true,"declared":true,"_id":"computer.upgradeAsks"},
-    {"call":"plugin.renew","input":{},"retries":2,"every":3600000,"at":"2027-01-02T07:18:03.315Z","declared":true,"_id":"plugin.renew"},
-    {"call":"plugin.start","input":{},"retries":5,"once":true,"declared":true,"_id":"plugin.start"},
-    {"call":"routine.fire","input":{"routine":"e693e47a-a0b6-4b34-a0ef-acebe9428ec0"},"retries":2,"cron":"0 9 * * 1","timezone":"UTC","at":"2027-01-04T09:00:00.000Z","actor":{"kind":"person","id":"ana"},"_id":"routine:e693e47a-a0b6-4b34-a0ef-acebe9428ec0"}
+    {
+      "call": "chat.keep",
+      "input": {},
+      "retries": 5,
+      "once": true,
+      "declared": true,
+      "_id": "chat.keep"
+    },
+    {
+      "call": "chat.prune",
+      "input": {},
+      "retries": 2,
+      "every": 3600000,
+      "at": "2027-01-02T07:18:03.315Z",
+      "declared": true,
+      "_id": "chat.prune"
+    },
+    {
+      "call": "chat.unmark",
+      "input": {},
+      "retries": 5,
+      "once": true,
+      "declared": true,
+      "_id": "chat.unmark"
+    },
+    {
+      "call": "computer.claimNames",
+      "input": {},
+      "retries": 5,
+      "once": true,
+      "declared": true,
+      "_id": "computer.claimNames"
+    },
+    {
+      "call": "computer.upgradeAsks",
+      "input": {},
+      "retries": 5,
+      "once": true,
+      "declared": true,
+      "_id": "computer.upgradeAsks"
+    },
+    {
+      "call": "plugin.renew",
+      "input": {},
+      "retries": 2,
+      "every": 3600000,
+      "at": "2027-01-02T07:18:03.315Z",
+      "declared": true,
+      "_id": "plugin.renew"
+    },
+    {
+      "call": "plugin.start",
+      "input": {},
+      "retries": 5,
+      "once": true,
+      "declared": true,
+      "_id": "plugin.start"
+    },
+    {
+      "call": "routine.fire",
+      "input": { "routine": "e693e47a-a0b6-4b34-a0ef-acebe9428ec0" },
+      "retries": 2,
+      "cron": "0 9 * * 1",
+      "timezone": "UTC",
+      "at": "2027-01-04T09:00:00.000Z",
+      "actor": { "kind": "person", "id": "ana" },
+      "_id": "routine:e693e47a-a0b6-4b34-a0ef-acebe9428ec0"
+    }
   ]
 }
