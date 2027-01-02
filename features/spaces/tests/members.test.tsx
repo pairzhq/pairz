@@ -17,7 +17,7 @@ import models from "../../models/mod.ts";
 import { webShell } from "../../web-shell/mod.ts";
 import { spaces } from "../mod.ts";
 import { spacesWeb } from "../web.ts";
-import { all, at, click, control, settled, spoken } from "./page.tsx";
+import { all, at, click, control, fire, settled, spoken } from "./page.tsx";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 
@@ -134,7 +134,7 @@ const pick = async (name: string, value: string) => {
   assert(select, name);
   await act(() => {
     select.value = value;
-    select.dispatchEvent(new globalThis.Event("change", { bubbles: true }));
+    fire(select, "change");
   });
   await settled();
 };
@@ -144,7 +144,7 @@ const type = async (name: string, value: string) => {
   const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")!.set!;
   await act(() => {
     set.call(input, value);
-    input.dispatchEvent(new globalThis.Event("input", { bubbles: true }));
+    fire(input, "input");
   });
 };
 
@@ -175,7 +175,7 @@ test("who runs the org has everyone once, and changes them in one sheet", async 
       const role = document.querySelector<HTMLSelectElement>(".member-body > .pairz-field select")!;
       await act(() => {
         role.value = "finance";
-        role.dispatchEvent(new globalThis.Event("change", { bubbles: true }));
+        fire(role, "change");
       });
       await settled();
       assertEquals(rows()[2], "Cy | cy@example.com · In Alpha | Finance");
