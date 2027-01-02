@@ -97,8 +97,8 @@ const stores: Record<string, () => Store | Promise<Store>> = {
   pglite: () => postgresStore({ url: ":memory:" }),
 };
 
-/** North works in `space` too (Ana adds it). */
-const hire = (rt: Runtime, space: string) => works(rt, "north", space, ana);
+/** North works in `space` too. */
+const hire = (rt: Runtime, space: string) => works(rt, "north", space);
 
 const each = (name: string, fn: (runtime: Runtime) => Promise<void>) => {
   for (const [kind, make] of Object.entries(stores)) {
