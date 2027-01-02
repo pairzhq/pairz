@@ -142,7 +142,7 @@ test("who runs the org opens it on its overview, with every space in it", async 
         [`/space/${launch}`, `/space/${plans}`, `/space/${plans}?tab=members`],
       );
       // People's Personal spaces and the archived ones are apart; hers is the sidebar's.
-      await press("People's Personal");
+      await press("Personal spaces");
       assertEquals(listed().map((s) => s.split("'")[0]), ["bob", "cleo"]);
       await press("Archived");
       assertEquals(listed(), ["Old1 personYou're not in it"]);

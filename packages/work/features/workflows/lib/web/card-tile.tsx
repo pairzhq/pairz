@@ -133,6 +133,7 @@ export function CardTile(
                     <Tooltip text={owner.name} describe={false}>
                       <Avatar
                         name={owner.name}
+                        tint={owner.tint}
                         kind={owner.kind}
                         icon={owner.icon}
                         size={22}
