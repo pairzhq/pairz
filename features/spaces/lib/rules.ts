@@ -325,7 +325,10 @@ export const rules: Guard = async (
     const by = access !== "read" || outsideOf(actor)
       ? reach
       : await reachOf(actor.for ? actor.for as Actor : { ...actor, in: undefined }, ctx);
-    const spaces = where(by, access === "read" ? "read" : "manage");
+    // What all spaces see says nothing of who's in the org: that's for those who have a role there.
+    const org = by.get(ORG)?.things;
+    const spaces = where(by, access === "read" ? "read" : "manage")
+      .filter((key) => key !== ORG || !org);
     if (collection === "space") return { _id: { $in: spaces } };
     // Where a contact is a member, asked by its own key: it finds its chats so. (Anyone else
     // reads memberships as far as they reach, as below: a developer key, its space's.)
@@ -336,7 +339,9 @@ export const rules: Guard = async (
     const named = filter?.space;
     if (access === "read" && typeof named === "string" && !spaces.includes(named)) {
       const home = await homeOf(named, ctx);
-      if (by.has(named) || (home && spaces.includes(home))) return { space: named };
+      if ((by.has(named) && named !== ORG) || (home && spaces.includes(home))) {
+        return { space: named };
+      }
     }
     return { space: { $in: spaces } };
   }
