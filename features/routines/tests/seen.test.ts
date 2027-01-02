@@ -28,7 +28,7 @@ import { contacts } from "../../contacts/mod.ts";
 import { type ListedRoutine, type RoutineRun, routines } from "../mod.ts";
 import { PACE } from "../lib/fire.ts";
 import { placeFor } from "../lib/places.ts";
-import { tempFile, test } from "../../../testing/mod.ts";
+import { tempFile, test as tested } from "../../../testing/mod.ts";
 
 const HOUR = 3_600_000;
 const person = (id: string): Actor => ({ kind: "person", id });
@@ -110,14 +110,20 @@ const space = (id: string, more: Record<string, unknown> = {}): [string, Doc][] 
   ["space", { _id: id, name: id, kind: "shared", ...more }],
 ];
 
-/** The time, as code tells it, is the clock's. */
-const realNow = Date.now.bind(Date);
-let time = realNow;
-Date.now = () => time();
+/** The time, as code tells it, is the clock's (`open`), until the test ends. */
+const realNow = Date.now;
+const test = (name: string, fn: () => Promise<void>) =>
+  tested(name, async () => {
+    try {
+      await fn();
+    } finally {
+      Date.now = realNow;
+    }
+  });
 
 async function open(store: Store) {
   const clock = manualClock(realNow());
-  time = clock.now;
+  Date.now = clock.now;
   const rt = await createRuntime({ store, clock, features });
   const settle = async () => {
     do {
