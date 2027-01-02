@@ -5,7 +5,8 @@
  * its computers) shows them around the one asked for (`?tab=billing` opens
  * Settings at Billing; see sections.tsx). The View shown gets the place
  * (`{ _id }`: the space, or `*`) and hints `{ in, mode: "page", query }`, the
- * address's query, with what the page adds (the org's, the person's standing).
+ * address's query, with what the page adds (the org's, the person's standing),
+ * and, where the org's tab lists by space (`bySpace`), the one chosen (by-space.tsx).
  * And what either shows while it loads, or to someone whose page it isn't.
  */
 import type { ReactNode } from "react";
@@ -21,8 +22,11 @@ import {
   Skeleton,
   Tabs,
   Title,
+  withQuery,
 } from "../../../../hosts/web/mod.ts";
 import { placePath } from "../places.ts";
+import { ORG } from "../reach.ts";
+import { BySpace } from "./by-space.tsx";
 import { TabSections } from "./sections.tsx";
 import { chosen, partNamed, sectionOf, type ShownTab } from "./tabs.ts";
 import { say } from "./words.ts";
@@ -51,16 +55,32 @@ export function PageTabs(
     );
   }
   const section = sectionOf(tab, query.tab);
+  const part = section ?? tab;
+  // The space chosen on the org's page stays chosen from one of its tabs to another.
+  const space = place === ORG && query.space ? query.space : undefined;
+  const path = (key: string, chose?: boolean) => withQuery(placePath(place, key, chose), { space });
+  const own = !section && tab.sections.length > 0;
   const countOf = (t: ShownTab) =>
     (counts[t.key] ?? 0) + t.sections.reduce((n, s) => n + (counts[s.key] ?? 0), 0);
   const item = (
-    <TabItem
-      part={section ?? tab}
-      path={placePath(place, (section ?? tab).key, !section && tab.sections.length > 0)}
-      query={query}
-      place={place}
-      hints={hints}
-    />
+    <>
+      {place === ORG && part.bySpace && !query.item
+        ? (
+          <BySpace
+            {...(space ? { space } : {})}
+            onChange={(space) =>
+              go(withQuery(placePath(place, part.key, own), { space }), { replace: true })}
+          />
+        )
+        : null}
+      <TabItem
+        part={part}
+        path={path(part.key, own)}
+        query={query}
+        place={place}
+        hints={{ ...hints, ...(space && part.bySpace ? { space } : {}) }}
+      />
+    </>
   );
   return (
     <>
@@ -70,20 +90,20 @@ export function PageTabs(
         className="space-tabs"
         value={tab.key}
         panel="space-tab"
-        onChange={(key) => go(placePath(place, key))}
+        onChange={(key) => go(path(key))}
         tabs={tabs.map((t) => ({
           value: t.key,
           label: t.title,
           ...(t.icon ? { icon: t.icon } : {}),
           ...(countOf(t) ? { count: countOf(t) } : {}),
-          href: placePath(place, t.key),
+          href: path(t.key),
         }))}
       />
       <div
         id="space-tab"
         role="tabpanel"
         className="space-tab"
-        data-tab={section?.key ?? tab.key}
+        data-tab={part.key}
       >
         {tab.sections.length
           ? (
@@ -92,9 +112,9 @@ export function PageTabs(
               {...(section ? { section } : {})}
               picked={!!partNamed(tab, query.tab) || query.open === "1"}
               menu={tab.menu ?? "top"}
-              href={(key) => placePath(place, key, key === tab.key)}
-              back={placePath(place, tab.key)}
-              onPick={(key) => go(placePath(place, key, key === tab.key))}
+              href={(key) => path(key, key === tab.key)}
+              back={path(tab.key)}
+              onPick={(key) => go(path(key, key === tab.key))}
               counts={counts}
             >
               {item}

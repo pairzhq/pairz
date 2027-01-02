@@ -72,21 +72,16 @@ export const say = defineWords("spaces", {
   addNamed: "Add a chat",
   moreOf: "{name}: more",
 
-  // A space's agents (agents.tsx)
+  // A space's agents (members.tsx)
   agents: "Agents",
   addAgent: "Add an agent",
   agentsAboutPersonal: "They work here for you. The default responder answers; @name asks another.",
   agentsAboutShared:
     "They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another.",
   noAgents: "No agent works here yet: chats here have no one to answer them.",
-  madeIn: "Made in {space}",
-  madeElsewhere: "Made in another space",
-  appAgent: "One of the app's agents",
-  anAgent: "An agent",
   makeAnswer: "Make it the default responder",
   edit: "Edit {name}",
   view: "View {name}",
-  removeFromSpace: "Remove from this space",
   responder: "Default responder",
   roleOf: "{name}'s role",
 
@@ -126,7 +121,17 @@ export const say = defineWords("spaces", {
   managersAddThis: "Those who manage this space add people to it.",
   whoToAdd: "Who to add",
 
-  // The Members tab (members.tsx)
+  // The Members tab, of a space and the org (members.tsx, member-sheet.tsx)
+  searchMembers: "Search people and agents",
+  noMemberNamed: "Nobody here matches “{search}”.",
+  memberIn: "In {spaces}",
+  memberAlso: "Also in {spaces}",
+  memberNowhere: "In no space yet",
+  inTheOrg: "In the organization",
+  roleIn: "{role} in {space}",
+  roleOfIn: "{name}'s role in {space}",
+  leaveThisSpace: "Leave this space",
+  takeOutOf: "Take {name} out of {space}",
   membersPersonal:
     "Personal is yours alone: you, and the agents that work for you. To work with others, make a shared space (New space, in the sidebar) and invite them there.",
   waitingToJoin: "Waiting to join",
@@ -134,10 +139,7 @@ export const say = defineWords("spaces", {
   people: "People",
   spacesDrawing: "Spaces drawing on it",
   spaceMembersIn: "A space whose members are in this one",
-  person: "Person",
   you: "You",
-  leaveThisSpace: "Leave this space",
-  takeOut: "Take {name} out",
   askedBy: "{by} asked for them to join.",
   askedByWhy: "{by} asked for them: “{reason}”",
   asked: "They asked to join.",
@@ -243,7 +245,6 @@ export const say = defineWords("spaces", {
   save: "Save",
   orgSaved: "Saved. Everyone in it sees the new name.",
 
-  // The org's Members (org-members.tsx)
   orgPersonalAlone:
     "A personal org is yours alone. To work with others, make a team org (New organization, in the switcher) and invite them there.",
   invitedHeading: "Invited",
@@ -409,8 +410,6 @@ export const say = defineWords("spaces", {
 
   // The org's page, by space (by-space.tsx)
   bySpace: "Show what one space sees",
-  bySpaceAll: "All spaces",
-  bySpacePersonal: "Personal spaces",
 
   // The sidebar tree (tree.tsx)
   orgHint: "{name}: everything its spaces share",

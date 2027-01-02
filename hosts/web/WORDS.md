@@ -1055,7 +1055,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.agentsAboutShared` | They work for whoever asks them, and reach only what that person can. The default responder answers; @name asks another. |
 | `spaces.agentsCount` | one: {count} agent / other: {count} agents |
 | `spaces.agentViewerLets` | Reads what's here for chats elsewhere; doesn't answer here |
-| `spaces.anAgent` | An agent |
 | `spaces.anRole` | an {role} |
 | `spaces.answersAbout` | Answers in every chat here that doesn't have its own. Anyone can still ask another agent with @name. |
 | `spaces.answersLabel` | The space's default responder |
@@ -1063,7 +1062,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.answersNow` | {name} is the default responder here now. |
 | `spaces.answersNowNone` | No agent answers here now, unless one is asked with @name. |
 | `spaces.answersViewersOnly` | Its agents only read here (viewers): make one an editor, in Members, to answer chats. |
-| `spaces.appAgent` | One of the app's agents |
 | `spaces.archiveAbout` | When the work here is done: everything stays as it was, and readable, and the space is listed apart, under Archived. Restore it any time. |
 | `spaces.archiveApartLead` | It's listed apart, |
 | `spaces.archiveApartRest` | under Archived in the sidebar, and agents in other spaces' chats stop looking in it. |
@@ -1090,8 +1088,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.atMost` | At most {count} characters |
 | `spaces.byAs` | By {by} · as {role} |
 | `spaces.bySpace` | Show what one space sees |
-| `spaces.bySpaceAll` | All spaces |
-| `spaces.bySpacePersonal` | Personal spaces |
 | `spaces.cancel` | Cancel |
 | `spaces.copyOrgId` | Copy the org's id |
 | `spaces.copySpaceId` | Copy the space's id |
@@ -1111,6 +1107,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.hideIn` | Hide what's in {name} |
 | `spaces.hideWhat` | Hide {name}'s {what} |
 | `spaces.id` | Id |
+| `spaces.inTheOrg` | In the organization |
 | `spaces.invitations` | Invitations |
 | `spaces.invitationsWaiting` | one: {count} invitation to a space / other: {count} invitations to spaces |
 | `spaces.invitationTo` | Invitation to {name} |
@@ -1162,14 +1159,15 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.letIn` | Let in |
 | `spaces.listMore` | {rest} and {last} |
 | `spaces.listPair` | {first} and {second} |
-| `spaces.madeElsewhere` | Made in another space |
-| `spaces.madeIn` | Made in {space} |
 | `spaces.makeAnswer` | Make it the default responder |
 | `spaces.makeEditorsSend` | one: Make {who} an editor and send / other: Make them editors and send |
 | `spaces.makeSpace` | Make the space |
 | `spaces.managersAdd` | Those who manage {name} add people to it. |
 | `spaces.managersAddThis` | Those who manage this space add people to it. |
 | `spaces.managersChange` | Those who manage {name} change its settings. |
+| `spaces.memberAlso` | Also in {spaces} |
+| `spaces.memberIn` | In {spaces} |
+| `spaces.memberNowhere` | In no space yet |
 | `spaces.members` | Members |
 | `spaces.membersNamed` | Members: {names} |
 | `spaces.membersPersonal` | Personal is yours alone: you, and the agents that work for you. To work with others, make a shared space (New space, in the sidebar) and invite them there. |
@@ -1191,6 +1189,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.newSpaceNote` | A shared space, to work in with others: you'll manage it, and invite them. |
 | `spaces.noAgent` | No agent |
 | `spaces.noAgents` | No agent works here yet: chats here have no one to answer them. |
+| `spaces.noMemberNamed` | Nobody here matches “{search}”. |
 | `spaces.noSpaceNamed` | No space here matches “{search}”. |
 | `spaces.noSpaces` | No shared spaces yet |
 | `spaces.noSpacesAbout` | A space is where people and agents work on something together. |
@@ -1232,7 +1231,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.partsOf` | {title}: its parts |
 | `spaces.people` | People |
 | `spaces.peopleCount` | one: {count} person / other: {count} people |
-| `spaces.person` | Person |
 | `spaces.personal` | Personal |
 | `spaces.personalAbout` | Yours alone, with your agents. To work with others, make a shared space. |
 | `spaces.personalAlone` | Personal is yours alone. To work with others, make a shared space and invite them there. |
@@ -1241,7 +1239,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.removedHanded` | one: {who} is out of {org}. A space only they managed went on: {spaces}. / other: {who} is out of {org}. {count} spaces only they managed went on: {spaces}. |
 | `spaces.removedPlain` | {who} is out of {org}. |
 | `spaces.removeFromOrg` | Remove from the org… |
-| `spaces.removeFromSpace` | Remove from this space |
 | `spaces.removeMeansOut` | They're signed out of {org} at once, wherever they are, and leave every space in it. |
 | `spaces.removeMeansPersonal` | Their Personal space stays, as it is: the org's owners and admins still reach it. |
 | `spaces.removeNamed` | Remove {name} |
@@ -1257,14 +1254,17 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.restoreNamed` | Restore {name} |
 | `spaces.roleEditor` | Editor |
 | `spaces.roleEditorLets` | Reads, chats and adds things here |
+| `spaces.roleIn` | {role} in {space} |
 | `spaces.roleManager` | Manager |
 | `spaces.roleManagerLets` | Also invites people, and renames the space |
 | `spaces.roleOf` | {name}'s role |
+| `spaces.roleOfIn` | {name}'s role in {space} |
 | `spaces.roles` | Roles |
 | `spaces.roleViewer` | Viewer |
 | `spaces.roleViewerLets` | Reads what's here |
 | `spaces.save` | Save |
 | `spaces.saved` | Saved. |
+| `spaces.searchMembers` | Search people and agents |
 | `spaces.searchSpaces` | Search spaces |
 | `spaces.seeAll` | See all |
 | `spaces.seeAllOf` | See all: {title} |
@@ -1332,7 +1332,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.tabsOf` | {name}'s tabs |
 | `spaces.takeBack` | Take back |
 | `spaces.takeBackTo` | Take back the invitation to {email} |
-| `spaces.takeOut` | Take {name} out |
+| `spaces.takeOutOf` | Take {name} out of {space} |
 | `spaces.teamOrg` | Team org |
 | `spaces.theirEmail` | Their email |
 | `spaces.theirPersonal` | {name}'s Personal |

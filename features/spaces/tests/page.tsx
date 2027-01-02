@@ -98,11 +98,11 @@ export async function click(name: string, selector?: string): Promise<void> {
   await settled();
 }
 
-/** All that's said on the page, and read aloud: its text, and its controls' names. */
-export const spoken = (): string =>
+/** All that's said on the page, or in a part of it, and read aloud: its text, and its controls' names. */
+export const spoken = (part = "body"): string =>
   [
-    document.body.textContent ?? "",
-    ...[...document.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((one) =>
-      ["aria-label", "title", "placeholder"].map((name) => one.getAttribute(name) ?? "")
-    ),
+    document.querySelector(part)?.textContent ?? "",
+    ...[...document.querySelectorAll(`${part} :is([aria-label], [title], [placeholder])`)].flatMap((
+      one,
+    ) => ["aria-label", "title", "placeholder"].map((name) => one.getAttribute(name) ?? "")),
   ].join("\n");
