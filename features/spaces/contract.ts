@@ -120,6 +120,7 @@ export {
 export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
+  bothSee,
   GUESTS,
   listedAt,
   listOf,
@@ -129,8 +130,10 @@ export {
   type Seen,
   seenIn,
   sees,
+  shared,
   spacesOn,
   tidy,
+  usedIn,
   without,
 } from "./lib/seen.ts";
 export {

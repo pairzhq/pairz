@@ -1,6 +1,6 @@
 /**
- * Deleting a space's skill, once it's been said what that means: agents
- * there no longer see it, the conversations that read it keep what they
+ * Deleting a skill, once it's been said what that means: agents no longer
+ * see it, the conversations that read it keep what they
  * read, and it can't be brought back.
  */
 import { type ReactNode, useState } from "react";
@@ -9,13 +9,11 @@ import { Button, Dialog, message, Notice } from "../../../../hosts/web/mod.ts";
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 export function DeleteSkill(
-  { open, onClose, skill, name, space, call, deleted }: {
+  { open, onClose, skill, name, call, deleted }: {
     open: boolean;
     onClose(): void;
     skill: string;
     name: string;
-    /** Its space's name, as it's shown. */
-    space: string;
     call: Call;
     /** Gone: where to go. */
     deleted?(): void;
@@ -57,7 +55,7 @@ export function DeleteSkill(
     >
       <ul className="skill-delete-means">
         <li>
-          <b>Agents in {space} no longer see it</b>, nor its files.
+          <b>Agents no longer see it</b>, wherever they did, nor its files.
         </li>
         <li>
           <b>Chats that used it stay as they are,</b> with what agents read then.
