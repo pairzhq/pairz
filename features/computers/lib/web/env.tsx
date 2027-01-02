@@ -32,7 +32,7 @@ import {
   Textarea,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { ALL, only, type Reached, type Seen, tabOf } from "../../../spaces/contract.ts";
+import { ALL, isPersonal, only, type Reached, type Seen, tabOf } from "../../../spaces/contract.ts";
 import { SeenBy, SeenPick, SeenTag } from "../../../spaces/contract.web.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import type { EnvChanged } from "../../contract.ts";
@@ -246,21 +246,18 @@ function WhoHas(
     here: string;
   },
 ): ReactNode {
-  if (only(v.in)?.startsWith("personal:")) return null;
-  return only(v.in) === here && !manages.of(v.in)
-    ? <SeenTag ctx={ctx} value={v.in} here={here} />
-    : (
-      <SeenBy
-        ctx={ctx}
-        on="envVar"
-        id={v._id}
-        name={v.name}
-        value={v.in}
-        guests={false}
-        about={() =>
-          Promise.resolve("its value, which anything that runs in those spaces can read")}
-      />
-    );
+  if (v.in.every(isPersonal)) return null;
+  return only(v.in) === here && !manages.of(v.in) ? <SeenTag value={v.in} here={here} /> : (
+    <SeenBy
+      ctx={ctx}
+      on="envVar"
+      id={v._id}
+      name={v.name}
+      value={v.in}
+      guests={false}
+      about={() => Promise.resolve("its value, which anything that runs in those spaces can read")}
+    />
+  );
 }
 
 function EnvRow(

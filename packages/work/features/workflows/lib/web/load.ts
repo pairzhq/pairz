@@ -14,12 +14,12 @@ import type { ViewContext } from "pairz";
 import {
   ALL,
   type Everyone,
-  listedAt,
   namesIn,
   only,
   type Place,
   placeName,
   type Seen,
+  seenIn,
   sees,
 } from "pairz/features/spaces/contract";
 import type { Card, Pointing, Workflow } from "../../contract.ts";
@@ -76,7 +76,7 @@ export function cardsOn(
   latest?: number,
 ): Cards | undefined {
   const cards = ctx.db.collection<Card>("card");
-  const seen = place === ALL ? {} : listedAt(place);
+  const seen = place === ALL ? {} : { in: seenIn(place) };
   const found = cardReads(workflow, seen, latest).map((r) => cards.find(r.filter, r.options).value);
   return found.every((c) => c !== undefined) ? cardsRead(found, latest) : undefined;
 }

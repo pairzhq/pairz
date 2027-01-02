@@ -12,7 +12,7 @@
  * what the plugin says of it is offered, until they take it.
  */
 import { type Context, failure, isPublic } from "pairz";
-import { ALL, either, placeOf as placeIn, type Seen } from "pairz/features/spaces/contract";
+import { ALL, inEither, placeOf as placeIn, type Seen } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import { differences } from "./differ.ts";
 import { KINDS } from "./kinds.ts";
@@ -252,6 +252,6 @@ export async function takeAway(ctx: Context, kind: PartKind, key: string, record
     else delete user.found[name]![theirs];
     await save(ctx.as(), user);
   }
-  const now = users.map((one) => one.in).reduce(either, found ?? users[0].in);
-  await follow(ctx, kind, id, either(now, record.in), now);
+  const now = users.map((one) => one.in).reduce(inEither, found ?? users[0].in);
+  await follow(ctx, kind, id, inEither(now, record.in), now);
 }

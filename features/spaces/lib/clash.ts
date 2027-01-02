@@ -4,7 +4,7 @@
  */
 import type { ReadContext } from "../../../runtime/mod.ts";
 import { PERSONAL } from "./personal.ts";
-import { ALL, type Seen, shared } from "./seen.ts";
+import { ALL, inBoth, type Seen } from "./seen.ts";
 
 /** Where there'd be two: the others, whether all spaces would have both, and by name those that would. */
 export type Clash<T> = { others: T[]; all: boolean; spaces: string[] };
@@ -17,7 +17,7 @@ export async function clashOf<T extends { in: Seen }>(
   { db }: Pick<ReadContext, "db">,
   list: Seen,
   others: T[],
-  both = shared,
+  both = inBoth,
 ): Promise<Clash<T> | undefined> {
   const met = others.map((one) => ({ one, at: both(list, one.in) })).filter(({ at }) => at.length);
   if (!met.length) return undefined;

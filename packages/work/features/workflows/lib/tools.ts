@@ -17,10 +17,10 @@ import type { Filter } from "pairz";
 import type { Thread, ToolContext } from "pairz/features/chat/contract";
 import {
   ALL,
-  listedFrom,
   listOf,
   only,
   type Seen,
+  seenIn,
   sees,
   spacesOn,
 } from "pairz/features/spaces/contract";
@@ -46,13 +46,13 @@ export const gist = (text: string | undefined, most = 160) => {
 
 /** The workflows seen where it works (`place`), oldest first. */
 export const workflowsOf = async (ctx: Ctx, place: string) =>
-  await ctx.db.collection<Workflow>("workflow").find(listedFrom(place, ctx), { sort: { at: 1 } });
+  await ctx.db.collection<Workflow>("workflow").find({ in: seenIn(place) }, { sort: { at: 1 } });
 
 /** A workflow's cards that are seen there, with the latest `latest` of each finished column. */
 export const cardsOn = async (ctx: Ctx, place: string, workflow: Workflow, latest?: number) =>
   cardsRead(
     await Promise.all(
-      cardReads(workflow, listedFrom(place, ctx), latest).map((r) =>
+      cardReads(workflow, { in: seenIn(place) }, latest).map((r) =>
         ctx.db.collection<Card>("card").find(r.filter, r.options)
       ),
     ),
@@ -192,7 +192,7 @@ export async function cardFound(
     ctx,
     typed,
     (asked) => `No card “${asked}” here. read_workflow lists the cards with their ids.`,
-    { seen: listedFrom(space, ctx), where: workflow ? [{ workflow: workflow._id }] : [] },
+    { seen: { in: seenIn(space) }, where: workflow ? [{ workflow: workflow._id }] : [] },
   );
   if (typeof one === "string") return one;
   const card = (await ctx.db.collection<Card>("card").findOne({ _id: one._id }))!;

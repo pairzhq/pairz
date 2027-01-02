@@ -6,7 +6,7 @@
  */
 import type { Context } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { ALL, listedAt, ORG, spacesOn } from "pairz/features/spaces/contract";
+import { ALL, ORG, seenIn, spacesOn } from "pairz/features/spaces/contract";
 import type { Install, Listed, Shown } from "../contract.ts";
 import { idsOf } from "./ids.ts";
 import { problemsOf, startOf } from "./install.ts";
@@ -79,7 +79,7 @@ const offeredIn = async (ctx: Context, space: string): Promise<Plugin[]> =>
  * (`*`), every install its reader sees, and what could be for more spaces than have it.
  */
 export async function listed(ctx: Context, place: string): Promise<Listed[]> {
-  const records = await installsIn(ctx, listedAt(place));
+  const records = await installsIn(ctx, { in: seenIn(place) });
   const here = await Promise.all(records.map(async (record) =>
     await rowOf(
       await offeredTo(ctx, record.plugin, record.in),

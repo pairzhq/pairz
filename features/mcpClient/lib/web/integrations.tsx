@@ -334,7 +334,7 @@ function Row(
           </ItemLink>
           <span className="mcp-row-meta">
             <Badge tone={state.tone}>{state.text}</Badge>
-            <SeenTag ctx={ctx} value={row.in} here={here} />
+            <SeenTag value={row.in} here={here} />
             {tools
               ? (
                 <span>

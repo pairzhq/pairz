@@ -123,7 +123,7 @@ function All(
   return answer
     ? (
       <>
-        <PluginList ctx={ctx} plugins={answer.plugins} page={page} space={space} />
+        <PluginList plugins={answer.plugins} page={page} space={space} />
         <Brought call={call} space={space} />
       </>
     )
@@ -132,8 +132,7 @@ function All(
 
 /** The list, as it's drawn. */
 export function PluginList(
-  { ctx, plugins, page, space = page }: {
-    ctx: Ctx;
+  { plugins, page, space = page }: {
     plugins: Listed[];
     /** The page it's on, and the space whose they are, when the org's has one picked. */
     page: string;
@@ -183,7 +182,7 @@ export function PluginList(
                       : null}
                     <span className="plugins-meta">
                       <StateBadge state={one.state} />
-                      {one.in ? <SeenTag ctx={ctx} value={one.in} here={space} /> : null}
+                      {one.in ? <SeenTag value={one.in} here={space} /> : null}
                       {one.outside ? <Badge tone="neutral">{say("outside")}</Badge> : null}
                       <span>{counted(one.adds)}</span>
                       {one.charges ? <span>{say("hasPrices")}</span> : null}

@@ -81,7 +81,7 @@ export async function onceEach(
   const clash = await clashOf(
     system,
     list,
-    await installsIn(system, { plugin, _id: { $ne: self } }),
+    await installsIn(system, { plugin, ...(self ? { _id: { $ne: self } } : {}) }),
   );
   if (!clash) return;
   const where = clash.spaces.join(", ");

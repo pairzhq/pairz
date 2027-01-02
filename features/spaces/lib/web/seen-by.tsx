@@ -4,7 +4,7 @@
  * list of it (seen.ts). What each says and offers is in seeing.ts and seen-choices.tsx.
  *
  * ```tsx
- * <SeenTag ctx={ctx} value={doc.in} here={hints.space ?? hints.in} />
+ * <SeenTag value={doc.in} here={hints.space ?? hints.in} />
  * <SeenBy ctx={ctx} on="document" id={doc._id} name={doc.title} value={doc.in} />
  * <SeenPick ctx={ctx} on="document" value={seen} onChange={setSeen} />
  * ```
@@ -43,7 +43,7 @@ const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
  * nothing when it's that space alone. A space the reader can't see is counted, never named.
  */
 export function SeenTag(
-  { value, here }: { ctx: ViewContext<ReactNode>; value: Seen; here?: string },
+  { value, here }: { value: Seen; here?: string },
 ): ReactNode {
   const known = useSeeing();
   if (!known || !value.length || (here !== undefined && only(value) === here)) return null;

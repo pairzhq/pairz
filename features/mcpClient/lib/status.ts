@@ -8,7 +8,7 @@
  * a space's manager, or the org's owners and admins.
  */
 import { type Context, matches, personOf } from "../../../runtime/mod.ts";
-import { listedAt, namesFor, only, ORG, personalOf, type Seen } from "../../spaces/contract.ts";
+import { namesFor, only, ORG, personalOf, type Seen, seenIn } from "../../spaces/contract.ts";
 import type { Connection } from "../collections/mcpConnection.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import type { McpIntegration, McpIntegrationState, McpWaitingOn } from "../contract.ts";
@@ -26,7 +26,7 @@ export async function foundAt(ctx: Context, place: string): Promise<Found> {
   const entries = await listedIn(ctx, place);
   const ids = new Set(entries.map((entry) => entry._id));
   // One from before the catalog, with no entry, says itself where it's used.
-  const here = place === ORG ? listedAt(ORG) : await usedAt(ctx, place);
+  const here = place === ORG ? { in: seenIn(ORG) } : await usedAt(ctx, place);
   const there = (doc: Connection) => doc.server ? ids.has(doc.server) : matches(doc, here);
   const own = (await connections(ctx).find({ person: me })).filter(there);
   const lent: Connection[] = [];

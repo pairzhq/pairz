@@ -52,16 +52,29 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 const style = <style href="workflows-web" precedence="pairz">{STYLE}</style>;
 
+/** A workflow as it's seen from where it's looked at: `undefined` as it loads; `null`, it isn't there. */
+function seenAt(item: { _id?: string }, ctx: ViewContext<ReactNode>, opened?: string) {
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
+  const places = placesOf(ctx);
+  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
+  const data = workflowData(ctx, workflow, place, { opened });
+  if (workflow === undefined || !places) return undefined;
+  return workflow && {
+    ...{ ctx, workflow, data, place, places, opened },
+    columnItems: columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place),
+  };
+}
+
+/** Elsewhere, other cards: nothing chosen there stays. */
+const keyOf = ({ workflow, place }: { workflow: Workflow; place: string }) =>
+  `${workflow._id} ${place}`;
+
 export const workflowPageView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const id = item._id ?? "";
-  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
-  const places = placesOf(ctx);
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
-  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
-  const data = workflowData(ctx, workflow, place, { opened: query.card });
+  const seen = seenAt(item, ctx, query.card);
   // Those a card field may be kept to, where that's set.
   const others = query.setup === undefined
     ? []
@@ -69,8 +82,8 @@ export const workflowPageView = (
       { archived: { $exists: false } },
       { projection: { name: 1 }, sort: { name: 1 } },
     ).value;
-  if (workflow === undefined || !places || !others) return <Loading page />;
-  if (!workflow) {
+  if (seen === undefined || !others) return <Loading page />;
+  if (!seen) {
     return (
       <div className="board-missing">
         {style}
@@ -89,20 +102,7 @@ export const workflowPageView = (
   return (
     <>
       {style}
-      <WorkflowScreen
-        // Elsewhere, other cards: nothing chosen there stays.
-        key={`${workflow._id} ${place}`}
-        ctx={ctx}
-        workflow={workflow}
-        data={data}
-        place={place}
-        places={places}
-        mode="page"
-        opened={query.card}
-        setup={query.setup}
-        others={others}
-        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
-      />
+      <WorkflowScreen key={keyOf(seen)} {...seen} mode="page" setup={query.setup} others={others} />
     </>
   );
 };
@@ -111,25 +111,15 @@ export const workflowInlineView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
-  const places = placesOf(ctx);
-  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
-  const data = workflowData(ctx, workflow, place);
-  const mode = ctx.hints.mode === "panel" ? "panel" : "inline";
-  if (workflow === undefined || !places) return <Loading />;
-  if (!workflow) return null;
-  return (
+  const seen = seenAt(item, ctx);
+  if (seen === undefined) return <Loading />;
+  return seen && (
     <>
       {style}
       <WorkflowScreen
-        key={`${workflow._id} ${place}`}
-        ctx={ctx}
-        workflow={workflow}
-        data={data}
-        place={place}
-        places={places}
-        mode={mode}
-        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
+        key={keyOf(seen)}
+        {...seen}
+        mode={ctx.hints.mode === "panel" ? "panel" : "inline"}
       />
     </>
   );

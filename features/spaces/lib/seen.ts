@@ -28,7 +28,8 @@ export const without = (space: string): string => `${OUT}${space}`;
 
 /**
  * Whether a space's id, or the mark that leaves it out, is a Personal space's (`personal:ana`,
- * `space.personal`): one person's own, so leaving it out leaves nobody else without.
+ * `space.personal`; no other space's has a `:`): one person's own, so leaving it out leaves
+ * nobody else without.
  */
 export const isPersonal = (one: string): boolean => /^-?personal:/.test(one);
 
@@ -46,22 +47,23 @@ export const sees = (list: Seen, space: string): boolean =>
   list.includes(space) || (list.includes(ALL) && !list.includes(without(space)));
 
 /** The spaces of `a` that see `b` too; `*`, when all see both. None: no space sees both. */
-export const shared = (a: Seen, b: Seen): string[] => [
+export const inBoth = (a: Seen, b: Seen): string[] => [
   ...(a.includes(ALL) && b.includes(ALL) ? [ALL] : []),
   ...new Set([...a, ...b].filter((one) => !isMark(one) && sees(a, one) && sees(b, one))),
 ];
 
-/** What `space` sees, as a condition on `in`: its own, and what all spaces see unless it's left out. */
-export const seenIn = (space: string): Filter => ({ $in: [space, ALL], $ne: without(space) });
+const PERSONAL = { $regex: "^personal:" };
 
 /**
- * What a page lists, as a filter: a space's, what it sees; the org's (`"*"`), all its reader sees
- * but what's kept in Personal spaces (their ids start so, `space.personal`).
+ * What's seen at a place, as a condition on a list: in a space, its own and what all spaces see
+ * unless it's left out; for the org (`"*"`), or where several spaces see it, all its reader (or
+ * the work there) sees, but what's kept in Personal spaces.
  */
-export const listedAt = (place: string): Filter =>
-  place === ALL
-    ? { in: { $not: { $elemMatch: { $regex: "^personal:" } } } }
-    : { in: seenIn(place) };
+export const seenIn = (place: string): Filter =>
+  spaceAt(place) ? { $in: [place, ALL], $ne: without(place) } : { $not: { $elemMatch: PERSONAL } };
+
+/** The same, of what's in one space alone (a desk, a message's place), as a condition on that. */
+export const isIn = (place: string): string | Filter => spaceAt(place) ?? { $not: PERSONAL };
 
 /**
  * What's used where something with this list is (its skills, its apps), as a filter: what every
@@ -74,7 +76,7 @@ export function usedIn(list: Seen): Filter {
 }
 
 /** Who sees what has one of these lists, or the other. */
-export function either(a: Seen, b: Seen): Seen {
+export function inEither(a: Seen, b: Seen): Seen {
   const list = [...a, ...b];
   // Left out of both, or of the one that says all.
   const left = (one: string) =>
@@ -97,25 +99,17 @@ export function placeOf(on: string, doc: { _id: string; in: Seen }): string {
   return placeKey(on, doc._id);
 }
 
-/** The collection and id of a place that's a thing of its own (`thread:t1`), among those shared. */
-export function thingAt(
-  place: string,
-  ctx: Pick<ReadContext, "resources">,
-): { on: string; id: string } | undefined {
+/** The thing a place is, by its collection and id, when it's one (`thread:t1`). */
+export function thingAt(place: string): { on: string; id: string } | undefined {
   const at = place.indexOf(":");
-  const on = place.slice(0, at);
-  const shared = (ctx.resources.shared ?? {}) as Record<string, { list?: boolean }>;
-  return at > 0 && Object.hasOwn(shared, on) && shared[on].list
-    ? { on, id: place.slice(at + 1) }
+  return at > 0 && !isPersonal(place)
+    ? { on: place.slice(0, at), id: place.slice(at + 1) }
     : undefined;
 }
 
-/**
- * What's listed where work is: a space's or the org's (`listedAt`); in a channel several spaces
- * see, all that the work there sees, as its rule says.
- */
-export const listedFrom = (place: string, ctx: Pick<ReadContext, "resources">): Filter =>
-  listedAt(thingAt(place, ctx) ? ALL : place);
+/** The space a place is, when it's one: not what all spaces see, nor a thing several do. */
+export const spaceAt = (place?: string): string | undefined =>
+  place && !isMark(place) && !thingAt(place) ? place : undefined;
 
 /** Who sees what's at a place: itself, when it's a space or a mark; a thing's own list. None: it's gone. */
 export async function listOf(
@@ -123,14 +117,15 @@ export async function listOf(
   ctx: Pick<ReadContext, "db" | "resources">,
 ): Promise<Seen> {
   if (place === GUESTS) return [ALL, GUESTS];
-  const thing = thingAt(place, ctx);
-  if (!thing) return [place];
+  const thing = thingAt(place);
+  const shared = (ctx.resources.shared ?? {}) as Record<string, { list?: boolean }>;
+  if (!thing || !Object.hasOwn(shared, thing.on) || !shared[thing.on].list) return [place];
   const doc = await ctx.db.collection<{ _id: string; in?: Seen }>(thing.on).findOne({
     _id: thing.id,
   });
   const list = doc?.in ?? [];
   // A thread of a channel several spaces see says the channel: what that says.
-  return list.length === 1 && list[0] !== place && thingAt(list[0], ctx)
+  return list.length === 1 && list[0] !== place && thingAt(list[0])
     ? await listOf(list[0], ctx)
     : list;
 }

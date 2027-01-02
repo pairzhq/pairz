@@ -612,7 +612,7 @@ function RoutinePage(
                     <>
                       <dt>{say("where")}</dt>
                       <dd>
-                        <SeenTag ctx={ctx} value={r.in} />
+                        <SeenTag value={r.in} />
                         <span className="routine-note">
                           {say(byEvent ? "whereEvent" : shared ? "whereShared" : "whereEach")}
                         </span>

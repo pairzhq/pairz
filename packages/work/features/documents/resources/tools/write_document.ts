@@ -40,7 +40,7 @@ export default tool({
     const name = title?.trim();
     if (!name) return "A new document needs a title.";
     const made = await create(ctx, where.in, name, text, author(ctx), async (tx) => {
-      const taken = (await titledAt(ctx, tx.db, where.in))
+      const taken = (await titledAt(tx.db, where.in))
         .find((d) => fold(d.title) === fold(name));
       return taken &&
         `There's a document called that here already: ${link(taken)} (id ` +

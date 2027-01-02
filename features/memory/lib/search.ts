@@ -1,7 +1,15 @@
 /** Finding memories (by meaning and words) and keeping them (updating what they repeat). */
 import { type Context, grant, type ReadContext } from "../../../runtime/mod.ts";
-import { spaceAt, type ToolContext, usedAt } from "../../chat/contract.ts";
-import { ALL, listOf, mustCoverChange, mustSee, only, type Seen } from "../../spaces/contract.ts";
+import { type ToolContext, usedAt } from "../../chat/contract.ts";
+import {
+  ALL,
+  listOf,
+  mustCoverChange,
+  mustSee,
+  only,
+  type Seen,
+  spaceAt,
+} from "../../spaces/contract.ts";
 import type { Memory } from "../collections/memory.ts";
 import { settingsOf, vectors } from "./settings.ts";
 import { now, overlap, readable, SAME, type Scope, shortId, words } from "./scope.ts";

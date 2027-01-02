@@ -5,7 +5,7 @@
  */
 import type { Context } from "pairz";
 import { type Skill, skillPathProblem } from "pairz/features/skills/contract";
-import { type Seen, shared } from "pairz/features/spaces/contract";
+import { inBoth, type Seen } from "pairz/features/spaces/contract";
 import { filled } from "../names.ts";
 import type { Part, PartKind, Place } from "./kind.ts";
 
@@ -50,7 +50,7 @@ export const skills: PartKind<Its> = {
     const here = [
       ...await ctx.db.collection("skill").query<Pick<Kept, "name">[]>("list", { in: place.in }),
       ...(await ctx.as().db.collection<Kept>("skill").find({}, { projection: { name: 1, in: 1 } }))
-        .filter((one) => shared(one.in, place.list).length),
+        .filter((one) => inBoth(one.in, place.list).length),
     ];
     for (let n = 1;; n++) {
       const name = n === 1 ? part.key : `${part.key}-${n}`;

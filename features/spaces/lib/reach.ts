@@ -460,7 +460,7 @@ async function narrowed(
   const own = await ownPersonalOf(actor, ctx);
   const within: Reach = new Map();
   // Somewhere all spaces see, or several do: there, and what all who see it do (rules.ts).
-  const list = space === ORG || space === GUESTS || thingAt(space, ctx)
+  const list = space === ORG || space === GUESTS || thingAt(space)
     ? await listOf(space, ctx)
     : undefined;
   if (list) {
@@ -468,7 +468,7 @@ async function narrowed(
     for (const key of [ORG, GUESTS]) {
       if (space === key) within.set(key, { can, things: true });
     }
-    if (thingAt(space, ctx) && can.size) {
+    if (thingAt(space) && can.size) {
       within.set(space, { can, on: space.slice(0, space.indexOf(":")), home: space });
     }
     if (own && reach.get(own)?.can.has("read")) {

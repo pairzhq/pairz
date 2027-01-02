@@ -10,7 +10,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import { aroundOf, listedAt, makesAt, type Place, tabOf } from "pairz/features/spaces/contract";
+import { aroundOf, makesAt, type Place, seenIn, tabOf } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
@@ -39,7 +39,7 @@ export const workflowsTabView = (
 ): ReactNode => {
   const { place: page, from: space } = tabOf(item, ctx);
   const compact = ctx.hints.mode === "panel";
-  const workflows = ctx.db.collection<Workflow>("workflow").find(listedAt(space)).value;
+  const workflows = ctx.db.collection<Workflow>("workflow").find({ in: seenIn(space) }).value;
   const around = aroundOf(ctx);
   if (!workflows || !around) {
     return (
@@ -68,7 +68,7 @@ export const workflowsTabView = (
       <div className="workflows">
         {style}
         {workflow}
-        <Archived ctx={ctx} workflows={archived} space={space} />
+        <Archived workflows={archived} space={space} />
       </div>
     );
   }
@@ -138,7 +138,7 @@ function Workflows(
           call={call}
           hint={hint}
         />
-        {archived.length ? <Archived ctx={ctx} workflows={archived} space={space} /> : null}
+        {archived.length ? <Archived workflows={archived} space={space} /> : null}
         {form}
       </>
     );
@@ -191,14 +191,13 @@ function Workflows(
         {active.map((w) => (
           <WorkflowItem
             key={w._id}
-            ctx={ctx}
             workflow={w}
             space={space}
             on={cards[w._id]}
           />
         ))}
       </ul>
-      {archived.length ? <Archived ctx={ctx} workflows={archived} space={space} /> : null}
+      {archived.length ? <Archived workflows={archived} space={space} /> : null}
       {form}
     </>
   );
@@ -206,8 +205,7 @@ function Workflows(
 
 /** A workflow in a space's list: its name, what it's for, how its work stands, when it last changed. */
 function WorkflowItem(
-  { ctx, workflow, space, on }: {
-    ctx: ViewContext<ReactNode>;
+  { workflow, space, on }: {
     workflow: Workflow;
     space: string;
     on?: Cards;
@@ -254,7 +252,7 @@ function WorkflowItem(
           <span>
             · <Time at={latest} />
           </span>
-          <SeenTag ctx={ctx} value={workflow.in} here={space} />
+          <SeenTag value={workflow.in} here={space} />
         </span>
       </a>
     </li>
@@ -262,8 +260,7 @@ function WorkflowItem(
 }
 
 function Archived(
-  { ctx, workflows, space }: {
-    ctx: ViewContext<ReactNode>;
+  { workflows, space }: {
     workflows: Workflow[];
     space: string;
   },
@@ -272,7 +269,7 @@ function Archived(
     <details className="workflows-archived">
       <summary>Archived ({workflows.length})</summary>
       <ul className="workflows-list">
-        {workflows.map((w) => <WorkflowItem key={w._id} ctx={ctx} workflow={w} space={space} />)}
+        {workflows.map((w) => <WorkflowItem key={w._id} workflow={w} space={space} />)}
       </ul>
     </details>
   );

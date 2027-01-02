@@ -280,7 +280,7 @@ function Routines(
               {standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
             </span>
             <span className="routines-row-when">
-              <SeenTag ctx={ctx} value={r.in} here={from} />
+              <SeenTag value={r.in} here={from} />
               {whenSaid(r.schedule, starts, { here })} ·{" "}
               {r.tool ? say("usesTool", { tool: r.tool.name }) : r.routine ? say("runsRoutine") : (
                 <>

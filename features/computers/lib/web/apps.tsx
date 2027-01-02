@@ -53,7 +53,7 @@ export const appsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): R
           <Apps
             apps={apps}
             names={namesIn(ctx, apps.map((p) => `person:${p.by}`))}
-            seen={(p) => <SeenTag ctx={ctx} value={[p.space]} here={id} />}
+            seen={(p) => <SeenTag value={[p.space]} here={id} />}
           />
         )}
     </div>

@@ -265,7 +265,7 @@ function DocumentRows(
               <span className="docs-row-title">{d.title}</span>
               {d.excerpt && !compact ? <span className="docs-row-excerpt">{d.excerpt}</span> : null}
               <span className="docs-row-meta">
-                <SeenTag ctx={ctx} value={d.in} here={from} />
+                <SeenTag value={d.in} here={from} />
                 <Face who={who} size={16} />
                 <span>{said(who, me)}</span>
                 <span aria-hidden="true">·</span>

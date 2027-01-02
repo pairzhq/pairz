@@ -8,12 +8,12 @@ import { conversationOf } from "../lib/notes.ts";
 import { said } from "../lib/summary.ts";
 import { DREW, SAID } from "../lib/lineage.ts";
 import {
-  listedFrom,
   listOf,
   only,
   reachOf,
   rightsTo,
   type Seen,
+  seenIn,
   spacesOn,
 } from "../../spaces/contract.ts";
 import type { Integer } from "../lib/types.ts";
@@ -222,7 +222,7 @@ export default defineCollection<ThreadFields>({
           {
             fork: { $ne: true },
             archived: { $exists: shelved },
-            ...(params.in ? params.named ? { in: params.in } : listedFrom(params.in, ctx) : {}),
+            ...(params.in ? params.named ? { in: params.in } : { in: seenIn(params.in) } : {}),
             // Channels alone, or every other thread; both without it.
             ...(params.channel === undefined
               ? {}

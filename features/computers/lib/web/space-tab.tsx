@@ -110,7 +110,7 @@ export const spaceComputersView = (
               spaces={spaces}
               desks={desks}
               mine={mine}
-              seen={(d) => <SeenTag ctx={ctx} value={[d.in]} here={ALL} />}
+              seen={(d) => <SeenTag value={[d.in]} here={ALL} />}
               opens
               me={ctx.viewer?.name}
               call={ctx.call}

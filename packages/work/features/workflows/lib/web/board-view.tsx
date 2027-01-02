@@ -424,7 +424,7 @@ export function BoardView(props: BoardProps): ReactNode {
         fields={fields}
         links={props.pointing?.[card._id]}
         seen={shared && only(card.own) !== place
-          ? <SeenTag ctx={ctx} value={card.own} here={place} />
+          ? <SeenTag value={card.own} here={place} />
           : undefined}
         done={isDone(column)}
         today={today}

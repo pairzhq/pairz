@@ -182,7 +182,7 @@ function Skills(
             <span className="skills-row-what">{s.description}</span>
           </span>
           <span className="skills-row-meta">
-            {s.in ? <SeenTag ctx={ctx} value={s.in} here={here} /> : null}
+            {s.in ? <SeenTag value={s.in} here={here} /> : null}
             {s.files.length
               ? <span>{s.files.length} file{s.files.length === 1 ? "" : "s"}</span>
               : <span>Instructions only</span>}
