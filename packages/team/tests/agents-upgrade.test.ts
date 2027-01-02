@@ -4,6 +4,7 @@
  * gone, everyone meeting the same agents but where that's said below; the same again when it runs
  * twice; and back, as rc.134 reads it.
  */
+import { readFileSync } from "node:fs";
 import { assertEquals } from "@std/assert";
 import {
   type Actor,
@@ -16,7 +17,7 @@ import {
   unshape,
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { postgresPool, postgresStore } from "pairz/stores/postgres";
+import { postgresStore } from "pairz/stores/postgres";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models from "pairz/features/models";
 import { type Agent, chat, type Team } from "pairz/features/chat";
@@ -29,7 +30,7 @@ import { tempFile, test } from "pairz/testing";
 type Met = { here: string[]; default: string[] };
 const KEPT: Record<"space" | "member" | "agent", Doc[]> & {
   met: Record<string, Met | string[]>;
-} = JSON.parse(await Deno.readTextFile(new URL("./rc134.json", import.meta.url)));
+} = JSON.parse(readFileSync(new URL("./rc134.json", import.meta.url), "utf8"));
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana");
@@ -168,7 +169,7 @@ for (
     }],
     ["pglite", () => {
       const url = `file://${tempFile()}`;
-      return async () => await postgresStore({ pool: await postgresPool({ url }) });
+      return async () => await postgresStore({ url });
     }],
   ] as const
 ) {

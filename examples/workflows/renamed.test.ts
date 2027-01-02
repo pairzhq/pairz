@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { defineFeature, type Doc, type Feature, type Store, unshape } from "../../runtime/mod.ts";
 import { api } from "../../features/api/mod.ts";
 import { usage } from "../../features/usage/mod.ts";
-import { postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
-import { test } from "../../testing/mod.ts";
+import { postgresStore } from "../../stores/sql/postgres/mod.ts";
+import { tempFile, test } from "../../testing/mod.ts";
 import { type Plugin, pluginOf } from "../../packages/plugins/mod.ts";
 import { hashOf } from "../../packages/plugins/features/plugins/lib/record.ts";
 import { termsOf } from "../../packages/plugins/features/plugins/lib/terms.ts";
@@ -234,9 +234,9 @@ async function kept(space: string): Promise<Record<string, Doc[]>> {
 
 const open: Record<string, () => Open | Promise<Open>> = {
   ...stores,
-  "postgres, here": async () => {
-    const pool = await postgresPool({ url: ":memory:" });
-    return () => postgresStore({ pool, schema: "app" });
+  "postgres, here": () => {
+    const url = `file://${tempFile()}`;
+    return () => postgresStore({ url });
   },
 };
 const sorted = (store: Store, collection: string) =>
