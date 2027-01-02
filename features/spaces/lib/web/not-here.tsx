@@ -4,23 +4,24 @@
  * over where you type, nothing sent, what was typed still there. Hints:
  * `{ in, names, text, message, resend, dismiss }`. Of the names, the agents
  * the person meets that don't answer there (chat's `thread.agents`): who,
- * and where. Those who manage the space add them as editors (`member.set`;
- * one there as a viewer becomes an editor) and the message goes as it was
+ * and where. Those who manage the space have them work there too
+ * (`seen.set`), where that's theirs to say, and the message goes as it was
  * typed (`resend`); anyone else is told to ask someone who manages it. Names
  * that aren't such agents leave the refusal's own words.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Avatar, Button, message, Notice } from "../../../../hosts/web/mod.ts";
-import type { Member, Reached } from "../../contract.ts";
+import type { Reached } from "../../contract.ts";
+import { joining, type Seen } from "../seen.ts";
 import STYLE from "./style.css.ts";
 import { listed, type Roster, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** An agent named, as it shows, and whether it's there already, only reading. */
-type Named = { id: string; name: string; icon?: string; reads: boolean };
+/** An agent named, as it shows, and where it works. */
+type Named = { id: string; name: string; icon?: string; seen: Seen };
 
 export const notHereView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = typeof ctx.hints.in === "string" ? ctx.hints.in : "";
@@ -33,18 +34,16 @@ export const notHereView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode 
   const team = id && names.length
     ? ctx.db.collection("thread").query<Roster>("agents", { in: id, names }).value
     : undefined;
-  const members = id ? ctx.db.collection<Member>("member").find({ space: id }).value : [];
-  if (!spaces || (id && names.length && !team) || !members) return null;
+  if (!spaces || (id && names.length && !team)) return null;
   const space = spaces.find((s) => s._id === id);
   const away = names.flatMap((name): Named[] => {
     const agent = team?.agents[name];
     if (!agent || team?.here.includes(name)) return [];
-    const reads = members.some((m) => m.member === `agent:${name}`);
     return [{
       id: name,
       name: agent.name || name,
       ...(agent.icon ? { icon: agent.icon } : {}),
-      reads,
+      seen: agent.in ?? [],
     }];
   });
   return (
@@ -90,18 +89,12 @@ function NotHere(
   const who = listed(away.map((a) => a.name));
   const where = spaceName(space);
   const manage = space.can.includes("manage") && !space.archived;
-  // Already there, only reading: it answers once it's an editor.
-  const reads = away.every((a) => a.reads);
   const add = async () => {
     setBusy(true);
     setError(undefined);
     try {
       for (const a of away) {
-        await call("member.set", {
-          space: space._id,
-          member: { kind: "agent", id: a.id },
-          role: "editor",
-        });
+        await call("seen.set", { on: "agent", id: a.id, in: joining(a.seen, space._id) });
       }
       await resend?.();
     } catch (e) {
@@ -122,7 +115,7 @@ function NotHere(
               <Avatar key={a.id} name={a.name} kind="agent" icon={a.icon} size={22} />
             ))}
           </span>
-          {say(reads ? "onlyReadsTitle" : "notWorkingTitle", { count: away.length, who, where })}
+          {say("notWorkingTitle", { count: away.length, who, where })}
         </span>
       }
       action={manage
@@ -142,7 +135,7 @@ function NotHere(
               loading={busy}
               onClick={() => void add()}
             >
-              {say(reads ? "makeEditorsSend" : "addSend", { count: away.length, who })}
+              {say("addSend", { count: away.length, who })}
             </Button>
           </>
         )
@@ -152,11 +145,7 @@ function NotHere(
     >
       {error ??
         say(
-          manage
-            ? reads ? "waitingReads" : "waitingAdd"
-            : reads
-            ? "askManagersEditor"
-            : "askManagersAdd",
+          manage ? "waitingAdd" : "askManagersAdd",
           { count: away.length, where },
         )}
     </Notice>

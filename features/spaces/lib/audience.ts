@@ -39,7 +39,7 @@ import {
 
 /** Somewhere a write would show that not everyone reaches all its work may read. */
 export type Beyond = {
-  /** Where it shows: a space, or a conversation shared on its own (`thread:<id>`). */
+  /** Where it shows: a space, all (`*`), a conversation (`thread:<id>`), or spaces, a blank between. */
   to: string;
   /** As people say it: "Launch", "Bob's Personal space"; a contact's chat, its contacts' names. */
   named: string;
@@ -99,9 +99,13 @@ export async function covers(
 export async function covered(actor: Actor, target: string, ctx: ReadContext): Promise<boolean> {
   const at = whereOf(actor);
   if (!narrows(actor) || at === undefined || at === target) return true;
-  // To or from what all spaces see, or several do: by their lists.
   const wide = (place: string) =>
     place === ALL || place === GUESTS || thingAt(place, ctx) !== undefined;
+  // A chat shared with a contact shows to them: what several spaces see is no news of theirs.
+  if (target.startsWith(`${CHAT}:`) && (await sharedWith(target, ctx)).length) {
+    return !wide(at) && await covers(actor, await coverOf(target, ctx), ctx);
+  }
+  // To or from what all spaces see, or several do: by their lists.
   if (wide(target) || wide(at)) {
     const [to, from] = await Promise.all([listOf(target, ctx), listOf(at, ctx)]);
     return await coveredBy(actor, to, from, ctx);
@@ -183,6 +187,8 @@ export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit
   if (target === ALL || target === GUESTS || thingAt(target, ctx)) {
     return await seenBy(await listOf(target, ctx), ctx);
   }
+  // A list of several, as `beyond` says it.
+  if (target.includes(" ")) return await seenBy(target.split(" "), ctx);
   const space = await ctx.db.collection<{ name: string; kind: string; owner?: string }>("space")
     .findOne({ _id: target });
   if (!space) return { named: "another space", people: 0 };

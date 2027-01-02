@@ -1,6 +1,6 @@
 /**
- * A space in the side panel beside a chat (kind `space.panel`, the web
- * shell's `panel`): its name, a link to its page, and its tabs, compact:
+ * A space, or the org (`*`), in the side panel beside a chat (kind
+ * `space.panel`, the web shell's `panel`): its name, a link to its page, and its tabs, compact:
  * the same Views as on its page, with hints `{ in, mode: "panel" }`, each
  * read only once chosen (and kept while the panel is open, so a terminal
  * keeps what it showed). A tab with sections (its settings, its computer)
@@ -28,11 +28,14 @@ import {
   usePanelAsk,
   withQuery,
 } from "../../../../hosts/web/mod.ts";
+import { inOrg, useOrg } from "../../../web-shell/contract.ts";
 import type { Reached } from "../../contract.ts";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
 import { chosen, partsOf, sectionOf, type ShownTab, tabsOf } from "./tabs.ts";
 import { placePath } from "../places.ts";
+import { OrgFace, orgName } from "./org.tsx";
+import { ORG } from "../reach.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
@@ -51,34 +54,90 @@ export const spacePanelView = (item: { _id?: string }, ctx: ViewContext<ReactNod
       </div>
     );
   }
+  const tabs = tabsOf(ctx.resources.tabs, id);
+  if (id === ORG) {
+    return (
+      <>
+        {style}
+        <OrgPanel
+          orgs={ctx.resources.orgs}
+          tabs={tabs}
+          {...(ctx.viewer?.name ? { viewer: ctx.viewer.name } : {})}
+          call={ctx.call}
+        />
+      </>
+    );
+  }
   const space = spaces.find((s) => s._id === id);
   if (!space) {
     return (
-      <div className="space-panel space-panel-missing">
+      <>
         {style}
-        <p>{say("panelMissing")}</p>
-      </div>
+        <Missing />
+      </>
     );
   }
+  const personal = space.kind === "personal";
   return (
     <>
       {style}
-      <SpacePanel
-        space={space}
-        tabs={tabsOf(ctx.resources.tabs, id)}
+      <PlacePanel
+        place={id}
+        name={spaceName(space, ctx.viewer?.name, namesIn(ctx, ownersOf([space], ctx.viewer?.name)))}
+        what={personal ? say("justYou") : say("sharedSpace")}
+        face={personal
+          ? (
+            <span className="space-panel-mark">
+              <Icon name="person" size={14} />
+            </span>
+          )
+          : <Avatar name={space.name} kind="space" size={26} />}
+        tabs={tabs}
         viewer={ctx.viewer?.name}
-        names={namesIn(ctx, ownersOf([space], ctx.viewer?.name))}
       />
     </>
   );
 };
 
-function SpacePanel(
-  { space, tabs, viewer = "", names }: {
-    space: Reached;
+const Missing = (): ReactNode => (
+  <div className="space-panel space-panel-missing">
+    <p>{say("panelMissing")}</p>
+  </div>
+);
+
+/** The org's, beside a channel all spaces see, once it's known to be the person's. */
+function OrgPanel(
+  { orgs, call, tabs, viewer }: {
+    orgs: unknown;
+    call: <R = unknown>(action: string, input?: unknown) => Promise<R>;
     tabs: ShownTab[];
     viewer?: string;
-    names: Record<string, string>;
+  },
+): ReactNode {
+  const here = useOrg(orgs, call);
+  if (!here) return <div className="space-panel" aria-busy="true" />;
+  if (!inOrg(here.standing)) return <Missing />;
+  return (
+    <PlacePanel
+      place={ORG}
+      name={orgName(here.org)}
+      what={say("seenAll")}
+      face={<OrgFace org={here.org} {...(viewer ? { viewer } : {})} size={26} />}
+      tabs={tabs}
+      viewer={viewer}
+    />
+  );
+}
+
+function PlacePanel(
+  { place, name, what, face, tabs, viewer = "" }: {
+    /** The space, or `*`, the org. */
+    place: string;
+    name: string;
+    what: string;
+    face: ReactNode;
+    tabs: ShownTab[];
+    viewer?: string;
   },
 ): ReactNode {
   const key = `pairz-space-panel-tab:${viewer}`;
@@ -104,27 +163,19 @@ function SpacePanel(
     keep(key, next);
   };
   const id = useId();
-  const personal = space.kind === "personal";
-  const name = spaceName(space, viewer, names);
   return (
     <section className="space-panel" aria-label={say("panelLabel", { name })}>
       <header className="space-panel-head">
-        {personal
-          ? (
-            <span className="space-panel-mark">
-              <Icon name="person" size={14} />
-            </span>
-          )
-          : <Avatar name={space.name} kind="space" size={26} />}
+        {face}
         <div className="space-panel-titles">
           <h2>{name}</h2>
-          <span>{personal ? say("justYou") : say("sharedSpace")}</span>
+          <span>{what}</span>
         </div>
         <IconButton
           icon="external"
           label={say("openPage", { name })}
           size="sm"
-          href={withQuery(placePath(space._id, shown?.key, shown === tab), { item })}
+          href={withQuery(placePath(place, shown?.key, shown === tab), { item })}
         />
       </header>
       {tabs.length > 1
@@ -159,8 +210,8 @@ function SpacePanel(
                   <div hidden={!!its}>
                     <LazyView
                       kind={p.view!}
-                      item={{ _id: space._id }}
-                      hints={{ in: space._id, mode: "panel" }}
+                      item={{ _id: place }}
+                      hints={{ in: place, mode: "panel" }}
                     />
                   </div>
                   {its
@@ -169,8 +220,8 @@ function SpacePanel(
                         <ItemBack to={p.title} onBack={items.back} />
                         <LazyView
                           kind={p.view!}
-                          item={{ _id: space._id }}
-                          hints={{ in: space._id, mode: "panel", item: its }}
+                          item={{ _id: place }}
+                          hints={{ in: place, mode: "panel", item: its }}
                         />
                       </div>
                     )

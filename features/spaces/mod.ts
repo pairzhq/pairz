@@ -756,6 +756,15 @@ export const spaces: Feature = defineFeature({
       },
       queries: {
         ...collectionMember.queries,
+        "counts": withInput(collectionMember.queries?.["counts"], {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }),
         "who": withInput(collectionMember.queries?.["who"], {
           "type": "object",
           "properties": {

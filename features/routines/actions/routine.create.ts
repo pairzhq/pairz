@@ -10,7 +10,7 @@
  * that something which happens starts has none: `routine.start` hears it.
  */
 import { defineAction, people, personOf } from "../../../runtime/mod.ts";
-import type { Thread } from "../../chat/contract.ts";
+import { placeIn as chatPlace, type Thread } from "../../chat/contract.ts";
 import {
   asked,
   forbidden,
@@ -25,8 +25,8 @@ import {
   worked,
 } from "../lib/routines.ts";
 import { type Given, normalize, whenOf } from "../lib/schedule.ts";
-import { chatPlace, covers, meets } from "../lib/places.ts";
-import { listOf, may, mustMake, only } from "../../spaces/contract.ts";
+import { covers } from "../lib/places.ts";
+import { listOf, may, mustMake, only, shared } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Makes a routine: a message to an agent, a tool or another routine, run in a " +
@@ -65,9 +65,9 @@ export default defineAction({
     const chat = post === "same" && input.thread
       ? await ctx.db.collection<Thread>("thread").findOne({ _id: input.thread })
       : null;
-    const there = chat && chatPlace(chat);
+    const there = chatPlace(chat);
     const seen = there ? await listOf(there, ctx.as()) : [];
-    if (post === "same" && input.thread && !meets(seen, list)) {
+    if (post === "same" && input.thread && !shared(seen, list).length) {
       throw invalid("That chat isn't in this space, or isn't yours to see: pick one that is.");
     }
     if (chat && schedule.kind === "event" && !covers(seen, list)) {

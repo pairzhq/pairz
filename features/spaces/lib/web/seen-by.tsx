@@ -20,12 +20,11 @@ import {
   Notice,
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
-import { ALL, only, type Seen, sees } from "../seen.ts";
+import { ALL, leaving, only, type Seen, sees } from "../seen.ts";
 import {
   changesOf,
   type Draft,
   draftOf,
-  leftBy,
   listOfDraft,
   openTo,
   seenWords,
@@ -141,7 +140,7 @@ function SeenDialog(
   const [gone, setGone] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const after = whole ? listOfDraft(draft) : gone ? leftBy(value, gone) : value;
+  const after = whole ? listOfDraft(draft) : gone ? leaving(value, gone) : value;
   const changed = !!after && after.join() !== value.join();
   const save = async () => {
     if (!after) return;

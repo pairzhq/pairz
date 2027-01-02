@@ -41,16 +41,23 @@ export default defineCollection<MemberFields>({
     },
     /** How many people and agents each space has, of those whose members the asker reads. */
     counts: {
-      description: "How many people and agents each space the asker reads the members of has",
+      description:
+        "How many people and agents each space (or one, `in`) the asker reads the members of has",
       allow: people,
-      run: async (members, _, ctx): Promise<Counted[]> => {
+      run: async (members, input: { in?: string }, ctx): Promise<Counted[]> => {
         // A member's key starts with its kind.
         const [rows, spaces] = await Promise.all([
           members.aggregate<{ _id: string; count: number }>([
-            { $match: { on: { $exists: false }, member: { $regex: "^person:" } } },
+            {
+              $match: {
+                on: { $exists: false },
+                member: { $regex: "^person:" },
+                ...(input.in ? { space: input.in } : {}),
+              },
+            },
             { $group: { _id: "$space", count: { $count: {} } } },
           ]),
-          ctx.db.collection("space").find({}),
+          ctx.db.collection("space").find(input.in ? { _id: input.in } : {}),
         ]);
         const people = new Map(rows.map(({ _id, count }) => [_id, count]));
         const all = [...new Set([...people.keys(), ...spaces.map((s) => String(s._id))])];

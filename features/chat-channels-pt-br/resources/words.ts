@@ -4,6 +4,11 @@ export default {
   "chat.addNamedTitle": "Um novo canal em {space}",
   "chat.addNamedPlaceholder": "O nome: para que ele serve (design, lançamento, suporte…)",
   "chat.addNamedNote": "Todos em {space} veem, e os agentes do espaço trabalham nele.",
+  "chat.addNamedTitleAll": "Um novo canal para todos os espaços",
+  "chat.addNamedNoteAll":
+    "Todos na organização veem, menos os convidados, e os agentes da organização trabalham nele.",
+  "chat.seenAsAbove": "Vista por quem vê o canal em que está.",
+  "chat.seenWithOutside": "Alguém de fora da organização participa, então ele fica no espaço dele.",
   "chat.addNamedNotePersonal": "Só você vê.",
   "chat.addNamedTo": "Adicionar “{title}”",
   "chat.openNamed": "Abrir “{title}”, que já existe",
