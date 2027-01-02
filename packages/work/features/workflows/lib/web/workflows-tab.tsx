@@ -7,11 +7,11 @@
  * archived apart. Beside a chat (`mode: "panel"`), compact: the workflow, or a
  * choice of workflows and the one chosen.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import { ALL, listedAt } from "pairz/features/spaces/contract";
-import { SeenTag } from "pairz/features/spaces/web";
+import { ALL, isPersonal, listedAt } from "pairz/features/spaces/contract";
+import { mayMake, SeenTag } from "pairz/features/spaces/web";
 import type { NamedSpace, Workflow } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
 import { type Cards, countSaid } from "../cards.ts";
@@ -41,10 +41,12 @@ export const workflowsTabView = (
   // The org's page, filtered by a space: what that space sees, as it sees it.
   const space = page === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : page;
   const compact = ctx.hints.mode === "panel";
-  const workflows = ctx.db.collection<Workflow>("workflow").find(listedAt(space)).value;
+  const adding = (ctx.hints.query as Record<string, string> | undefined)?.new === "1";
+  // A Personal space has its own: what all spaces see is for working on with others, in theirs.
+  const workflows = ctx.db.collection<Workflow>("workflow")
+    .find(isPersonal(space) ? { in: space } : listedAt(space)).value;
   const places = placesOf(ctx);
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  if (!workflows || !places || !seeing) {
+  if (!workflows || !places) {
     return (
       <div className="workflows" aria-busy="true">
         {style}
@@ -56,8 +58,6 @@ export const workflowsTabView = (
     );
   }
   const place = places.find((p) => p._id === space);
-  // In the org, one is made for all spaces.
-  const can = page === ALL ? seeing.all : writes(place);
   const told = toldOf(ctx, workflows);
   const active = byMade(workflows.filter((w) => !w.archived));
   const archived = byMade(workflows.filter((w) => w.archived));
@@ -65,6 +65,7 @@ export const workflowsTabView = (
     const workflow = ctx.show("workflow.inline", { _id: active[0]._id }, {
       in: space,
       mode: compact ? "panel" : "inline",
+      adding,
     });
     if (!archived.length || compact) return workflow;
     // Its archived workflows stay within reach, folded under it.
@@ -88,7 +89,8 @@ export const workflowsTabView = (
         page={page}
         space={space}
         place={place}
-        can={can}
+        can={page === ALL ? mayMake(ctx, "workflow") : writes(place)}
+        adding={adding}
         active={active}
         archived={archived}
         cards={cards}
@@ -101,15 +103,17 @@ export const workflowsTabView = (
 };
 
 function Workflows(
-  { ctx, page, space, place, can, active, archived, cards, told, compact, hint }: {
+  { ctx, page, space, place, can, adding, active, archived, cards, told, compact, hint }: {
     ctx: ViewContext<ReactNode>;
     hint: string;
-    /** The page it's on: a space's, or the org's (`*`), where one is made for all spaces. */
+    /** The page it's on: a space's, or the org's (`*`), where one is made for whom they say. */
     page: string;
     /** Whose workflows, and cards, these are: a space's, or the org's. */
     space: string;
     place?: Place;
+    /** Whether they may make one on that page, and were sent to (`?new=1`). */
     can: boolean;
+    adding: boolean;
     active: Workflow[];
     archived: Workflow[];
     /** What's read of each one's cards, by its id. */
@@ -121,11 +125,15 @@ function Workflows(
 ): ReactNode {
   const call: Call = ctx.call;
   const [making, setMaking] = useState(false);
+  useEffect(() => {
+    if (adding && can) setMaking(true);
+  }, [adding]);
   const [chosen, setChosen] = useState<string>();
   const where = placeName(place, space);
   const form = making
     ? (
       <NewWorkflow
+        ctx={ctx}
         space={page}
         where={placeName(place, page)}
         onClose={() => setMaking(false)}
@@ -143,9 +151,12 @@ function Workflows(
           can={can}
           compact={compact}
           call={call}
+          onNew={page === ALL ? () => setMaking(true) : undefined}
           hint={hint}
         />
-        {archived.length ? <Archived ctx={ctx} workflows={archived} space={space} told={told} /> : null}
+        {archived.length
+          ? <Archived ctx={ctx} workflows={archived} space={space} told={told} />
+          : null}
         {form}
       </>
     );
@@ -183,8 +194,8 @@ function Workflows(
       <div className="workflows-head">
         <p className="workflows-intro">
           Where the work in {where}{" "}
-          stands: one real outcome per card, with its owner and an honest column. Agents here read
-          and keep these too.
+          stands: one real outcome per card, with its owner and an honest column. Agents read and
+          keep these too.
         </p>
         {can
           ? (
@@ -206,7 +217,9 @@ function Workflows(
           />
         ))}
       </ul>
-      {archived.length ? <Archived ctx={ctx} workflows={archived} space={space} told={told} /> : null}
+      {archived.length
+        ? <Archived ctx={ctx} workflows={archived} space={space} told={told} />
+        : null}
       {form}
     </>
   );
@@ -292,8 +305,10 @@ function Archived(
 
 /** No workflow yet: what one is for, and one made in a click (renamed in place after). */
 function Empty(
-  { space, where, can, compact, call, hint }: {
+  { space, where, can, compact, call, onNew, hint }: {
     hint: string;
+    /** In the org, where one says which spaces use it first. */
+    onNew?(): void;
     space: string;
     where: string;
     can: boolean;
@@ -324,7 +339,12 @@ function Empty(
         title="Keep the work in a workflow"
         action={can
           ? (
-            <Button variant="primary" icon="plus" loading={busy} onClick={() => void make()}>
+            <Button
+              variant="primary"
+              icon="plus"
+              loading={busy}
+              onClick={onNew ?? (() => void make())}
+            >
               Make a workflow
             </Button>
           )

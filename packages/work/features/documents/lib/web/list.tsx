@@ -5,18 +5,18 @@
  * when, how many versions it has, who sees it when that's more than the
  * place shown, and who's in it right now; the latest 50, and older ones as
  * asked, with a search once there are many (kind `document.rows`, when it
- * goes past those shown). A new one in a click (or from a template): a
- * space's, or, in the org's page, every space's, for who may make those.
+ * goes past those shown). A new one in a click (or from a template) in a
+ * space; on the org's page, its title and who sees it first (`?new=1` opens that).
  * Each one's menu (copy its link, rename, delete). With none yet, it says
  * what documents are for here, and how to start one.
  *
  * Beside a chat (`hints.mode === "panel"`), the same, compact; a document
  * opens there to read (kind `document.read`), with Edit opening its page.
  */
-import { type ReactNode, useDeferredValue, useState } from "react";
+import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL } from "pairz/features/spaces/contract";
-import { SeenTag } from "pairz/features/spaces/web";
+import { ALL, type Seen } from "pairz/features/spaces/contract";
+import { mayMake, SeenNew, SeenTag } from "pairz/features/spaces/web";
 import {
   Button,
   Chip,
@@ -95,14 +95,15 @@ export const TEMPLATES: { key: string; label: string; title: string; text: strin
   },
 ];
 
-/** Makes a document at `place` (a space, or `"*"`) and opens it, its title ready to type over. */
+/** Makes a document for a space, or for those on a list, and opens it at `place`, its title ready to type over. */
 export async function newDocument(
   call: Call,
   place: string,
+  seen: string | Seen,
   start?: { title?: string; text?: string },
 ): Promise<void> {
   const { document } = await call<{ document: string }>("document.create", {
-    in: place,
+    in: seen,
     ...(start?.title ? { title: start.title } : {}),
     ...(start?.text ? { text: start.text } : {}),
   });
@@ -186,8 +187,8 @@ export const documentsView = (item: { _id?: string }, ctx: ViewContext<ReactNode
   const compact = ctx.hints.mode === "panel";
   const rows = readRows(ctx, { in: from }, LATEST);
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  if (!rows || !places || !seeing) {
+  const makes = mayMake(ctx, "document");
+  if (!rows || !places) {
     return (
       <div className={`docs${compact ? " docs-compact" : ""}`} aria-busy="true">
         {style}
@@ -205,7 +206,7 @@ export const documentsView = (item: { _id?: string }, ctx: ViewContext<ReactNode
         place={place}
         from={from}
         where={at ? placeName(at) : place === ALL ? "the org" : "this space"}
-        write={place === ALL ? seeing.all : writes(at)}
+        write={place === ALL ? makes : writes(at)}
         rows={rows}
         compact={compact}
       />
@@ -347,13 +348,21 @@ function Documents(
   const [error, setError] = useState<string>();
   const [reading, setReading] = useState<string>();
   const [deleting, setDeleting] = useState<Listed>();
+  // In the org, who sees it is said as it's made: what it starts from waits for that.
+  const [making, setMaking] = useState<{ title?: string; text?: string }>();
+  const adding = place === ALL && write &&
+    (ctx.hints.query as Record<string, string> | undefined)?.new === "1";
+  useEffect(() => {
+    if (adding) setMaking({});
+  }, [adding]);
   // What's asked as they type waits for them to pause.
   const asked = useDeferredValue(fold(search));
   const start = async (key: string, with_?: { title?: string; text?: string }) => {
+    if (place === ALL) return setMaking(with_ ?? {});
     setBusy(key);
     setError(undefined);
     try {
-      await newDocument(call, place, with_);
+      await newDocument(call, place, place, with_);
     } catch (e) {
       setError(message(e));
       setBusy(undefined);
@@ -382,6 +391,22 @@ function Documents(
     );
   }
 
+  const asking = making
+    ? (
+      <SeenNew
+        ctx={ctx}
+        on="document"
+        title="New document"
+        name="Title"
+        value={making.title}
+        placeholder="Or name it later"
+        optional
+        longest={TITLE}
+        make={(title, seen) => newDocument(call, place, seen, { ...making, title })}
+        onClose={() => setMaking(undefined)}
+      />
+    )
+    : null;
   const failed = error ? <Notice tone="destructive" role="alert">{error}</Notice> : null;
   if (!docs.length) {
     return (
@@ -409,6 +434,7 @@ function Documents(
           improves the same one, and every save is a version you can compare or bring back.
         </EmptyState>
         {failed}
+        {asking}
         {write
           ? (
             <div className="docs-start">
@@ -433,9 +459,7 @@ function Documents(
           )
           : (
             <p className="docs-start-hint">
-              {place === ALL
-                ? "The org's owners and admins make documents all spaces see; yours go in a space."
-                : `Editors of ${where} add documents here, and so do its agents.`}
+              {`Editors of ${where} add documents here, and so do its agents.`}
             </p>
           )}
       </div>
@@ -531,6 +555,7 @@ function Documents(
           </p>
         )
         : null}
+      {asking}
       {deleting
         ? (
           <DeleteDialog

@@ -13,6 +13,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { ALL, spacesOn } from "pairz/features/spaces/contract";
+import { mayMake } from "pairz/features/spaces/web";
 import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
 import type { Document, Listed, Rights } from "../../contract.ts";
 import { documentPath, documentsTab, TITLE } from "../text.ts";
@@ -60,7 +61,7 @@ const newStep = (at: string, where: string, call: Call): PaletteStep => ({
         icon: "plus",
         disabled: long,
         ...(long ? { description: `At most ${TITLE} characters` } : {}),
-        run: () => newDocument(call, at, title ? { title } : undefined),
+        run: () => newDocument(call, at, at, title ? { title } : undefined),
       }],
     }];
   },
@@ -75,6 +76,7 @@ export const documentsPaletteView = (
   const open = page.kind === "document" && page.id
     ? ctx.db.collection<Document>("document").findOne({ _id: page.id }).value
     : null;
+  const inAll = mayMake(ctx, "document");
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const can = open
     ? ctx.db.collection("document").query<Rights>("rights", { document: open._id }).value
@@ -82,13 +84,12 @@ export const documentsPaletteView = (
   const recent = searching
     ? ctx.db.collection("document").query<Listed[]>("recent", { limit: 50 }).value
     : [];
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  if (!places || open === undefined || can === undefined || !recent || !seeing) return null;
+  if (!places || open === undefined || can === undefined || !recent) return null;
   const at = open ? placeFor(open.in, ctx.hints.in, places) : undefined;
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : at;
   const place = places.find((p) => p._id === here);
   const where = here === ALL ? "The org" : place ? placeName(place) : undefined;
-  const makes = here === ALL ? seeing.all : writes(place);
+  const makes = here === ALL ? inAll : writes(place);
   const groups: PaletteGroup[] = [];
   if (open && can) {
     const home = places.find((p) => p._id === at);
@@ -188,9 +189,12 @@ export const documentsPaletteView = (
         key: "document:new",
         label: "New document…",
         icon: "file",
-        description: here === ALL ? "All spaces" : where,
+        ...(here === ALL ? {} : { description: where }),
         keywords: ["document", "doc", "write", "markdown", "page"],
-        step: newStep(here, here === ALL ? "all spaces" : where, ctx.call),
+        // In the org, who sees it is said with its title, on its page.
+        ...(here === ALL
+          ? { href: `${documentsTab(ALL)}&new=1` }
+          : { step: newStep(here, where, ctx.call) }),
       }],
     });
   }

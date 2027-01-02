@@ -12,7 +12,7 @@
  * someone searches or filters, so what they look for is found however old.
  * Live: what others and agents change shows at once.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
 import {
   Badge,
@@ -29,6 +29,7 @@ import {
   useOutputs,
 } from "pairz/web";
 import { ALL, only } from "pairz/features/spaces/contract";
+import { mayMake } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";
@@ -138,6 +139,10 @@ export const workflowInlineView = (
         place={place}
         places={places}
         mode={mode}
+        adds={place === ALL
+          ? mayMake(ctx, "workflow")
+          : writes(places.find((p) => p._id === place))}
+        adding={ctx.hints.adding === true}
         columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
       />
     </>
@@ -175,7 +180,20 @@ function Loading({ page }: { page?: boolean }): ReactNode {
 }
 
 function WorkflowScreen(
-  { ctx, workflow, data: first, place, places, mode, opened, setup, others = [], columnItems }: {
+  {
+    ctx,
+    workflow,
+    data: first,
+    place,
+    places,
+    mode,
+    opened,
+    adds,
+    adding,
+    setup,
+    others = [],
+    columnItems,
+  }: {
     ctx: ViewContext<ReactNode>;
     workflow: Workflow;
     data: Loaded;
@@ -184,6 +202,9 @@ function WorkflowScreen(
     places: Place[];
     mode: "page" | "inline" | "panel";
     opened?: string;
+    /** Inline: whether they may make another workflow beside it, and were sent to (`?new=1`). */
+    adds?: boolean;
+    adding?: boolean;
     /** Its Setup shows, at this column when it says one. */
     setup?: string;
     /** The workflows a card field may be kept to. */
@@ -198,6 +219,9 @@ function WorkflowScreen(
   const [deleting, setDeleting] = useState(false);
   const [addingColumn, setAddingColumn] = useState(false);
   const [making, setMaking] = useState(false);
+  useEffect(() => {
+    if (adding && adds) setMaking(true);
+  }, [adding]);
   const [error, setError] = useState<string>();
   // How many of a finished column's latest cards are shown: all (none said), to search or filter.
   const [many, setMany] = useState(LATEST);
@@ -224,9 +248,7 @@ function WorkflowScreen(
     onDescribe: () => setDescribing(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
-    ...(mode !== "page" && place !== ALL && writes(at)
-      ? { onNewWorkflow: () => setMaking(true) }
-      : {}),
+    ...(mode !== "page" && adds ? { onNewWorkflow: () => setMaking(true) } : {}),
     call: <R,>(action: string, input?: unknown) =>
       call<R>(action, input).catch((e): never => {
         setError(message(e));
@@ -352,6 +374,7 @@ function WorkflowScreen(
       {making
         ? (
           <NewWorkflow
+            ctx={ctx}
             space={place}
             where={where}
             onClose={() => setMaking(false)}

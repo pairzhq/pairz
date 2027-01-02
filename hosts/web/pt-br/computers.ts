@@ -227,7 +227,7 @@ export const computers: Words = {
   "computers.cardLimitedUntil":
     "{model} está no limite até {time}: seus agentes usam seu próximo plano, ou os modelos do app, para ele até lá.",
   "computers.computersTab": "Computadores",
-  "computers.environmentsTab": "Ambientes",
+  "computers.variablesTab": "Variáveis",
   "computers.yoursServes": "Roda {plans}",
   "computers.yoursServesNone": "Nenhum plano conectado aqui",
   "computers.yoursIn": "Em {spaces}",

@@ -141,7 +141,13 @@ function everything(): string[] {
       <KnownAgents space={home} agents={[]} ctx={context()} onNew={() => {}} />,
     ),
     html(
-      <NewAgent space={home} known={known} options={options} call={call} onBack={() => {}} />,
+      <NewAgent
+        space={home}
+        known={known}
+        options={options}
+        ctx={context()}
+        onBack={() => {}}
+      />,
     ),
     html(
       <AgentFields
@@ -295,11 +301,11 @@ test("with none replaced, the English reads as before", () => {
   assertStringIncludes(page, "Ask Nora");
   // It asks what it should do first; starting from one of the app's, the form at once.
   assertStringIncludes(
-    html(<NewAgent space={home} known={known} options={options} call={call} />),
+    html(<NewAgent space={home} known={known} options={options} ctx={context()} />),
     "Draft it",
   );
   const form = html(
-    <NewAgent space={home} known={known} options={options} call={call} from="helper" />,
+    <NewAgent space={home} known={known} options={options} ctx={context()} from="helper" />,
   );
   assertStringIncludes(form, "What should it do?");
   assertStringIncludes(form, "It works in Acme: those who manage it change it.");

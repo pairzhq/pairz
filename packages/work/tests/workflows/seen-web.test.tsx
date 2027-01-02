@@ -213,7 +213,8 @@ test("a card says what points to it, and is pointed to others found by title", a
 });
 
 test("the org's Workflows are all its reader sees, each saying which spaces use it", async () => {
-  const { rt, call } = await made();
+  const it = await made();
+  const { rt, call } = it;
   try {
     await call("bea", "workflow.create", { in: "beta", name: "Beta's own" });
     await call("ana", "workflow.create", { in: "*", name: "Ideas" });
@@ -221,13 +222,19 @@ test("the org's Workflows are all its reader sees, each saying which spaces use 
       for (const name of ["Delivery", "Beta's own", "Ideas"]) assert.match(page(), RegExp(name));
       assert.ok(control("New workflow"));
     });
-    await at(rt, "bob", "/org?tab=workflows", () => {
+    await at(rt, "bob", "/org?tab=workflows", async () => {
       assert.match(page(), /Delivery/);
       assert.match(page(), /Ideas/);
       assert.doesNotMatch(page(), /Beta's own/);
-      // One made there is for every space: not his to make.
-      assert.equal(control("New workflow"), undefined);
+      // Made there, it's for the spaces he says, of his: Alpha alone, and never Beta's name.
+      await click("New workflow");
+      assert.doesNotMatch(page(), /beta/);
+      assert.match(page(), /Only the org's owners and admins say what all spaces see/);
+      await type(control("The workflow's name")!, "Bob's");
+      await click("Make the workflow");
     });
+    const [bobs] = (await it.all<Workflow>("ana", "workflow")).filter((w) => w.name === "Bob's");
+    assert.deepEqual(bobs.in, ["alpha"]);
     await at(rt, "nia", "/org?tab=workflows", () => {
       assert.match(page(), /Ideas/);
       assert.doesNotMatch(page(), /Delivery/);
@@ -241,7 +248,11 @@ test("who sees every card reads whose each is, by name, and filters by it; nobod
   const { rt, workflow, both, call, as } = await made();
   const path = `/workflow/${workflow}`;
   const names = (who: string) =>
-    rt.query<Record<string, { name: string }[]>>("workflow.spaces", { workflows: [workflow] }, as(who))
+    rt.query<Record<string, { name: string }[]>>(
+      "workflow.spaces",
+      { workflows: [workflow] },
+      as(who),
+    )
       .then((told) => told[workflow]?.map((space) => space.name));
   try {
     assert.equal(await names("rita"), undefined);
@@ -264,7 +275,10 @@ test("who sees every card reads whose each is, by name, and filters by it; nobod
       assert.match(page(), /alpha \+2/);
     });
     // And nowhere else: what's beta's alone is a space she's not in.
-    const own = await call<{ workflow: string }>("bea", "workflow.create", { in: "beta", name: "B" });
+    const own = await call<{ workflow: string }>("bea", "workflow.create", {
+      in: "beta",
+      name: "B",
+    });
     await call("ana", "seen.set", { on: "workflow", id: own.workflow, in: ["beta", "mgmt"] });
     await at(rt, "rita", "/space/mgmt?tab=workflows", () => {
       assert.match(page(), /alpha \+2/);

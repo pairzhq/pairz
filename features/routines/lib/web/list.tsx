@@ -6,8 +6,8 @@
  * "Mon, 9:00 AM") and how its last run there went, opening its page; "Run
  * now" (in the space shown), pausing, resuming, changing and deleting it
  * from its row, for its maker and who manages where it runs. Those who may
- * write there make one (from scratch or an example); in the org's page, who
- * runs the org, for every space. With none yet, it says what a routine is with
+ * write there make one (from scratch or an example); on the org's page, for the
+ * spaces they say. With none yet, it says what a routine is with
  * examples to start from. In a side panel, the same, compact.
  */
 import { type ReactNode, useEffect, useState } from "react";
@@ -28,6 +28,7 @@ import {
   Time,
 } from "../../../../hosts/web/mod.ts";
 import type { Team } from "../../../chat/contract.ts";
+import { threadPath } from "../../../chat/contract.ts";
 import type { Listed, Starts } from "../../collections/routine.ts";
 import { localZone, soon } from "../schedule.ts";
 import { DeleteRoutine } from "./delete.tsx";
@@ -39,14 +40,13 @@ import {
   placeName,
   routinePath,
   standingOf,
-  threadPath,
   whenSaid,
   WRONG,
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
 import { ALL } from "../../../spaces/contract.ts";
-import { SeenTag } from "../../../spaces/contract.web.ts";
+import { mayMake, SeenTag } from "../../../spaces/contract.web.ts";
 
 /** Now, again every half minute: what "in 3 hours" is said from. */
 export function useNow(): number {
@@ -70,11 +70,11 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   const asked = [...new Set((routines ?? []).flatMap((r) => r.agent ?? []))].sort();
   const team = ctx.db.collection("thread").query<Team>("agents", { in: place, names: asked }).value;
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
+  const makes = mayMake(ctx, "routine");
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const compact = ctx.hints.mode === "panel";
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
-  if (!routines || !team || !places || !seeing || !starts) {
+  if (!routines || !team || !places || !starts) {
     return (
       <div className="routines" aria-busy="true">
         {style}
@@ -91,7 +91,7 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         place={place}
         from={from}
         where={at ? placeName(at) : "this space"}
-        writes={place === ALL ? seeing.all : !!at?.can?.includes("write") && !at.archived}
+        writes={place === ALL ? makes : !!at?.can?.includes("write") && !at.archived}
         routines={routines}
         team={team}
         starts={starts}
@@ -130,6 +130,8 @@ function Routines(
   const now = useNow();
   const here = localZone();
   const named = (id: string) => team.agents[id]?.name || id;
+  // In the org, who answers is asked once it's said whose it is.
+  const makes = writes && (org || !!team.here.length);
   const make = (example?: Example) => setMaking({ ...(example ? { example } : {}) });
   // Those that go on by themselves first: on time, by when; then those events start.
   const over = (r: Listed) => !!r.paused || (!r.next && r.schedule.kind !== "event");
@@ -143,18 +145,15 @@ function Routines(
       open={!!making}
       onClose={() => setMaking(undefined)}
       size="lg"
-      title={org ? say("newForAll") : say("newFor", { place: where })}
+      title={org ? say("newRoutine") : say("newFor", { place: where })}
       description="It asks an agent here on a schedule, as you."
     >
       {making
         ? (
           <NewRoutine
+            ctx={ctx}
             space={place}
-            team={team}
-            others={routines}
-            starts={starts}
             {...(making.example ? { example: making.example } : {})}
-            call={call}
             done={(routine) => {
               setMaking(undefined);
               setFresh(routine);
@@ -173,21 +172,25 @@ function Routines(
           tone="primary"
           title="Ask agents things on a schedule"
           className="routines-empty"
-          action={writes && team.here.length
-            ? <Button variant="primary" icon="plus" onClick={() => make()}>New routine</Button>
+          action={makes
+            ? (
+              <Button variant="primary" icon="plus" onClick={() => make()}>
+                {say("newRoutine")}
+              </Button>
+            )
             : null}
         >
           A routine sends a message to an agent on a schedule: every weekday at 9:00, ask{" "}
           {team.here[0] ? `@${team.here[0]}` : "an agent"} for the news. It runs as whoever made it.
           {" "}
-          {org ? say(writes ? "orgNone" : "orgWho") : (
+          {org ? writes ? say("orgNone") : null : (
             <>
               Each run's answer lands in {where}'s chats.
               {!writes ? ` Those who may write in ${where} make them.` : ""}
             </>
           )}
         </EmptyState>
-        {writes && team.here.length
+        {makes
           ? (
             <ul className="routines-examples" aria-label="Start from an example">
               {EXAMPLES.map((example) => (
@@ -373,12 +376,16 @@ function Routines(
         <div className="routines-head">
           <p className="routines-intro">
             {org
-              ? `${say("orgIntro")} ${say(writes ? "orgNone" : "orgWho")}`
+              ? `${say("orgIntro")}${writes ? ` ${say("orgNone")}` : ""}`
               : "Messages sent to agents here on a schedule, each as whoever " +
                 "made it. Each run's chat is in Chats."}
           </p>
-          {writes && team.here.length
-            ? <Button variant="primary" icon="plus" onClick={() => make()}>New routine</Button>
+          {makes
+            ? (
+              <Button variant="primary" icon="plus" onClick={() => make()}>
+                {say("newRoutine")}
+              </Button>
+            )
             : null}
         </div>
       )}
@@ -413,10 +420,10 @@ function Routines(
         )
         : null}
       <ul className="routines-list">{sorted.map(row)}</ul>
-      {compact && writes && team.here.length
+      {compact && makes
         ? (
           <Button size="sm" variant="ghost" icon="plus" onClick={() => make()}>
-            New routine
+            {say("newRoutine")}
           </Button>
         )
         : null}

@@ -1,5 +1,5 @@
 /**
- * Variables and secrets (kind `env.space`: Computers' Environments, spaces'
+ * Variables and secrets (kind `env.space`: Computers' Variables, spaces'
  * `tabs`; item `{ _id }`, a space, or `"*"`, the org; the page's filter,
  * `hints.space`): those a space has, or all the org's its reader sees
  * (`envVar.here`), by name, each with its value (a secret's never: that it's
@@ -486,15 +486,14 @@ function EnvDialog(
           )}
         </Field>
         {space || editing ? null : (
-          <div className="env-form-spaces">
-            <p>
-              <span className="env-form-option">Which spaces have it</span>
-              <span className="env-form-option-note">
-                Anything that runs in those spaces can read it, secret or not.
-              </span>
-            </p>
-            <SeenPick ctx={ctx} on="envVar" onChange={setList} guests={false} />
-          </div>
+          <SeenPick
+            ctx={ctx}
+            on="envVar"
+            onChange={setList}
+            guests={false}
+            label="Which spaces have it"
+            note="Anything that runs in those spaces can read it, secret or not."
+          />
         )}
         <div className="env-form-options">
           <Checkbox

@@ -38,7 +38,7 @@ import {
 } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
 import { ORG } from "../../../spaces/contract.ts";
-import { SeenTag } from "../../../spaces/contract.web.ts";
+import { mayMake, SeenTag } from "../../../spaces/contract.web.ts";
 import { runs, useStanding } from "../../../web-shell/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -70,6 +70,7 @@ const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactN
         space={space}
         here={picked}
         places={places}
+        makes={mayMake(ctx, "skill")}
         skills={listed}
         compact={compact}
       />
@@ -78,13 +79,15 @@ const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactN
 };
 
 function Skills(
-  { ctx, space, here, places, skills, compact }: {
+  { ctx, space, here, places, makes, skills, compact }: {
     ctx: ViewContext<ReactNode>;
     space: string;
     /** Whose are listed: the place's, or, in the org, a space's that's picked. */
     here: string;
     /** The spaces the person is in. */
     places: Place[];
+    /** Whether they may write one on the org's page. */
+    makes: boolean;
     skills: Shown[];
     compact: boolean;
   },
@@ -95,8 +98,8 @@ function Skills(
   const admin = !!standing && runs(standing);
   const place = places.find((p) => p._id === space);
   // Its name, as it's shown.
-  const where = org ? "all spaces" : place ? placeName(place) : "this space";
-  const manage = org ? admin : manages(place);
+  const where = org ? "a space" : place ? placeName(place) : "this space";
+  const manage = org ? makes : manages(place);
   const [search, setSearch] = useState("");
   const [writing, setWriting] = useState(false);
   const [deleting, setDeleting] = useState<Shown>();
@@ -110,7 +113,7 @@ function Skills(
       open={writing}
       onClose={() => setWriting(false)}
       size="lg"
-      title={`New skill ${org ? "for" : "in"} ${where}`}
+      title={org ? "New skill" : `New skill in ${where}`}
       description="Agents here see its name and what it's for, and read the rest when a task fits."
     >
       {writing
@@ -118,7 +121,7 @@ function Skills(
           <SkillForm
             space={space}
             was={blank()}
-            call={call}
+            ctx={ctx}
             compact
             done={(skill) => {
               setWriting(false);
@@ -144,8 +147,6 @@ function Skills(
         >
           A skill is know-how agents read only when a task calls for it. {manage
             ? "Write one, or bring a SKILL.md you have."
-            : org
-            ? "The org's owners and admins add them here."
             : `Those who manage ${where} add them here.`}
         </EmptyState>
         <ol className="skills-anatomy" aria-label="What a skill is">
@@ -217,7 +218,7 @@ function Skills(
       </span>
       <span className="skills-row-text">
         <span className="skills-add-say">
-          {org ? "Write a skill for all spaces" : "Write a skill of your own"}
+          Write a skill of your own
         </span>
         <span className="skills-row-what">
           Or bring a SKILL.md you have: drop it in, upload its folder, or paste it.
@@ -275,7 +276,7 @@ function Skills(
           </section>
         )
         : null}
-      {everywhere.length || (!search && manage && org)
+      {everywhere.length || (!search && manage && org && !made.length)
         ? (
           <section className="skills-group" aria-label="In all spaces">
             <h3>In all spaces</h3>

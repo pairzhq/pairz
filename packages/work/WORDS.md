@@ -105,6 +105,9 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.movingCard` | Moving a card… |
 | `workflows.nameNeeded` | Give it a name. |
 | `workflows.needed` | Needed before it leaves {column} |
+| `workflows.newSeenAbout` | Each has its own cards in it. |
+| `workflows.newWorkflow` | New workflow |
+| `workflows.newWorkflowIn` | New workflow in {space} |
 | `workflows.no` | No |
 | `workflows.noCards` | There are no other cards yet. |
 | `workflows.noFields` | None. |
@@ -124,14 +127,15 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.seenBy` | Seen by |
 | `workflows.setup` | Setup |
 | `workflows.setupColumns` | Columns |
-| `workflows.setupColumnsAbout` | In order, each with the stage its cards are at, whatever its name: agents see what's doing or blocked by it. The same for every space that sees this workflow. |
+| `workflows.setupColumnsAbout` | In order, each with the stage its cards are at, whatever its name: agents go by it. |
+| `workflows.setupColumnsShared` | They're the same for every space that sees this workflow. |
 | `workflows.setupDelete` | Delete |
 | `workflows.setupDeleteAbout` | With every card in it, for everyone who sees it. It can't be brought back. |
 | `workflows.setupDeleteButton` | Delete workflow… |
 | `workflows.setupOthers` | Several spaces see this workflow, so only someone who may change things in each of them sets it up. |
 | `workflows.setupRead` | You can read this, but only its space's editors set it up. |
 | `workflows.setupSeen` | Seen by |
-| `workflows.setupSeenAbout` | The spaces that use this workflow, each with its own cards. One you take off no longer sees it; its cards stay as they are, and show again if you put it back. |
+| `workflows.setupSeenAbout` | The spaces that use it, each with its own cards. One you take off stops seeing them, until you put it back. |
 | `workflows.showOlder` | Show older |
 | `workflows.space` | Space |
 | `workflows.spaces` | Spaces |

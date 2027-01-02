@@ -17,7 +17,7 @@ const newSkillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Reac
       <SkillForm
         space={space}
         was={blank()}
-        call={ctx.call}
+        ctx={ctx}
         compact
         done={(skill) => {
           document.querySelector<HTMLDialogElement>("dialog[open]")?.close();

@@ -6,7 +6,7 @@
  * (`KnownAgents`), or a new one made there (`NewAgent`: at once when `mode`
  * is "new", or when there's none to add; `from`, one of the app's agents to
  * start from). For those who manage the space, while it's in use; for all of
- * them, who runs the org.
+ * them, who runs the org; on its page, one they make there is for the spaces they say.
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
@@ -25,6 +25,7 @@ import {
   worksIn,
 } from "./places.ts";
 import { ORG } from "pairz/features/spaces/contract";
+import { mayMake } from "pairz/features/spaces/web";
 import STYLE from "./style.css.ts";
 import type { KindOption } from "./agent-describe.tsx";
 
@@ -35,6 +36,8 @@ import { say } from "./words.ts";
 
 export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  // On the org's page, a new one may be for some spaces: who manages one makes it there.
+  const makes = mayMake(ctx, "agent");
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const known = ctx.db.collection("agent").query<Record<string, Agent>>("known", {}).value;
   const seeing = ctx.db.collection("space").query<Everywhere>("seeing", {}).value;
@@ -55,7 +58,7 @@ export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     );
   }
   const space = id === ORG ? everywhere(seeing) : places.find((p) => p._id === id);
-  if (!space || !manages(space) || space.archived) {
+  if (!space || !(manages(space) || (id === ORG && makes)) || space.archived) {
     return (
       <Notice tone="neutral" icon="lock">
         {!space
@@ -68,7 +71,7 @@ export const agentAddView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   }
   // Those they may have work here, and don't yet: the app's first, then by name. One from outside
   // works in spaces it's given, never in all.
-  const others = Object.entries(known)
+  const others = !manages(space) ? [] : Object.entries(known)
     .filter(([, agent]) =>
       !worksIn(agent, space) && joins(agent, places, seeing.all) &&
       !(agent.outside && (id === ORG || space.kind === "personal"))
@@ -128,7 +131,7 @@ function AddAgent(
             space={space}
             known={known}
             options={options}
-            call={ctx.call}
+            ctx={ctx}
             from={from}
             kinds={kinds}
             onBack={others.length ? () => setMode("known") : undefined}

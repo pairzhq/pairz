@@ -3,8 +3,9 @@
  * Its header (its name and face, what kind it is, the person's standing in
  * it), then its tabs (page.tsx), those front ends add for the org (`tabs`):
  * its overview first, then what they show of every space, and its Settings. A
- * tab shows only to the roles it names (staff see them all), and one that
- * only some orgs have (`when`), once this one says it does. Their Views get
+ * tab shows only to the roles it names (staff see them all), one that only
+ * some orgs have (`when`), once this one says it does, and one that lists what
+ * spaces have (`several`), once there's more than one. Their Views get
  * the item `{ _id: "*" }` and, beside a page's hints, `{ org, role, staff }`.
  * In an app that serves one org, the org is the app. Guests work only in the
  * spaces they're invited to: the page says it isn't theirs.
@@ -20,6 +21,7 @@ import {
   type Standing,
   useOrg,
 } from "../../../web-shell/contract.ts";
+import type { Seeing } from "../../collections/space.ts";
 import type { PageTab } from "../../contract.ts";
 import { ORG } from "../reach.ts";
 import { NotTheirs, PageLoading, PageTabs } from "./page.tsx";
@@ -35,6 +37,7 @@ export const orgView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
     <OrgPage
       given={ctx.resources.tabs}
       orgs={ctx.resources.orgs}
+      several={ctx.db.collection("space").query<Seeing>("seeing", {}).value?.several}
       query={(ctx.hints.query ?? {}) as Record<string, string>}
       viewer={ctx.viewer}
       call={ctx.call}
@@ -81,9 +84,11 @@ function useHas(given: unknown, call: Call, ready: boolean): Record<string, bool
 }
 
 function OrgPage(
-  { given, orgs, query, viewer, call }: {
+  { given, orgs, several, query, viewer, call }: {
     given: unknown;
     orgs: unknown;
+    /** Whether it has several spaces, once that's read. */
+    several?: boolean;
     query: Record<string, string>;
     viewer?: ViewContext<ReactNode>["viewer"];
     call: Call;
@@ -95,7 +100,7 @@ function OrgPage(
   const wanted = givenTab(given, ORG, query.tab);
   // Sent to a tab this org may have: it says, before another is shown in its place.
   const asking = theirs && wanted?.when !== undefined && has[wanted.when] === undefined;
-  if (!here || asking) return <PageLoading />;
+  if (!here || asking || several === undefined) return <PageLoading />;
   if (!theirs) {
     return (
       <NotTheirs title={say("organization")} heading={say("notYourOrg")}>
@@ -104,7 +109,7 @@ function OrgPage(
     );
   }
   const { org, standing } = here;
-  const tabs = tabsOf(given, ORG, { standing, has });
+  const tabs = tabsOf(given, ORG, { standing, has, several, asked: query.tab });
   // Sent to a tab that isn't theirs (a link in a message, for everyone): said, not silent.
   const shown = tabs.flatMap((t) => [t, ...t.sections]).some((t) => t.key === wanted?.key);
   const heldBack = wanted && !wanted.when && !shown ? wanted.title : undefined;

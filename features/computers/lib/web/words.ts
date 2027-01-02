@@ -15,7 +15,7 @@ import { defineWords } from "../../../../hosts/web/words.ts";
 export const say = defineWords("computers", {
   // A space's Computers, and their environment (resources/web/tabs.ts)
   computersTab: "Computers",
-  environmentsTab: "Environments",
+  variablesTab: "Variables",
   // The org's Computers and Apps: every space's
   orgNone: "No computers yet",
   orgNoneAbout:

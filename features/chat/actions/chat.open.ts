@@ -19,6 +19,9 @@ import { mustAnswer } from "../lib/responders.ts";
 import { starterOf } from "../lib/threads.ts";
 import { LONGEST_TITLE } from "../lib/types.ts";
 
+/** @minLength 1 */
+type Space = string;
+
 export default defineAction({
   description: "Opens an empty chat in a space",
   allow: people,
@@ -29,8 +32,8 @@ export default defineAction({
      * @maxLength 200
      */
     thread?: string;
-    /** @minLength 1 */
-    in: string;
+    // Where: a space's id, `*`, a channel several spaces see; or the list of who sees it.
+    in: Space | Space[];
     /** @maxItems 10 */
     agents?: string[];
     /**
@@ -48,14 +51,21 @@ export default defineAction({
     if ((input.channel || input.starter) && !title) {
       throw failure("invalid", "A channel has a name.", { public: true });
     }
-    if (input.starter && (input.thread ?? starterOf(input.in)) !== starterOf(input.in)) {
-      throw failure("invalid", `A space's starter is "${starterOf(input.in)}".`, { public: true });
+    // Where it is, when that's one place: its starter is that one's, as is who answers there.
+    const [place, ...others] = [input.in].flat();
+    if (others.length && (input.starter || input.agents)) {
+      throw failure("invalid", "A space has its starter, and its agents: say one space.", {
+        public: true,
+      });
     }
-    const id = input.starter ? starterOf(input.in) : input.thread ?? crypto.randomUUID();
+    if (input.starter && (input.thread ?? starterOf(place)) !== starterOf(place)) {
+      throw failure("invalid", `A space's starter is "${starterOf(place)}".`, { public: true });
+    }
+    const id = input.starter ? starterOf(place) : input.thread ?? crypto.randomUUID();
     if ((input.thread || input.starter) && await threads.findOne({ _id: id })) {
       return { thread: id };
     }
-    if (input.agents) await mustAnswer(ctx, input.agents, await rosterOf(ctx, input.in));
+    if (input.agents) await mustAnswer(ctx, input.agents, await rosterOf(ctx, place));
     const seen = await madeAt(ctx, input.in, title);
     try {
       await threads.insertOne({

@@ -7,6 +7,9 @@ import { defineWords } from "pairz/web/words";
 export const PHRASES = {
   // Its tab, on a space's page
   tab: "Workflows",
+  newWorkflow: "New workflow",
+  newWorkflowIn: "New workflow in {space}",
+  newSeenAbout: "Each has its own cards in it.",
 
   // An agent's call to a workflow's tool, while it runs
   lookingAtWorkflows: "Looking at the workflows…",
@@ -67,14 +70,14 @@ export const PHRASES = {
     "of them sets it up.",
   setupColumns: "Columns",
   setupColumnsAbout:
-    "In order, each with the stage its cards are at, whatever its name: agents see what's doing " +
-    "or blocked by it. The same for every space that sees this workflow.",
+    "In order, each with the stage its cards are at, whatever its name: agents go by it.",
+  setupColumnsShared: "They're the same for every space that sees this workflow.",
   columnName: "The column's name",
   rename: "Rename",
   setupSeen: "Seen by",
   setupSeenAbout:
-    "The spaces that use this workflow, each with its own cards. One you take off no longer sees " +
-    "it; its cards stay as they are, and show again if you put it back.",
+    "The spaces that use it, each with its own cards. One you take off stops seeing them, until " +
+    "you put it back.",
   watch: "Who sees every card",
   watchAbout: "Spaces that see every card here, whichever space it's for.",
   watchNone: "No space",

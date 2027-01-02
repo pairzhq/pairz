@@ -20,17 +20,11 @@ import {
 } from "../../../../hosts/web/mod.ts";
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import { localZone } from "../schedule.ts";
-import {
-  type Place,
-  placeFor,
-  placeName,
-  routinePath,
-  routinesTab,
-  threadPath,
-  whenSaid,
-} from "./routines.ts";
+import { type Place, placeFor, placeName, routinePath, routinesTab, whenSaid } from "./routines.ts";
+import { threadPath } from "../../../chat/contract.ts";
 import { say } from "./words.ts";
 import { ALL } from "../../../spaces/contract.ts";
+import { mayMake } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -69,14 +63,14 @@ export const routinePaletteView = (
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
   const asked = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const here = opened && places ? placeFor(opened.in, asked, places) ?? ALL : asked;
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
+  const inAll = mayMake(ctx, "routine");
   const listed = here
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: here }).value
     : [];
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
-  if (opened === undefined || !places || !seeing || !listed || !starts) return null;
+  if (opened === undefined || !places || !listed || !starts) return null;
   const place = places.find((p) => p._id === here);
-  const makes = here === ALL ? seeing.all : !!place?.can?.includes("write") && !place.archived;
+  const makes = here === ALL ? inAll : !!place?.can?.includes("write") && !place.archived;
   const zone = localZone();
   const groups: PaletteGroup[] = [];
   const open = opened ? listed.find((r) => r._id === opened._id) : undefined;
@@ -171,11 +165,11 @@ export const routinePaletteView = (
         key: "routine:new",
         label: "New routine…",
         icon: "refresh",
-        description: place ? placeName(place) : say("everySpace"),
+        ...(place ? { description: placeName(place) } : {}),
         keywords: ["routine", "schedule", "recurring", "every", "remind", "cron"],
         run: (palette) =>
           palette.dialog({
-            title: place ? say("newFor", { place: placeName(place) }) : say("newForAll"),
+            title: place ? say("newFor", { place: placeName(place) }) : say("newRoutine"),
             description: "It asks an agent here on a schedule, as you.",
             view: "routine.new",
             item: { _id: here },

@@ -1,7 +1,7 @@
 /**
  * Seen by: who sees something, said in a few words (`SeenTag`, in lists), changed (`SeenBy`,
- * where it's open) and chosen as it's made (`SeenPick`), the same for everything that keeps a
- * list of it (seen.ts). What each says and offers is in seeing.ts and seen-choices.tsx.
+ * where it's open) and chosen as it's made (`SeenPick`; `SeenNew`, with its name), the same for
+ * everything that keeps a list of it (seen.ts). What each says and offers is in seeing.ts and seen-choices.tsx.
  *
  * ```tsx
  * <SeenTag ctx={ctx} value={doc.in} here={hints.space ?? hints.in} />
@@ -9,19 +9,22 @@
  * <SeenPick ctx={ctx} on="document" value={seen} onChange={setSeen} />
  * ```
  */
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   Button,
   Checkbox,
   Dialog,
+  Field,
   Icon,
+  Input,
   message,
   Notice,
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
 import { ALL, leaving, only, type Seen, sees } from "../seen.ts";
 import {
+  alone,
   changesOf,
   type Draft,
   draftOf,
@@ -54,6 +57,7 @@ export function SeenTag(
 ): ReactNode {
   const known = useSeeing(told);
   if (!known || !value.length || (here !== undefined && only(value) === here)) return null;
+  if (alone(value, known)) return null;
   const { short, full } = seenWords(value, known);
   return (
     <span className="seen-tag" title={say("seenByWho", { who: full })}>
@@ -67,10 +71,11 @@ export function SeenTag(
 
 /**
  * A button that says who sees something and changes it (`seen.set`): `on` its collection, `id`
- * itself, `name` as people call it. To whoever may change nothing of it, the words alone.
+ * itself, `name` as people call it. To whoever may change nothing of it, the words alone; in an
+ * org with one space to show it to, nothing.
  */
 export function SeenBy(
-  { ctx, on, id, name, value, about, guests, told }: {
+  { ctx, on, id, name, value, about, guests, told, always }: {
     ctx: ViewContext<ReactNode>;
     on: string;
     id: string;
@@ -82,11 +87,14 @@ export function SeenBy(
     guests?: Guests;
     /** Spaces they're told the names of, though they're not in them (as `SeenTag`'s). */
     told?: Told;
+    /** Shown though the org has one space: where it's all there is to say (an agent's page). */
+    always?: boolean;
   },
 ): ReactNode {
   const known = useSeeing(told);
   const [open, setOpen] = useState(false);
   if (!known) return <Skeleton width={120} height={30} />;
+  if (!always && alone(value, known)) return null;
   const { short, full } = seenWords(value, known);
   const { whole, leaves } = theirs(value, on, known);
   const said = say("seenByWho", { who: full });
@@ -295,42 +303,61 @@ function AlsoShown(
     : null;
 }
 
+/** What `SeenPick` is given, besides the list: what's being made, and for whom it may be. */
+type Picking = {
+  ctx: ViewContext<ReactNode>;
+  /** The collection of what's made: whether it takes managing a space to make one. */
+  on: string;
+  guests?: Guests;
+  /** Whether it's only for all spaces, or only for some. */
+  which?: "all" | "some";
+  /** What it starts from for who runs the org: all spaces, unless given. */
+  start?: Seen;
+};
+
 /**
- * The same choices as `SeenBy`'s, for something being made (on the org's page, say): `value` is
- * the list chosen so far, and `onChange` hears each choice, undefined while it names nobody.
- * Given none, it starts from all spaces for who runs the org, else the only space that could see
- * it, and says so at once.
+ * The same choices as `SeenBy`'s, for something being made where no space says whom it's for (on
+ * the org's page): `value` is the list chosen so far, and `onChange` hears each choice, undefined
+ * while it names nobody. Given none, it starts from all spaces for who runs the org, else the only
+ * space that could see it, and says so at once. With one space to be for, that's whom it's for, and
+ * nothing is asked.
  */
 export function SeenPick(
-  { ctx, on, value, onChange, guests }: {
-    ctx: ViewContext<ReactNode>;
-    /** The collection of what's made: whether it takes managing a space to make one. */
-    on: string;
+  { ctx, on, value, onChange, guests, which, start, label = say("seenBy"), note }: Picking & {
     value?: Seen;
     onChange(list: Seen | undefined): void;
-    guests?: Guests;
+    label?: ReactNode;
+    note?: ReactNode;
   },
 ): ReactNode {
   const known = useSeeing();
   const [draft, setDraft] = useState<Draft>();
+  const open = known ? openTo(on, known) : [];
+  const one = known && !known.several && open.length === 1 ? open[0]._id : undefined;
   useEffect(() => {
     if (!known || draft) return;
-    const open = openTo(on, known);
-    const start = value?.length
+    const first = value?.length
       ? value
-      : known.all
-      ? [ALL]
+      : one
+      ? [one]
+      : known.all && which !== "some"
+      ? start ?? [ALL]
       : open.length === 1
       ? [open[0]._id]
       : [];
-    setDraft(draftOf(start, known));
-    if (!value?.length && start.length) onChange(start);
+    setDraft(draftOf(first, known));
+    if (!value?.length && first.length) onChange(first);
   }, [known, draft]);
   if (!known || !draft) return <Skeleton height={60} />;
+  if (one) return null;
   const list = listOfDraft(draft);
   return (
-    <div className="seen-body">
+    <section className="seen-pick">
       {style}
+      <p className="seen-pick-label">
+        {label}
+        {note ? <small>{note}</small> : null}
+      </p>
       <SeenChoices
         on={on}
         known={known}
@@ -340,10 +367,102 @@ export function SeenPick(
           onChange(listOfDraft(next));
         }}
         {...(guests === undefined ? {} : { guests })}
+        {...(which ? { which } : {})}
       />
       {list
         ? <SeenChange call={ctx.call} known={known} after={list} />
         : <p className="seen-change">{say("seenPickOne")}</p>}
-    </div>
+    </section>
+  );
+}
+
+/**
+ * Making something on the org's page that starts from its name alone (a document, a channel): a
+ * dialog with the name and who sees it, then `make`, which goes to it.
+ */
+export function SeenNew(
+  {
+    title,
+    name: called = say("name"),
+    value = "",
+    placeholder,
+    optional = false,
+    longest,
+    make,
+    onClose,
+    ...picking
+  }:
+    & Picking
+    & {
+      title: string;
+      /** What the name is, as it's asked for ("Title"). */
+      name?: string;
+      /** The name it starts from. */
+      value?: string;
+      placeholder?: string;
+      /** Whether it may be made without a name. */
+      optional?: boolean;
+      /** The longest a name may be. */
+      longest: number;
+      make(name: string, list: Seen): Promise<unknown>;
+      onClose(): void;
+    },
+): ReactNode {
+  const form = useId();
+  const [name, setName] = useState(value);
+  const [list, setList] = useState<Seen>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const typed = name.trim();
+  const ready = !!list && (optional || !!typed);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      busy={busy}
+      title={title}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>{say("cancel")}</Button>
+          <Button type="submit" form={form} variant="primary" loading={busy} disabled={!ready}>
+            {say("create")}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={form}
+        className="seen-new"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!ready || busy) return;
+          setBusy(true);
+          setError(undefined);
+          try {
+            await make(typed, list);
+            onClose();
+          } catch (e) {
+            setError(message(e));
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label={called}>
+          {(control) => (
+            <Input
+              {...control}
+              autoFocus
+              autoComplete="off"
+              maxLength={longest}
+              placeholder={placeholder}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          )}
+        </Field>
+        <SeenPick {...picking} {...(list ? { value: list } : {})} onChange={setList} />
+        {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
+      </form>
+    </Dialog>
   );
 }

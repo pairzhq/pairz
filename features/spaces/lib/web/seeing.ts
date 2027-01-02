@@ -7,13 +7,24 @@
  * The names come from one View (`seen.spaces`), read once for every label on the page
  * (`useSeeing`), so a list of a hundred rows reads no more than one.
  */
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { useSharedOutput } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
 import type { Seeing } from "../../collections/space.ts";
 import { namesIn } from "../names.ts";
-import { ALL, GUESTS, only, OUT, type Seen, sees, spacesOn, tidy, without } from "../seen.ts";
+import {
+  ALL,
+  GUESTS,
+  isPersonal,
+  only,
+  OUT,
+  type Seen,
+  sees,
+  spacesOn,
+  tidy,
+  without,
+} from "../seen.ts";
 import { bySpace, listed, ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -61,11 +72,26 @@ export function useSeeing(told: Told = []): Spaces | undefined {
             called: name,
             mine: false,
           })),
-        ].sort((a, b) => Number(b.kind === "personal") - Number(a.kind === "personal") ||
-          a.called.localeCompare(b.called, undefined, { sensitivity: "base" })),
+        ].sort((a, b) =>
+          Number(b.kind === "personal") - Number(a.kind === "personal") ||
+          a.called.localeCompare(b.called, undefined, { sensitivity: "base" })
+        ),
       }
       : known;
   }, [known, key]);
+}
+
+/**
+ * Whether there's nobody else to show something to, and so nothing to say of who sees it: its org
+ * has one shared space, which does (or all do). In a Personal space, there's that one to show it to.
+ */
+export const alone = (list: Seen, known: Spaces): boolean =>
+  !known.several && !!list.length && !list.some(isPersonal);
+
+/** The same, for what's around a control (its heading, its field): until it's known, so it is. */
+export function useAlone(list: Seen): boolean {
+  const known = useSeeing();
+  return !known || alone(list, known);
 }
 
 /** Spaces of a list by name, in the order they're listed, and how many its reader can't see. */
@@ -159,14 +185,21 @@ export function listOfDraft(draft: Draft): Seen | undefined {
 }
 
 /** The verb that says who sees things of a collection: managing its spaces, or writing there. */
-export const verbOf = (on: string, known: Spaces): "manage" | "write" =>
+export const verbOf = (on: string, known: Seeing): "manage" | "write" =>
   known.managed.includes(on) ? "manage" : "write";
 
 /** The spaces the reader may show something of this collection to: shared, and in use. */
-export const openTo = (on: string, known: Spaces): Spaces["spaces"] =>
+export const openTo = <S extends Reached>(on: string, known: Seeing & { spaces: S[] }): S[] =>
   known.spaces.filter((space) =>
     space.kind !== "personal" && !space.archived && space.can.includes(verbOf(on, known))
   );
+
+/** Whether its reader may make one of these on the org's page: for all spaces, or in one of theirs. */
+export function mayMake(ctx: ViewContext<ReactNode>, on: string): boolean {
+  const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
+  const seeing = ctx.db.collection("space").query<Seeing>("seeing", {}).value;
+  return !!spaces && !!seeing && (seeing.all || openTo(on, { ...seeing, spaces }).length > 0);
+}
 
 /**
  * What of a list is the reader's to change (`seen.set`): all of it, who may in every space on it;

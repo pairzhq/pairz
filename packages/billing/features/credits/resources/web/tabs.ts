@@ -7,7 +7,7 @@ export default {
       return say("tab");
     },
     view: "billing.org",
-    icon: "star",
+    icon: "credit-card",
     under: "settings",
     order: 40,
     for: "org",

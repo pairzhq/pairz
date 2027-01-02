@@ -1,6 +1,9 @@
 // Workflows', column actions' and documents' words in Brazilian Portuguese: every key of the
 // package's WORDS.md.
 export default {
+  "workflows.newWorkflow": "Novo fluxo de trabalho",
+  "workflows.newWorkflowIn": "Novo fluxo de trabalho em {space}",
+  "workflows.newSeenAbout": "Cada um tem nele os próprios cartões.",
   "workflows.tab": "Fluxos de trabalho",
 
   "workflows.lookingAtWorkflows": "Vendo os fluxos de trabalho…",
@@ -62,15 +65,15 @@ export default {
     "deles o configura.",
   "workflows.setupColumns": "Colunas",
   "workflows.setupColumnsAbout":
-    "Em ordem, cada uma com a etapa em que estão os cartões dela, seja qual for o nome: por ela os " +
-    "agentes veem o que está em andamento ou bloqueado. As mesmas para todo espaço que vê este " +
-    "fluxo de trabalho.",
+    "Em ordem, cada uma com a etapa em que estão os cartões dela, seja qual for o nome: é por ela " +
+    "que os agentes se guiam.",
+  "workflows.setupColumnsShared": "São as mesmas para todo espaço que vê este fluxo de trabalho.",
   "workflows.columnName": "O nome da coluna",
   "workflows.rename": "Renomear",
   "workflows.setupSeen": "Visto por",
   "workflows.setupSeenAbout":
-    "Os espaços que usam este fluxo de trabalho, cada um com os cartões dele. O que você tirar " +
-    "deixa de vê-lo; os cartões dele ficam como estão e voltam a aparecer se você o puser de volta.",
+    "Os espaços que o usam, cada um com os cartões dele. O que você tirar deixa de vê-los, até " +
+    "você o pôr de volta.",
   "workflows.watch": "Quem vê todos os cartões",
   "workflows.watchAbout":
     "Os espaços que veem todos os cartões daqui, seja de qual espaço eles forem.",

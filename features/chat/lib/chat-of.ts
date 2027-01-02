@@ -7,7 +7,15 @@
  * hand-over opened in another space.
  */
 import type { Collection, Context, ViewContext } from "../../../runtime/mod.ts";
-import { ALL, GUESTS, listOf, mustMake, placeOf, type Seen } from "../../spaces/contract.ts";
+import {
+  ALL,
+  GUESTS,
+  listFor,
+  listOf,
+  mustMake,
+  placeOf,
+  type Seen,
+} from "../../spaces/contract.ts";
 import type { Thread } from "../collections/thread.ts";
 
 /**
@@ -29,17 +37,19 @@ export const seenAt = async (
 ): Promise<{ in?: Seen }> => place ? { in: await listOf(place, ctx.as()) } : {};
 
 /**
- * The same, of a conversation its maker starts at `place`: refused, in words, where that's not theirs
- * to start (what all spaces see, or several do); `says`, what it would show, when its person is asked.
+ * The same, of a conversation its maker starts at `place`, or for whom they say (a list): refused, in
+ * words, where that's not theirs to start (what all spaces see, or several do); `says`, what it would
+ * show, when its person is asked.
  */
 export async function madeAt(
   ctx: Context,
-  place: string | undefined,
+  place: string | string[] | undefined,
   says: string,
 ): Promise<{ in?: Seen }> {
-  const seen = await seenAt(ctx, place);
-  if (seen.in && !spaceAt(place)) await mustMake(ctx, seen.in, says);
-  return seen;
+  if (!place) return {};
+  const list = await listFor(ctx, place);
+  if (typeof place !== "string" || !spaceAt(place)) await mustMake(ctx, list, says);
+  return { in: list };
 }
 
 /** The space a place is, when it's one: not what all spaces see, nor a thread several do. */

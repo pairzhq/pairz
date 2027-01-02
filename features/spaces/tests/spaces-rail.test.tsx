@@ -62,6 +62,7 @@ test("the spaces in use, Personal first, each a face and a link, where you are m
   const reads = {
     "space.reached": [sales, old, launch, home],
     member: [member("home", "manager"), member("launch"), member("sales")],
+    "space.seeing": { several: true },
   };
   const markup = draw(
     spacesRailView({}, ctxOf(reads, { in: "launch", path: "/space/sales" })),
@@ -80,6 +81,7 @@ test("for an org's owner, the spaces they're in and their Personal; the org's ot
   const reads = {
     "space.reached": [home, launch, sales, theirs],
     member: [member(ORG, "owner"), member("home", "manager"), member("launch")],
+    "space.seeing": { several: true },
   };
   assertEquals(items(draw(spacesRailView({}, ctxOf(reads)))), ["Personal", "Launch"]);
 });
@@ -87,6 +89,7 @@ test("for an org's owner, the spaces they're in and their Personal; the org's ot
 test("nothing until the spaces are read", () => {
   assertEquals(draw(spacesRailView({}, ctxOf({ member: [] }))), "");
   assertEquals(draw(spacesRailView({}, ctxOf({ "space.reached": [home] }))), "");
+  assertEquals(draw(spacesRailView({}, ctxOf({ "space.reached": [home], member: [] }))), "");
 });
 
 test("invitations: one mark counting them, that goes home; none on home, or with none", () => {

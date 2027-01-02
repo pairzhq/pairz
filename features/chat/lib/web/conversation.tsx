@@ -80,8 +80,14 @@ import { waitingOn } from "./waiting.ts";
 import { foldWork } from "./work.ts";
 import { byAgent, names } from "./who.ts";
 import { say } from "./words.ts";
-import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
-import { SeenTag } from "../../../spaces/contract.web.ts";
+import {
+  ALL,
+  nameOf,
+  namesIn,
+  picturesIn,
+  type Seen as SeenList,
+} from "../../../spaces/contract.ts";
+import { SeenTag, useAlone } from "../../../spaces/contract.web.ts";
 import { DELEGATED } from "../types.ts";
 import { channels, threadsOf } from "../threads.ts";
 import { rememberLast } from "./add.tsx";
@@ -464,9 +470,7 @@ export function talk(
   const hooks = added.filter((entry) => entry.beforeSend);
   // Who sees what's written here, when it's more than a space: said where it's typed.
   const note = o.note ??
-    (seen
-      ? <span className="chat-shared">{say.nodes("writesTo", { who: seen })}</span>
-      : undefined);
+    (list ? <WritesTo ctx={ctx} list={list} /> : undefined);
   const made = o.made ?? (() => Promise.resolve(id));
 
   // A turn's steps fold into its answer, or into one row while it goes on.
@@ -609,6 +613,18 @@ function repliesUnder(
       writing: live.some((l) => l.thread === sub),
     }];
   }));
+}
+
+/** Who sees what's written here, over where it's typed; nothing where there's nobody else to say. */
+function WritesTo({ ctx, list }: { ctx: ViewContext<ReactNode>; list: SeenList }): ReactNode {
+  if (useAlone(list)) return null;
+  return (
+    <span className="chat-shared">
+      {list.join() === ALL
+        ? say("writesToAll")
+        : say.nodes("writesTo", { who: <SeenTag ctx={ctx} value={list} /> })}
+    </span>
+  );
 }
 
 /** In place of where they'd type, for whoever only reads there: a guest, where all spaces write. */

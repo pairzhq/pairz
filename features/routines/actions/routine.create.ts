@@ -25,8 +25,11 @@ import {
   worked,
 } from "../lib/routines.ts";
 import { type Given, normalize, whenOf } from "../lib/schedule.ts";
-import { covers } from "../lib/places.ts";
-import { listOf, may, mustMake, only, shared } from "../../spaces/contract.ts";
+import { askedOf, covers, spacesInUse } from "../lib/places.ts";
+import { listFor, listOf, may, mustMake, only, shared } from "../../spaces/contract.ts";
+
+/** @minLength 1 */
+type Space = string;
 
 export default defineAction({
   description: "Makes a routine: a message to an agent, a tool or another routine, run in a " +
@@ -36,8 +39,8 @@ export default defineAction({
   run: async (
     ctx,
     input: RoutineInput & {
-      /** @minLength 1 */
-      in: string;
+      // Where: a space's id, `*`, a channel several spaces see; or the list of who sees it.
+      in: Space | Space[];
       // Another routine of this space, which it runs.
       /** @minLength 1 */
       routine?: string;
@@ -52,12 +55,12 @@ export default defineAction({
     if (!by || ctx.actor?.kind !== "person") {
       throw forbidden("A routine is a person's: it runs as whoever makes it.");
     }
-    if (!await may(ctx, "write", input.in)) {
+    if (typeof input.in === "string" && !await may(ctx, "write", input.in)) {
       throw forbidden("Only those who may write in this space make routines there.");
     }
     asked(ctx);
     inOwnName(ctx);
-    const list = await listOf(input.in, ctx.as());
+    const list = await listFor(ctx, input.in);
     await mustMake(ctx, list, input.name ?? input.text ?? "");
     const schedule = await started(ctx, list, normalize(input.schedule as Given));
     const post = posted(input.post ?? "same", schedule);
@@ -78,7 +81,11 @@ export default defineAction({
     // It works where it posts: in a chat several spaces see, with what they all have.
     const work = await worked(
       ctx,
-      there && only(seen) === undefined ? there : input.in,
+      there && only(seen) === undefined
+        ? there
+        : typeof input.in === "string"
+        ? input.in
+        : askedOf(list, await spacesInUse(ctx.as())),
       list,
       input,
       schedule,

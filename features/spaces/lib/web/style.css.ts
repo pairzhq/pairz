@@ -274,7 +274,10 @@ export default `
 .seen-by { max-width: 100%; }
 .seen-by-text { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--muted-foreground);
   font-size: 13px; }
-.seen-body, .seen-choices, .seen-how, .seen-guests { display: grid; gap: 14px; min-width: 0; }
+.seen-body, .seen-choices, .seen-how, .seen-guests, .seen-new { display: grid; gap: 14px; min-width: 0; }
+.seen-pick { display: grid; gap: 10px; min-width: 0; }
+.seen-pick-label { display: grid; gap: 1px; margin: 0; font-size: 14px; font-weight: 580; }
+.seen-pick-label small { color: var(--muted-foreground); font-size: 12.5px; font-weight: 450; line-height: 1.45; }
 .seen-how, .seen-guests { gap: 10px; }
 .seen-said { display: grid; gap: 1px; }
 .seen-said small { color: var(--muted-foreground); font-size: 12.5px; }

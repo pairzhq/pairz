@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
 import { ALL, only } from "pairz/features/spaces/contract";
+import { mayMake } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
@@ -224,7 +225,8 @@ export const workflowsPaletteView = (
       })),
     });
   }
-  if (space && place && can) {
+  const inOrg = space === ALL && mayMake(ctx, "workflow");
+  if (inOrg || (space && place && can)) {
     groups.push({
       title: "Create",
       order: 40,
@@ -232,9 +234,12 @@ export const workflowsPaletteView = (
         key: "workflow:new",
         label: "New workflow…",
         leading: mark,
-        description: placeName(place),
         keywords: ["workflow", "board", "kanban", "project"],
-        step: newWorkflowStep(space, placeName(place), ctx.call),
+        // In the org, who sees it is said as it's made, on its page.
+        ...(inOrg ? { href: `${workflowsTab(ALL)}&new=1` } : {
+          description: placeName(place),
+          step: newWorkflowStep(space!, placeName(place), ctx.call),
+        }),
       }],
     });
   }

@@ -61,11 +61,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.addMessage` | Add a message, or just send it |
 | `chat.addNamed` | Add a chat |
 | `chat.addNamedNote` | Everyone in {space} sees it, and its agents work there. |
-| `chat.addNamedNoteAll` | Everyone in the org sees it, but its guests, and the org's agents work there. |
 | `chat.addNamedNotePersonal` | Only you see it. |
 | `chat.addNamedPlaceholder` | Name it: what it's for |
 | `chat.addNamedTitle` | A new chat in {space} |
-| `chat.addNamedTitleAll` | A new chat for all spaces |
 | `chat.addNamedTo` | Add “{title}” |
 | `chat.agentsHere` | Agents here |
 | `chat.agentsIn` | Agents in {space} |
@@ -147,7 +145,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.filesIn` | Conversation |
 | `chat.filesNoMatch` | No files match. |
 | `chat.filesNone` | No files yet |
-| `chat.filesNoneAbout` | Files sent in this space's conversations show up here, each with the message it came with. |
+| `chat.filesNoneAbout` | Files sent in conversations show up here, each with the message it came with. |
 | `chat.filesSearch` | Search files |
 | `chat.filesSent` | {who} in {where} |
 | `chat.filesSentBy` | Sent by |
@@ -405,6 +403,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.wouldPost` | What {agent} would post |
 | `chat.wouldSend` | What {agent} would send |
 | `chat.writesTo` | {who}: everyone there sees what you write here |
+| `chat.writesToAll` | Everyone in the org sees what you write here |
 | `chat.writing` | writing |
 | `chat.writingLabel` | {name}, writing |
 | `chat.writingReply` | writing… |
@@ -489,7 +488,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.done` | Done |
 | `computers.dropTitle` | Drop to upload |
 | `computers.dropTo` | To {folder} on {computer} |
-| `computers.environmentsTab` | Environments |
 | `computers.failInstall` | {cli} didn't install on {computer}. What its installer said is below. |
 | `computers.failShared` | {computer} is shared with others' agents, so plans can't run on it. |
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
@@ -653,6 +651,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.uploadWaiting` | Waiting for {computer}… |
 | `computers.uploadWaking` | Waking {computer}… |
 | `computers.useCloud` | Use a cloud computer |
+| `computers.variablesTab` | Variables |
 | `computers.welcomeConnect` | Connect them |
 | `computers.welcomeLater` | You can connect them later, in Your AI. |
 | `computers.welcomeNone` | None of these |
@@ -949,7 +948,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.formGone` | This routine was deleted. |
 | `routines.kindEvent` | When something happens |
 | `routines.newFor` | New routine in {place} |
-| `routines.newForAll` | New routine for all spaces |
+| `routines.newRoutine` | New routine |
 | `routines.offNote` | Saved paused: it runs once it's resumed. |
 | `routines.on` | On |
 | `routines.onEvent` | When: {events} |
@@ -957,8 +956,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.onNote` | It runs from the next time that happens. |
 | `routines.or` | {one}, or {other} |
 | `routines.orgIntro` | Routines that run in every space, and those of the spaces you're in. |
-| `routines.orgNone` | One made here runs once in each space, new ones too, and its chats are there. |
-| `routines.orgWho` | The org's owners and admins make routines for all spaces; yours go in a space. |
+| `routines.orgNone` | One made here runs in the spaces you say, once in each, in a chat there. |
 | `routines.parts` | Fill in |
 | `routines.pausedFor` | Paused {when}: {why} |
 | `routines.postCard` | One chat for each |
@@ -981,6 +979,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.runRunning` | Running |
 | `routines.runs` | Runs |
 | `routines.runsGone` | a routine that's gone |
+| `routines.runsIn` | It runs once in each, in a chat there. |
 | `routines.runsRoutine` | runs another routine |
 | `routines.startedBy` | started by: {event} |
 | `routines.startedByRoutine` | started by another routine |
@@ -1132,6 +1131,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.cancel` | Cancel |
 | `spaces.copyOrgId` | Copy the org's id |
 | `spaces.copySpaceId` | Copy the space's id |
+| `spaces.create` | Create |
 | `spaces.createGroup` | Create |
 | `spaces.createNamed` | Create “{name}” |
 | `spaces.decline` | Decline |
@@ -1311,6 +1311,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.seenAllBut` | All but {spaces} |
 | `spaces.seenAllButUnseen` | All but {count} you can't see |
 | `spaces.seenAllNew` | All spaces, and new ones |
+| `spaces.seenAllOnly` | This is for all spaces, not for some. |
 | `spaces.seenAllWho` | Only the org's owners and admins say what all spaces see. |
 | `spaces.seenAlso` | They'll also see what's in it already: {what}. |
 | `spaces.seenAndGuests` | one:  and {count} guest / other:  and {count} guests |
@@ -1339,6 +1340,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.seenOthers` | Spaces where you can't do this aren't listed. |
 | `spaces.seenPickOne` | Pick at least one space. |
 | `spaces.seenSome` | Only these spaces |
+| `spaces.seenSomeOnly` | This is for the spaces you pick, not for all of them. |
 | `spaces.seenTakeOff` | Take {space} off |
 | `spaces.seenTitle` | Who sees “{name}” |
 | `spaces.seenUnseen` | one: {count} space you're not in / other: {count} spaces you're not in |

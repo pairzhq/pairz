@@ -20,7 +20,8 @@ import { say } from "../../lib/web/words.ts";
 import { ALL, namesIn } from "../../../spaces/contract.ts";
 
 const memoriesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id;
+  // On the org's page, the space it's shown by, when one's chosen.
+  const space = typeof ctx.hints.space === "string" ? ctx.hints.space : item._id;
   const memories = ctx.db.collection("memory").query<Memory[]>("list", {
     limit: 200,
     ...(space ? { in: space } : {}),

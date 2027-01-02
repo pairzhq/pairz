@@ -7,6 +7,8 @@ export default {
       return say("tab");
     },
     view: "workflows.tab",
+    several: true,
+    bySpace: true,
     icon: "check-circle",
     order: 20,
     was: "board",
