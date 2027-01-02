@@ -6,7 +6,6 @@
  */
 import { defineAction } from "pairz";
 import type { Seen } from "pairz/features/spaces/contract";
-import type { Card } from "../contract.ts";
 import { invalid } from "../lib/errors.ts";
 import { cardOn, isAmong } from "../lib/load.ts";
 import { ownOf, seenBy } from "../lib/whose.ts";
@@ -22,7 +21,7 @@ export default defineAction({
       const { card, workflow } = await cardOn(tx, id);
       const own = ownOf(given, workflow.in);
       if (!own) throw invalid(`A card is for spaces that see its workflow, “${workflow.name}”.`);
-      const list = seenBy(own, workflow.watch);
+      const list = seenBy(own, workflow);
       const left = !!card.assignee && !await isAmong(ctx, list, card.assignee);
       await tx.db.collection("card").updateOne({ _id: id }, {
         $set: { own, in: list, updated: new Date().toISOString() },

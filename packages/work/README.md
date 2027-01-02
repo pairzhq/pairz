@@ -119,8 +119,9 @@ await ctx.call("workflow.update", { workflow, watch: ["leads"] });
   it was.
 - **Setting it up takes who may write in every space on its list**, since it's the same for all: its
   columns, fields and name, who sees it and every card, deleting it.
-- **A space that comes off the list** no longer sees the workflow, nor its cards there. They stay as
-  they are, and show again once it's back.
+- **A space that comes off the list** no longer sees the workflow, nor its cards there. They stay
+  whose they are (`own`), and show again once it's back: who sees them (`in`) is said again, a page
+  at a time, each time the list changes.
 - **A column has one order** for every space that sees it.
 - **What a column starts** goes once for a card, in the first space it's for, never in one that only
   watches. Its routines are for the spaces that see the workflow, and follow its list.

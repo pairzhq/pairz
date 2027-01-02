@@ -85,7 +85,7 @@ export default tool({
     if (input.assignee && !clears(input.assignee)) {
       const found = someoneNamed(
         input.assignee,
-        await peopleIn(ctx, space, seenBy(own, workflow.watch)),
+        await peopleIn(ctx, space, seenBy(own, workflow)),
         ctx.agent,
       );
       if (typeof found === "string") return found;

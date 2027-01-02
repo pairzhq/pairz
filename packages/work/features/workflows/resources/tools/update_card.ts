@@ -87,7 +87,7 @@ export default tool({
         change.assignee = null;
         said.push("unassigned");
       } else {
-        const people = await peopleIn(ctx, space, seenBy(own, found.workflow.watch));
+        const people = await peopleIn(ctx, space, seenBy(own, found.workflow));
         const owner = someoneNamed(input.assignee!, people, ctx.agent);
         if (typeof owner === "string") return owner;
         change.assignee = owner.key;
