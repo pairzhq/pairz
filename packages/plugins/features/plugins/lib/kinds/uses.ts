@@ -2,9 +2,9 @@
  * Agents the app has already (`uses`): each works in the spaces the install is
  * for, besides those where it did (`seen.set` on `agent`).
  */
-import { inEither, ORG, placesOf, sees, spacesOn } from "pairz/features/spaces/contract";
+import { allSee, inEither, ORG, placesOf, sees, spacesOn } from "pairz/features/spaces/contract";
 import { agentsOf } from "pairz/features/chat/contract";
-import { allHave, installsIn } from "../record.ts";
+import { installsIn } from "../record.ts";
 import type { Part, PartKind } from "./kind.ts";
 
 export const uses: PartKind<Part> = {
@@ -26,7 +26,7 @@ export const uses: PartKind<Part> = {
   },
   async create(ctx, { key }, { list }) {
     const before = await placesOf(ctx.as(), key);
-    if (allHave(list, before)) return { id: key, found: true };
+    if (allSee(list, before)) return { id: key, found: true };
     await ctx.call("seen.set", {
       on: "agent",
       id: key,

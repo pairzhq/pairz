@@ -6,7 +6,7 @@
  */
 import { defineAction, personOf } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
-import { covers } from "../lib/places.ts";
+import { allSee } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "Has a routine run in other spaces (spaces' seen.set calls it)",
@@ -20,7 +20,7 @@ export default defineAction({
     const found = await routines.findOne({ _id: id });
     if (!found) return null;
     const who = personOf(ctx.actor);
-    const other = who !== undefined && who !== found.by && !covers(list, found.in);
+    const other = who !== undefined && who !== found.by && !allSee(list, found.in);
     await routines.updateOne({ _id: id }, {
       $set: { in: list, ...(other ? { changedBy: who } : {}) },
     });

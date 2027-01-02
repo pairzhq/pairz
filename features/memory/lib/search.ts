@@ -4,8 +4,8 @@ import { type ToolContext, usedAt } from "../../chat/contract.ts";
 import {
   ALL,
   listOf,
+  must,
   mustCoverChange,
-  mustSee,
   only,
   type Seen,
   spaceAt,
@@ -141,7 +141,7 @@ export async function keep(
   // What several spaces see is made by who may in each of them, but what's learned where they talk
   // is everyone's there, as what they say is: whoever may write there has it kept.
   const wide = !!entry.in && !spaceAt(entry.in);
-  if (wide) await mustSee(ctx as Context, "write", entry.in!, "You can only read here.");
+  if (wide) await must(ctx as Context, "write", entry.in!, "You can only read here.");
   const kept = wide ? ctx.as(grant("memory.keep")).db.collection<Memory>("memory") : memories;
   await kept.insertOne({
     _id,

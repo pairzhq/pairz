@@ -13,8 +13,7 @@ import { SEND, sourcedTools, type Team, type Tool, toolsOf } from "../../chat/co
 import type { Routine } from "../collections/routine.ts";
 import { type About, calledOf, eventsOf, filled, names } from "./about.ts";
 import { localOf, nextRuns, type Schedule, type scheduleSchema, whenOf } from "./schedule.ts";
-import { ALL, nameOf, namesFor, type Seen, verbsAt } from "../../spaces/contract.ts";
-import { covers } from "./places.ts";
+import { ALL, allSee, nameOf, namesFor, type Seen, verbsAt } from "../../spaces/contract.ts";
 
 /** Routines' refusals, in words for whoever asked, a model included (public failures). */
 export const invalid = (message: string) => failure("invalid", message, { public: true });
@@ -235,7 +234,7 @@ export async function worked(
   if (work.routine) {
     if (work.routine === self) throw invalid("A routine doesn't run itself.");
     const other = await ctx.db.collection<Routine>("routine").findOne({ _id: work.routine });
-    if (!other || !covers(list, other.in)) {
+    if (!other || !allSee(list, other.in)) {
       throw invalid(
         list.length > 1
           ? "No such routine to run everywhere this one does."
