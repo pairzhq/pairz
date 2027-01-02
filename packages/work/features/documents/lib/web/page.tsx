@@ -11,7 +11,8 @@
  *   takes them; with something, it says who saved what, and whether saving
  *   will merge (changes to other lines) or clash (the same lines), and lets
  *   the person settle it before they save.
- * - **Who's here:** others with it open, and who's editing, in its header.
+ * - **Who's here:** others with it open, and who's editing, in its header;
+ *   and who sees it, changed there by who may (spaces' `SeenBy`).
  * - **A clash** on saving (`conflict`): the conflict screen (conflict.tsx).
  * - **History** (a drawer, history.tsx): every version, its changes, and
  *   restoring one. Copying its link, downloading its Markdown, deleting it,
@@ -19,6 +20,8 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
+import { ALL } from "pairz/features/spaces/contract";
+import { SeenBy } from "pairz/features/spaces/web";
 import {
   Badge,
   Button,
@@ -42,7 +45,7 @@ import {
   Title,
   Tooltip,
 } from "pairz/web";
-import type { Document, Presence } from "../../contract.ts";
+import type { Document, Presence, Rights } from "../../contract.ts";
 import { merge, mergeField } from "../merge.ts";
 import { documentsTab, kb, UNTITLED } from "../text.ts";
 import { Conflict, type Sides } from "./conflict.tsx";
@@ -58,12 +61,12 @@ import {
   MOD,
   modded,
   type Place,
+  placeFor,
   placeName,
   said,
   shownAs,
   useNow,
   whoIn,
-  writes,
 } from "./people.tsx";
 import { hereNow, named, Present, usePresence } from "./presence.tsx";
 import STYLE from "./style.css.ts";
@@ -75,6 +78,7 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
   const doc = ctx.db.collection<Document>("document").findOne({ _id: id }).value;
   const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const can = ctx.db.collection("document").query<Rights>("rights", { document: id }).value;
   const presence = ctx.db.collection<Presence>("documentPresence").find({ document: id }).value;
   const known = whoIn(ctx, [
     doc?.savedBy,
@@ -83,7 +87,7 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     ...(presence ?? []).map((p) => p.who),
   ]);
   const me = ctx.viewer?.name ?? ctx.actor?.id;
-  if (doc === undefined || places === undefined) {
+  if (doc === undefined || places === undefined || can === undefined) {
     return (
       <Page title={<Skeleton width={260} height={32} />}>
         {style}
@@ -96,19 +100,21 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     );
   }
   if (!doc) return <Missing id={id} me={me} />;
-  const place = places.find((p) => p._id === doc.in);
+  const at = placeFor(doc.in, query.in ?? ctx.hints.in, places);
   return (
     <>
       {style}
       <DocumentPage
         key={id}
+        ctx={ctx}
         doc={doc}
-        place={place}
+        can={can}
+        at={at}
+        place={places.find((p) => p._id === at)}
         me={me}
         presence={presence ?? []}
         known={known}
         query={query}
-        call={ctx.call}
       />
     </>
   );
@@ -121,19 +127,23 @@ type Base = { version: number; text: string; title: string };
 type Said = { tone: "success" | "info"; text: string };
 
 function DocumentPage(
-  { doc, place, me, presence, known, query, call }: {
+  { ctx, doc, can, at, place, me, presence, known, query }: {
+    ctx: ViewContext<ReactNode>;
     doc: Document;
+    can: Rights;
+    /** Where it goes back to: a space (`place`), or `"*"`, the org. */
+    at?: string;
     place?: Place;
     me?: string;
     presence: Presence[];
     known: Known;
     query: Record<string, string>;
-    call: Call;
   },
 ): ReactNode {
+  const { call } = ctx;
   const viewer = me ?? "";
-  const write = writes(place);
-  const where = place ? placeName(place) : "its space";
+  const { write } = can;
+  const where = place ? placeName(place) : at === ALL ? "The org" : "its space";
   const shown = (key: string) => shownAs(key, known);
   const field = useRef<HTMLTextAreaElement>(null);
   const titleField = useRef<HTMLTextAreaElement>(null);
@@ -381,10 +391,10 @@ function DocumentPage(
         },
       }]
       : []),
-    ...(place
-      ? [{ label: `${where}'s documents`, icon: "file" as const, href: documentsTab(place._id) }]
+    ...(at
+      ? [{ label: `${where}'s documents`, icon: "file" as const, href: documentsTab(at) }]
       : []),
-    ...(write
+    ...(can.whole
       ? [
         "separator" as const,
         {
@@ -462,7 +472,7 @@ function DocumentPage(
       className="doc-page"
       width={shownMode === "split" ? "full" : "md"}
       title={titleInput}
-      back={place ? { href: documentsTab(place._id), label: `${where} · Documents` } : undefined}
+      back={at ? { href: documentsTab(at), label: `${where} · Documents` } : undefined}
       badges={!write
         ? <Badge variant="outline">{place?.archived ? "Archived" : "View only"}</Badge>
         : null}
@@ -482,6 +492,7 @@ function DocumentPage(
       actions={
         <>
           <Present here={here} />
+          <SeenBy ctx={ctx} on="document" id={doc._id} name={doc.title} value={doc.in} />
           <Tooltip text="Every version, and what changed" describe={false}>
             <Button
               variant="ghost"
@@ -665,7 +676,7 @@ function DocumentPage(
                     <span>
                       {place?.archived
                         ? `${where} is archived: what's in it reads as it is.`
-                        : `You can read this. Editors of ${where} can change it.`}
+                        : "You can read this. Editors of a space that sees it can change it."}
                     </span>
                   )
                   : null}
@@ -693,17 +704,16 @@ function DocumentPage(
       >
         {theirsOpen ? <Diff before={base.text} after={doc.text} /> : null}
       </Dialog>
-      {write
+      {can.whole
         ? (
           <DeleteDialog
             open={deleting}
             onClose={() => setDeleting(false)}
             doc={doc}
-            where={where}
             call={call}
             deleted={() => {
               dropDraft(viewer, doc._id);
-              go(place ? documentsTab(place._id) : "/");
+              go(at ? documentsTab(at) : "/");
             }}
           />
         )
@@ -714,11 +724,10 @@ function DocumentPage(
 
 /** Deleting a document, once they've read what it means. */
 export function DeleteDialog(
-  { open, onClose, doc, where, call, deleted }: {
+  { open, onClose, doc, call, deleted }: {
     open: boolean;
     onClose(): void;
     doc: Pick<Document, "_id" | "title" | "version">;
-    where: string;
     call: Call;
     deleted?(): void;
   },
@@ -731,7 +740,7 @@ export function DeleteDialog(
       onClose={onClose}
       size="sm"
       title={`Delete “${doc.title}”?`}
-      description={`It goes for everyone in ${where}, with its ${
+      description={`It goes for everyone who sees it, with its ${
         count(doc.version, "version")
       }. This can't be undone.`}
       footer={
@@ -778,7 +787,7 @@ function Missing({ id, me }: { id: string; me?: string }): ReactNode {
         title="This document isn't here"
         action={<Button variant="primary" icon="home" href="/">Go home</Button>}
       >
-        It may have been deleted, or it's in a space you're not in.
+        It may have been deleted, or you can't see it.
       </EmptyState>
       {draft
         ? (

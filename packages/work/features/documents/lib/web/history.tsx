@@ -286,7 +286,8 @@ function Version(
                   }
                 >
                   It becomes version{" "}
-                  {latest + 1}, for everyone here. Nothing is lost: every version stays in History.
+                  {latest + 1}, for everyone who sees it. Nothing is lost: every version stays in
+                  History.
                 </Notice>
               )
               : (
