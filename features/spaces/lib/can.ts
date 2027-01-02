@@ -13,14 +13,25 @@ import {
   matches,
   personOf,
   type ReadContext,
+  whereOf,
 } from "../../../runtime/mod.ts";
-import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience.ts";
+import { audienceOf, type Beyond, beyond as beyondOf, shownAt, shownTo } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
 import { PERSONAL } from "./personal.ts";
-import { approved, reachOf, type Verb } from "./reach.ts";
+import { approved, narrows, reachOf, type Verb } from "./reach.ts";
 import { whole } from "./rules.ts";
 import { verbsOn } from "./standing.ts";
-import { ALL, isAll, listOf, type Seen, spaceAt, spacesOn, tidy } from "./seen.ts";
+import {
+  ALL,
+  isAll,
+  isPersonal,
+  listOf,
+  outOf,
+  type Seen,
+  spaceAt,
+  spacesOn,
+  tidy,
+} from "./seen.ts";
 
 /** What the caller may do with what has this list, or at this place (`ctx.in`, a space, `thread:t1`). */
 export async function verbsAt(ctx: Context, at: string | Seen): Promise<ReadonlySet<Verb>> {
@@ -93,9 +104,10 @@ export async function listGiven(
   const list = tidy(given);
   if (!list) throw invalid("Say who sees it: at least one space, or all of them.");
   const named = spacesOn(list);
-  const spaces = await system.db.collection("space").find({ _id: { $in: named } });
-  if (spaces.length !== named.length) throw invalid("One of those spaces isn't there.");
-  if (!works && list.length > 1 && spaces.some((space) => space.kind === PERSONAL)) {
+  const all = [...named, ...outOf(list)];
+  const spaces = await system.db.collection("space").find({ _id: { $in: all } });
+  if (spaces.length !== all.length) throw invalid("One of those spaces isn't there.");
+  if (!works && list.length > 1 && named.some(isPersonal)) {
     throw invalid("A Personal space is one person's: what others see too isn't kept there.");
   }
   return list;
@@ -180,9 +192,23 @@ export async function beyond(ctx: Context, to: string | Seen): Promise<Beyond | 
  * themselves, not of an update.
  */
 export async function mustCover(ctx: Context, to: string | Seen, says: string): Promise<void> {
-  const wider = await beyond(ctx, to);
+  asked(ctx, await beyond(ctx, to), says);
+}
+
+/** Refuses what would show somewhere (`wider`), till whom the caller works for says yes to there. */
+function asked(ctx: Context, wider: Beyond | undefined, says: string): void {
   if (!wider || approved(ctx.actor, wider.to)) return;
   throw needsApproval(wider.to, wider.named, says);
+}
+
+/**
+ * The same, of what shows more than what's said where the work is (other spaces' things: every card
+ * of a workflow): whom it's for is asked wherever it's done.
+ */
+export async function mustAsk(ctx: Context, to: Seen, says: string): Promise<void> {
+  const { actor } = ctx;
+  if (!actor || !narrows(actor) || whereOf(actor) === undefined) return;
+  asked(ctx, await shownTo(to, actor, ctx.as()), says);
 }
 
 /**
@@ -202,5 +228,5 @@ export async function mustCoverChange(ctx: Context, list: Seen, says: string): P
 export async function audience(ctx: Context, to: string): Promise<Beyond> {
   const system = ctx.as();
   const target = await shownAt(to, system);
-  return { to: target, ...await audienceOf(target, system) };
+  return { to: target, ...await audienceOf(target, system, ctx.actor) };
 }

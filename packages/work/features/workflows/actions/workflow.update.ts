@@ -18,7 +18,7 @@
  * refused as `in_use`, naming what does, unless `confirm`. All in one commit.
  */
 import { defineAction, type Infer, people } from "pairz";
-import { mustCoverChange } from "pairz/features/spaces/contract";
+import { mustAsk, mustCoverChange } from "pairz/features/spaces/contract";
 import type { FieldType, Stage } from "../contract.ts";
 import { changeFields, onWorkflow } from "../lib/workflow-fields.ts";
 import { changeColumns } from "../lib/columns.ts";
@@ -79,6 +79,8 @@ export default defineAction({
     await mustCoverChange(ctx, found.in, found.name);
     const relisted = !!(input.columns || input.fields);
     const watch = input.watch && watchersOf(input.watch, found);
+    // Whoever sees every card from now on sees those of other spaces: an agent asks first.
+    if (watch?.some((one) => !found.watch?.includes(one))) await mustAsk(ctx, watch, found.name);
     // Read before the commit, and said only to someone who may make the change.
     const uses = relisted && !input.confirm ? await usesOf(ctx, found) : [];
     const unset = {
