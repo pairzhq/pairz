@@ -64,7 +64,6 @@ async function start() {
       member("*", "person:gus", "guest"),
       member("alpha", "person:al", "editor"),
       member("alpha", "person:gus", "editor"),
-      ...["alpha", "beta"].map((s) => member(s, "agent:lead", "editor")),
     ],
   });
   for (
