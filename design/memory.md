@@ -29,9 +29,16 @@ After optchat, adapted to many threads, many agents and forks:
   whole messages; the newest message is always whole. Agents' private tool steps older than the tail
   aren't summarized: the block's header tells agents to say what they learned in their replies.
 - **`zoom(id, n)`** opens a line into the two it was made from, or a message whole.
-- **While the org can't spend,** nothing leaves the tail. The outline says from where whole messages
-  are sent once they pass twice the tail's maximum (`waiting`), and how many aren't. Lines a run
-  made before it was refused are kept, so the next one goes on from them and none is written twice.
+- **While lines can't be written** (the org can't spend, the summarizer fails), messages stay whole.
+  Once they pass twice the tail's maximum, the oldest leave it without a line, and the outline says
+  from where messages are sent (`waiting`) and how many aren't. Lines a run made before it failed
+  are kept, so the next one goes on from them and none is written twice.
+- **What's due a line is read from the thread,** not kept in the outline: from where the lines end
+  (`since`) to where whole messages start, 64 at a time, each message read alone. So no run, read or
+  outline grows with how many wait, and what a run missed the next one finds. Prompts are sent the
+  new lines once the last of them is written: catching up changes a prompt's start once.
+- **A step is dated before its tools ran,** so it can come after the lines went past its time. Each
+  cut looks at the newest of each tree for one without a line.
 - **Cost.** Off unless configured. A thread is marked `outlined` the first time, so no other thread
   ever reads an outline: an agent exchange stays at 6 statements on Postgres.
 - **Later.** A fork with summaries of its own drops its parent's part; forks could share the

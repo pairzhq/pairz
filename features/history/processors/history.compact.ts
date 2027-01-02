@@ -5,11 +5,12 @@
  * thread's tree, numbered as it came; a step in its agent's own tree, numbered
  * as it leaves, which only that agent is sent and opens.
  *
- * While the org can't spend, nothing leaves: the messages stay whole, and what
- * an agent is sent of them starts later once they'd be too many for a prompt
- * (`waiting`). The first message there's credit for takes them all out at
- * once. A run that didn't get to its end keeps the lines it made, so the next
- * one goes on from them.
+ * What a prompt is sent never waits for the lines. While they can't be written
+ * (the org has no credit, its model fails), messages stay whole; once they'd
+ * be too many for a prompt, the oldest wait outside the tail (`waiting`), and
+ * their lines are written when they can be. Which messages those are is read
+ * from the thread, a page at a time, so neither a run nor a prompt grows with
+ * how many wait, and one that a run missed is found by the next.
  */
 import { type Context, defineProcessor, type Event } from "../../../runtime/mod.ts";
 import { type Completion, type LlmMessage, unfunded } from "../../models/contract.ts";
@@ -28,8 +29,12 @@ const KEPT = 4;
 const READ = 24_000;
 /** Steps summarized at once, for each agent. */
 const AT_ONCE = 8;
-/** How many times the tail's maximum an agent is sent whole, while the lines wait for credit. */
+/** How many times the tail's maximum an agent is sent whole, while the lines aren't written. */
 const WAITING = 2;
+/** The most messages given their lines at once: a long backlog is read and written in these. */
+const PAGE = 64;
+/** How many of a tree's newest are looked at for one that came late: steps come one at a time. */
+const LATE = 8;
 
 const INSTRUCTIONS = `You write the memory of a conversation: one step of a summary tree,
 compressing one message into a line or merging two adjacent lines into one. Your line stands in
@@ -103,6 +108,10 @@ type Tree = {
   put: (level: number, i: number, line: string, message?: string) => Summary;
 };
 
+/** Whether a message has its line already: one a run wrote that didn't get to its end. */
+const has = async (tree: Tree, index: number, m: Message) =>
+  (await tree.get(0, index))?.message === m._id;
+
 /** A summarizer call's tags: metered for the thread, in its space (the conversation's upkeep). */
 const tagsOf = (m: Message) => ({ thread: m.thread, ...(m.in ? { space: m.in } : {}) });
 
@@ -118,7 +127,7 @@ async function summarize(
   index: number,
   m: Message,
 ) {
-  if (await tree.get(0, index)) return; // Summarized when it came (before summaries waited).
+  if (await has(tree, index, m)) return;
   // People by name in what's kept.
   const text = lineOf(
     m,
@@ -156,7 +165,7 @@ async function summarizeStep(
   index: number,
   m: Message,
 ) {
-  if (await tree.get(0, index)) return;
+  if (await has(tree, index, m)) return;
   const viewer = { viewer: { kind: "agent", name: m.from } };
   const sent = await ctx.render("llm.message", m, viewer).catch(() => undefined);
   const text = Array.isArray(sent) ? stepOf(m.from, sent as LlmMessage[]) : lineOf(m);
@@ -189,8 +198,9 @@ async function parentOf(
     tree.get(level - 1, i * 2),
     tree.get(level - 1, i * 2 + 1),
   ]);
-  if (made) return made;
-  if (!left || !right) return undefined;
+  if (!left || !right) return made ?? undefined;
+  // Kept, unless a line it was made from was written again since.
+  if (made && made.at >= left.at && made.at >= right.at) return made;
   const joined = `${left.text}\n${right.text}`;
   const s = tree.agent ? "s" : "";
   const n = 2 ** (level - 1);
@@ -286,25 +296,25 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
   await ended(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
+/** A message in the tail: what it costs a prompt, and whether it's an agent's step. */
+type Whole = { id: string; at: string; step: boolean; weight: number };
+
+const weigh = (tail: Whole[]) => tail.reduce((sum, one) => sum + one.weight, 0);
+
 /**
- * Where what's sent whole starts, while the lines wait: at the tail's first,
- * or where it started already, until that weighs more than `WAITING` of the
- * tail's maximums; then later, so that a maximum's worth is sent. It moves in
- * steps, as the tail does, so a prompt starts as the last one did in between.
+ * Where a tail starts once its oldest have left, until it weighs at most
+ * `limit`. The newest shared messages stay whole (with a file a few answers
+ * might need), and so does what came after them.
  */
-function sentFrom(
-  { tail, tailAt, tailSteps }: { tail: number[]; tailAt: string[]; tailSteps: boolean[] },
-  max: number,
-  waiting?: Outline["waiting"],
-): Outline["waiting"] {
-  const from = waiting ? Math.max(tailAt.findIndex((at) => at >= waiting.from), 0) : 0;
-  const weight = (start: number) => tail.slice(start).reduce((a, b) => a + b, 0);
-  let start = from;
-  if (weight(start) > max * WAITING) {
-    const shares = (at: number) => tailSteps.slice(at).filter((step) => !step).length;
-    while (weight(start) > max && shares(start) > KEPT) start++;
+function startOf(tail: Whole[], limit: number): number {
+  let start = 0;
+  let weight = weigh(tail);
+  let shares = tail.filter((one) => !one.step).length;
+  while (weight > limit && start + 1 < tail.length && (shares > KEPT || tail[start].step)) {
+    weight -= tail[start].weight;
+    if (!tail[start++].step) shares--;
   }
-  return start ? { from: tailAt[start], messages: start } : undefined;
+  return start;
 }
 
 /** The thread says once that its prompt isn't all its messages, so no other looks for an outline. */
@@ -315,20 +325,46 @@ const outlined = (tx: Pick<Context, "db">, thread: string) =>
     { writeConcern: { w: 0 } },
   );
 
+/** How far the lines got, and the outline with them. */
+type Lined = {
+  since?: string;
+  boundary: number;
+  lines: Outline["lines"];
+  bytes: number;
+  steps?: Record<string, Steps>;
+};
+
+const linedOf = ({ since, boundary, lines, bytes, steps }: Outline): Lined => ({
+  since,
+  boundary,
+  lines,
+  bytes,
+  ...(steps ? { steps } : {}),
+});
+/** How many messages and steps have their line. */
+const numbered = ({ boundary, steps }: Lined) =>
+  Object.values(steps ?? {}).reduce((sum, own) => sum + own.count, boundary);
+
 /**
- * Adds a message to the tail (numbering it, when shared), with the steps of
- * its turn not weighed yet (they don't each run it: see `compactor`), or a
- * parked turn's steps, and moves the outline: past the tail's maximum, the
- * oldest leave it, each summarized as it does, shared ones in the thread's
- * tree and steps in their agent's (none of them, while the org can't spend).
+ * One pass over a thread: takes into the tail what came since the last one,
+ * moves what's too much for a prompt out of it, and gives the oldest due
+ * their lines, at most a page of them. What prompts are sent of them changes
+ * once, when all that's due has its line (the provider's prompt cache holds
+ * until then): while some hasn't, how far it got (`lined`, for the next pass).
  */
-async function compact(ctx: Context, event: Event, config: Required<HistorySettings>) {
-  const m = event.data.doc as Message;
-  const turn = m.turn;
+async function pass(
+  ctx: Context,
+  m: Message,
+  config: Required<HistorySettings>,
+  lined?: Lined,
+): Promise<Lined | undefined> {
   const thread = m.thread;
+  const [min, max] = config.tail;
   const outlines = ctx.db.collection<Outline>("outline");
   const nodes = ctx.db.collection<Summary>("summary");
   const messages = ctx.db.collection<Message>("message");
+  // Read whole (events go without private fields: what it was told, its state), as trusted code.
+  const system = ctx.as().db.collection<Message>("message");
   const state: Outline = await outlines.findOne({ _id: thread }) ?? {
     _id: thread,
     count: 0,
@@ -341,23 +377,120 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
     // (history added to an app, a thread from before), it hasn't.
     complete: !await messages.findOne({ thread, at: { $lt: m.at } }),
   };
-  if (state.last === m._id) return; // Committed before this delivery was retried.
-  // What's new, read whole (events go without private fields: what it was told, its state), as
-  // trusted code: the message, and its turn's steps not in the tail (nor gone from it), oldest
-  // first.
-  const known = new Set(state.tailIds ?? []);
-  const since = state.tailAt[0] ?? "";
-  const system = ctx.as().db.collection<Message>("message");
-  const read = turn
-    ? await system.find({ turn }, { sort: { at: 1 } })
-    : [await system.findOne({ _id: m._id }) ?? m];
-  // Its turn's steps are this thread's: what it sent elsewhere carries its turn too.
-  const batch = read.filter((r) =>
-    !known.has(r._id) && r.thread === thread &&
-    (r.private === true && r.turn ? r.at >= since : r._id === m._id)
-  );
-  if (!known.has(m._id) && !read.some((r) => r._id === m._id)) batch.push(m);
-  if (!batch.length) return;
+  // What's whole now: what the thread has from where the tail starts, which of them they are.
+  const from = state.tailAt[0] ?? m.at;
+  const which = { sort: { at: 1 }, projection: { at: 1, from: 1, private: 1 } } as const;
+  const came = await system.find({ thread, at: { $gte: from } }, which);
+  if (!came.length) return;
+  const weights = new Map((state.tailIds ?? []).map((id, i) => [id, state.tail[i]]));
+  let tail: Whole[] = [];
+  // From the newest back, until there's more than a prompt takes: what's older isn't read.
+  let older = came.length;
+  for (let shares = 0, sum = 0; older && (sum <= max * WAITING || shares <= KEPT); older--) {
+    const { _id: id, at, private: own } = came[older - 1];
+    const step = own === true;
+    let weight = weights.get(id);
+    if (weight === undefined) {
+      const whole = await system.findOne({ _id: id });
+      weight = whole ? await weightOf(step ? ctx.as() : ctx, whole) : 0;
+    }
+    tail.unshift({ id, at, step, weight });
+    sum += weight;
+    if (!step) shares++;
+  }
+  const newest = came.at(-1)!.at;
+  const isNew = came.some((one) => !weights.has(one._id));
+  // Too much for a prompt: it starts later, in steps, so that it starts as the last one did in
+  // between.
+  if (older || weigh(tail) > max * WAITING) tail = tail.slice(startOf(tail, max));
+  const moved = tail[0].at > from;
+  const { waiting: waited, ...rest } = state;
+  // How many wait: those that did before this start, and those before the tail now.
+  const behind = (waited?.from === from ? waited.messages : 0) +
+    came.findIndex((one) => one._id === tail[0].id);
+  const sizes = (tail: Whole[]) => ({
+    tail: tail.map((one) => one.weight),
+    tailAt: tail.map((one) => one.at),
+    tailIds: tail.map((one) => one.id),
+    tailSteps: tail.map((one) => one.step),
+  });
+  const shares = (tail: Whole[]) => tail.filter((one) => !one.step).length;
+  /** The outline with its lines up to there, and the rest whole or waiting. */
+  const shown = (now: Lined, cut: boolean): Outline => {
+    const whole = tail.filter((one) => one.at >= now.since!);
+    return {
+      ...rest,
+      ...now,
+      ...sizes(whole),
+      count: now.boundary + shares(whole),
+      ...(whole[0].at > now.since!
+        ? {
+          waiting: { from: whole[0].at, messages: behind - numbered(now) + numbered(state) },
+        }
+        : {}),
+      ...(cut ? { cutAt: newest } : {}),
+    };
+  };
+  const before: Lined = { ...linedOf(state), since: state.since ?? from };
+  const so = lined ?? before;
+  const since = so.since!;
+  const grown = shown(before, moved);
+  const w0 = { writeConcern: { w: 0 } } as const;
+  const keep = (next?: Outline, made: Iterable<Summary> = []) =>
+    ctx.transaction(async (tx) => {
+      for (const { _id, ...line } of made) {
+        await tx.db.collection("summary").replaceOne({ _id }, line, { upsert: true, ...w0 });
+      }
+      if (!next) return;
+      const { _id: _, ...doc } = next;
+      if ((next.waiting || hasLines(next)) && !state.waiting && !hasLines(state)) {
+        await outlined(tx, thread);
+      }
+      await tx.db.collection("outline").replaceOne({ _id: thread }, doc, { upsert: true, ...w0 });
+    });
+
+  // What's due a line: what waits, and what leaves the tail past its maximum.
+  const until = weigh(tail) > max ? tail[startOf(tail, min)].at : tail[0].at;
+  if (until <= since) {
+    if (isNew || moved) await keep(grown);
+    return;
+  }
+  // Prompts start later now, however long the lines take.
+  if (moved) await keep(grown);
+
+  // The oldest of them, a page; messages of one moment go together.
+  let due: Message[] = [];
+  let end = until;
+  for (let most = PAGE; !due.length; most *= 2) {
+    due = await system.find({ thread, at: { $gte: since, $lt: until } }, { ...which, limit: most });
+    if (!due.length) break;
+    end = due.length < most ? until : due.at(-1)!.at;
+    due = due.filter((one) => one.at < end);
+  }
+
+  /**
+   * Those of a tree (its `lined` so far) that came once their time had gone by, oldest first: a
+   * step is dated before its tools ran. They're among its newest, and no line is theirs.
+   */
+  const late = async (lined: number, own: Record<string, unknown>, agent?: string) => {
+    const last = Array.from({ length: Math.min(lined, LATE) }, (_, i) => lined - 1 - i);
+    const [seen, lines] = await Promise.all([
+      system.find({ thread, ...own, at: { $lt: since } }, {
+        ...which,
+        sort: { at: -1 },
+        limit: LATE,
+      }),
+      nodes.find({ _id: { $in: last.map((i) => node(thread, 0, i, agent)) } }),
+    ]);
+    const theirs = new Set(lines.map((line) => line.message));
+    // Older than all of them: lined before, or from before the outline.
+    const from = lined
+      ? seen.findLastIndex((one) => theirs.has(one._id))
+      : state.complete
+      ? LATE
+      : 0;
+    return seen.slice(0, Math.max(from, 0)).filter((one) => !theirs.has(one._id)).reverse();
+  };
   const at = new Date().toISOString();
   const made = new Map<string, Summary>();
   const treeOf = (agent?: string): Tree => ({
@@ -381,155 +514,83 @@ async function compact(ctx: Context, event: Event, config: Required<HistorySetti
       return doc;
     },
   });
-  const shared = treeOf();
-
-  // The tail grows by what each costs a prompt; past its maximum, the oldest leave it.
-  const isStep = batch.map((b) => b.private === true);
-  const count = state.count + isStep.filter((step) => !step).length;
-  const tail = [
-    ...state.tail,
-    ...await Promise.all(batch.map((b, i) => weightOf(isStep[i] ? ctx.as() : ctx, b))),
+  const spoken = [
+    ...await late(so.boundary, { private: { $ne: true } }),
+    ...due.filter((one) => one.private !== true),
   ];
-  const tailAt = [...state.tailAt, ...batch.map((b) => b.at)];
-  // Which messages they are (before summaries waited, every one had its line already).
-  const tailIds = [...(state.tailIds ?? state.tail.map(() => "")), ...batch.map((b) => b._id)];
-  const tailSteps = [...(state.tailSteps ?? state.tail.map(() => false)), ...isStep];
-  const newest = batch.at(-1)!.at;
-  // As it stays when nothing can leave it.
-  const grown = {
-    tail: [...tail],
-    tailAt: [...tailAt],
-    tailIds: [...tailIds],
-    tailSteps: [...tailSteps],
-  };
-  let tailTokens = tail.reduce((a, b) => a + b, 0);
-  // The newest shared messages stay whole (with a file a few answers might need), and so does
-  // what came after them.
-  const kept = () => tailSteps.filter((s) => !s).length <= KEPT && !tailSteps[0];
-  let cutAt = state.cutAt;
-  let gone = "";
-  // What leaves, oldest first.
-  const left: { id: string; at: string; step: boolean }[] = [];
-  if (tailTokens > config.tail[1]) {
-    while (tailTokens > config.tail[0] && tail.length > 1 && !kept()) {
-      // In messages' own time: what was written up to this one was thought with the old start.
-      cutAt = newest;
-      tailTokens -= tail.shift()!;
-      const when = tailAt.shift()!;
-      if (when > gone) gone = when;
-      left.push({ id: tailIds.shift()!, at: when, step: tailSteps.shift()! });
-    }
-    // A step is dated before its tools ran, and may follow messages written meanwhile: one dated
-    // before what just left goes with it, so whole messages start after every line.
-    while (tail.length > 1 && tailSteps[0] && tailAt[0] < gone) {
-      tailTokens -= tail.shift()!;
-      left.push({ id: tailIds.shift()!, at: tailAt.shift()!, step: tailSteps.shift()! });
-    }
-  }
+  const boundary = so.boundary + spoken.length;
+  const count = boundary + shares(tail.filter((one) => one.at >= end));
 
-  // Shared messages that left, in order: each its line (when it had none), numbered as it came.
-  let lines = [...state.lines] as Line[];
-  let bytes = state.bytes;
-  let boundary = state.boundary;
-  const shares = async () => {
-    // Its outline changes only as a cut does, when what a prompt starts with changes anyway.
-    if (!left.length) return;
-    for (const out of left.filter((l) => !l.step)) {
-      if (!await shared.get(0, boundary)) {
-        const message = await messages.findOne({ _id: out.id });
-        if (message) await summarize(ctx, config, shared, boundary, message);
-      }
-      const line = await shared.get(0, boundary);
+  // Shared messages, in order: each its line, numbered as it came.
+  let lines = [...so.lines] as Line[];
+  let bytes = so.bytes;
+  const shared = async () => {
+    const tree = treeOf();
+    for (const [k, { _id, at }] of spoken.entries()) {
+      const index = so.boundary + k;
+      const message = await messages.findOne({ _id });
+      if (message) await summarize(ctx, config, tree, index, message);
+      const line = await tree.get(0, index);
       if (line) {
         // When its message was written: an agent's window by age leaves out older lines.
-        lines.push([0, boundary, line.bytes, out.at]);
+        lines.push([0, index, line.bytes, at]);
         bytes += line.bytes + 1;
       }
-      boundary++;
     }
-    ({ lines, bytes } = await squeeze(ctx, config, { lines, bytes }, count, shared, m));
+    ({ lines, bytes } = await squeeze(ctx, config, { lines, bytes }, count, tree, m));
   };
-  // Steps that left, by agent: each its line in its agent's tree, numbered as it leaves.
-  const ids = left.filter((l) => l.step).map((l) => l.id);
-  const found = new Map(
-    (ids.length ? await messages.find({ _id: { $in: ids } }) : []).map((s) => [s._id, s]),
-  );
-  const byAgent = new Map<string, Message[]>();
-  for (const id of ids) {
-    const s = found.get(id);
-    if (s) byAgent.set(s.from, [...byAgent.get(s.from) ?? [], s]);
-  }
-  const steps: Record<string, Steps> = { ...state.steps };
-  const stepped = [...byAgent].map(async ([agent, list]) => {
+  // Steps, by agent: each its line in its agent's tree, numbered as it leaves.
+  const byAgent = Map.groupBy(due.filter((one) => one.private === true), (one) => one.from);
+  const steps: Record<string, Steps> = { ...so.steps };
+  // An agent's that spoke too: what it said comes after its steps.
+  const agents = new Set([...byAgent.keys(), ...spoken.map((one) => one.from)]);
+  const stepped = [...agents].map(async (agent) => {
     const tree = treeOf(agent);
-    const before = steps[agent] ?? { count: 0, lines: [], bytes: 0 };
+    const had = steps[agent] ?? { count: 0, lines: [], bytes: 0 };
+    const list = [
+      ...await late(had.count, { from: agent, private: true }, agent),
+      ...byAgent.get(agent) ?? [],
+    ];
+    if (!list.length) return;
     // Each its line, a few at once; then, in order, the pairs they complete.
-    await atOnce(list, AT_ONCE, (s, k) => summarizeStep(ctx, config, tree, before.count + k, s));
-    const own = { lines: [...before.lines], bytes: before.bytes };
+    await atOnce(list, AT_ONCE, async ({ _id }, k) => {
+      const step = await messages.findOne({ _id });
+      if (step) await summarizeStep(ctx, config, tree, had.count + k, step);
+    });
+    const own = { lines: [...had.lines], bytes: had.bytes };
     for (const [k, s] of list.entries()) {
-      await merge(ctx, config, tree, before.count + k, s);
-      const line = await tree.get(0, before.count + k);
+      await merge(ctx, config, tree, had.count + k, m);
+      const line = await tree.get(0, had.count + k);
       if (line) {
-        own.lines.push([0, before.count + k, line.bytes, s.at]);
+        own.lines.push([0, had.count + k, line.bytes, s.at]);
         own.bytes += line.bytes + 1;
       }
     }
-    const total = before.count + list.length;
+    const total = had.count + list.length;
     steps[agent] = { count: total, ...await squeeze(ctx, config, own, total, tree, m) };
   });
-  const w0 = { writeConcern: { w: 0 } } as const;
-  const keepLines = async (tx: Pick<Context, "db">) => {
-    for (const { _id, ...rest } of made.values()) {
-      await tx.db.collection("summary").replaceOne({ _id }, rest, { upsert: true, ...w0 });
-    }
-  };
   try {
-    await ended([shares(), ...stepped]);
+    await ended([...(spoken.length ? [shared()] : []), ...stepped]);
   } catch (error) {
-    // Paid for: whoever goes on from here finds them.
-    if (made.size) await ctx.transaction(keepLines);
-    if (!unfunded(error)) throw error;
-    // Nothing leaves until there's credit: the messages stay whole, and the next one tries again.
-    const waiting = sentFrom(grown, config.tail[1], state.waiting);
-    const moved = waiting?.from !== state.waiting?.from;
-    await ctx.transaction(async (tx) => {
-      if (waiting && !state.waiting && !hasLines(state)) await outlined(tx, thread);
-      const { _id, waiting: _, ...rest } = state;
-      await tx.db.collection("outline").replaceOne({ _id }, {
-        ...rest,
-        ...grown,
-        count,
-        since: grown.tailAt[0],
-        last: m._id,
-        ...(waiting ? { waiting } : {}),
-        ...(moved ? { cutAt: newest } : {}),
-      }, { upsert: true, ...w0 });
-    });
-    return;
+    // The lines made are paid for: whoever goes on from here finds them. The rest waits, and the
+    // next message tries again.
+    await keep(shown(so, moved || !!lined), made.values());
+    if (unfunded(error)) return;
+    throw error;
   }
-
-  // What the batch made commits together: a prompt's start changes once a cut.
-  await ctx.transaction(async (tx) => {
-    await keepLines(tx);
-    if (hasLines({ boundary, steps }) && !hasLines(state)) {
-      await outlined(tx, thread);
-    }
-    await tx.db.collection("outline").replaceOne({ _id: thread }, {
-      count,
-      lines,
-      bytes,
-      boundary,
-      ...(tailAt[0] ? { since: tailAt[0] } : {}),
-      tail,
-      tailAt,
-      tailIds,
-      tailSteps,
-      ...(Object.keys(steps).length ? { steps } : {}),
-      last: m._id,
-      ...(state.complete ? { complete: true } : {}),
-      ...(cutAt ? { cutAt } : {}),
-    }, { upsert: true, ...w0 });
-  });
+  const now: Lined = {
+    since: end,
+    boundary,
+    lines: lines as Outline["lines"],
+    bytes,
+    ...(Object.keys(steps).length ? { steps } : {}),
+  };
+  if (end < until) {
+    // Their lines are kept; what prompts are sent stays as it is until the rest have theirs.
+    await keep(undefined, made.values());
+    return now;
+  }
+  await keep(shown(now, true), made.values());
 }
 
 /**
@@ -552,5 +613,10 @@ export default defineProcessor({
     ],
   },
   key: (event: Event) => String((event.data.doc as Message).thread),
-  run: (ctx, event) => compact(ctx, event, settingsOf(ctx)),
+  run: async (ctx, event) => {
+    let lined: Lined | undefined;
+    do {
+      lined = await pass(ctx, event.data.doc as Message, settingsOf(ctx), lined);
+    } while (lined);
+  },
 });
