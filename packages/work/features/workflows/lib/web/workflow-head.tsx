@@ -2,10 +2,14 @@
  * A workflow's head, as its page and a space's tab show it: its name, renamed
  * in place by who sets it up; its description, written in place; its menu (rename,
  * describe, Setup, add a column, archive or restore, delete, after a question that says its cards go too). And a new workflow, in a
- * small form: its name, what it's for, and any fields of its own.
+ * small form: its name, what it's for, any fields of its own, and, made on the org's page, which
+ * spaces use it.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ViewContext } from "pairz";
 import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
+import { ALL, type Seen } from "pairz/features/spaces/contract";
+import { SeenPick } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { MOD, Sheet, SheetHead } from "./card-sheet.tsx";
@@ -271,7 +275,9 @@ export function DeleteWorkflow(
 
 /** A new workflow in a space: its name, what it's for, and its cards' own fields; then it opens. */
 export function NewWorkflow(
-  { space, where, onClose, call, open = true }: {
+  { ctx, space, where, onClose, call, open = true }: {
+    ctx: ViewContext<ReactNode>;
+    /** Where it's made: a space, or the org (`*`), where they say which spaces use it. */
     space: string;
     /** The space's name, as it's shown. */
     where: string;
@@ -284,6 +290,8 @@ export function NewWorkflow(
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
   const [fields, setFields] = useState<FieldDraft[]>([]);
+  const org = space === ALL;
+  const [seen, setSeen] = useState<Seen | undefined>(org ? undefined : [space]);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -292,13 +300,13 @@ export function NewWorkflow(
   useEffect(() => void requestAnimationFrame(() => named.current?.focus()), []);
   const make = async () => {
     setTried(true);
-    if (!name.trim() || busy || !complete(fields)) return;
+    if (!name.trim() || !seen || busy || !complete(fields)) return;
     setBusy(true);
     setError(undefined);
     const own = toCreate(fields);
     try {
       const { workflow } = await call<{ workflow: string }>("workflow.create", {
-        in: space,
+        in: org ? seen : space,
         name: name.trim(),
         ...(about.trim() ? { description: about.trim() } : {}),
         ...(own.length ? { fields: own } : {}),
@@ -310,8 +318,9 @@ export function NewWorkflow(
       setBusy(false);
     }
   };
+  const title = org ? say("newWorkflow") : say("newWorkflowIn", { space: where });
   return (
-    <Sheet open onClose={onClose} label={`New workflow in ${where}`}>
+    <Sheet open onClose={onClose} label={title}>
       <form
         className="card-sheet"
         onSubmit={(event) => {
@@ -321,7 +330,7 @@ export function NewWorkflow(
       >
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          New workflow in {where}
+          {title}
         </SheetHead>
         <div className="card-sheet-body">
           <Input
@@ -355,12 +364,23 @@ export function NewWorkflow(
             <p className="board-quick-hint card-sheet-say">{say("fieldsAbout")}</p>
             <FieldsEditor fields={fields} onChange={setFields} tried={tried} />
           </section>
+          {org
+            ? (
+              <SeenPick
+                ctx={ctx}
+                on="workflow"
+                {...(seen ? { value: seen } : {})}
+                onChange={setSeen}
+                note={say("newSeenAbout")}
+              />
+            )
+            : null}
           {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-end">
             <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" variant="primary" loading={busy} disabled={!name.trim()}>
+            <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !seen}>
               Make the workflow
             </Button>
           </span>

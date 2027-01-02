@@ -11,7 +11,7 @@
  * the work. Never made without that yes.
  */
 import { personOf } from "pairz";
-import { ask, tool, type ToolContext } from "pairz/features/chat/contract";
+import { askPerson, tool, type ToolContext } from "pairz/features/chat/contract";
 import { ORG } from "pairz/features/spaces/contract";
 import { theirs } from "../../lib/for-person.ts";
 import { instructionsLimitOf } from "../../lib/limits.ts";
@@ -70,18 +70,12 @@ export default tool({
       ? "this space"
       : (await ctx.as().db.collection<{ name?: string }>("space").findOne({ _id: where }))?.name ??
         where;
-    const verdict = await ask(ctx, {
-      owner: person,
-      for: person,
-      agent: ctx.agent,
-      thread: ctx.thread,
-      ...(ctx.in ? { in: ctx.in } : {}),
+    const verdict = await askPerson(ctx, person, {
       work: "agent",
       on: `agent:${input.name.toLowerCase()}`,
       detail: `${input.icon ? `${input.icon} ` : ""}${input.name}: ${input.description}`,
       text: `add ${input.name} to ${place}`,
       covers: `add agents to ${place}`,
-      answers: ["once", "deny"],
       doing: `add a new agent, ${input.name}, to ${place}`,
       question: `May I add a new agent, ${input.name}, to ${place}?\n${input.description}`,
     });

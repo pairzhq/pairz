@@ -288,9 +288,12 @@ test("an erased visitor's cookie stays no one, whatever the prune finds", async 
   }, { line: { in: "shop" } });
 });
 
+/** What the models answer after: messages sent at once all go in before the first is answered. */
+let asked: Promise<unknown> = Promise.resolve();
 /** A model each call of which uses a million input tokens: a dollar, at the app's price. */
 const dollar: LlmAdapter = {
   async *generate() {
+    await asked;
     yield { type: "text", text: "ok" };
     yield { type: "usage", input: 1_000_000, output: 0 };
   },
@@ -364,7 +367,9 @@ test("a line's budget holds against messages at once: each holds its turn's cost
       Array.from({ length: 10 }, (_, i) => visitor(`198.51.100.${40 + i}`)),
     );
     // Before: all ten let in, $10 of a $2 budget.
-    const said = await Promise.all(actors.map((a) => send(a, "hi")));
+    const sent = Promise.all(actors.map((a) => send(a, "hi")));
+    asked = sent;
+    const said = await sent;
     await runtime.idle();
     assertEquals(said.filter((s) => s === "done").length, 1);
     assert(said.includes("too_many: This chat is busy right now: try again in a moment."));

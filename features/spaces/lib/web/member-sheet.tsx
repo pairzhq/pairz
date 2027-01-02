@@ -186,6 +186,7 @@ function Works(
           name={one.name}
           value={seen}
           guests={say("agentGuests")}
+          always
         />
       </section>
       {manages && (leaves || answers)

@@ -1,38 +1,40 @@
 /**
- * Making an agent in a space, for those who manage it, or in all of them, for
- * who runs the org: first what it should do, and the rest is drafted
+ * Making an agent in a space, for those who manage it, or on the org's page, where who it works
+ * for is said too: first what it should do, and the rest is drafted
  * (`Describe`); then one calm form (its fields: `AgentFields`), with what it
  * may start from (one of the app's agents, `from`: its words, model and tools
  * filled in). Made (`agent.create`), it works there, and says so, with
  * what's next: make it the default responder, open its page, or make another.
  */
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
+import type { ViewContext } from "pairz";
 import { Avatar, Button, Icon, message, Select } from "pairz/web";
 import type { Agent } from "pairz/features/chat/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { Describe, KindField, type KindOption } from "./agent-describe.tsx";
 import { agentPath, handleOf, type Options, shownAs, usualTools } from "./agents.ts";
 import { type Place, placeName } from "./places.ts";
-import { ORG } from "pairz/features/spaces/contract";
+import { ALL, GUESTS, ORG, type Seen } from "pairz/features/spaces/contract";
+import { SeenPick, SeenTag } from "pairz/features/spaces/web";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** What was made: its id, and how it shows. */
-type MadeAgent = { id: string; name: string; icon?: string };
+type MadeAgent = { id: string; name: string; icon?: string; seen: Seen };
 
 /** A link in a dialog closes it as it's followed: the page it opens is behind. */
 const leaving = (event: MouseEvent<HTMLElement>) => event.currentTarget.closest("dialog")?.close();
 
 export function NewAgent(
-  { space, known, options, call, from: first, onBack, kinds }: {
+  { space, known, options, ctx, from: first, onBack, kinds }: {
     space: Place;
     /** Kinds of work, where tiers give agents their models: one in place of a model. */
     kinds?: KindOption[];
     /** Every agent the person has met: the app's, to start from; and names taken. */
     known: Record<string, Agent>;
     options: Options;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     /** One of the app's agents to start from. */
     from?: string;
     /** Back to the agents they know, when there are some to add. */
@@ -40,6 +42,9 @@ export function NewAgent(
   },
 ): ReactNode {
   const id = useId();
+  const call: Call = ctx.call;
+  const org = space._id === ORG;
+  const [seen, setSeen] = useState<Seen | undefined>(org ? undefined : [space._id]);
   const offered = options.tools.map((t) => t.name);
   const app = Object.entries(known).filter(([, agent]) => agent.from);
   const blank = (): Draft => ({
@@ -100,11 +105,12 @@ export function NewAgent(
       <Done
         made={made}
         space={space}
-        call={call}
+        ctx={ctx}
         again={() => {
           setMade(undefined);
           setFrom("");
           setDraft(blank());
+          setSeen(org ? undefined : [space._id]);
           setStep("describe");
         }}
       />
@@ -117,12 +123,12 @@ export function NewAgent(
       aria-label={say("newAgentForm")}
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!name || (!kinds?.length && !draft.model) || busy) return;
+        if (!name || !seen || (!kinds?.length && !draft.model) || busy) return;
         setBusy(true);
         setError(undefined);
         try {
           const { agent } = await call<{ agent: string }>("agent.create", {
-            in: space._id,
+            in: seen,
             name,
             ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
             ...(draft.instructions.trim() ? { instructions: draft.instructions.trim() } : {}),
@@ -131,7 +137,7 @@ export function NewAgent(
             ...(draft.icon ? { icon: draft.icon } : {}),
             ...(from ? { from } : {}),
           });
-          setMade({ id: agent, ...shownAs(agent, { name, icon: draft.icon || undefined }) });
+          setMade({ id: agent, seen, ...shownAs(agent, { name, icon: draft.icon || undefined }) });
         } catch (e) {
           setError(message(e));
         } finally {
@@ -184,12 +190,24 @@ export function NewAgent(
           ? <KindField kinds={kinds} value={kind} onChange={setKind} disabled={busy} />
           : undefined}
       />
+      {org
+        ? (
+          <SeenPick
+            ctx={ctx}
+            on="agent"
+            value={seen}
+            start={[ALL, GUESTS]}
+            guests={say("guestsAsk")}
+            onChange={setSeen}
+          />
+        )
+        : null}
       <div className="agent-new-end">
         <p id={`${id}-said`} className="agent-form-note" aria-live="polite">
           {error
             ? <span className="agent-error" role="alert">{error}</span>
-            : space._id === ORG
-            ? say("orgJoins")
+            : org
+            ? null
             : say("belongsHint", { place: where })}
         </p>
         <Button
@@ -197,7 +215,7 @@ export function NewAgent(
           variant="primary"
           icon="plus"
           loading={busy}
-          disabled={!name || (!kinds?.length && !draft.model)}
+          disabled={!name || !seen || (!kinds?.length && !draft.model)}
           aria-describedby={`${id}-said`}
         >
           {name ? say("createNamed", { name }) : say("createAgent")}
@@ -209,12 +227,18 @@ export function NewAgent(
 
 /** Made: what it is now, and what's next. */
 function Done(
-  { made, space, call, again }: { made: MadeAgent; space: Place; call: Call; again(): void },
+  { made, space, ctx, again }: {
+    made: MadeAgent;
+    space: Place;
+    ctx: ViewContext<ReactNode>;
+    again(): void;
+  },
 ): ReactNode {
+  const call: Call = ctx.call;
   const [answers, setAnswers] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const where = placeName(space);
+  const org = space._id === ORG;
   return (
     <div className="agent-made" role="status">
       <span className="agent-made-face">
@@ -224,33 +248,40 @@ function Done(
         </span>
       </span>
       <div className="agent-made-text">
-        <h3>{say("worksNow", { name: made.name, place: where })}</h3>
+        <h3>
+          {org
+            ? say("isReady", { name: made.name })
+            : say("worksNow", { name: made.name, place: placeName(space) })}
+        </h3>
+        {org ? <SeenTag value={made.seen} /> : null}
         <p>
           {error ?? say.nodes("askHandle", {
             handle: <b className="agent-handle">@{made.id}</b>,
           })}
         </p>
         <div className="agent-made-actions">
-          <Button
-            size="sm"
-            icon={answers ? "check" : "chat"}
-            loading={busy}
-            disabled={answers}
-            onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
-                await call("space.agent", { space: space._id, agent: made.id });
-                setAnswers(true);
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {answers ? say("responder") : say("makeAnswer")}
-          </Button>
+          {org && !made.seen.includes(ALL) ? null : (
+            <Button
+              size="sm"
+              icon={answers ? "check" : "chat"}
+              loading={busy}
+              disabled={answers}
+              onClick={async () => {
+                setBusy(true);
+                setError(undefined);
+                try {
+                  await call("space.agent", { space: space._id, agent: made.id });
+                  setAnswers(true);
+                } catch (e) {
+                  setError(message(e));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {answers ? say("responder") : say("makeAnswer")}
+            </Button>
+          )}
           <Button size="sm" href={agentPath(made.id)} onClick={leaving}>
             {say("openPage")}
           </Button>

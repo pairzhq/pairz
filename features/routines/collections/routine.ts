@@ -30,14 +30,7 @@ import type { Call, Outcome, POST } from "../lib/routines.ts";
 import type { Schedule } from "../lib/schedule.ts";
 import { eventsOf } from "../lib/about.ts";
 import type { RoutineRun } from "./routineRun.ts";
-import {
-  ALL,
-  isPersonal,
-  listedFrom,
-  reachOf,
-  rightsTo,
-  type Seen,
-} from "../../spaces/contract.ts";
+import { ALL, isPersonal, reachOf, rightsTo, type Seen, seenIn } from "../../spaces/contract.ts";
 import { placesOf } from "../lib/places.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -121,27 +114,31 @@ export type Starts = { type: string; title: string };
 /** A routine as `routine.list` answers: with what the asker may do, whether it can run, and how it last went. */
 export type Listed = Routine & { editable: boolean; left: boolean; last?: Last };
 
-/** The places that aren't one space: all of them, or a chat several see. */
-const SHARED = { $regex: "^(\\*|\\w+:)" };
+/** A place that isn't one space: all of them, or a chat several see. */
+const SHARED = /^(\*|\w+:)/;
 
-/** How a routine's last run at `place` went (the org's: anywhere), of those the asker sees. */
+/** How each routine's last run at `place` went (the org's: anywhere), of those the asker sees. */
 async function lastOf(
-  routine: Routine,
+  routines: Routine[],
   place: string,
   ctx: ReadContext,
-): Promise<Last | undefined> {
-  const [run] = await ctx.db.collection<RoutineRun>("routineRun").find(
+): Promise<Map<string, Last>> {
+  const runs = await ctx.db.collection<RoutineRun>("routineRun").find(
+    { routine: { $in: routines.map((r) => r._id) }, last: true },
     {
-      routine: routine._id,
-      // Not one that didn't start: its own work set it off.
-      times: { $exists: false },
-      ...(routine.in.length === 1 || place === ALL ? {} : { $or: [{ in: place }, { in: SHARED }] }),
+      sort: { at: 1 },
+      projection: { routine: 1, in: 1, at: 1, outcome: 1, thread: 1, error: 1 },
     },
-    { sort: { at: -1 }, limit: 1, projection: { at: 1, outcome: 1, thread: 1, error: 1 } },
   );
-  if (!run) return undefined;
-  const { at, outcome, thread, error } = run;
-  return { at, outcome, ...(thread ? { thread } : {}), ...(error ? { error } : {}) };
+  const one = new Set(routines.filter((r) => r.in.length === 1).map((r) => r._id));
+  return new Map(
+    runs.filter((run) =>
+      place === ALL || one.has(run.routine) || run.in === place || SHARED.test(run.in)
+    ).map(({ routine, at, outcome, thread, error }) => [
+      routine,
+      { at, outcome, ...(thread ? { thread } : {}), ...(error ? { error } : {}) },
+    ]),
+  );
 }
 
 /** Whether whoever made a routine is gone from where it's listed: none of it reaches them. */
@@ -167,18 +164,19 @@ export default defineCollection<RoutineFields>({
         if (typeof params?.in !== "string") return [];
         const place = params.in;
         // What runs in all spaces runs in no Personal one.
-        const where = isPersonal(place) ? { in: place } : listedFrom(place, ctx);
+        const where = isPersonal(place) ? { in: place } : { in: seenIn(place) };
         const found = await routines.find(
           params.routine === undefined ? where : { $and: [{ _id: params.routine }, where] },
           { sort: { at: 1 } },
         ) as unknown as Routine[];
         const me = ctx.actor?.kind === "person" ? ctx.actor.id : undefined;
+        const lasts = found.length ? await lastOf(found, place, ctx) : new Map<string, Last>();
         return await Promise.all(found.map(async (r): Promise<Listed> => {
-          const [{ whole }, left, last] = await Promise.all([
+          const [{ whole }, left] = await Promise.all([
             rightsTo(ctx, r.in, "manage"),
             leftBy(r, place, ctx),
-            lastOf(r, place, ctx),
           ]);
+          const last = lasts.get(r._id);
           return { ...r, editable: whole || r.by === me, left, ...(last ? { last } : {}) };
         }));
       },

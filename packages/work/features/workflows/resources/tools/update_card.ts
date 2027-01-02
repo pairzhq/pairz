@@ -10,7 +10,6 @@ import { cardNamed, onWorkflow } from "../../lib/said.ts";
 import {
   cardFound,
   clears,
-  ELSEWHERE,
   type In,
   inSpace,
   seenSaid,
@@ -27,30 +26,32 @@ type Label = string;
 export default tool({
   code: true,
   offer: inSpace,
-  description: "Change a card in this space (by its id from read_workflow, or its title): its " +
-    "title, description, assignee, labels (the whole set), due date, the workflow's own fields, or the spaces it's for. " +
-    "An empty value, or null, clears one. Moving it is move_card." + ELSEWHERE,
+  description:
+    "Change a card in this space: its title, description, assignee, labels, due date, the " +
+    "workflow's own fields, or the spaces it's for. Empty, or null, clears one. move_card " +
+    "moves it.",
   run: async (input: {
     in?: In;
-    /** Its id, or its title. */
+    /** Its id (from read_workflow), or its title. */
     card: string;
-    /** The workflow's name or id, if the title is on several. */
+    /** Its name or id, if the title is on several. */
     workflow?: string;
     /**
      * @minLength 1
      * @maxLength 300
      */
     title?: string;
-    /** Markdown; replaces what it says. */
+    /** Markdown; replaces it whole. */
     description?: string | null;
-    /** me, an agent's name, a person's name or email; empty to unassign. */
+    /** me (you), an agent's name, or a person's name or email. */
     assignee?: string | null;
+    /** All of them. */
     labels?: Label[] | null;
-    /** YYYY-MM-DD; empty to clear. */
+    /** YYYY-MM-DD */
     due?: string | null;
-    /** The workflow's own fields to change, by name: {"Pages": 12}; a card field's cards by title or id, the whole list. The others stay as they are. */
+    /** Those to change, by name: {"Pages": 12}; a card field's cards, all of them, by title or id. */
     fields?: Values;
-    /** The spaces it's for, by name or id, or all: the whole list, among those that see the workflow. */
+    /** Every space it's for, by name or id, or all. */
     for?: string[];
   }, ctx) => {
     const where = await workIn(ctx, input.in, "write");
@@ -70,7 +71,7 @@ export default tool({
       if (!list) return `A card is for spaces that see its workflow, “${found.workflow.name}”.`;
       if (list.join() !== own.join()) {
         own = list;
-        const [whose] = await seenSaid(ctx, "", [own]);
+        const [whose] = await seenSaid(ctx, "", [own], [found.workflow]);
         said.push(`for ${whose}`);
       }
     }

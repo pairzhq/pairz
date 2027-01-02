@@ -15,52 +15,50 @@ import {
   type ReadContext,
   whereOf,
 } from "../../../runtime/mod.ts";
-import type { Member } from "../collections/member.ts";
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt, shownTo } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
 import { PERSONAL } from "./personal.ts";
-import { docKey, narrows, reachOf, type Verb, verbsOn } from "./reach.ts";
+import { approved, narrows, reachOf, type Verb } from "./reach.ts";
 import { whole } from "./rules.ts";
-import { ALL, GUESTS, listOf, OUT, type Seen, spacesOn, thingAt, tidy } from "./seen.ts";
+import { verbsOn } from "./standing.ts";
+import {
+  ALL,
+  isAll,
+  isPersonal,
+  listOf,
+  outOf,
+  type Seen,
+  spaceAt,
+  spacesOn,
+  tidy,
+} from "./seen.ts";
 
-export async function may(
-  ctx: Context,
-  verb: Verb,
-  space: string,
-  /** A document of this collection, its id `space`, shared on its own: asked about as itself. */
-  on?: string,
-): Promise<boolean> {
-  const { actor } = ctx;
-  if (!actor || actor.kind === "system") return true;
-  // Read as the system: what's read to decide labels nothing the caller then writes.
-  const reach = await reachOf(actor, ctx.as());
-  // Where several spaces see what's there (a channel of theirs): as its list says.
-  if (!on && thingAt(space, ctx)) return (await verbsAt(ctx, space)).has(verb);
-  const held = reach.get(on ? docKey(on, space) : space);
-  // A document shared on its own is never a space: only asked about as that document.
-  return !!held && !!held.on === !!on && held.can.has(verb);
-}
-
-/** What the caller may do with what has this list, or what's at this place. */
-export async function verbsAt(ctx: Context, at: string | Seen): Promise<Set<Verb>> {
+/** What the caller may do with what has this list, or at this place (`ctx.in`, a space, `thread:t1`). */
+export async function verbsAt(ctx: Context, at: string | Seen): Promise<ReadonlySet<Verb>> {
   const { actor } = ctx;
   if (!actor || actor.kind === "system") return new Set<Verb>(["read", "write", "manage"]);
+  // Read as the system: what's read to decide labels nothing the caller then writes.
   const system = ctx.as();
   const reach = await reachOf(actor, system);
-  // Work there: what its place lets it.
-  const held = typeof at === "string" ? reach.get(at) : undefined;
-  if (held) return held.can;
-  return verbsOn(typeof at === "string" ? await listOf(at, system) : at, reach);
+  if (typeof at !== "string") return verbsOn(at, reach);
+  // A space, what's shared with them on its own, or where the work is: what their reach says.
+  const held = reach.get(at);
+  if (held || spaceAt(at)) return held?.can ?? new Set();
+  return verbsOn(await listOf(at, system), reach);
 }
 
-/** Throws `forbidden`, with `message`, unless the caller may, of what has this list or is there. */
-export async function mustSee(
+/** Whether the caller may, of what has this list, or at this place. */
+export const may = async (ctx: Context, verb: Verb, at: string | Seen): Promise<boolean> =>
+  (await verbsAt(ctx, at)).has(verb);
+
+/** Throws `forbidden`, with `message`, unless the caller may. */
+export async function must(
   ctx: Context,
   verb: Verb,
   at: string | Seen,
-  message: string,
+  message = `You can't ${verb} in that space.`,
 ): Promise<void> {
-  if (!(await verbsAt(ctx, at)).has(verb)) throw forbidden(message);
+  if (!await may(ctx, verb, at)) throw forbidden(message);
 }
 
 /** Whether `actor` may make, take away or say who sees what has this list: in every space on it. */
@@ -72,10 +70,6 @@ async function mayWhole(
 ): Promise<boolean> {
   if (!actor || actor.kind === "system") return true;
   const reach = await reachOf(actor, ctx);
-  // A space put away is read, not written in: nothing new is only there.
-  const named = spacesOn(list);
-  const away = named.filter((space) => reach.get(space)?.can.has(verb) === false);
-  if (verb === "write" && named.length && away.length === list.length) return false;
   const rule = await whole(actor, reach, verb, ctx);
   return rule === true || matches({ in: list }, rule);
 }
@@ -110,20 +104,22 @@ export async function listGiven(
   const list = tidy(given);
   if (!list) throw invalid("Say who sees it: at least one space, or all of them.");
   const named = spacesOn(list);
-  const all = [
-    ...named,
-    ...list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(OUT.length)),
-  ];
+  const all = [...named, ...outOf(list)];
   const spaces = await system.db.collection("space").find({ _id: { $in: all } });
   if (spaces.length !== all.length) throw invalid("One of those spaces isn't there.");
-  if (
-    !works && list.length > 1 &&
-    spaces.some((space) => space.kind === PERSONAL && named.includes(String(space._id)))
-  ) {
+  if (!works && list.length > 1 && named.some(isPersonal)) {
     throw invalid("A Personal space is one person's: what others see too isn't kept there.");
   }
   return list;
 }
+
+/**
+ * Who sees something being made, as its maker says it: at a place, whoever sees what's there
+ * (`listOf`); or the spaces they chose, checked (`listGiven`). Whether it's theirs to make is
+ * `mustMake`'s, and the rules'.
+ */
+export const listFor = (ctx: Context, given: string | readonly string[]): Promise<Seen> =>
+  typeof given === "string" ? listOf(given, ctx.as()) : listGiven(ctx.as(), given);
 
 /**
  * Refuses, in words for whoever called, making something with this list where the caller may not:
@@ -140,7 +136,7 @@ export async function mustMake(ctx: Context, list: Seen, says: string): Promise<
   };
   if (!await mayWhole(yes, "write", list, ctx.as())) {
     throw forbidden(
-      list.includes(ALL) || list.includes(GUESTS)
+      list.some(isAll)
         ? "Only the org's owners and admins make what all spaces see. Make it in a space."
         : list.length > 1
         ? "Only someone who may write in every space that sees this makes things here. Make it " +
@@ -164,16 +160,6 @@ export async function present(ctx: Context, space: string): Promise<boolean> {
     [...reach.values()].some((held) => held.on && held.home === space);
 }
 
-/** Throws `forbidden`, with `message`, unless the caller may. */
-export async function must(
-  ctx: Context,
-  verb: Verb,
-  space: string,
-  message = `You can't ${verb} in that space.`,
-): Promise<void> {
-  if (!await may(ctx, verb, space)) throw forbidden(message);
-}
-
 /** Throws `forbidden`, with `message`, unless it's the caller's own (`owner`), or the caller may. */
 export async function mustOwnOr(
   ctx: Context,
@@ -183,19 +169,6 @@ export async function mustOwnOr(
   message: string,
 ): Promise<void> {
   if (owner !== personOf(ctx.actor)) await must(ctx, verb, space, message);
-}
-
-/**
- * Who a document is shared with on its own (a chat's contacts:
- * `contact:c1`), read as the system: none for one that isn't.
- */
-export async function sharedWith(
-  ctx: Pick<Context, "as">,
-  on: string,
-  id: string,
-): Promise<string[]> {
-  const found = await ctx.as().db.collection<Member>("member").find({ space: docKey(on, id) });
-  return found.map((m) => m.member);
 }
 
 /**
@@ -224,8 +197,7 @@ export async function mustCover(ctx: Context, to: string | Seen, says: string): 
 
 /** Refuses what would show somewhere (`wider`), till whom the caller works for says yes to there. */
 function asked(ctx: Context, wider: Beyond | undefined, says: string): void {
-  const approved = ctx.actor?.approved;
-  if (!wider || (Array.isArray(approved) && approved.includes(wider.to))) return;
+  if (!wider || approved(ctx.actor, wider.to)) return;
   throw needsApproval(wider.to, wider.named, says);
 }
 

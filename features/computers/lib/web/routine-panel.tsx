@@ -13,9 +13,9 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Button, Card, Checkbox, Icon, message, Notice } from "../../../../hosts/web/mod.ts";
-import { agentsShown, originKey } from "../../../chat/contract.ts";
+import { agentsShown, originKey, threadPath } from "../../../chat/contract.ts";
 import type { Routine } from "../../../routines/contract.ts";
-import { ALL, nameOf, namesIn, sees, spacesOn } from "../../../spaces/contract.ts";
+import { ALL, isPersonal, nameOf, namesIn, sees, spacesOn } from "../../../spaces/contract.ts";
 import type { Approval, Grant } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { answererOf } from "../where.ts";
@@ -34,16 +34,15 @@ const WORK: { work: Work; label: string }[] = [
   { work: "writes", label: "Change files" },
 ];
 
-const threadPath = (a: Approval) =>
-  `/thread/${encodeURIComponent(a.thread)}${a.in ? `?in=${encodeURIComponent(a.in)}` : ""}`;
-
 export const routinePanelView = (item: Routine, ctx: ViewContext<ReactNode>): ReactNode => {
   const key = originKey({ kind: "routine", id: item._id });
-  // Its spaces' computers, each space's default first.
+  // Its spaces' computers, each space's default first: a Personal one's, only when it runs there.
   const desks = ctx.db.collection<Desk>("desk").find(
     item.in.includes(ALL) ? {} : { in: { $in: spacesOn(item.in) } },
     { sort: { default: -1, online: -1, name: 1 } },
-  ).value?.filter((desk) => sees(item.in, desk.in));
+  ).value?.filter((desk) =>
+    isPersonal(desk.in) ? item.in.includes(desk.in) : sees(item.in, desk.in)
+  );
   // What it lets on computers (a yes to share somewhere for it is another kind of ask's).
   const grants = ctx.db.collection("grant").query<Grant[]>("forOrigin", { origin: key }).value
     ?.filter((g) => WORK.some((w) => w.work === g.work));
@@ -136,7 +135,11 @@ function Allowed(
             key={a._id}
             tone="warning"
             title={`A run is waiting on your OK`}
-            action={<Button size="sm" icon="chat" href={threadPath(a)}>Answer in its chat</Button>}
+            action={
+              <Button size="sm" icon="chat" href={threadPath(a.thread, a.in)}>
+                Answer in its chat
+              </Button>
+            }
           >
             {named(a.agent)} {wants} <code className="routine-allowed-what">{what}</code>
           </Notice>

@@ -33,18 +33,18 @@ import { formatSkillMd } from "../../lib/skill-md.ts";
 import type { Shown } from "../../lib/skills.ts";
 import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
-import {
-  markdownish,
-  type Place,
-  placeName,
-  skillPath,
-  skillsTab,
-  theirs,
-} from "../../lib/web/skills.ts";
+import { markdownish, skillPath, skillsTab, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import { nameOf, namesIn, only, ORG } from "../../../spaces/contract.ts";
+import {
+  type Around,
+  aroundOf,
+  nameOf,
+  namesIn,
+  only,
+  ORG,
+  placeName,
+} from "../../../spaces/contract.ts";
 import { SeenBy } from "../../../spaces/contract.web.ts";
-import { runs, useStanding } from "../../../web-shell/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Read = { skill: Shown; file: string; text?: string; missing?: true } | null;
@@ -65,7 +65,7 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
   const shownFile = file === SKILL_MD
     ? main
     : ctx.db.collection("skill").query<Read>("read", { skill: id, file }).value;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const around = aroundOf(ctx);
   // Its files' text, only to change them.
   const editing = query.edit === "1";
   const files = editing
@@ -73,7 +73,7 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
       .value
     : undefined;
   const style = <style href="skills-web" precedence="pairz">{STYLE}</style>;
-  if (main === undefined || shownFile === undefined || !places) {
+  if (main === undefined || shownFile === undefined || !around) {
     return (
       <Page title={<Skeleton width={220} height={30} />} icon="tool">
         {style}
@@ -118,7 +118,7 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
         file={file}
         shown={shownFile}
         space={space}
-        places={places}
+        around={around}
         editing={editing}
         files={files}
         {...(maker ? { maker } : {})}
@@ -128,7 +128,7 @@ const skillView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNo
 };
 
 function SkillPage(
-  { ctx, skill, instructions, file, shown, space, places, editing: asked, files, maker }: {
+  { ctx, skill, instructions, file, shown, space, around, editing: asked, files, maker }: {
     ctx: ViewContext<ReactNode>;
     skill: Shown;
     instructions: string;
@@ -136,8 +136,7 @@ function SkillPage(
     shown: Read;
     /** The place it was opened from. */
     space?: string;
-    /** The spaces the person is in. */
-    places: Place[];
+    around: Around;
     /** The address asks for it changed (`?edit=1`). */
     editing: boolean;
     /** Its files' text, while it's being changed. */
@@ -148,9 +147,8 @@ function SkillPage(
 ): ReactNode {
   const call: Call = ctx.call;
   const app = skill.source === "app";
-  const standing = useStanding(call, !app);
-  const manage = !!skill.in && theirs(skill.in, places, !!standing && runs(standing));
-  const place = places.find((p) => p._id === space);
+  const manage = !!skill.in && theirs(skill.in, around);
+  const place = around.places.find((p) => p._id === space);
   const editing = asked && manage;
   const [deleting, setDeleting] = useState(false);
   const [source, setSource] = useState(false);
@@ -228,7 +226,7 @@ function SkillPage(
               skill={skill}
               instructions={instructions}
               files={files}
-              call={call}
+              ctx={ctx}
               done={stop}
             />
           </Card>
@@ -338,11 +336,11 @@ function SkillPage(
 
 /** Changing it, in place: the form with what it says now, its files read first (`files`). */
 function EditSkill(
-  { skill, instructions, files, call, done }: {
+  { skill, instructions, files, ctx, done }: {
     skill: Shown;
     instructions: string;
     files?: { path: string; text: string }[];
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     done(): void;
   },
 ): ReactNode {
@@ -351,7 +349,7 @@ function EditSkill(
     <SkillForm
       skill={skill._id}
       was={{ name: skill.name, description: skill.description, instructions, files }}
-      call={call}
+      ctx={ctx}
       done={done}
       cancel={done}
     />

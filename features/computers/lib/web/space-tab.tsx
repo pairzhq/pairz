@@ -18,23 +18,27 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Notice, Skeleton } from "../../../../hosts/web/mod.ts";
-import { ALL, type Reached } from "../../../spaces/contract.ts";
+import { addedOf, Notice, Skeleton } from "../../../../hosts/web/mod.ts";
+import {
+  ALL,
+  nameOf as personName,
+  namesIn,
+  type Reached,
+  tabOf,
+} from "../../../spaces/contract.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
-import type { Team } from "../../../chat/contract.ts";
+import type { Grant, Team } from "../../../chat/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { Preview } from "../../collections/preview.ts";
 import { Desks } from "./desks.tsx";
-import { blockedBy, type JobAction, jobActionsOf, type Kind, kindsIn, queryOf } from "./kinds.ts";
+import { blockedBy, type JobAction, type Kind, kindsIn, queryOf } from "./kinds.ts";
 import { machineOf, type Named, namedOf } from "./names.ts";
 import { PreviewsTab } from "./serve.tsx";
 import { type PlansData, plansData } from "./plans-data.ts";
 import { previewsAt } from "./previews.ts";
 import STYLE from "./style.css.ts";
 import { Workspace } from "./workspace.tsx";
-import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
-import type { Grant } from "../../../chat/contract.ts";
 import { Allowed } from "./allowed.tsx";
 import { say } from "./words.ts";
 
@@ -44,10 +48,7 @@ export const spaceComputersView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  // The space picked on the org's page, when one is: its own, as on its page.
-  const place = typeof ctx.hints.space === "string"
-    ? ctx.hints.space
-    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const { from: place } = tabOf(item, ctx);
   const desks = ctx.db.collection("desk").query<Desk[]>("here", { in: place }).value;
   const opened = typeof ctx.hints.item === "string"
     ? desks?.find((d) => d._id === ctx.hints.item)
@@ -109,7 +110,7 @@ export const spaceComputersView = (
               spaces={spaces}
               desks={desks}
               mine={mine}
-              seen={(d) => <SeenTag ctx={ctx} value={[d.in]} here={ALL} />}
+              seen={(d) => <SeenTag value={[d.in]} here={ALL} />}
               opens
               me={ctx.viewer?.name}
               call={ctx.call}
@@ -141,7 +142,7 @@ export const spaceComputersView = (
         kinds={offered}
         kindOf={kindOf}
         previews={previews ?? []}
-        jobActions={jobActionsOf(ctx.resources.jobActions)}
+        jobActions={addedOf<JobAction>(ctx.resources.jobActions)}
         {...(yours ? { yours } : {})}
         {...(typeof ctx.hints.item === "string" ? { item: ctx.hints.item } : {})}
       />

@@ -8,14 +8,13 @@
  */
 import { type ReactNode, useDeferredValue, useState } from "react";
 import type { ViewContext } from "pairz";
-import { Button, Icon, IconButton, Input, message, Popover, Spinner, useOutputs } from "pairz/web";
+import { Button, Icon, IconButton, message, Popover, Spinner, useOutputs } from "pairz/web";
 import { ALL, sees } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
 import type { LinkedCard, Links, WorkflowField } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
-import { LATEST_LINKS } from "../linked.ts";
 import { StageMark } from "./glyphs.tsx";
-import { down } from "./pickers.tsx";
+import { Search } from "./pickers.tsx";
 import { say } from "./words.ts";
 
 export const cardLinksView = (
@@ -191,20 +190,7 @@ function Found(
   const shown = cards?.filter((card) => !taken.includes(card._id));
   return (
     <div className="card-find">
-      <div className="board-options-search">
-        <Input
-          size="sm"
-          icon="search"
-          placeholder={say("findCard")}
-          aria-label={say("findCard")}
-          autoFocus
-          value={typed}
-          data-popover-item
-          autoComplete="off"
-          onChange={(event) => setTyped(event.target.value)}
-          onKeyDown={down}
-        />
-      </div>
+      <Search label={say("findCard")} typed={typed} type={setTyped} autoFocus />
       <div className="board-options" role="group" aria-label={say("findCard")}>
         {shown?.map((card) => (
           <button
@@ -236,8 +222,7 @@ function Found(
 
 /** The cards that point to this one, the latest first; older ones as asked. Nothing when none does. */
 export function LinkedFrom(
-  { ctx, links, place, onOlder }: {
-    ctx: ViewContext<ReactNode>;
+  { links, place, onOlder }: {
     links: Links;
     place: string;
     onOlder(): void;
@@ -265,7 +250,11 @@ export function LinkedFrom(
                           </span>
                         )
                         : null}
-                      <SeenTag ctx={ctx} value={link.card.own} here={place} />
+                      <SeenTag
+                        value={link.card.own}
+                        here={place}
+                        told={link.card.workflow.spaces}
+                      />
                     </>
                   }
                 />
@@ -289,6 +278,3 @@ export function LinkedFrom(
     </section>
   );
 }
-
-/** How many more of what points to a card are shown each time older ones are asked for. */
-export const MORE_LINKS = LATEST_LINKS;

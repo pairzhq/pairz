@@ -8,12 +8,12 @@
  * spaces are spaces like any other.
  */
 import { type Context, type Filter, personOf } from "../../../runtime/mod.ts";
-import { listedAt, ORG, orgRoleOf, personalOf, runsOrg } from "../../spaces/contract.ts";
+import { ORG, orgRoleOf, personalOf, runsOrg, seenIn } from "../../spaces/contract.ts";
 import type { McpSpacesPolicy } from "../contract.ts";
 
 /** All but what's in others' Personal spaces: whoever runs the org doesn't see that either. */
 export const notOthers = (person: string | undefined): Filter => ({
-  $or: [listedAt(ORG), ...(person ? [{ in: personalOf(person) }] : [])],
+  $or: [{ in: seenIn(ORG) }, ...(person ? [{ in: personalOf(person) }] : [])],
 });
 
 const POLICY = "org";

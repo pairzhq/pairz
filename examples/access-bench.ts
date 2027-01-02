@@ -83,6 +83,15 @@ const app = defineFeature({
     }),
   },
   actions: {
+    // The spaces themselves: an agent works in those there are.
+    "bench.spaces": defineAction({
+      run: async (ctx) => {
+        const ids = ["line", ...Array.from({ length: SPACES }, (_, i) => `p${i}`)];
+        await ctx.db.collection("space").insertMany(
+          ids.map((_id) => ({ _id, name: _id, kind: "shared" })),
+        );
+      },
+    }),
     "bench.fill": defineAction({
       input: { type: "object", properties: { from: { type: "number" } }, required: ["from"] },
       run: async (ctx, { from }) => {
@@ -154,6 +163,7 @@ const runtime = await createRuntime({
   ...(args.uncached ? { cache: false as const } : {}),
 });
 try {
+  await runtime.call("bench.spaces");
   for (let from = 0; from < N; from += 5_000) await runtime.call("bench.fill", { from });
   for (const n of [10, 100, 500]) await runtime.call("bench.join", { who: `m${n}`, n });
   for (let from = 0; from < CONTACTS; from += 1_000) await runtime.call("bench.line", { from });
@@ -162,7 +172,10 @@ try {
   await runtime.idle();
 
   const time = async (label: string, run: () => Promise<unknown>) => {
-    for (let i = 0; i < 5; i++) await run();
+    for (let i = 0; i < 5; i++) {
+      const found = await run();
+      if (Array.isArray(found) && !found.length) throw new Error(`${label}: read nothing`);
+    }
     const runs: number[] = [];
     for (let i = 0; i < 40; i++) {
       const t = performance.now();

@@ -1,6 +1,6 @@
 /**
  * A space's environment on the web, drawn (as the server would draw it,
- * through React's own renderer): its Environments, for those who manage
+ * through React's own renderer): its Variables, for those who manage
  * the space and for its other members (a secret shows only that it's
  * there; one its computers get says what that means); and a job's own
  * environment as it's typed. The front end's resources name its Views.
@@ -13,7 +13,6 @@ import type { Reached } from "../../spaces/contract.ts";
 import type { EnvVar } from "../contract.ts";
 import { envSpaceView } from "../lib/web/env.tsx";
 import { envLines, nameProblem, typedName } from "../lib/web/environment.ts";
-import { envActionsOf } from "../lib/web/kinds.ts";
 import { computersWeb } from "../web.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -110,17 +109,14 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
 
   // A section of the space's Computers (its title in the app's words).
   assertEquals({ ...(computersWeb.resources?.tabs?.env as object) }, {
-    title: "Environments",
+    title: "Variables",
     view: "env.space",
     bySpace: true,
     icon: "lock",
     under: "computer",
     order: 66,
+    several: true,
   });
-  // What an app's own front ends draw under it (its `envActions` resource): its apps, as Compass's.
-  assertEquals(envActionsOf({ apps: { view: "app.env-apply", order: 10 }, gone: null }), [
-    { key: "apps", view: "app.env-apply", order: 10 },
-  ]);
 });
 
 test("environment names as they're typed, and a job's own, one NAME=value a line", () => {

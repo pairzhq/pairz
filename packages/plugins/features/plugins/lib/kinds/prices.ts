@@ -7,7 +7,7 @@
  * the `priceRule` collection.
  */
 import { type Context, type Filter, grant, type PriceRule } from "pairz";
-import { only, ORG, OUT, type Seen, spacesOn } from "pairz/features/spaces/contract";
+import { only, ORG, outOf, type Seen, spacesOn } from "pairz/features/spaces/contract";
 import { CATEGORIES } from "pairz/features/usage/contract";
 import type { PriceSaid } from "../manifest.ts";
 import { filled } from "../names.ts";
@@ -27,8 +27,7 @@ function usedThere(list: Seen): Filter | undefined {
     // Or in a conversation several spaces see, where only the agents all of them have work.
     return { $or: [{ "tags.space": { $in: spaces } }, { "tags.space": { $regex: "^thread:" } }] };
   }
-  const out = list.filter((one) => one.startsWith(OUT) && one !== OUT)
-    .map((one) => one.slice(OUT.length));
+  const out = outOf(list);
   return out.length ? { "tags.space": { $nin: out } } : undefined;
 }
 

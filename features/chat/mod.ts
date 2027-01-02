@@ -787,8 +787,19 @@ export const chat: Feature = defineFeature({
             "type": "boolean"
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "starter": {
             "type": "boolean"
@@ -2465,20 +2476,6 @@ export const chat: Feature = defineFeature({
           "showing": {
             "type": "object",
             "properties": {
-              "at": {
-                "type": "object",
-                "properties": {
-                  "after": {
-                    "type": "string"
-                  },
-                  "thread": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "thread"
-                ]
-              },
               "done": {
                 "type": "integer"
               },

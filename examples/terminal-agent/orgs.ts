@@ -91,7 +91,7 @@ const page = [
 ];
 
 /** Each org's runtime, opened on first use, closed after 30 minutes nobody's used it. */
-const orgs = runtimes(async (id) => {
+const orgs = runtimes(async (id, upgrading) => {
   const org = await dir.query<OrgInfo | null>("org.info", { org: id });
   if (!org) return undefined;
   return await createRuntime({
@@ -107,6 +107,7 @@ const orgs = runtimes(async (id) => {
       directoryMember(dir, org),
     ],
     executors: 2,
+    upgrading,
   });
 });
 

@@ -10,7 +10,7 @@
 import { type Context, defineAction } from "../../../runtime/mod.ts";
 import type { Space } from "../collections/space.ts";
 import { type Roster, rosterAt } from "../lib/agents.ts";
-import { present, verbsAt } from "../lib/can.ts";
+import { may, present } from "../lib/can.ts";
 import { listOf, only } from "../lib/seen.ts";
 
 export default defineAction({
@@ -23,7 +23,7 @@ export default defineAction({
     const spaces = (reader: Context) =>
       space ? reader.db.collection<Space>("space").findOne({ _id: space }) : Promise.resolve(null);
     const found = await spaces(ctx);
-    const there = space ? !!found : (await verbsAt(ctx, input.space)).has("read");
+    const there = space ? !!found : await may(ctx, "read", input.space);
     if (!there && !await present(ctx, space ?? input.space)) return { agents: [] };
     return await rosterAt(ctx, input.space, found ?? await spaces(ctx.as()), there);
   },

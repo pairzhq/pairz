@@ -17,14 +17,14 @@ import {
 } from "../../../runtime/mod.ts";
 import { seal } from "../../accounts/contract.ts";
 import {
-  listedAt,
+  inBoth,
   listOf,
-  mustSee,
+  must,
   ORG,
   personalOf,
   reachOf,
   type Seen,
-  shared,
+  seenIn,
   usedIn,
   verbsOn,
 } from "../../spaces/contract.ts";
@@ -72,7 +72,7 @@ export async function namedIn(
 ): Promise<Server | undefined> {
   const org = list.includes(ORG);
   const found = (await servers(ctx).find({ name })).filter((one) =>
-    org === one.in.includes(ORG) && shared(one.in, list).length
+    org === one.in.includes(ORG) && inBoth(one.in, list).length
   );
   const [there] = found;
   if (!there || org || there.in.join() === list.join()) return there;
@@ -102,7 +102,7 @@ export async function add(ctx: Context, input: Entry): Promise<Server> {
   const list = await listOf(space, ctx.as());
   const org = list.includes(ORG);
   const admin = await runsTheOrg(ctx);
-  await mustSee(
+  await must(
     ctx,
     "manage",
     space,
@@ -406,7 +406,7 @@ export async function usedAt(ctx: Context, place: string): Promise<Filter> {
 
 /** The entries a place's page lists (its own and the person's), or the org's: all they see. */
 export async function listedIn(ctx: Context, place: string): Promise<Server[]> {
-  const where = place === ORG ? listedAt(ORG) : await usedAt(ctx, place);
+  const where = place === ORG ? { in: seenIn(ORG) } : await usedAt(ctx, place);
   const seen: Server[] = [];
   for (const entry of await servers(ctx).find(where, { sort: { name: 1 } })) {
     if (await visible(ctx, entry)) seen.push(entry);

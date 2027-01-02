@@ -6,7 +6,6 @@ import {
   agentsShown,
   type Message,
   seenOf,
-  spaceAt,
   spaceIn,
   type Thread,
   type ToolContext,
@@ -21,10 +20,10 @@ import {
   namesFor,
   namesIn,
   only,
-  OUT,
   PERSONAL,
   type Seen,
-  seenIn,
+  spaceAt,
+  usedIn,
   withNames,
   without,
 } from "../../spaces/contract.ts";
@@ -96,11 +95,8 @@ function seenBy(list: Seen, own?: string): Filter {
   if (space) {
     return { in: { $in: [...new Set([space, ALL, ...(own ? [own] : [])])], $ne: without(space) } };
   }
-  const each = list.filter((one) => !one.startsWith(OUT))
-    .map((one): Filter => ({
-      in: one === ALL ? { $in: [ALL], $ne: OUT } : one === GUESTS ? one : seenIn(one),
-    }));
-  return own ? { $or: [{ $and: each }, { in: own }] } : { $and: each };
+  const all = { $and: [usedIn(list), ...(list.includes(GUESTS) ? [{ in: GUESTS }] : [])] };
+  return own ? { $or: [all, { in: own }] } : all;
 }
 
 /** The memories a scope can read: about its people, its agent, its thread, or everyone. */

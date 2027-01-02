@@ -11,39 +11,29 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import {
-  go,
-  type PaletteGroup,
-  type PaletteItem,
-  type PaletteStep,
-} from "../../../../hosts/web/mod.ts";
+import { confirmStep, go, type PaletteGroup, type PaletteItem } from "../../../../hosts/web/mod.ts";
 import type { Shown } from "../../lib/skills.ts";
-import { manages, type Place, placeName, skillPath, skillsTab } from "../../lib/web/skills.ts";
+import { skillPath, skillsTab } from "../../lib/web/skills.ts";
+import { mayIn, type Place, placeName } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** Deleting a skill, once they've read what it means; then its space's skills. */
-const deleteStep = (skill: Shown, space: string, call: Call): PaletteStep => ({
-  title: `Delete ${skill.name}?`,
-  confirm: true,
-  note: "Agents here no longer see it. Chats that used it stay as they are.",
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "skill:delete",
-        label: `Delete ${skill.name}`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("skill.delete", { skill: skill._id });
-          go(skillsTab(space));
-        },
+const deleteStep = (skill: Shown, space: string, call: Call) =>
+  confirmStep({
+    key: "skill:delete",
+    title: `Delete ${skill.name}?`,
+    note: "Agents here no longer see it. Chats that used it stay as they are.",
+    yes: {
+      label: `Delete ${skill.name}`,
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("skill.delete", { skill: skill._id });
+        go(skillsTab(space));
       },
-      { key: "skill:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 const skillPaletteView = (
   _: unknown,
@@ -56,7 +46,7 @@ const skillPaletteView = (
   const listed = ctx.db.collection("skill").query<Shown[]>("list", here ? { in: here } : {}).value;
   if (!places || !listed) return null;
   const place = places.find((p) => p._id === here);
-  const manage = manages(place);
+  const manage = mayIn(place, "manage");
   // Only this space's: one others see too is changed on its page, by who may in each.
   const own = (s: Shown) => manage && s.in?.join() === here;
   const groups: PaletteGroup[] = [];

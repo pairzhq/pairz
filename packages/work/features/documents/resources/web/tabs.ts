@@ -7,6 +7,7 @@ export default {
       return say("tab");
     },
     view: "documents",
+    several: true,
     bySpace: true,
     icon: "file",
     order: 30,

@@ -103,7 +103,7 @@ export function OrgPolicy({ ctx }: { ctx: ViewContext<ReactNode> }): ReactNode {
                             <span>
                               {say("askedBy", { name: row.byName })}
                             </span>
-                            <SeenTag ctx={ctx} value={row.in} />
+                            <SeenTag value={row.in} />
                             <span className="mcp-facts-url">{row.url}</span>
                           </span>
                         </div>

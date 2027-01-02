@@ -23,8 +23,7 @@ import actionPluginStart from "./actions/plugin.start.ts";
 import actionPluginStarted from "./actions/plugin.started.ts";
 import actionPluginTools from "./actions/plugin.tools.ts";
 import actionPluginUpdate from "./actions/plugin.update.ts";
-import actionPluginUpgradeSeen from "./actions/plugin.upgradeSeen.ts";
-import actionPluginUpgradeWorkflows from "./actions/plugin.upgradeWorkflows.ts";
+import actionPluginUpgradeInstalls from "./actions/plugin.upgradeInstalls.ts";
 import collectionPluginCopy from "./collections/pluginCopy.ts";
 import collectionPluginImport from "./collections/pluginImport.ts";
 import collectionPluginInstall from "./collections/pluginInstall.ts";
@@ -574,15 +573,8 @@ export const plugins: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "plugin.upgradeSeen": {
-      ...actionPluginUpgradeSeen,
-      input: {
-        "type": "object",
-        "additionalProperties": false
-      },
-    },
-    "plugin.upgradeWorkflows": {
-      ...actionPluginUpgradeWorkflows,
+    "plugin.upgradeInstalls": {
+      ...actionPluginUpgradeInstalls,
       input: {
         "type": "object",
         "additionalProperties": false

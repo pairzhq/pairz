@@ -29,6 +29,7 @@ import {
 import { sayText } from "../../../../hosts/web/words.ts";
 import { orgRoleName, useOrg } from "../../../web-shell/contract.ts";
 import type { Invitation, Reached, Request, SpaceAgents, SpaceMembers } from "../../contract.ts";
+import { aroundOf, makesAt } from "../around.ts";
 import { namesIn, picturesIn } from "../names.ts";
 import { ORG } from "../reach.ts";
 import type { Everyone, Someone } from "../who.ts";
@@ -95,6 +96,7 @@ const Loading = () => (
 export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const place = item._id ?? "";
   const whole = place === ORG;
+  const around = whole ? aroundOf(ctx) : undefined;
   const chosen = typeof ctx.hints.space === "string" ? ctx.hints.space : undefined;
   const id = whole ? chosen : place;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
@@ -124,7 +126,9 @@ export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   ]);
   const pictures = picturesIn(ctx, people.map((one) => one.key));
   // Agents can be added where the app has them (its front end adds the invite surface's Agents).
-  const adding = space || found.runs
+  // On the org's page, whoever may have one in some space adds it, and says for which.
+  const adds = whole && !space ? !!around && makesAt(around, ORG, "manage") : manages;
+  const adding = space || adds
     ? kindsOf(ctx.resources.spaceInvite, !space || space.kind === "personal")
       .find((k) => k.key === "agents")?.view
     : undefined;
@@ -176,6 +180,7 @@ export const membersView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
           };
         })}
         adder={adding}
+        adds={adds}
         above={extras.flatMap(([key, extra]) => draw(key, extra.view, place))}
         lines={Object.fromEntries(
           agents.map((agent) => [
@@ -246,6 +251,7 @@ function Members(
     where: at,
     people: given,
     adder,
+    adds,
     above,
     lines,
     sections,
@@ -264,6 +270,8 @@ function Members(
     people: Listed[];
     /** The View that adds an agent, where they can be. */
     adder?: string;
+    /** Whether it's the reader's to add one here. */
+    adds: boolean;
     above: ReactNode[];
     lines: Record<string, ReactNode[]>;
     sections: ReactNode[];
@@ -403,7 +411,7 @@ function Members(
               <h3 id="space-agents" className="space-section-title">
                 {say("agents")} <span className="space-count">{agents.length}</span>
               </h3>
-              {manages && adder && !space?.archived
+              {adds && adder && !space?.archived
                 ? (
                   <Button size="sm" variant="ghost" icon="plus" onClick={() => setAdding(true)}>
                     {say("addAgent")}
@@ -438,7 +446,7 @@ function Members(
           </section>
         )
         : null}
-      {manages && adder
+      {adds && adder
         ? (
           <AddAgent
             view={adder}
@@ -472,10 +480,11 @@ function Members(
 const NAMED = 3;
 
 /** Where someone is besides the space shown, as people say it; nothing when that's all. */
-function placesSaid(one: Listed, { space, spaces }: Where): string {
+function placesSaid(one: Listed, { space, spaces, runs }: Where): string {
   const ids = new Set(one.in.map((seat) => seat.space).filter((id) => id !== space?._id));
   const names = spaces.filter((s) => ids.has(s._id)).map((s) => s.called);
-  if (!names.length) return space ? "" : say("memberNowhere");
+  // Who runs the org sees every space: to anyone else, they may be in one of others.
+  if (!names.length) return !space && runs ? say("memberNowhere") : "";
   const more = names.length - NAMED;
   const said = names.slice(0, NAMED).join(", ") + (more > 0 ? ` +${more}` : "");
   return say(space ? "memberAlso" : "memberIn", { spaces: said });
@@ -537,7 +546,7 @@ function Row(
           {about ? <span className="space-row-what">{about}</span> : null}
           {one.seen
             ? one.seen.length
-              ? <SeenTag ctx={where.ctx} value={one.seen} {...(space ? { here: space._id } : {})} />
+              ? <SeenTag value={one.seen} {...(space ? { here: space._id } : {})} />
               : <span className="space-row-what">{say("agentNowhere")}</span>
             : null}
         </span>

@@ -10,6 +10,7 @@ import { Icon, Tooltip } from "pairz/web";
 import type { Presence } from "../../contract.ts";
 import { BEAT_MS, STALE_MS } from "../presence.ts";
 import { type Call, Face, type Shown } from "./people.tsx";
+import { say } from "./words.ts";
 
 /** Someone here: who, and whether they're editing. */
 export type Here = { who: Shown; editing: boolean };
@@ -37,10 +38,10 @@ export function hereNow(
 /** "Bob and Vera", "Bob, Vera and 2 others". */
 export function named(here: Here[]): string {
   const names = here.map((h) => h.who.name);
-  if (names.length <= 2) return names.join(" and ");
-  return `${names.slice(0, 2).join(", ")} and ${names.length - 2} other${
-    names.length > 3 ? "s" : ""
-  }`;
+  if (names.length < 2) return names.join("");
+  return names.length === 2
+    ? say("and", { first: names[0], last: names[1] })
+    : say("andOthers", { names: names.slice(0, 2).join(", "), count: names.length - 2 });
 }
 
 /** Their faces, overlapping, the editing ones marked; more than `most`, a count. */
@@ -49,11 +50,15 @@ export function Present(
 ): ReactNode {
   if (!here.length) return null;
   const shown = here.slice(0, most);
-  const label = here.map((h) => `${h.who.name}${h.editing ? " (editing)" : ""}`).join(", ");
+  const label = here.map((h) => h.editing ? say("hereEditing", { name: h.who.name }) : h.who.name)
+    .join(", ");
   return (
-    <span className="doc-here" role="group" aria-label={`Also here: ${label}`}>
+    <span className="doc-here" role="group" aria-label={say("alsoHere", { names: label })}>
       {shown.map((h) => (
-        <Tooltip key={h.who.key} text={`${h.who.name} ${h.editing ? "is editing" : "has it open"}`}>
+        <Tooltip
+          key={h.who.key}
+          text={say(h.editing ? "isEditing" : "hasItOpen", { name: h.who.name })}
+        >
           <span className="doc-here-face" data-editing={h.editing || undefined} tabIndex={0}>
             <Face who={h.who} size={size} />
             {h.editing
@@ -86,13 +91,13 @@ export function usePresence(
   latest.current = state;
   useEffect(() => {
     if (!on) return;
-    const say = (s: string) =>
+    const tell = (s: string) =>
       void call("document.presence", { document, page, state: s }).catch(() => {});
-    const beat = setInterval(() => say(latest.current), BEAT_MS);
-    const gone = () => say("gone");
+    const beat = setInterval(() => tell(latest.current), BEAT_MS);
+    const gone = () => tell("gone");
     // Back from the background: here again at once.
     const back = () => {
-      if (globalThis.document.visibilityState === "visible") say(latest.current);
+      if (globalThis.document.visibilityState === "visible") tell(latest.current);
     };
     globalThis.addEventListener("pagehide", gone);
     globalThis.document.addEventListener("visibilitychange", back);

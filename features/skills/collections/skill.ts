@@ -18,7 +18,7 @@
 import { defineCollection, people, type ReadContext } from "../../../runtime/mod.ts";
 import { appSkills, BY_NAME, type Shown, shownApp, shownMade } from "../lib/skills.ts";
 import { SKILL_MD } from "../lib/check.ts";
-import { ALL, listedAt, listOf, usedIn } from "../../spaces/contract.ts";
+import { ALL, listOf, seenIn, usedIn } from "../../spaces/contract.ts";
 import type { SkillFile } from "./skillFile.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -72,7 +72,7 @@ export default defineCollection<SkillFields>({
         const params = given as { in?: string };
         const made = params.in
           ? await skills.find(
-            params.in === ALL ? listedAt(ALL) : usedIn(await listOf(params.in, ctx)),
+            params.in === ALL ? { in: seenIn(ALL) } : usedIn(await listOf(params.in, ctx)),
             BY_NAME,
           )
           : [];

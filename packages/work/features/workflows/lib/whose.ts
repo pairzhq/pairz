@@ -5,11 +5,12 @@
  */
 import {
   ALL,
+  allSee,
   GUESTS,
+  inBoth,
   OUT,
   type Seen,
   sees,
-  shared,
   spacesOn,
   tidy,
 } from "pairz/features/spaces/contract";
@@ -22,7 +23,7 @@ import { invalid } from "./errors.ts";
 export function seenBy(own: Seen, { in: on, watch = [] }: { in: Seen; watch?: string[] }): Seen {
   const both = (mark: string) => own.includes(mark) && on.includes(mark);
   const list = [
-    ...shared(own, on),
+    ...inBoth(own, on),
     ...(both(ALL) ? [...own, ...on].filter((one) => one.startsWith(OUT)) : []),
     ...(both(GUESTS) ? [GUESTS] : []),
   ];
@@ -35,10 +36,7 @@ export function seenBy(own: Seen, { in: on, watch = [] }: { in: Seen; watch?: st
  */
 export function ownOf(given: Seen, on: Seen): Seen | undefined {
   const own = tidy([...given, ...(given.includes(ALL) ? on.filter((o) => o.startsWith(OUT)) : [])]);
-  return own && spacesOn(own).every((space) => sees(on, space)) &&
-      [ALL, GUESTS].every((mark) => !own.includes(mark) || on.includes(mark))
-    ? own
-    : undefined;
+  return own && allSee(own, on) && (on.includes(GUESTS) || !own.includes(GUESTS)) ? own : undefined;
 }
 
 /** The spaces that are to see every card of a workflow, each once; refused unless they see it. */

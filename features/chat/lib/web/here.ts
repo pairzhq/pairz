@@ -6,9 +6,9 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { ALL, GUESTS, ORG, runsOrg } from "../../../spaces/contract.ts";
+import { ALL, GUESTS, ORG, runsOrg, spaceAt } from "../../../spaces/contract.ts";
 import type { Thread } from "../../collections/thread.ts";
-import { placeIn, spaceAt } from "../chat-of.ts";
+import { placeIn } from "../chat-of.ts";
 
 /** The page a place is on: its space, or the org's. None: several spaces see it, and neither says. */
 export const pageAt = (place?: string): string | undefined =>
@@ -26,7 +26,7 @@ export const threadPath = (thread: string, at?: string): string => {
   return `/thread/${encodeURIComponent(thread)}${page ? `?in=${encodeURIComponent(page)}` : ""}`;
 };
 
-/** Whether the reader may add a channel at `place`: in a space they're in; for all, who runs the org. */
+/** Whether the reader may add a channel under `place`: in a space they're in; the org's, who runs it. */
 export const mayAdd = (ctx: ViewContext<ReactNode>, place: string): boolean =>
   place !== ORG || ctx.hints.staff === true ||
   runsOrg(

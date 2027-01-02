@@ -301,8 +301,8 @@ through resource kinds (no list of tabs or sections anywhere):
   Chats, an app's own (Workflows, Documents), Routines, Plugins, Computers, Apps, Memories, Members,
   Settings. The rest are sections `under` one of them, in its menu: Settings (General, Channels such
   as WhatsApp, and the API) in a menu beside, which a phone shows as a list to tap into; Plugins
-  (Skills, Integrations) and Computers (Environments) as tabs above. The address says which
-  (`?tab=`; a section's key opens its tab there). Items open full screen.
+  (Skills, Integrations) and Computers (Variables) as tabs above. The address says which (`?tab=`; a
+  section's key opens its tab there). Items open full screen.
 - **The org's page** (`/org`, spaces' `org` View) is the same page, of the whole org: its Views get
   `{ _id: "*" }`, hints `in: "*"`, and the person's standing (`{ org, role, staff }`). A tab is for
   both, or only one of them (`for`), and on the org's page only for the roles it names (`roles`) and
@@ -312,7 +312,7 @@ through resource kinds (no list of tabs or sections anywhere):
   is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. A
   tab that lists things by who sees them (`bySpace`) has a choice of a space over it, kept in the
   address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
-  `seenIn(space)`; none: `listedAt("*")`, which leaves Personal spaces' out).
+  `{ in: seenIn(space) }`; none: `seenIn("*")`, which leaves Personal spaces' out).
 - **Seen by** (spaces' web contract): `SeenTag` says who sees a thing on its row, nothing when it's
   the page's own space alone; `SeenBy`, where it's open, is a button that says the same and opens a
   dialog (a sheet on a phone) to change it: all spaces less those unticked, guests too when said,

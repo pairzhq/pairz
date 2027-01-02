@@ -82,7 +82,10 @@ export const sentPath = (f: Pick<Sent, "thread" | "message">, space: string): st
   `${threadPath(f.thread, space)}#${encodeURIComponent(messageAnchor(f.message))}`;
 
 export const filesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  // On the org's page, the space it's shown by, when one's chosen.
+  const space = typeof ctx.hints.space === "string"
+    ? ctx.hints.space
+    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   const compact = ctx.hints.mode === "panel";
   const style = <style href="chat-web" precedence="pairz">{STYLE}</style>;
   // Sent messages only: an agent's steps (what its tools fetched) are its own.
@@ -130,7 +133,7 @@ export const filesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): 
         where={where}
         seen={Object.fromEntries(threads.map((t) => {
           const list = seenOf(ctx, t);
-          return [t._id, list ? <SeenTag ctx={ctx} value={list} here={space} /> : null];
+          return [t._id, list ? <SeenTag value={list} here={space} /> : null];
         }))}
         compact={compact}
       />

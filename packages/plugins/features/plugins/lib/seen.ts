@@ -4,10 +4,18 @@
  * its own, by its own Seen by, keeps that.
  */
 import type { Context } from "pairz";
-import { ALL, either, GUESTS, OUT, type Seen, tidy } from "pairz/features/spaces/contract";
+import {
+  ALL,
+  allSee,
+  GUESTS,
+  inEither,
+  OUT,
+  type Seen,
+  tidy,
+} from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import type { PartKind } from "./kinds/kind.ts";
-import { allHave, forget, hashOf, installsIn, put } from "./record.ts";
+import { forget, hashOf, installsIn, put } from "./record.ts";
 import { recorded } from "./settle.ts";
 
 /** A list, guests aside. */
@@ -37,7 +45,7 @@ export const usersOf = async (
   ctx: Context,
   { kind }: PartKind,
   id: string,
-  self?: string,
+  self: string,
 ): Promise<Install[]> =>
   (await installsIn(ctx.as(), { _id: { $ne: self } }))
     .filter((one) => Object.values(one.parts[kind] ?? {}).includes(id));
@@ -66,11 +74,11 @@ export async function show(ctx: Context, record: Install, now: Seen): Promise<vo
       put(record.hashes, kind.kind, key, await hashOf(await kind.read(ctx, id, now)));
     } else if (found === true) {
       const its = await listOf(ctx, kind, id);
-      if (its && !allHave(now, its)) forget(record, kind.kind, key);
+      if (its && !allSee(now, its)) forget(record, kind.kind, key);
     } else {
       // For who else uses it, and who had it before, as ever.
       const others = (await usersOf(ctx, kind, id, record._id)).map((one) => one.in);
-      const over = (list: Seen) => [...others, ...(found ? [found] : [])].reduce(either, list);
+      const over = (list: Seen) => [...others, ...(found ? [found] : [])].reduce(inEither, list);
       await follow(ctx, kind, id, over(was), over(now));
     }
   }

@@ -2,7 +2,7 @@
 import { tool } from "../../../chat/contract.ts";
 import type { Routine } from "../../collections/routine.ts";
 import { type In, offer, whereFor } from "../../lib/tools.ts";
-import { listedFrom } from "../../../spaces/contract.ts";
+import { seenIn } from "../../../spaces/contract.ts";
 
 export default tool({
   outside: false,
@@ -18,7 +18,7 @@ export default tool({
     const where = await whereFor(ctx, there);
     if ("missing" in where) return where.missing;
     const here = await where.as.db.collection<Routine>("routine").find(
-      listedFrom(where.space, ctx),
+      { in: seenIn(where.space) },
     );
     const found = here.find((r) => r._id === routine) ??
       here.find((r) => r.name.toLowerCase() === routine.trim().toLowerCase());

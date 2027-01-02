@@ -13,8 +13,7 @@ import { SEND, sourcedTools, type Team, type Tool, toolsOf } from "../../chat/co
 import type { Routine } from "../collections/routine.ts";
 import { type About, calledOf, eventsOf, filled, names } from "./about.ts";
 import { localOf, nextRuns, type Schedule, type scheduleSchema, whenOf } from "./schedule.ts";
-import { ALL, nameOf, namesFor, type Seen, verbsAt } from "../../spaces/contract.ts";
-import { covers } from "./places.ts";
+import { ALL, allSee, nameOf, namesFor, type Seen, verbsAt } from "../../spaces/contract.ts";
 
 /** Routines' refusals, in words for whoever asked, a model included (public failures). */
 export const invalid = (message: string) => failure("invalid", message, { public: true });
@@ -154,18 +153,28 @@ export const manages = async (ctx: Context, routine: Pick<Routine, "in">): Promi
 const teamIn = (ctx: Pick<Context, "db">, space: string) =>
   ctx.db.collection("thread").query<Team>("agents", { in: space });
 
+/** What's in every one of several: of each one's names, those all of them have. */
+export const inAll = <T>(each: Record<string, T>[]): Record<string, T> =>
+  Object.fromEntries(
+    Object.entries(each[0] ?? {}).filter(([name]) => each.every((one) => Object.hasOwn(one, name))),
+  );
+
 /**
  * The tools a routine may call in a space, as whoever sets it up could have an
  * agent do: those of the agents that answer there, and those the person's
  * connected servers offer (`ctx` acts as them, there). Never `send_message`,
  * which only a turn sends with. `event`: as work an event starts has them, with
- * none of the person's own apps.
+ * none of the person's own apps. In several spaces, those each of them has.
  */
 export async function toolsIn(
   ctx: Context,
-  space: string,
+  places: string | string[],
   event = false,
 ): Promise<Record<string, Tool>> {
+  if (typeof places !== "string") {
+    return inAll(await Promise.all(places.map((place) => toolsIn(ctx, place, event))));
+  }
+  const space = places;
   const team = await teamIn(ctx, space);
   const listed = new Set(team.here.flatMap((agent) => team.agents[agent]?.tools ?? []));
   const offered = (tool: Tool, name: string) =>
@@ -197,11 +206,11 @@ export type Work = Pick<Routine, "text" | "agent" | "tool" | "routine">;
 
 /**
  * What a routine seen by `list` does, checked against what's where it works (`place`: its space,
- * or what all its spaces have), as when it runs (`schedule`) has it. `self`: the routine itself.
+ * or its own, for what all its spaces have; or each of them, for one being made), as when it runs (`schedule`) has it. `self`: the routine itself.
  */
 export async function worked(
   ctx: Context,
-  place: string,
+  place: string | string[],
   list: Seen,
   work: Work,
   schedule: Schedule,
@@ -235,7 +244,7 @@ export async function worked(
   if (work.routine) {
     if (work.routine === self) throw invalid("A routine doesn't run itself.");
     const other = await ctx.db.collection<Routine>("routine").findOne({ _id: work.routine });
-    if (!other || !covers(list, other.in)) {
+    if (!other || !allSee(list, other.in)) {
       throw invalid(
         list.length > 1
           ? "No such routine to run everywhere this one does."
@@ -247,8 +256,9 @@ export async function worked(
   if (!work.text?.trim() || !work.agent) {
     throw invalid("Say what it asks (text), and whom (agent).");
   }
-  const { here } = await teamIn(ctx, place);
-  if (!here.includes(work.agent)) {
+  const teams = await Promise.all([place].flat().map((one) => teamIn(ctx, one)));
+  const { agent } = work;
+  if (!teams.length || !teams.every(({ here }) => here.includes(agent))) {
     throw invalid(
       list.length > 1 || list.includes(ALL)
         ? `${work.agent} doesn't answer in every space this runs in: pick one that does.`

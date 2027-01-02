@@ -14,21 +14,14 @@ import {
   namesFor,
   outsideOf,
   sees,
+  spaceAt,
 } from "../../spaces/contract.ts";
 import { agentsNamed, now, type Roster, rosterOf, type Seated, SEND } from "./agents.ts";
-import {
-  chatOf,
-  chatOfId,
-  isSubthread,
-  madeAt,
-  placeIn,
-  seenAt,
-  spaceAt,
-  subthreadOf,
-} from "./chat-of.ts";
+import { chatOf, chatOfId, isSubthread, madeAt, placeIn, seenAt, subthreadOf } from "./chat-of.ts";
 import { respondersIn } from "./responders.ts";
 import { gist } from "./conversations.ts";
 import { previewOf, type Refused } from "./share.ts";
+import { threadPath } from "./web/here.ts";
 import { type Agent, DELEGATED, LONGEST_TITLE, settingsOf, type Turn } from "./types.ts";
 
 /**
@@ -172,11 +165,12 @@ async function handOver(
   const at = now();
   const fresh = `${id}:thread`;
   const seen = await seenAt(ctx, space);
-  const chat = `/thread/${encodeURIComponent(fresh)}?in=${encodeURIComponent(space)}`;
   // Each end says which space the other is.
   const { called, from } = ends(as, t, where);
   return {
-    output: `Sent to ${to} in a new chat in that space (${chat})${RECEIPT[callOf(input)]}`,
+    output: `Sent to ${to} in a new chat in that space (${threadPath(fresh, space)})${
+      RECEIPT[callOf(input)]
+    }`,
     across: true,
     mode: callOf(input),
     message: {
@@ -262,9 +256,7 @@ async function toChat(
   const { called, from } = ends(as, t, where);
   const title = chat.title ? `"${chat.title.slice(0, 80)}"` : "that chat";
   return {
-    output: `Sent to ${to} in ${title} (/thread/${encodeURIComponent(thread)}${
-      spaceAt(place) ? `?in=${encodeURIComponent(place!)}` : ""
-    })${RECEIPT[callOf(input)]}`,
+    output: `Sent to ${to} in ${title} (${threadPath(thread, place)})${RECEIPT[callOf(input)]}`,
     across: true,
     mode: callOf(input),
     chat: await chatOf(ctx.as().db, chat),
@@ -306,10 +298,7 @@ function ends(as: Context, t: Turn, where?: string) {
     const found = id ? await spaces.findOne({ _id: id }) : null;
     return found?.kind === "personal" ? "Personal" : found?.name ?? "another space";
   };
-  const from = `/thread/${encodeURIComponent(t.thread)}${
-    spaceAt(where) ? `?in=${encodeURIComponent(where!)}` : ""
-  }`;
-  return { called, from };
+  return { called, from: threadPath(t.thread, where) };
 }
 
 /** Whom a message is for, as the agent said it: one name, or several (a list), each once. */

@@ -1133,12 +1133,14 @@ The rest of `pairz`:
   first use and closed when idle. Its `fetch(request, unit?)` sends a request to its unit's runtime,
   sockets included, with the base it came under: the unit given, else the first `unitOf` finds
   (`atPath(prefix)`, `byHost(find)`, `byCookie(name, at?)`, or any
-  `(request) => { id, base } | id`), a 404 for none. `toUnit(request, unitOf, send)` is that work
-  for any `send`, `setUnit(request, unit)` says a request's unit and base for a host of its own,
-  `units.disconnect(actor)` ends an actor in every unit open, and `UNIT_ID` is what an id read from
-  a request may be ([many stores](guides/many-stores.md), [many orgs](guides/many-orgs.md)).
-  `createOwner` and `createExecutor` place the owner and its executors apart
-  ([topology](architecture/topology.md)).
+  `(request) => { id, base } | id`), a 404 for none. A page waits 2 seconds for one that's opening,
+  then says so and asks again by itself (`units.opening`); `open(id, upgrading)` gets what to pass
+  to `createRuntime`, so it says why when what an older release stored is being moved.
+  `toUnit(request, unitOf, send)` is that work for any `send`, `setUnit(request, unit)` says a
+  request's unit and base for a host of its own, `units.disconnect(actor)` ends an actor in every
+  unit open, and `UNIT_ID` is what an id read from a request may be
+  ([many stores](guides/many-stores.md), [many orgs](guides/many-orgs.md)). `createOwner` and
+  `createExecutor` place the owner and its executors apart ([topology](architecture/topology.md)).
 - **The client:** `connect(url, { key?, over?, features? })` reaches an app over its socket or its
   REST API ([the REST API and the client](guides/rest-and-the-client.md)).
 - **The REST API:** `/api/`, answered by `runtime.fetch`. Its reads take `GET`, or `QUERY` with

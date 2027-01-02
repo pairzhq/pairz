@@ -11,15 +11,15 @@ import type { Desk } from "../collections/desk.ts";
 import { shareable } from "./engines.ts";
 import { folderFor } from "./folder.ts";
 import { asleep, wake } from "./wake.ts";
-import { must } from "../../spaces/contract.ts";
-import { isSpace, STAFF_LOOK, staffOn } from "./where.ts";
+import { must, spaceAt } from "../../spaces/contract.ts";
+import { STAFF_LOOK, staffOn } from "./where.ts";
 
 /**
  * Throws unless `space` is one the caller may write in: a computer's folder is one space's, so it's
  * never put in all of them at once, nor where several see a conversation.
  */
 export async function mustWorkIn(ctx: Context, space: string): Promise<void> {
-  if (!isSpace(space, ctx)) {
+  if (!spaceAt(space)) {
     throw failure(
       "invalid",
       "A computer goes in one space at a time, with a folder of its own there: pick a space.",

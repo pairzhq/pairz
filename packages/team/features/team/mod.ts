@@ -69,7 +69,19 @@ export const team: Feature = defineFeature({
             "maxLength": 16
           },
           "in": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "instructions": {
             "type": "string"

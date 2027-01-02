@@ -37,19 +37,23 @@ type Reads = Pick<ReadContext, "db" | "resources">;
 export const placeIn = (routine: Pick<Routine, "_id" | "in">): string =>
   placeOf("routine", routine);
 
-/** Whether what has the list `other` is seen in every space that `list` says. */
-export const covers = (list: Seen, other: Seen): boolean =>
-  spacesOn(list).every((space) => sees(other, space)) &&
-  (!list.includes(ALL) ||
-    (other.includes(ALL) &&
-      other.every((one) => one === OUT || !one.startsWith(OUT) || list.includes(one))));
-
 /** The shared spaces in use, in order: what "all spaces" comes to, now. */
 export const spacesInUse = async (reads: Reads): Promise<string[]> =>
   (await reads.db.collection("space").find(
     { kind: { $ne: PERSONAL }, archived: { $exists: false } },
     { sort: { _id: 1 }, projection: { _id: 1 } },
   )).map((space) => space._id);
+
+/**
+ * The places to ask what a routine seen by `list` may use (who answers, their tools), for what it
+ * uses to be in every one: all spaces at once, or each on the list, of those in use.
+ */
+export const askedOf = (list: Seen, inUse: string[]): string[] =>
+  only(list) !== undefined
+    ? list
+    : list.includes(ALL) && !list.includes(OUT)
+    ? [ALL]
+    : inUse.filter((space) => sees(list, space));
 
 /** The spaces on a list that are in use; its only one, in use or not (its run says why it can't). */
 export async function spacesFor(list: Seen, reads: Reads): Promise<string[]> {

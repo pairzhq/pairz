@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { ORG, PERSONAL, placePath } from "../../../spaces/contract.ts";
+import { isPersonal, ORG, placePath, tabOf } from "../../../spaces/contract.ts";
 import { Glance } from "../../../spaces/contract.web.ts";
 import { CanUse, type SkillShown } from "./can-use.tsx";
 import { type Call, idOf, useHere } from "./here.ts";
@@ -25,15 +25,15 @@ const itemOf = (ctx: ViewContext<ReactNode>) =>
  * org's (`*`), which lists those of every space its reader sees, or of one that's picked.
  */
 export const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const at = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const { place: at, from } = tabOf(item, ctx);
   if (!at) return null;
   return (
     <>
       {style}
       <Integrations
         ctx={ctx}
-        place={{ in: at, ...(at.startsWith(`${PERSONAL}:`) ? { personal: true } : {}) }}
-        {...(typeof ctx.hints.space === "string" ? { picked: ctx.hints.space } : {})}
+        place={{ in: at, personal: isPersonal(at) }}
+        from={from}
         item={itemOf(ctx)}
         compact={ctx.hints.mode === "panel"}
       />

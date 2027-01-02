@@ -1,15 +1,6 @@
 /** `write_document`, for agents: a new document, or one replaced whole. */
 import { tool, workIn } from "pairz/features/chat/contract";
-import {
-  answer,
-  author,
-  change,
-  ELSEWHERE,
-  type In,
-  inSpace,
-  link,
-  titledAt,
-} from "../../lib/tools.ts";
+import { answer, author, change, type In, inSpace, link, titledAt } from "../../lib/tools.ts";
 import { fold } from "../../lib/text.ts";
 import { create } from "../../lib/write.ts";
 
@@ -18,7 +9,7 @@ export default tool({
   offer: inSpace,
   description: "Make a new document in this space (title and text), or, naming one with " +
     "document, replace its whole text (and title, if given). To change part of one, prefer " +
-    "edit_document or append_document: they keep what others wrote. Markdown." + ELSEWHERE,
+    "edit_document or append_document: they keep what others wrote. Markdown.",
   // Limits written out: TITLE and 4 × LIMIT (tests/documents/limits.test.ts keeps them alike).
   run: async ({ title, text, document, in: there }: {
     in?: In;
@@ -49,7 +40,7 @@ export default tool({
     const name = title?.trim();
     if (!name) return "A new document needs a title.";
     const made = await create(ctx, where.in, name, text, author(ctx), async (tx) => {
-      const taken = (await titledAt(ctx, tx.db, where.in))
+      const taken = (await titledAt(tx.db, where.in))
         .find((d) => fold(d.title) === fold(name));
       return taken &&
         `There's a document called that here already: ${link(taken)} (id ` +

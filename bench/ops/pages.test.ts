@@ -66,7 +66,7 @@ import { env, test } from "../../testing/mod.ts";
 import { documents, workflows } from "../../packages/work/mod.ts";
 import type { Card, Workflow } from "../../packages/work/contract.ts";
 import { cardReads } from "../../packages/work/features/workflows/lib/cards.ts";
-import { listedAt } from "../../features/spaces/contract.ts";
+import { seenIn } from "../../features/spaces/contract.ts";
 import { ana, start } from "./app.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
@@ -216,7 +216,7 @@ const charged = (url: string, days: number) =>
 const cards = (item: { _id: string; from: string }, ctx: ViewContext) => {
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id }).value;
   return workflow &&
-    cardReads(workflow, listedAt(item.from)).map((r) =>
+    cardReads(workflow, { in: seenIn(item.from) }).map((r) =>
       ctx.db.collection<Card>("card").find(r.filter, r.options).value?.length
     );
 };

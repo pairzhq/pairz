@@ -71,7 +71,7 @@ const app = defineFeature({
         <ul>
           {things.map((t) => (
             <li key={t._id} id={t._id}>
-              {t._id}: <SeenTag ctx={ctx} value={t.in} here={String(ctx.hints.in)} />
+              {t._id}: <SeenTag value={t.in} here={String(ctx.hints.in)} />
             </li>
           ))}
         </ul>
@@ -270,7 +270,6 @@ test("someone shows it where they may, and says nothing for all spaces", async (
       const [who, on, id, said] of [
         ["bob", "gear", "alpha", "Alpha"],
         ["bob", "thing", "org", "All spaces"],
-        ["gus", "thing", "alpha", "Alpha"],
       ]
     ) {
       await at(rt, who, "/", () => {
@@ -278,6 +277,10 @@ test("someone shows it where they may, and says nothing for all spaces", async (
         assertEquals(all(".seen-by-text"), [`Seen by:${said}`]);
       }, view("app.thing", { on, id }));
     }
+    // A guest in one space: nothing says there are others.
+    await at(rt, "gus", "/", () => {
+      assertEquals(all(".seen-by, .seen-by-text, .seen-tag"), []);
+    }, view("app.thing", { on: "thing", id: "alpha" }));
   } finally {
     await rt.close();
   }

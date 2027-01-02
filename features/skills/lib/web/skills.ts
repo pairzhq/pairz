@@ -9,7 +9,7 @@
 import { LIMITS, pathProblem, SKILL_MD } from "../check.ts";
 import { parseSkillMd, type SkillMd } from "../skill-md.ts";
 import type { Shown } from "../skills.ts";
-import { placePath, type Seen } from "../../../spaces/contract.ts";
+import { type Around, mayIn, placePath, type Seen } from "../../../spaces/contract.ts";
 
 /** A skill's page, where the person is (`in`); `edit`, open to change it. */
 export const skillPath = (id: string, space?: string, edit = false) => {
@@ -23,19 +23,9 @@ export const skillPath = (id: string, space?: string, edit = false) => {
 /** A place's Skills tab: a space's, or the org's (`*`). */
 export const skillsTab = (place: string) => placePath(place, "skills");
 
-/** A space, as the front end reads it, with what the person may do there. */
-export type Place = { _id: string; name: string; kind: string; can?: string[]; archived?: string };
-
-/** What a space is called where it shows: yours is "Personal". */
-export const placeName = (p: Pick<Place, "name" | "kind">) =>
-  p.kind === "personal" ? "Personal" : p.name;
-
-/** Whether the person manages a space that's in use. */
-export const manages = (place?: Place) => !!place?.can?.includes("manage") && !place.archived;
-
 /** Whether what has this list is theirs to change: they manage every space on it, or run the org. */
-export const theirs = (list: Seen, places: Place[], runs: boolean) =>
-  runs || list.every((space) => manages(places.find((place) => place._id === space)));
+export const theirs = (list: Seen, around: Around) =>
+  around.all || list.every((one) => mayIn(around.places.find((p) => p._id === one), "manage"));
 
 /** Text as it's matched: any case, any accents. */
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

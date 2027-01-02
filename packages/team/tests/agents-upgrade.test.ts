@@ -4,6 +4,7 @@
  * gone, everyone meeting the same agents but where that's said below; the same again when it runs
  * twice; and back, as rc.134 reads it.
  */
+import { readFileSync } from "node:fs";
 import { assertEquals } from "@std/assert";
 import {
   type Actor,
@@ -13,14 +14,13 @@ import {
   type Feature,
   type Runtime,
   type Store,
-  unshape,
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
-import { postgresPool, postgresStore } from "pairz/stores/postgres";
+import { postgresStore } from "pairz/stores/postgres";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models from "pairz/features/models";
 import { type Agent, chat, type Team } from "pairz/features/chat";
-import { seated, spaces } from "pairz/features/spaces";
+import { goBack, spaces } from "pairz/features/spaces";
 import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { team } from "../features/team/mod.ts";
@@ -29,7 +29,7 @@ import { tempFile, test } from "pairz/testing";
 type Met = { here: string[]; default: string[] };
 const KEPT: Record<"space" | "member" | "agent", Doc[]> & {
   met: Record<string, Met | string[]>;
-} = JSON.parse(await Deno.readTextFile(new URL("./rc134.json", import.meta.url)));
+} = JSON.parse(readFileSync(new URL("./rc134.json", import.meta.url), "utf8"));
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const ana = person("ana");
@@ -80,6 +80,7 @@ const open = (store: Store, { old = false, more = [] as Feature[] } = {}) =>
       ...more,
     ],
   });
+const features = [models, chat, spaces, identity, contacts, team, app];
 
 /** What rc.134 stored, in a store with something on its record. */
 async function kept(
@@ -168,7 +169,7 @@ for (
     }],
     ["pglite", () => {
       const url = `file://${tempFile()}`;
-      return async () => await postgresStore({ pool: await postgresPool({ url }) });
+      return async () => await postgresStore({ url });
     }],
   ] as const
 ) {
@@ -226,9 +227,7 @@ for (
     await kept(again);
     await (await open(await again())).close();
     let store = await again();
-    const { epoch } = await store.open();
-    await seated(store, epoch, resources);
-    await unshape(store, epoch, team.reshapes!);
+    await goBack(store, features);
     // Who only read there, or was there for a time, has no place; the org's are in the space put
     // away since too; the rest is as it was.
     const was = (KEPT.member as (Doc & { member: string; role: string; until?: string })[])

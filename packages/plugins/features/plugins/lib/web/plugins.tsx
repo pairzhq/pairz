@@ -74,11 +74,11 @@ type Ctx = ViewContext<ReactNode>;
 
 /** A space's plugins (or every space's, `*`), or (with `item`) one of them. */
 export function Plugins(
-  { ctx, space, picked, item, records, compact }: {
+  { ctx, space, from, item, records, compact }: {
     ctx: Ctx;
     space: string;
-    /** On the org's page, the space whose are listed: all of them, unless one's picked. */
-    picked?: string;
+    /** Whose are listed: the place's, or, on the org's page, a space's. */
+    from: string;
     item?: string;
     /** The install records there, live. */
     records?: Install[];
@@ -93,7 +93,7 @@ export function Plugins(
         ? <ImportScreen key={item} call={ctx.call} id={importIn(item)!} />
         : item
         ? <Opened key={item} ctx={ctx} place={space} {...namedBy(space, item)} stamp={stamp} />
-        : <All ctx={ctx} page={space} space={picked ?? space} stamp={stamp} />}
+        : <All ctx={ctx} page={space} space={from} stamp={stamp} />}
     </div>
   );
 }
@@ -123,7 +123,7 @@ function All(
   return answer
     ? (
       <>
-        <PluginList ctx={ctx} plugins={answer.plugins} page={page} space={space} />
+        <PluginList plugins={answer.plugins} page={page} space={space} />
         <Brought call={call} space={space} />
       </>
     )
@@ -132,8 +132,7 @@ function All(
 
 /** The list, as it's drawn. */
 export function PluginList(
-  { ctx, plugins, page, space = page }: {
-    ctx: Ctx;
+  { plugins, page, space = page }: {
     plugins: Listed[];
     /** The page it's on, and the space whose they are, when the org's has one picked. */
     page: string;
@@ -183,7 +182,7 @@ export function PluginList(
                       : null}
                     <span className="plugins-meta">
                       <StateBadge state={one.state} />
-                      {one.in ? <SeenTag ctx={ctx} value={one.in} here={space} /> : null}
+                      {one.in ? <SeenTag value={one.in} here={space} /> : null}
                       {one.outside ? <Badge tone="neutral">{say("outside")}</Badge> : null}
                       <span>{counted(one.adds)}</span>
                       {one.charges ? <span>{say("hasPrices")}</span> : null}
@@ -307,10 +306,9 @@ export function InstallDialog(
   },
 ): ReactNode {
   const [running, setRunning] = useState(false);
-  // All spaces, to start from, less those that have one of their own.
-  const [list, setList] = useState<Seen | undefined>(
-    shown.taken && [ALL, OUT, ...shown.taken.map((space) => `${OUT}${space}`)],
-  );
+  const [list, setList] = useState<Seen>();
+  const forAll = shown.where.includes("org");
+  const forSome = shown.where.includes("space");
   const { adds, reaches, charges, title: name } = shown;
   const parts = counted({
     agents: adds.agents.length,
@@ -341,6 +339,13 @@ export function InstallDialog(
               {...(list ? { value: list } : {})}
               onChange={setList}
               guests={say("seenGuests")}
+              {...(forAll && forSome ? {} : { which: forAll ? "all" : "some" })}
+              {
+                // Less those that have one of their own.
+                ...(shown.taken
+                  ? { start: [ALL, OUT, ...shown.taken.map((space) => `${OUT}${space}`)] }
+                  : {})
+              }
             />
           )
           : null}

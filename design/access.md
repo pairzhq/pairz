@@ -253,9 +253,13 @@ The access feature's first part, `spaces` (`features/spaces`):
   on, each with the verbs the roles along the path allow (`viewer` read, `editor` +write, `manager`
   +manage; more in the `roles` resource). An agent acting for someone (`actor.for`) reaches what
   both reach.
-- **Rules:** collections listed in the `shared` resource keep to reach (their documents' `in`, or
-  another field); a document shared on its own (a member `on` its collection) is reached through its
-  own members. A query naming a space it reaches goes to the store unchanged.
+- **Rules** (`features/spaces/lib/rules.ts`): collections listed in the `shared` resource keep to
+  reach. One that says who sees each of its documents (`in`, a list) goes by two filters
+  (`lib/standing.ts`): **somewhere**, read where a space they're in sees it and worked on where they
+  may write in one; and **everywhere**, made, taken away and shown to others by who may in every
+  space on its list. What's part of one says its place, and follows it. A document shared on its own
+  (a member `on` its collection) is reached through its own members. A query naming a space it
+  reaches goes to the store unchanged.
 - **Actions:** `space.create`, `space.personal`, `member.set`, `member.remove` (managers only).
 - **Invitations:** people join a shared space by accepting an invitation to the email they signed in
   with (`invitation.send` by its managers, `invitation.accept`, `invitation.decline`, which its

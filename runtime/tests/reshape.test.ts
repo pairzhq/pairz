@@ -3,7 +3,7 @@
  * what this one reads as the owner starts, before its upgrades, a page at a
  * time, once per store, with nothing on the record; `unshape` puts them back.
  */
-import { assertEquals } from "@std/assert";
+import { assert, assertEquals } from "@std/assert";
 import {
   createRuntime,
   defineAction,
@@ -16,7 +16,7 @@ import {
 import { type Reshape, unshape } from "../reshape.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
-import { postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
+import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { tempFile, test } from "../../testing/mod.ts";
 
 const text = { type: "string" } as const;
@@ -90,8 +90,8 @@ const stores: [string, () => Promise<() => Promise<Store>>][] = [
     return async () => await sqliteStore({ path });
   }],
   ["PostgreSQL", async () => {
-    const pool = await postgresPool({ url: ":memory:" });
-    return async () => await postgresStore({ pool, schema: "app" });
+    const url = `file://${await tempFile()}`;
+    return async () => await postgresStore({ url });
   }],
 ];
 
@@ -104,8 +104,11 @@ for (const [name, make] of stores) {
     await runtime.call("note.add", { notes, pads: [{ _id: "p1", name: "Plans" }] });
     await runtime.close();
 
-    runtime = await createRuntime({ store: await open(), features: [after] });
+    let told = 0;
+    const upgrading = () => void told++;
+    runtime = await createRuntime({ store: await open(), features: [after], upgrading });
     await runtime.idle();
+    assert(told > 0, "whoever opens it hears that it takes longer");
     const read = (collection: string, filter: Filter = {}) =>
       runtime.call<Doc[]>("note.read", { from: collection, filter });
     assertEquals((await read("note", { in: "alpha" })).length, 2_500);

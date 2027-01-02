@@ -167,7 +167,6 @@ export default `
 .computer-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 13.5px; }
 .computer-facts > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .computer-facts code { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.computer-rename { display: block; max-width: 420px; }
 .computer-forget-text { margin: 0 0 12px; line-height: 1.55; }
 .computer-forget-text code { font-size: .92em; }
 
@@ -562,8 +561,6 @@ a.preview-url:hover { text-decoration: underline; text-underline-offset: 3px; }
 .env-form-options { display: grid; gap: 12px; padding: 12px 14px; border: 1px solid var(--border);
   border-radius: var(--radius-lg); background: color-mix(in oklab, var(--muted) 40%, var(--popover)); }
 .env-form-options .pairz-checkbox > span { display: grid; gap: 1px; }
-.env-form-spaces { display: grid; gap: 8px; }
-.env-form-spaces > p { display: grid; gap: 1px; margin: 0; }
 .env-form-option { font-size: 14px; font-weight: 580; }
 .env-form-option-note { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.45; }
 .env-form-limit { margin-top: -4px; }

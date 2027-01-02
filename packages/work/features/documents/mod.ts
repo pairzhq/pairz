@@ -79,8 +79,19 @@ export const documents: Feature = defineFeature({
         "type": "object",
         "properties": {
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "text": {
             "type": "string",
@@ -481,7 +492,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them), or *, all of them."
+              "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
             },
             "text": {
               "type": "string",
@@ -508,7 +519,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them), or *, all of them."
+              "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
             },
             "new": {
               "type": "string",
@@ -535,7 +546,7 @@ export const documents: Feature = defineFeature({
           "properties": {
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them), or *, all of them."
+              "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
             },
             "latest": {
               "type": "integer",
@@ -558,7 +569,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them), or *, all of them."
+              "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
             },
             "version": {
               "type": "integer",
@@ -583,7 +594,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them), or *, all of them."
+              "description": "Another space you can work in, by its id (your context lists them), or * for what all spaces see."
             },
             "text": {
               "type": "string",

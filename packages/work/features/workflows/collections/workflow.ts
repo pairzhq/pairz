@@ -6,7 +6,7 @@
  */
 import { defineCollection, people } from "pairz";
 import { rightsTo, type Seen } from "pairz/features/spaces/contract";
-import type { Stage } from "../contract.ts";
+import type { NamedSpace, Stage } from "../contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
 // reads a workflow as the contract's `Workflow`.
@@ -51,6 +51,19 @@ export default defineCollection<WorkflowFields>({
       },
       run: (_workflows, { lists }: { lists: Seen[] }, ctx) =>
         Promise.all(lists.map((list) => rightsTo(ctx, list))),
+    },
+    /** The spaces that see each of these workflows, by name, for who sees its every card alone. */
+    spaces: {
+      description: "The spaces that see workflows, by name, for who sees their every card",
+      allow: people,
+      input: {
+        type: "object",
+        properties: { workflows: { type: "array", items: { type: "string" } } },
+        required: ["workflows"],
+        additionalProperties: false,
+      },
+      run: (_workflows, asked: { workflows: string[] }, ctx) =>
+        ctx.call<Record<string, NamedSpace[]>>("workflow.spaces", asked),
     },
   },
 });

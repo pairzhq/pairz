@@ -12,7 +12,7 @@
  * message is on the record.
  */
 import { defineAction, grant, type Json } from "../../../runtime/mod.ts";
-import { mustSee } from "../../spaces/contract.ts";
+import { must } from "../../spaces/contract.ts";
 
 // The thread as it starts; `in`, its conversation's place.
 type Hung = {
@@ -28,7 +28,7 @@ export default defineAction({
   run: async (ctx, input: { thread: Hung; reply?: string }) => {
     const { in: place, ...thread } = input.thread;
     if (place) {
-      await mustSee(ctx, "write", place, "You can read this conversation, not write in it.");
+      await must(ctx, "write", place, "You can read this conversation, not write in it.");
     }
     const writer = ctx.as(grant("chat.thread"));
     await writer.db.collection("thread").insertOne({

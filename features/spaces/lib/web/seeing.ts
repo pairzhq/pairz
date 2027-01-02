@@ -7,12 +7,24 @@
  * The names come from one View (`seen.spaces`), read once for every label on the page
  * (`useSeeing`), so a list of a hundred rows reads no more than one.
  */
+import { useMemo } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { useSharedOutput } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
 import type { Seeing } from "../../collections/space.ts";
 import { namesIn } from "../names.ts";
-import { ALL, GUESTS, only, OUT, type Seen, sees, spacesOn, tidy, without } from "../seen.ts";
+import {
+  ALL,
+  GUESTS,
+  isPersonal,
+  only,
+  outOf,
+  type Seen,
+  sees,
+  spacesOn,
+  tidy,
+  without,
+} from "../seen.ts";
 import { bySpace, listed, ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -38,9 +50,49 @@ export const seenSpacesView = (_: unknown, ctx: ViewContext<unknown>): Spaces | 
   };
 };
 
-/** The spaces to say who sees things by; none until they're read. */
-export const useSeeing = (): Spaces | undefined =>
-  useSharedOutput("seen.spaces") as Spaces | undefined;
+/** Spaces its reader isn't in that they're told the names of all the same, by what's shown. */
+export type Told = { _id: string; name: string }[];
+
+/** The spaces to say who sees things by, with those it's told (`told`); none until they're read. */
+export function useSeeing(told: Told = []): Spaces | undefined {
+  const known = useSharedOutput("seen.spaces") as Spaces | undefined;
+  const key = told.map((space) => `${space._id} ${space.name}`).join("\n");
+  return useMemo(() => {
+    const more = told.filter(({ _id }) => known && !known.spaces.some((one) => one._id === _id));
+    return known && more.length
+      ? {
+        ...known,
+        spaces: [
+          ...known.spaces,
+          ...more.map(({ _id, name }) => ({
+            _id,
+            name,
+            kind: "shared",
+            can: [],
+            called: name,
+            mine: false,
+          })),
+        ].sort((a, b) =>
+          Number(b.kind === "personal") - Number(a.kind === "personal") ||
+          a.called.localeCompare(b.called, undefined, { sensitivity: "base" })
+        ),
+      }
+      : known;
+  }, [known, key]);
+}
+
+/**
+ * Whether there's nobody else to show something to, and so nothing to say of who sees it: its org
+ * has one shared space, which does (or all do). In a Personal space, there's that one to show it to.
+ */
+export const alone = (list: Seen, known: Spaces): boolean =>
+  !known.several && !!list.length && !list.some(isPersonal);
+
+/** The same, for what's around a control (its heading, its field): until it's known, so it is. */
+export function useAlone(list: Seen): boolean {
+  const known = useSeeing();
+  return !known || alone(list, known);
+}
 
 /** Spaces of a list by name, in the order they're listed, and how many its reader can't see. */
 function namesOn(ids: string[], known: Spaces): { names: string[]; unseen: number } {
@@ -48,10 +100,6 @@ function namesOn(ids: string[], known: Spaces): { names: string[]; unseen: numbe
   const names = known.spaces.filter((space) => on.has(space._id)).map((space) => space.called);
   return { names, unseen: on.size - names.length };
 }
-
-/** The spaces a list leaves out of all of them. */
-export const outOf = (list: Seen): string[] =>
-  list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1));
 
 /**
  * Who a list says sees it, in a few words: `short` names two at most, `full` every one. A space

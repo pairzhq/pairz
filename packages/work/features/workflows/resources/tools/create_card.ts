@@ -9,7 +9,6 @@ import { cardNamed, onWorkflow } from "../../lib/said.ts";
 import {
   clears,
   columnNamed,
-  ELSEWHERE,
   type In,
   inSpace,
   seenSaid,
@@ -30,11 +29,12 @@ type Label = string;
 export default tool({
   code: true,
   offer: inSpace,
-  description: "Add a card to a workflow in this space: one real outcome, with its owner " +
-    "(assignee), what done looks like and any blocker in its description, and an honest " +
-    "column. The workflow is the space's first unless you name one; the column, its first. The " +
-    "card is this space's, unless the workflow's other spaces have a part in it: say them in for. " +
-    "read_workflow says which fields of its own the workflow has." + ELSEWHERE,
+  description:
+    "Add a card to a workflow in this space (its first, unless you name one): one real " +
+    "outcome, with its owner, what done looks like and any blocker in its description, and " +
+    "an honest column (the first, unless you say). It's this space's, unless others that see " +
+    "the workflow have a part in it: say them in for. read_workflow says which fields of its " +
+    "own the workflow has.",
   run: async (input: {
     in?: In;
     /**
@@ -42,22 +42,22 @@ export default tool({
      * @maxLength 300
      */
     title: string;
-    /** The workflow's name or id. */
+    /** Its name or id. */
     workflow?: string;
-    /** The spaces it's for, by name or id, or all, among those that see the workflow. */
+    /** The spaces it's for, by name or id, or all. */
     for?: string[];
-    /** The column's name or id. */
+    /** Its name or id. */
     column?: string;
-    /** Markdown: the outcome, how we'll know it's done, any blocker. */
+    /** Markdown. */
     description?: string;
-    /** Who owns it: me (you), an agent's name, or a person's name or email. */
+    /** me (you), an agent's name, or a person's name or email. */
     assignee?: string;
     labels?: Label[];
     /** YYYY-MM-DD */
     due?: string;
-    /** The workflow's own fields, by name, a choice by its option's, a card by its title or id: {"Pages": 12, "Size": "Small", "Needs": ["Saved cards"]}. */
+    /** By name; a choice by its option's, a card by its title or id: {"Pages": 12, "Size": "Small", "Needs": ["Saved cards"]}. */
     fields?: Values;
-    /** Where in the column (by default the bottom, or a finished column's top). */
+    /** By default the bottom, or a finished column's top. */
     at?: "top" | "bottom";
   }, ctx) => {
     const where = await workIn(ctx, input.in, "write");
