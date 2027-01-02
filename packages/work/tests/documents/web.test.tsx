@@ -22,7 +22,7 @@ function ctxOf(
   hints: Record<string, unknown> = {},
 ): ViewContext<ReactNode> {
   const found = (name: string, id: string) =>
-    name === "document" ? docs[id] ?? null : name === "thread" ? { _id: id, in: "launch" } : null;
+    name === "document" ? docs[id] ?? null : name === "thread" ? { _id: id, in: ["launch"] } : null;
   return {
     db: {
       collection: (name: string) => ({

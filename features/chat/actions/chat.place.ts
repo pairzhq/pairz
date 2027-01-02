@@ -34,10 +34,10 @@ import { isSubthread, placeIn } from "../lib/chat-of.ts";
 import { notesOf, subthreadsOf } from "../lib/notes.ts";
 
 /** How many messages a commit rewrites; files, which carry their content, fewer. */
-const PAGE = 500;
+const PAGE = 2_000;
 const FILES = 25;
 /** How long a call goes on before a timer takes it on, and how long after a commit one would. */
-const SPELL = 10_000;
+const SPELL = 3_000;
 const RESUME = 60_000;
 
 const refused = (message: string, code = "invalid") => failure(code, message, { public: true });
@@ -119,22 +119,28 @@ async function goesOn(ctx: Context, id: string): Promise<void> {
     whole: whole._id,
     hanging: await subthreadsOf(ctx, whole._id),
   })));
-  /** One commit: what changes, and how far it got. */
-  const step = (
+  /** One commit: what changes, and how far it got. Whether a timer goes on from here. */
+  const step = async (
     write: (tx: Parameters<Parameters<Context["transaction"]>[0]>[0]) => unknown,
     n: number,
     at: { thread: string; after?: string },
-  ) =>
-    ctx.transaction(async (tx) => {
+  ): Promise<boolean> => {
+    const over = Date.now() > until;
+    await ctx.transaction(async (tx) => {
       await write(tx);
       await tx.db.collection("thread").updateOne({ _id: id }, {
         $inc: { "showing.done": n },
         $set: { "showing.at": at },
       });
-      tx.schedule("chat.place", { id }, later(id, Date.now() > until ? 0 : RESUME));
+      tx.schedule("chat.place", { id }, later(id, over ? 0 : RESUME));
     });
+    return over;
+  };
   const from = root.showing.at;
-  let reached = !from;
+  // (Where it got to may be gone since: from the start, then, over what's left.)
+  let reached = !places.some(({ whole, hanging }) =>
+    [whole, ...hanging].includes(from?.thread ?? "")
+  );
   for (const { place, whole, hanging } of places) {
     // A subthread that says the conversation is read by its list, whatever its messages say still;
     // one that says a space, by what they say: so the first goes ahead of them, the other after.
@@ -158,25 +164,25 @@ async function goesOn(ctx: Context, id: string): Promise<void> {
         if (!page.length) break;
         after = page.at(-1)!.at;
         const ids = page.map((m) => m._id);
-        await step(
+        const over = await step(
           (tx) =>
             tx.db.collection("message").updateMany({ _id: { $in: ids } }, { $set: { in: place } }),
           ids.length,
           { thread, after },
         );
-        if (Date.now() > until) return;
+        if (over) return;
       }
       for (;;) {
         const page = await files.find(rest, { limit: FILES, projection: { _id: 1 } });
         if (!page.length) break;
         const ids = page.map((f) => f._id);
-        await step(
+        const over = await step(
           (tx) =>
             tx.db.collection("file").updateMany({ _id: { $in: ids } }, { $set: { in: place } }),
           0,
           { thread, after },
         );
-        if (Date.now() > until) return;
+        if (over) return;
       }
       await says(!first);
     }
