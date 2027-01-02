@@ -48,14 +48,14 @@ for (const [kind, place] of Object.entries(stores)) {
     const open = place();
     const store = await open();
     const base = [models, chat, spaces, identity];
-    const old = { ...workflows, upgrades: [] };
+    const old = { ...workflows, upgrades: [], reshapes: {} };
     await (await createRuntime({ store, features: [...base, old, app] })).call(
       "test.workflows",
       {},
     );
     const { epoch } = await store.open();
     await store.transaction(epoch, async (tx) => {
-      await tx.insert("workflow", [{
+      await tx.insert("board", [{
         _id: "plan",
         in: "lab",
         name: "Plan",

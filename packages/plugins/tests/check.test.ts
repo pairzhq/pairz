@@ -509,3 +509,26 @@ test("the ids a workflow makes of names, as a plugin's prices say them", () => {
   ]);
   assertEquals(idsOf(["✨", "constructor"], "field"), ["field", "constructor-2"]);
 });
+
+test("a plugin made when workflows went by board is told what to write, everywhere it says it", () => {
+  const { workflows, ...manifest } = MANIFEST;
+  const asBefore = (text: string) =>
+    text.replaceAll("{{workflow.", "{{board.").replaceAll("doc.workflow", "doc.board")
+      .replaceAll("read_workflow", "read_board");
+  const old = pluginOf({
+    ...FILES,
+    "plugin.json": asBefore(JSON.stringify({ ...manifest, boards: workflows })),
+    "agents/reader.md": asBefore(FILES["agents/reader.md"]),
+  });
+  const none = "nothing in the plugin is called {{board.jobs}}";
+  assertEquals(said(check(old, app)).slice(0, 6), [
+    "plugin.json: boards: it's called `workflows` now: `{{workflow.<key>}}` is one's id, and " +
+    "`doc.workflow` a card's",
+    `plugin.json: routines[0].schedule.where["doc.board"]: ${none}`,
+    `plugin.json: prices[0].where["doc.board"]: ${none}`,
+    `agents/reader.md: ${none}`,
+    'agents/reader.md: this app has no tool "read_board"',
+    'plugin.json: routines[0].schedule.where: say which workflow: "doc.workflow": ' +
+    '"{{workflow.<key>}}"',
+  ]);
+});

@@ -22,7 +22,9 @@ export default defineAction({
     });
     for (const { _id, columns } of old) {
       await workflows.updateOne({ _id }, {
-        $set: { columns: columns.map((c) => ({ ...c, stage: stageFrom(c.name, c.id) })) },
+        $set: {
+          columns: columns.map((c) => ({ ...c, stage: c.stage ?? stageFrom(c.name, c.id) })),
+        },
       });
     }
     if (old.length) {

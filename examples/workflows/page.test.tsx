@@ -27,6 +27,7 @@ async function onPage(
   workflow: string,
   query: Record<string, string>,
   run: () => Promise<void>,
+  kind = "workflow",
 ) {
   const window = new Window();
   Object.assign(window.HTMLElement.prototype, {
@@ -56,7 +57,7 @@ async function onPage(
   );
   try {
     await act(() =>
-      root.render(<LazyView kind="workflow" item={{ _id: workflow }} hints={{ query }} />)
+      root.render(<LazyView kind={kind} item={{ _id: workflow }} hints={{ query }} />)
     );
     await run();
   } finally {
@@ -196,6 +197,35 @@ test("a finished card carried to a place, or sent to the top or bottom, lands wh
       await lands([one, four, three, two]);
     });
   } finally {
+    await rt.close();
+  }
+});
+
+test("an address from before workflows had their name leads to the workflow's page", async () => {
+  const rt = await start(stores.memory, [web]);
+  const was = Object.getOwnPropertyDescriptor(globalThis, "location");
+  const went: string[] = [];
+  const location = { replace: (path: string) => void went.push(path) };
+  Object.defineProperty(globalThis, "location", { configurable: true, value: location });
+  try {
+    await onPage(
+      rt,
+      "88bb76a8156a",
+      {},
+      () => until(() => went, ["/workflow/88bb76a8156a"]),
+      "board",
+    );
+    went.length = 0;
+    await onPage(
+      rt,
+      "88bb76a8156a",
+      { card: "295b30f68a9f", in: "lab" },
+      () => until(() => went, ["/workflow/88bb76a8156a?in=lab&card=295b30f68a9f"]),
+      "board",
+    );
+  } finally {
+    if (was) Object.defineProperty(globalThis, "location", was);
+    else Reflect.deleteProperty(globalThis, "location");
     await rt.close();
   }
 });
