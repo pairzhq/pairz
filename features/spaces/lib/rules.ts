@@ -152,6 +152,9 @@ async function sight(
     }),
   );
   const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
+  // What all spaces see but these, or one of these, isn't what everyone here sees.
+  const hidden = on("in", list.includes(ORG) ? { $ne: OUT } : { $nin: list.map(without) });
+  const there = every([...each.map((keys) => on("in", { $in: keys })), hidden]);
   if (verb === "write") {
     // It works on what names where it is. What all spaces see shows to more: its person says yes
     // first (`approved`), as they do of anything it would show further.
@@ -166,13 +169,9 @@ async function sight(
     const may = reach.get(at)?.can.has("write") ? [at] : [];
     return {
       places: may,
-      listed: may.length ? every(each.map((keys) => on("in", { $in: keys }))) : on("in", NOTHING),
+      listed: may.length ? there : on("in", NOTHING),
     };
   }
-  // Nothing says who's left out to those it isn't said of: only what leaves nobody out, or
-  // not the one space it's in.
-  const hidden = on("in", { $ne: list.length === 1 && list[0] !== ORG ? without(list[0]) : OUT });
-  const there = every([...each.map((keys) => on("in", { $in: keys })), hidden]);
   return {
     places: [...new Set([...all, ...own, at])],
     listed: own.length ? { $or: [there, on("in", { $in: own })] } : there,
@@ -184,15 +183,33 @@ const approvedAt = (actor: Actor, place: string) =>
   Array.isArray(actor.approved) && actor.approved.includes(place);
 
 /**
- * Whose list an actor may make, take away or change: those naming only spaces where they may
- * (`may`); what all spaces see, only who runs the org.
+ * Whose list an actor may make, take away or change: one naming only spaces where they may, and
+ * what all spaces see, only who runs the org (true: anything). Work where several spaces see it:
+ * as the person it's for may in each of them. An agent never manages.
  */
-function whole(actor: Actor, reach: Reach, verb: Verb, runs: boolean): Filter | true {
-  if (reach.get(ORG)?.can.has("manage") && !narrows(actor)) return true;
-  const may = [
-    ...where(reach, verb).filter((key) => key !== ORG && key !== GUESTS),
-    ...(runs ? [ORG, GUESTS] : []),
-  ];
+async function whole(
+  actor: Actor,
+  reach: Reach,
+  verb: Verb,
+  ctx: ReadContext,
+): Promise<Filter | true> {
+  if (!narrows(actor)) {
+    if (reach.get(ORG)?.can.has("manage")) return true;
+  } else if (verb === "manage" && actor.kind === "agent") return on("in", NOTHING);
+  const own = (key: string) => key !== ORG && key !== GUESTS;
+  const may = where(reach, verb).filter(own);
+  const at = narrows(actor) ? whereOf(actor) : undefined;
+  if (at !== undefined) {
+    const principal = { ...(principalOf(actor) ?? actor), in: undefined } as Actor;
+    const theirs = await reachOf(principal, ctx);
+    const list = await listOf(at, ctx);
+    const named = list.filter((one) => own(one) && !one.startsWith(OUT));
+    if (list.length > 1 && named.every((one) => theirs.get(one)?.can.has(verb))) {
+      may.push(...named);
+    }
+    const all = list.includes(ORG) || approvedAt(actor, ORG);
+    if (all && theirs.get(ORG)?.can.has("manage")) may.push(ORG, GUESTS);
+  }
   return on("in", { $in: may, $not: { $elemMatch: { $nin: may } } });
 }
 
@@ -447,23 +464,26 @@ async function listed(
   // Made, taken away, moved, or only for its managers to change: the whole list counts.
   const strict = access === "write" &&
     (kind === "insert" || kind === "delete" || write === "manage" || !!moves);
-  const runs = access === "write" && !!(await reachOf(
-    { ...(principalOf(actor) ?? actor), in: undefined } as Actor,
-    ctx,
-  )).get(ORG)?.can.has("manage") &&
-    (!narrows(actor) || !!reach.get(ORG)?.can.has("write") || approvedAt(actor, ORG));
   const seen = verb === "manage"
     ? { places: where(reach, "manage"), listed: on("in", NOTHING) }
     : await sight(actor, reach, verb === "read" ? "read" : "write", used, ctx);
-  const rule = strict && !isPart ? whole(actor, reach, verb, runs) : seen.listed;
-  if (rule === true) return limited(true);
+  const may = strict ? await whole(actor, reach, verb, ctx) : true;
+  // Taken away or shown to others: what it works on, where it is.
+  const rule = isPart || may === true && strict
+    ? may
+    : !strict
+    ? seen.listed
+    : kind === "insert" || verb === "manage"
+    ? may
+    : every([may as Filter, seen.listed]);
+  if (rule === true && !isPart) return limited(true);
   const mine: Filter[] = [];
   if (isPart) {
-    const wholes = verb === "manage" ? whole(actor, reach, verb, runs) : seen.listed;
+    const wholes = verb === "manage" ? may : seen.listed;
     const places = [...seen.places, ...await severalOf(of, ids, wholes, ctx)];
     if (places.length) mine.push(on("in", { $in: [...new Set(places)] }));
   } else {
-    mine.push(rule);
+    mine.push(rule as Filter);
     // A thread of a channel several spaces see says the channel.
     const keys = of === CHAT ? await severalOf(of, ids, seen.listed, ctx) : [];
     if (keys.length) mine.push(on("in", { $in: keys }));
@@ -472,7 +492,7 @@ async function listed(
   // it lives, so nothing written as one of them lands elsewhere.
   for (const [id, home] of held_) {
     if (home === `${of}:${id}`) {
-      if (!isPart) mine.push({ _id: id });
+      if (!isPart && !strict) mine.push({ _id: id });
       continue;
     }
     mine.push({ [key]: id, in: home });
