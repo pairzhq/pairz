@@ -33,6 +33,10 @@ const AT_ONCE = 8;
 const WAITING = 2;
 /** The most messages given their lines at once: a long backlog is read and written in these. */
 const PAGE = 64;
+/** How many of a thread's latest are read at once, for what's whole: which they are, not what. */
+const LATEST = 200;
+/** How many messages are weighed from one read: they're read whole. */
+const WEIGHED = 16;
 /** How many of a tree's newest are looked at for one that came late: steps come one at a time. */
 const LATE = 8;
 
@@ -296,6 +300,9 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
   await ended(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
+/** Oldest first; those of one moment as they came, which is how a read newest first has them too. */
+const inOrder = (read: Message[]) => read.toSorted((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+
 /** A message in the tail: what it costs a prompt, and whether it's an agent's step. */
 type Whole = { id: string; at: string; step: boolean; weight: number };
 
@@ -380,26 +387,43 @@ async function pass(
   // What's whole now: what the thread has from where the tail starts, which of them they are.
   const from = state.tailAt[0] ?? m.at;
   const which = { sort: { at: 1 }, projection: { at: 1, from: 1, private: 1 } } as const;
-  const came = await system.find({ thread, at: { $gte: from } }, which);
+  // Newest first, some at a time: PostgreSQL finds the latest few through their index, where it
+  // would go through the whole conversation for all since a time.
+  const read = new Map<string, Message>();
+  for (let [limit, until] = [LATEST, ""]; limit;) {
+    const at = { $gte: from, ...(until ? { $lte: until } : {}) };
+    const some = await system.find({ thread, at }, { ...which, sort: { at: -1 }, limit });
+    for (const one of some) read.set(one._id, one);
+    // A page of one moment: a longer one gets past it.
+    if (some.length < limit) limit = 0;
+    else if (some.at(-1)!.at === until) limit *= 2;
+    else until = some.at(-1)!.at;
+  }
+  const came = inOrder([...read.values()]);
   if (!came.length) return;
   const weights = new Map((state.tailIds ?? []).map((id, i) => [id, state.tail[i]]));
+  const isNew = came.some((one) => !weights.has(one._id));
   let tail: Whole[] = [];
   // From the newest back, until there's more than a prompt takes: what's older isn't read.
   let older = came.length;
   for (let shares = 0, sum = 0; older && (sum <= max * WAITING || shares <= KEPT); older--) {
     const { _id: id, at, private: own } = came[older - 1];
     const step = own === true;
-    let weight = weights.get(id);
-    if (weight === undefined) {
-      const whole = await system.findOne({ _id: id });
-      weight = whole ? await weightOf(step ? ctx.as() : ctx, whole) : 0;
+    if (!weights.has(id)) {
+      // It and the ones before it that aren't weighed either, a few at once.
+      const next = came.slice(0, older).filter((one) => !weights.has(one._id)).slice(-WEIGHED);
+      const whole = await system.find({ _id: { $in: next.map((one) => one._id) } });
+      for (const one of next) weights.set(one._id, 0);
+      for (const one of whole) {
+        weights.set(one._id, await weightOf(one.private === true ? ctx.as() : ctx, one));
+      }
     }
+    const weight = weights.get(id)!;
     tail.unshift({ id, at, step, weight });
     sum += weight;
     if (!step) shares++;
   }
   const newest = came.at(-1)!.at;
-  const isNew = came.some((one) => !weights.has(one._id));
   // Too much for a prompt: it starts later, in steps, so that it starts as the last one did in
   // between.
   if (older || weigh(tail) > max * WAITING) tail = tail.slice(startOf(tail, max));
@@ -489,7 +513,7 @@ async function pass(
       : state.complete
       ? LATE
       : 0;
-    return seen.slice(0, Math.max(from, 0)).filter((one) => !theirs.has(one._id)).reverse();
+    return inOrder(seen.slice(0, Math.max(from, 0)).filter((one) => !theirs.has(one._id)));
   };
   const at = new Date().toISOString();
   const made = new Map<string, Summary>();
