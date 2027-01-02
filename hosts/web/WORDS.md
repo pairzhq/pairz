@@ -1089,6 +1089,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.askManagersEditor` | one: Your message wasn't sent. Ask someone who manages {where} to make it an editor, or send it without the @. / other: Your message wasn't sent. Ask someone who manages {where} to make them editors, or send it without the @. |
 | `spaces.atMost` | At most {count} characters |
 | `spaces.byAs` | By {by} · as {role} |
+| `spaces.bySpace` | Show what one space sees |
+| `spaces.bySpaceAll` | All spaces |
+| `spaces.bySpacePersonal` | Personal spaces |
 | `spaces.cancel` | Cancel |
 | `spaces.copyOrgId` | Copy the org's id |
 | `spaces.copySpaceId` | Copy the space's id |
@@ -1265,6 +1268,43 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.searchSpaces` | Search spaces |
 | `spaces.seeAll` | See all |
 | `spaces.seeAllOf` | See all: {title} |
+| `spaces.seenAll` | All spaces |
+| `spaces.seenAllBut` | All but {spaces} |
+| `spaces.seenAllNew` | All spaces, and new ones |
+| `spaces.seenAllWho` | Only the org's owners and admins say what all spaces see. |
+| `spaces.seenAlso` | They'll also see what's in it already: {what}. |
+| `spaces.seenAndGuests` | one:  and {count} guest / other:  and {count} guests |
+| `spaces.seenBack` | To put it back, ask someone who manages every space that sees it. |
+| `spaces.seenBackAll` | To put it back, ask one of the org's owners or admins. |
+| `spaces.seenBy` | Seen by |
+| `spaces.seenByChange` | Seen by {who}. Change it |
+| `spaces.seenByWho` | Seen by {who} |
+| `spaces.seenCounting` | Counting who will see it… |
+| `spaces.seenGains` | one: {spaces}: {count} person will see it{guests}. / other: {spaces}: {count} people will see it{guests}. |
+| `spaces.seenGainsAll` | one: Everyone in the org will see it: {count} person{guests}, and whoever joins. / other: Everyone in the org will see it: {count} people{guests}, and whoever joins. |
+| `spaces.seenGainsMost` | one: {count} person{guests} will see it, and whoever joins. / other: {count} people{guests} will see it, and whoever joins. |
+| `spaces.seenGainsYou` | Only you will see it. |
+| `spaces.seenGuestsMean` | People from outside the org, in any of its spaces, can read it. |
+| `spaces.seenGuestsOf` | Guests of {space} too |
+| `spaces.seenGuestsToo` | Guests too |
+| `spaces.seenKeepOn` | Keep {space} on |
+| `spaces.seenLeaveOut` | Untick a space to leave it out |
+| `spaces.seenLocked` | You don't manage this space, so you can't change it here. |
+| `spaces.seenLost` | one: {spaces} won't see it any more. / other: {spaces} won't see it any more. |
+| `spaces.seenMore` | one: {count} more space / other: {count} more spaces |
+| `spaces.seenNoGuests` | This stays with the org's own people. |
+| `spaces.seenOfThemGuests` | one: , {count} of them a guest / other: , {count} of them guests |
+| `spaces.seenOnlyYou` | Only you, in your Personal space |
+| `spaces.seenOthers` | Spaces where you can't do this aren't listed. |
+| `spaces.seenPickOne` | Pick at least one space. |
+| `spaces.seenSome` | Only these spaces |
+| `spaces.seenSpaces` | one: {count} space / other: {count} spaces |
+| `spaces.seenTakeOff` | Take {space} off |
+| `spaces.seenTitle` | Who sees “{name}” |
+| `spaces.seenUnseen` | one: {count} space you're not in / other: {count} spaces you're not in |
+| `spaces.seenWhich` | Which spaces |
+| `spaces.seenWithGuests` | {who}, guests too |
+| `spaces.seenWithGuestsOf` | {who}, and the guests of {spaces} |
 | `spaces.seesAsAdmin` | As an admin, you reach everything in {org}: every space, Personal ones included, with their conversations, agents, computers and memories. It's there so you can help, and hand work over when someone leaves. People's Personal spaces are still theirs. |
 | `spaces.seesAsOwner` | As an owner, you reach everything in {org}: every space, Personal ones included, with their conversations, agents, computers and memories. It's there so you can help, and hand work over when someone leaves. People's Personal spaces are still theirs. |
 | `spaces.seesOwners` | What owners and admins can see |

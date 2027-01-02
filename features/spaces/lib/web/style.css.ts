@@ -251,6 +251,38 @@ export default `
     height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
+/* Who sees something: its label in lists, and the control (seen-by.tsx) */
+.seen-tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%;
+  color: var(--muted-foreground); font-size: 12px; line-height: 1.4; }
+.seen-tag-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-by { max-width: 100%; }
+.seen-by-text { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--muted-foreground);
+  font-size: 13px; }
+.seen-body, .seen-choices, .seen-how, .seen-guests { display: grid; gap: 14px; min-width: 0; }
+.seen-how, .seen-guests { gap: 10px; }
+.seen-said { display: grid; gap: 1px; }
+.seen-said small { color: var(--muted-foreground); font-size: 12.5px; }
+.seen-spaces { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); }
+.seen-spaces > legend { padding: 0 6px; margin-left: -6px; color: var(--muted-foreground); font-size: 12.5px; }
+.seen-ticks { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
+.seen-note, .seen-change { margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+.seen-change { min-height: 1.5em; color: var(--foreground); }
+.seen-leave { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (pointer: coarse) {
+  .seen-by { min-height: 44px; }
+  .seen-how > .pairz-radio, .seen-ticks > .pairz-checkbox, .seen-guests > .pairz-checkbox { min-height: 44px;
+    align-items: center; }
+  .seen-how, .seen-guests, .seen-ticks { gap: 2px; }
+}
+/* On a phone, a sheet from the bottom */
+@media (max-width: 600px) {
+  .pairz-dialog:has(> .seen-dialog) { width: 100vw; max-height: calc(100dvh - 32px); margin-block: auto 0;
+    border-width: 1px 0 0; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; }
+  .seen-dialog .pairz-dialog-foot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .seen-dialog .pairz-dialog-foot > .pairz-button { flex: 1; }
+}
+
 /* The org's Overview: its spaces, and what front ends show at a glance */
 .overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .overview > .space-section { grid-template-columns: minmax(0, 1fr); }
