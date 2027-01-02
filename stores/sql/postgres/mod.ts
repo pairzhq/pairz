@@ -710,7 +710,8 @@ export async function postgresStore(options: {
     /**
      * One statement: lock the matching documents, write the new version of
      * each that changes, or insert `seed` when none matched (an upsert), and
-     * return every document's before and after.
+     * return every document's before and after. A seed another write made at
+     * the same moment is there now: the upsert goes `again`, once, and finds it.
      */
     const modify = async (
       collection: string,
@@ -718,7 +719,8 @@ export async function postgresStore(options: {
       next: (bind: Bind) => string,
       seed: Doc | undefined,
       many: boolean,
-    ) => {
+      again = false,
+    ): Promise<{ matched: number; modified: number; upsertedId?: string; changes: Change[] }> => {
       // Held documents of other collections go in with this statement: it can't
       // see them (one snapshot), and needn't, as it only touches `collection`.
       const along = held.docs.every(([c]) => c !== collection) ? held.docs.splice(0) : [];
@@ -771,8 +773,12 @@ export async function postgresStore(options: {
       }));
       const matched = Number(row.matched);
       if (!seed || matched) return { matched, modified: changes.length, changes };
-      // No match: the seed went in, unless its _id belongs to a document the filter missed.
-      if (!Number(row.inserted)) throw duplicateKey(collection, seed._id);
+      // No match: the seed went in, unless its _id is another document's.
+      if (!Number(row.inserted)) {
+        // One the filter misses, asked again.
+        if (again) throw duplicateKey(collection, seed._id);
+        return await modify(collection, filter, next, seed, many, true);
+      }
       return {
         matched: 0,
         modified: 0,
@@ -814,13 +820,23 @@ export async function postgresStore(options: {
         // update of it waits, and applies to what this one leaves.
         const { bind, params } = binder();
         const at = source(collection, filter, bind);
-        const found = (await run(
-          tx,
-          `SELECT ${at.columns} FROM ${at.from} AND ${where(filter, at.dialect, bind, at.scalars)}${
-            page(options.many ? {} : { limit: 1 }, at.dialect, bind)
-          } FOR UPDATE`,
-          params,
-        )).map(at.read);
+        const matching = `SELECT ${at.columns} FROM ${at.from} AND ${
+          where(filter, at.dialect, bind, at.scalars)
+        }${page(options.many ? {} : { limit: 1 }, at.dialect, bind)} FOR UPDATE`;
+        let found = (await run(tx, matching, params)).map(at.read);
+        if (!found.length && seed) {
+          if ((await insert(collection, [seed], true)).size) {
+            return {
+              matched: 0,
+              modified: 0,
+              upsertedId: seed._id,
+              changes: [{ _id: seed._id, before: null, after: seed }],
+            };
+          }
+          // Its _id is taken: made at the same moment, it's there now; or the filter misses it.
+          found = (await run(tx, matching, params)).map(at.read);
+          if (!found.length) throw duplicateKey(collection, seed._id);
+        }
         const changes: Change[] = [];
         for (const doc of found) {
           const next = applyUpdate(doc, update);
@@ -828,16 +844,7 @@ export async function postgresStore(options: {
           await write(collection, next);
           changes.push({ _id: doc._id, before: doc, after: next });
         }
-        if (found.length || !seed) {
-          return { matched: found.length, modified: changes.length, changes };
-        }
-        await insert(collection, [seed]);
-        return {
-          matched: 0,
-          modified: 0,
-          upsertedId: seed._id,
-          changes: [{ _id: seed._id, before: null, after: seed }],
-        };
+        return { matched: found.length, modified: changes.length, changes };
       },
       async replace(collection, filter, doc, options = {}) {
         const seed = options.upsert ? { ...doc, _id: seedOf(filter)._id } : undefined;
@@ -1226,8 +1233,22 @@ export async function postgresStore(options: {
    * replace or delete; each edge, one link or unlink. Other commands, and
    * updates that need JavaScript, return undefined (the owner then uses a
    * transaction).
+   *
+   * An upsert whose document another write made at the same moment fails the
+   * statement as its duplicate. It's there now, so the command goes once more
+   * and finds it; one the upsert's filter misses fails again.
    */
-  const command = (owner: number, c: Command) => {
+  const command = (owner: number, c: Command) =>
+    stated(owner, c)?.catch((error) => {
+      const upserts = c.steps.some((step) =>
+        "write" in step && (step.write.op === "update" || step.write.op === "replace") &&
+        step.write.options.upsert
+      );
+      if (!upserts || (error as { code?: string })?.code !== "duplicate_key") throw error;
+      return stated(owner, c)!;
+    });
+
+  const stated = (owner: number, c: Command) => {
     try {
       for (const blob of c.blobs) checkBlobId(blob.id);
     } catch (error) {
