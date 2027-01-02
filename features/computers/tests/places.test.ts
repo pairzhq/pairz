@@ -17,7 +17,7 @@ import {
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import models from "../../models/mod.ts";
-import { chat, type ToolContext } from "../../chat/mod.ts";
+import { chat, type Prompt, type ToolContext } from "../../chat/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { identity } from "../../identity/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
@@ -43,10 +43,25 @@ const routine = (id: string, at: string): Actor => ({
 
 const app = defineFeature({
   name: "app",
-  collections: { plan: { schema: { type: "object" } } },
+  collections: {
+    plan: {
+      schema: {
+        type: "object",
+        properties: { in: { type: "array", items: { type: "string" } } },
+      },
+    },
+  },
   resources: {
     // Plans stand for a channel: several spaces see one, and work there is at `plan:<id>`.
     shared: { plan: { list: true } },
+    agents: {
+      north: {
+        instructions: "Hi.",
+        model: "fake/echo",
+        default: true,
+        tools: ["terminal"],
+      },
+    },
     computers: {
       approve: [],
       previews: { domain: "preview.test", key: "k" },
@@ -388,6 +403,26 @@ test("an agent's computer: its space's, and that folder alone; where several spa
     assertEquals(machine.asked.length, asked, "nothing was asked of the computer");
   } finally {
     await machine?.worker.stop();
+    await rt.close();
+  }
+});
+
+test("an org channel's agent knows there's no computer there; in a space's, whose it works on", async () => {
+  const rt = await start();
+  try {
+    const knows = async (place: string, who: string) => {
+      const { thread } = await rt.call<{ thread: string }>("chat.send", {
+        text: "hello",
+        in: place,
+      }, { actor: person(who) });
+      await rt.idle();
+      const prompt = await rt.query<Prompt>("thread.prompt", { thread, agent: "north" }, {});
+      return [...prompt.history.map((m) => m.text ?? ""), ...prompt.turn.map((c) => c.text)]
+        .join("\n");
+    };
+    assertStringIncludes(await knows("*", "own"), "There's no computer in this conversation");
+    assertStringIncludes(await knows("alpha", "bob"), "You work on this space's computer, als");
+  } finally {
     await rt.close();
   }
 });
