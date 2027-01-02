@@ -81,12 +81,12 @@ boundary: the runtime enforces, so agents can be naive and still safe.
   no computer, and are told what to do. Folders keep work apart, not secret: everything on a
   computer runs as one OS user, so a command of one space's can read another's folder there, the
   program's own files and its other jobs' environment. Closing them was tried on Linux: an OS user
-  for each space, with its own mounts, processes, `/tmp` and network, closes all 23 ways in that
-  were tried, for about 20 ms a command. Before a desk can be several spaces', the program must also
-  read files, run the browser and keep a home (sign-ins, installed tools) as that user: its own file
-  reads, checked by path, were raced into another folder by a job swapping a link. On a person's own
-  machine it needs what that system has (user namespaces or Landlock, `sandbox-exec`, AppContainer),
-  each proven there first.
+  for each space, with its own mounts, processes, `/tmp` and network (which then needs a way out),
+  closes all 23 ways in that were tried, for about 20 ms a start. Before a desk can be several
+  spaces', the program must also read files, run the browser and keep a home (sign-ins, installed
+  tools) as that user: its own file reads, checked by path, were raced into another folder by a job
+  swapping a link. On a person's own machine it needs what that system has (user namespaces or
+  Landlock, `sandbox-exec`, AppContainer), each proven there first.
 
 ## Agents
 
