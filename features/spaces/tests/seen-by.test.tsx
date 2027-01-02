@@ -4,7 +4,7 @@
  * saving does; and the same choices for something being made.
  */
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
-import { type ReactNode, useState } from "react";
+import { act, type ReactNode, useState } from "react";
 import {
   type Actor,
   createRuntime,
@@ -14,13 +14,15 @@ import {
 } from "../../../runtime/mod.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { test } from "../../../testing/mod.ts";
+import { englishLeft, pseudoWords } from "../../../testing/words.ts";
+import { setWords } from "../../../hosts/web/words.ts";
 import { identity } from "../../identity/mod.ts";
 import { webShell } from "../../web-shell/mod.ts";
 import { SeenBy, SeenPick, SeenTag } from "../contract.web.ts";
-import { type Seen } from "../contract.ts";
+import type { Seen } from "../contract.ts";
 import { spaces } from "../mod.ts";
 import { spacesWeb } from "../web.ts";
-import { all, at, click, control } from "./page.tsx";
+import { all, at, click, control, settled, spoken } from "./page.tsx";
 
 type Thing = { _id: string; in: string[] };
 const list = {
@@ -173,7 +175,7 @@ test("a row says who sees it, in names its reader may know", async () => {
         both: "Alpha, 1 more space",
         three: "Alpha, 2 more spaces",
         org: "All spaces",
-        noHr: "All but 1 space",
+        noHr: "All but 1 you can't see",
         open: "All spaces, guests too",
         some: "All spaces, and the guests of Alpha",
         own: "Personal",
@@ -340,6 +342,32 @@ test("how many would see it is asked only of what the asker reaches", async () =
     assertEquals(await count("bob", ["alpha", "hr"]), { people: 3, guests: 1 });
     assertEquals(await count("gus", ["*", "*guests"]), { people: 0, guests: 0 });
   } finally {
+    await rt.close();
+  }
+});
+
+test("every word of it is the app's to change", async () => {
+  const rt = await start();
+  setWords(pseudoWords());
+  try {
+    const left = () => assertEquals(englishLeft(spoken(), "spaces"), []);
+    await at(rt, "own", "/", left, view("app.things", { in: "*" }));
+    await at(rt, "own", "/", async () => {
+      await act(() => document.querySelector<HTMLElement>(".seen-by")!.click());
+      await settled();
+      left();
+      await act(() => document.querySelector<HTMLElement>(".seen-how input")!.click());
+      await settled();
+      left();
+    }, view("app.thing", { on: "thing", id: "alpha" }));
+    await at(rt, "al", "/", async () => {
+      await act(() => document.querySelector<HTMLElement>(".seen-by")!.click());
+      await act(() => document.querySelector<HTMLElement>(".seen-leave button")!.click());
+      await settled();
+      left();
+    }, view("app.thing", { on: "gear", id: "both" }));
+  } finally {
+    setWords({});
     await rt.close();
   }
 });

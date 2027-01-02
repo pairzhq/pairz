@@ -59,8 +59,7 @@ export const outOf = (list: Seen): string[] =>
  */
 export function seenWords(list: Seen, known: Spaces): { short: string; full: string } {
   const both = (text: string) => ({ short: text, full: text });
-  const few = ({ names, unseen }: { names: string[]; unseen: number }, none: string) => {
-    if (!names.length) return both(none);
+  const few = ({ names, unseen }: { names: string[]; unseen: number }) => {
     const all = unseen ? [...names, say("seenMore", { count: unseen })] : names;
     return {
       short: all.length < 3 ? all.join(", ") : `${names[0]} +${names.length + unseen - 1}`,
@@ -68,16 +67,17 @@ export function seenWords(list: Seen, known: Spaces): { short: string; full: str
     };
   };
   const named = namesOn(spacesOn(list), known);
-  if (!list.includes(ALL)) return few(named, say("seenUnseen", { count: named.unseen }));
-  const ids = outOf(list);
-  const out = namesOn(ids, known);
-  const left = few(out, say("seenSpaces", { count: out.unseen }));
-  const who = ids.length
+  if (!list.includes(ALL)) {
+    return named.names.length ? few(named) : both(say("seenUnseen", { count: named.unseen }));
+  }
+  const out = namesOn(outOf(list), known);
+  const left = few(out);
+  const who = out.names.length
     ? {
       short: say("seenAllBut", { spaces: left.short }),
       full: say("seenAllBut", { spaces: left.full }),
     }
-    : both(say("seenAll"));
+    : both(out.unseen ? say("seenAllButUnseen", { count: out.unseen }) : say("seenAll"));
   const guests = (text: string) =>
     list.includes(GUESTS)
       ? say("seenWithGuests", { who: text })

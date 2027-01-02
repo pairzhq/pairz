@@ -1270,6 +1270,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.seeAllOf` | See all: {title} |
 | `spaces.seenAll` | All spaces |
 | `spaces.seenAllBut` | All but {spaces} |
+| `spaces.seenAllButUnseen` | All but {count} you can't see |
 | `spaces.seenAllNew` | All spaces, and new ones |
 | `spaces.seenAllWho` | Only the org's owners and admins say what all spaces see. |
 | `spaces.seenAlso` | They'll also see what's in it already: {what}. |
@@ -1298,7 +1299,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.seenOthers` | Spaces where you can't do this aren't listed. |
 | `spaces.seenPickOne` | Pick at least one space. |
 | `spaces.seenSome` | Only these spaces |
-| `spaces.seenSpaces` | one: {count} space / other: {count} spaces |
 | `spaces.seenTakeOff` | Take {space} off |
 | `spaces.seenTitle` | Who sees “{name}” |
 | `spaces.seenUnseen` | one: {count} space you're not in / other: {count} spaces you're not in |
