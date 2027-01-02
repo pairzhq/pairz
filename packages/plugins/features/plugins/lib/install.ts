@@ -1,24 +1,25 @@
 /**
  * Installing a plugin: what's wrong with it said all together, before
  * anything is made; then its parts, made as whoever installs it would by
- * hand (./settle.ts). One that was removed finds the workflows it left, with
- * their cards, and its prices keep the names they had, so what was charged
- * for a card once isn't again. In `*`, it's the whole org's (./org.ts), and
- * each space then turns it on: an install there of only what's the space's.
+ * hand (./settle.ts), for the spaces it's installed in: one, several or all.
+ * A space has a plugin once. One that was removed finds the workflows it
+ * left, with their cards, and its prices keep the names they had, so what was
+ * charged for a card once isn't again.
  */
 import { type Context, failure } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
+import { ALL, only, type Seen } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
+import { answersIn, byOf } from "./answers.ts";
 import { appOf } from "./app.ts";
 import { unapproved } from "./approved.ts";
 import { check, problemsSaid } from "./check.ts";
 import { KINDS } from "./kinds.ts";
+import type { KindName } from "./kinds/kind.ts";
 import { filled } from "./names.ts";
 import { held } from "./outside/held.ts";
-import { answersIn, byOf, inSpaces, orgWide, teamFrom } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
-import { digestOf, installId, installsIn, installsOf, save } from "./record.ts";
-import { namesOf, partsThere, settle } from "./settle.ts";
+import { clashing, digestOf, installId, installsIn, installsOf, save } from "./record.ts";
+import { calledIn, namesOf, settle } from "./settle.ts";
 import { termsOf } from "./terms.ts";
 
 /**
@@ -59,7 +60,7 @@ async function left(ctx: Context, record: Install) {
   const again: Pick<Install, "parts" | "hashes" | "said"> = { parts: {}, hashes: {}, said: {} };
   for (const { kind, lasting } of KINDS) {
     for (const [key, id] of Object.entries(record.parts[kind] ?? {})) {
-      if (!await lasting?.again(ctx, id, record.space)) continue;
+      if (!await lasting?.again(ctx, id, record.in)) continue;
       for (const field of ["parts", "hashes", "said"] as const) {
         const kept: ByPart<unknown> = again[field];
         kept[kind] = { ...kept[kind], [key]: record[field][kind]![key] };
@@ -69,61 +70,65 @@ async function left(ctx: Context, record: Install) {
   return again;
 }
 
-/**
- * The whole org's install that one in `space` hangs from, if the org has the
- * plugin and the space hasn't its own; or why it can't be turned on there now.
- */
-async function hangsFrom(ctx: Context, plugin: Plugin, digest: string) {
-  const over = await orgWide(ctx, plugin.manifest.name);
-  if (!over) return undefined;
-  const { title } = plugin.manifest;
-  const why = !inSpaces(plugin)
-    ? `“${title}” is installed for the whole org already.`
-    : over.digest !== digest
-    ? `“${title}” has a new version, which those who run the org update to first.`
-    : undefined;
-  if (why) throw failure("invalid", why, { public: true });
-  return over._id;
-}
-
-/** Throws where spaces have the plugin by themselves: the whole org's agents would double theirs. */
-async function noneOfTheirOwn(ctx: Context, { manifest: { name, title } }: Plugin) {
-  const own = (await installsIn(ctx, { plugin: name, scope: "space" })).filter((one) => !one.under);
-  if (!own.length) return;
-  const spaces = await ctx.db.collection<{ name: string }>("space").find({
-    _id: { $in: own.map((one) => one.space) },
-  });
+/** Throws where another install of the plugin is in one of these spaces already: each has it once. */
+export async function onceEach(
+  ctx: Context,
+  { plugin, title }: Pick<Install, "plugin" | "title">,
+  list: Seen,
+  self?: string,
+): Promise<void> {
+  const both = await clashing(ctx, plugin, list, self);
+  if (!both.length) return;
+  const spaces = await ctx.db.collection<{ name: string }>("space").find(
+    { _id: { $in: both } },
+    { sort: { name: 1 } },
+  );
+  const where = both.includes(ALL)
+    ? "for all spaces"
+    : spaces.length
+    ? `in ${spaces.map((space) => space.name).join(", ")}`
+    : "in a space you can't see";
   throw failure(
     "invalid",
-    `“${title}” is installed by itself in ${spaces.map((space) => space.name).join(", ")}: ` +
-      "remove it there first. Its workflows stay, and it finds them once it's turned on there again.",
+    `“${title}” is installed ${where} already: choose other spaces, or remove it there first.`,
     { public: true },
   );
 }
 
+/** Throws where a plugin isn't for those spaces: some are for one alone, some for the whole org. */
+export function mustSuit({ manifest: { title, where }, outside }: Plugin, list: Seen): void {
+  const all = list.includes(ALL);
+  const why = outside && only(list) === undefined
+    ? `“${title}” comes from outside, and was approved for its space alone.`
+    : where.includes(all ? "org" : "space")
+    ? undefined
+    : all
+    ? `“${title}” is for the spaces it's installed in, not for all of them.`
+    : `“${title}” is for all spaces, not for some.`;
+  if (why) throw failure("invalid", why, { public: true });
+}
+
 /**
- * Installs `plugin` in `space` (or `*`, the whole org), as the caller.
- * `answers`: the agent it says to talk to first is the space's default responder.
+ * Installs `plugin` for the spaces on `list`, as the caller. `answers`: the
+ * agent it says to talk to first is their default responder.
  */
 export async function install(
   ctx: Context,
   plugin: Plugin,
-  space: string,
-  how: { running?: boolean; answers?: boolean } = {},
+  list: Seen,
+  how: { running?: boolean; answers?: boolean; without?: KindName[] } = {},
 ): Promise<Install> {
-  const { name } = plugin.manifest;
-  const before = await installsOf(ctx).findOne({ _id: installId(name, space) }) as Install | null;
-  let record = before;
-  if (record?.state !== "installed" || record.digest !== await digestOf(plugin)) {
-    if (record?.state !== "installed") await mustWork(ctx, plugin);
-    record = await change(ctx, plugin, { work: "install", space, ...how });
+  const had = await sameAs(ctx, plugin, list);
+  if (had?.digest !== await digestOf(plugin)) {
+    if (!had) await mustWork(ctx, plugin);
+    return await change(ctx, plugin, { work: "install", list, ...how });
   }
-  // The whole org's, a space at a time: chats go on meanwhile.
-  if (space === ORG) {
-    await answersIn(ctx, plugin, { space, parts: await partsThere(ctx, record) }, false);
-  }
-  return record;
+  return had;
 }
+
+/** The install of a plugin for just these spaces. */
+const sameAs = async (ctx: Context, { manifest: { name } }: Plugin, list: Seen) =>
+  (await installsIn(ctx, { plugin: name })).find((one) => one.in.join() === list.join());
 
 /**
  * Has `plugin.change` do it, then asks the servers of its that nobody signs in to for their tools,
@@ -132,7 +137,7 @@ export async function install(
 export async function change(
   ctx: Context,
   { manifest: { name: plugin, integrations = [] } }: Plugin,
-  how: { work: "install" | "update"; space: string; [how: string]: unknown },
+  how: { work: "install" | "update"; [how: string]: unknown },
 ): Promise<Install> {
   const record = await ctx.call<Install>("plugin.change", { plugin, ...how });
   for (const { name, mode } of integrations) {
@@ -143,53 +148,64 @@ export async function change(
   return record;
 }
 
-/** Installing it, in `plugin.change`'s transaction. */
-export async function installing(
-  ctx: Context,
-  plugin: Plugin,
-  space: string,
-  { running, answers }: { running?: boolean; answers?: boolean },
-): Promise<Install> {
+/**
+ * The record of an install as it starts: what one for the same spaces left when it was removed
+ * goes on, with its id, so what was charged for once isn't again.
+ */
+async function started(ctx: Context, plugin: Plugin, list: Seen): Promise<Install> {
   const { name, title = name, version } = plugin.manifest;
-  const _id = installId(name, space);
-  const digest = await digestOf(plugin);
-  const before = await installsOf(ctx).findOne({ _id }) as Install | null;
-  if (before?.state === "installed") {
-    if (before.digest === digest) return before;
-    throw failure(
-      "invalid",
-      `“${title}” ${before.version} is installed here already: update it.`,
-      { public: true },
-    );
-  }
-  const under = space === ORG ? undefined : await hangsFrom(ctx, plugin, digest);
-  if (space === ORG) await noneOfTheirOwn(ctx, plugin);
+  const all = await installsOf(ctx.as()).find({ plugin: name }) as Install[];
+  const before = all.find((one) => one.state === "removed" && one.in.join() === list.join());
+  const first = installId(name, list);
+  let _id = before?._id ?? first;
+  for (let n = 2; !before && all.some((one) => one._id === _id); n++) _id = `${first}-${n}`;
   const at = new Date().toISOString();
-  const record: Install = {
+  return {
     _id,
+    in: list,
     plugin: name,
     title,
     version,
-    digest,
-    scope: space === ORG ? "org" : "space",
-    space,
+    digest: await digestOf(plugin),
     by: byOf(ctx),
     state: "installed",
     agreed: await termsOf(plugin),
     ...(before ? await left(ctx, before) : { parts: {}, hashes: {}, said: {} }),
     found: {},
-    ...(under ? { under } : {}),
-    ...(space === ORG ? { team: teamFrom(plugin) } : {}),
     at,
     installed: at,
   };
-  await settle(ctx, plugin, record, { running });
-  if (space !== ORG) {
-    await answersIn(ctx, plugin, { space, parts: await partsThere(ctx, record) }, !!answers);
+}
+
+/** Installing it, in `plugin.change`'s transaction. */
+export async function installing(
+  ctx: Context,
+  plugin: Plugin,
+  list: Seen,
+  { running, answers, without }: {
+    running?: boolean;
+    answers?: boolean;
+    without?: readonly KindName[];
+  },
+): Promise<Install> {
+  const { name, title = name } = plugin.manifest;
+  const had = await sameAs(ctx, plugin, list);
+  if (had) {
+    if (had.digest === await digestOf(plugin)) return had;
+    throw failure("invalid", `“${title}” ${had.version} is installed here already: update it.`, {
+      public: true,
+    });
   }
+  mustSuit(plugin, list);
+  await onceEach(ctx, { plugin: name, title }, list);
+  // Kept first: its parts are made where it is.
+  const record = await save(ctx, await started(ctx, plugin, list));
+  await settle(ctx, plugin, record, { running, without });
+  await answersIn(ctx, plugin, record, !!answers);
   return await save(ctx, record);
 }
 
 /** The plugin's first words for whoever installed it, with its parts' names in them. */
 export const startOf = async (ctx: Context, plugin: Plugin, record: Install) =>
-  plugin.manifest.start && filled(plugin.manifest.start, await namesOf(ctx, plugin, record));
+  plugin.manifest.start &&
+  filled(plugin.manifest.start, calledIn(plugin, await namesOf(ctx, plugin, record), record.in));

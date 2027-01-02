@@ -5,6 +5,7 @@
  * person installing, so a plugin never does more than they could.
  */
 import type { Context } from "pairz";
+import type { Seen } from "pairz/features/spaces/contract";
 import type { App } from "../app.ts";
 import type { Names } from "../names.ts";
 import type { Plugin } from "../plugin.ts";
@@ -33,28 +34,33 @@ export type Part = {
 
 /** Where a plugin is being installed, and what's known of its parts so far. */
 export type Place = {
-  space: string;
+  /** Where its parts are made, as an Action takes it: a space, `*`, or, for several, the install itself. */
+  in: string;
+  /** Who sees them, as the install says. */
+  list: Seen;
   /** The install record's id, and when it started. */
   install: string;
   at: string;
   plugin: Plugin;
   names: Names;
+  /** The same, as what people and agents read says them (an agent's instructions, a skill). */
+  called: Names;
   /** Whether its routines start running at once; else they arrive paused. */
   running: boolean;
   /** The ids of its integrations that are there: all an agent from outside may use. */
   apps: string[];
 };
 
-/** A part that's there: its id, and `found` when it was before the plugin; in the whole org, where. */
-export type Made = { id: string; found?: true | string[] };
+/** A part that's there: its id, and `found` when it was before the plugin, or the list it had then. */
+export type Made = { id: string; found?: true | Seen };
 
 /** What someone could change of a part, as it is: its fields, by name. */
 export type Its = Record<string, unknown>;
 
 export type PartKind<P extends Part = Part> = {
   kind: KindName;
-  /** Kept once by a plugin of the whole org's; any other kind, each space that uses it has its own. */
-  org?: true;
+  /** The collection its documents are in, each with its own list of who sees it; none, it has none. */
+  of?: string;
   /** Whether this app has what it takes. */
   on(app: App): boolean;
   parts(plugin: Plugin): P[];
@@ -75,20 +81,24 @@ export type PartKind<P extends Part = Part> = {
     /** Adds what another version brings to it, whoever changed it; `before`: what the last one said. */
     add(ctx: Context, id: string, part: P, before: unknown): Promise<void>;
     /** Whether one an earlier install left can be used again; one put away is brought back. */
-    again(ctx: Context, id: string, space: string): Promise<boolean>;
+    again(ctx: Context, id: string, list: Seen): Promise<boolean>;
   };
   /** Makes it, or finds it there. */
   create(ctx: Context, part: P, place: Place): Promise<Made>;
   /** What the plugin's text calls it (`{{skill.triage}}`), when that isn't its id. */
   called?(ctx: Context, id: string): Promise<string>;
+  /** Who sees it, when its document doesn't say it alone. */
+  seen?(ctx: Context, id: string): Promise<Seen | undefined>;
+  /** Has it be for other spaces, when it has no list of its own. */
+  show?(ctx: Context, id: string, list: Seen): Promise<void>;
   /** What someone could change of it, as it is now; undefined once it's gone. */
-  read(ctx: Context, id: string, space: string): Promise<Its | undefined>;
+  read(ctx: Context, id: string, list: Seen): Promise<Its | undefined>;
   /** What `read` says of it once it's written as the plugin says it; `now`, as it is. */
   would(part: P, place: Place, now?: Its): Its;
   /** Writes it again, as the plugin says it. */
   update?(ctx: Context, id: string, part: P, place: Place): Promise<unknown>;
-  /** Takes away one it made. */
-  remove?(ctx: Context, id: string, space: string, found?: true | string[]): Promise<unknown>;
+  /** Takes away one it made; or, of one that had another list before it, what it added to that. */
+  remove?(ctx: Context, id: string, before?: Seen): Promise<unknown>;
 };
 
 /** Of an answer or a document, the fields someone may change: those said, in one order. */

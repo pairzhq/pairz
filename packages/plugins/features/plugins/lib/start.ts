@@ -10,8 +10,8 @@
  * timer, and again each time the org opens until it's done.
  *
  * **For the whole org, or in a space.** One that can be the whole org's is,
- * and it's turned on in the first space too, when it has a workflow or routines.
- * One that's only a space's goes in the first space someone makes (their
+ * guests included; its routines come once somebody who runs the org is there,
+ * since they run as somebody. One that's only a space's goes in the first space someone makes (their
  * Personal one, as their page opens), when it's made (the Processor
  * `plugin.start`), as that person: its routines run as somebody. Its agents
  * work nowhere else, so a partner's like that comes beside the app's own
@@ -23,16 +23,19 @@
  * have too, the app upgrades them with `plugin.adopt`.
  */
 import type { Context } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
-import type { PluginDefaults } from "../contract.ts";
+import { ALL, GUESTS, may, ORG, type Seen } from "pairz/features/spaces/contract";
+import type { Install, PluginDefaults } from "../contract.ts";
 import type { Start } from "../collections/pluginStart.ts";
 import { install, problemsOf } from "./install.ts";
 import { pluginsOf } from "./offered.ts";
-import { inSpaces } from "./org.ts";
 import type { Plugin } from "./plugin.ts";
 import { installId, installsOf } from "./record.ts";
+import { missing } from "./settle.ts";
+import { update } from "./update.ts";
 
 const ID = "org";
+/** Who has what the whole org starts with: everyone, its guests too. */
+const EVERYONE: Seen = [ALL, GUESTS];
 type Scope = "org" | "space";
 
 /** The `directory` resource's part this asks (`@pairz/directory`), where there's one. */
@@ -126,24 +129,43 @@ export async function start(ctx: Context): Promise<void> {
   await startsOf(system).updateOne({ _id: ID }, { $set: { done: new Date().toISOString() } });
 }
 
-/** Installs one for the whole org, unless they took it away while the rest was still to come. */
-async function everywhere(system: Context, plugin: Plugin): Promise<void> {
-  const had = await installsOf(system).findOne({ _id: installId(plugin.manifest.name, ORG) });
-  if (had?.state !== "removed") await install(system, plugin, ORG);
+/**
+ * Installs one for the whole org, unless they took it away while the rest was still to come; not
+ * all of it yet, while nobody's there for its routines to run as.
+ */
+async function everywhere(system: Context, plugin: Plugin): Promise<boolean> {
+  const had = await installsOf(system).findOne({
+    _id: installId(plugin.manifest.name, EVERYONE),
+  }) as Install | null;
+  if (had?.state === "removed") return true;
+  const record = had ??
+    await install(system, plugin, EVERYONE, { answers: true, without: ["routines"] });
+  if (!missing(plugin, record)) return true;
+  const person = await owner(system);
+  if (!person) return false;
+  // On from the start: nobody is there to turn them on, and a plugin that waits does nothing.
+  await update(person, plugin, record, { running: true });
+  return true;
 }
 
-/** Whether it's installed now; not yet, while there's no space for one that needs it. */
-async function installed(system: Context, chose: Start, plugin: Plugin): Promise<boolean> {
-  if (chose.scope === "org") {
-    await everywhere(system, plugin);
-    // What each space has of its own goes in the first one there is.
-    if (!inSpaces(plugin)) return true;
+/** Someone who runs the org, as themselves. */
+async function owner(system: Context): Promise<Context | undefined> {
+  const seats = await system.db.collection<{ member: string }>("member").find({ space: ORG });
+  for (const { member } of seats.filter((seat) => seat.member.startsWith("person:"))) {
+    const person = system.as({ kind: "person", id: member.slice("person:".length), in: ORG });
+    if (await may(person, "manage", ORG)) return person;
   }
+  return undefined;
+}
+
+/** Whether it's all installed now; not yet, while there's no space, or nobody, for one that needs it. */
+async function installed(system: Context, chose: Start, plugin: Plugin): Promise<boolean> {
+  if (chose.scope === "org") return await everywhere(system, plugin);
   const place = await placeOf(system, chose);
   if (!place) return false;
   const person = system.as({ kind: "person", id: place.person, in: place.space });
-  // On from the start: nobody is there to turn its routines on, and a plugin that waits does nothing.
-  await install(person, plugin, place.space, { answers: true, running: true });
+  // On from the start, as the whole org's.
+  await install(person, plugin, [place.space], { answers: true, running: true });
   return true;
 }
 

@@ -1,6 +1,7 @@
 /**
  * What a workflow shows, chosen above its columns: a search (words in a card's
- * title, description, labels, owner or fields), owners, labels and the
+ * title, description, labels, owner or fields), the spaces cards are for (in
+ * the org), owners, labels and the
  * workflow's own choices and checkboxes (several at once; "Nobody yet" for cards
  * without an owner), how many cards show, and "New card". Filters are the
  * viewer's own: they change nothing for anyone else. They go through every
@@ -8,6 +9,7 @@
  */
 import type { ReactNode } from "react";
 import { Badge, Button, IconButton, Input } from "pairz/web";
+import { sees } from "pairz/features/spaces/contract";
 import type { Card, WorkflowField } from "../../contract.ts";
 import { countSaid } from "../cards.ts";
 import { Glyph } from "./glyphs.tsx";
@@ -24,7 +26,20 @@ import {
 import { say } from "./words.ts";
 
 export function Toolbar(
-  { cards, older, fields, people, filters, onFilters, onLook, shown, can, compact, onNew }: {
+  {
+    cards,
+    older,
+    fields,
+    people,
+    spaces,
+    filters,
+    onFilters,
+    onLook,
+    shown,
+    can,
+    compact,
+    onNew,
+  }: {
     cards: Card[];
     /** Whether the workflow has older cards than those. */
     older: boolean;
@@ -32,6 +47,8 @@ export function Toolbar(
     fields: WorkflowField[];
     /** Who cards can go to, and who they already have. */
     people: Someone[];
+    /** The spaces its cards are for, where several spaces' show. */
+    spaces: { _id: string; name: string }[];
     filters: Filters;
     onFilters(filters: Filters): void;
     /** Someone is at the filters. */
@@ -69,6 +86,35 @@ export function Toolbar(
           value={filters.search}
           onChange={(event) => onFilters({ ...filters, search: event.target.value })}
         />
+        {spaces.length > 1
+          ? (
+            <ManyPicker
+              label={say("spaces")}
+              search={spaces.length > 8 ? say("findSpace") : undefined}
+              options={spaces.map(({ _id, name }) => ({
+                value: _id,
+                label: name,
+                count: cards.filter((c) => sees(c.own, _id)).length,
+              }))}
+              value={filters.spaces}
+              onChange={(chosenSpaces) => onFilters({ ...filters, spaces: chosenSpaces })}
+              trigger={(props) => (
+                <Button
+                  size="sm"
+                  className="board-filter"
+                  icon="users"
+                  data-on={filters.spaces.length ? "" : undefined}
+                  {...props}
+                >
+                  {compact ? null : say("space")}
+                  {filters.spaces.length
+                    ? <Badge tone="primary">{filters.spaces.length}</Badge>
+                    : null}
+                </Button>
+              )}
+            />
+          )
+          : null}
         <ManyPicker
           label="Owners"
           search={owners.length > 8 ? "Find someone" : undefined}

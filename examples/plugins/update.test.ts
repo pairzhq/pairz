@@ -210,7 +210,7 @@ for (const [store, make] of Object.entries(stores)) {
         ].sort(),
       );
       assertEquals(await here(rt, space), ["assistant", parts.agents!.checker]);
-      assertEquals((await everything(rt, "routine")).map((r) => r.in), [other]);
+      assertEquals((await everything(rt, "routine")).flatMap((r) => r.in), [other]);
       assertEquals((await everything(rt, "skill")).map((s) => s.in), [other]);
       assertEquals((await one(rt, "card", kept))!.workflow, workflow, "the cards stay");
       assertEquals((await get(rt, space)).state, "offered");

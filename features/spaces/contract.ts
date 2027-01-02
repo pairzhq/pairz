@@ -123,6 +123,7 @@ export {
 export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
+  either,
   GUESTS,
   joining,
   leaving,
@@ -158,6 +159,7 @@ export {
   verbsOn,
 } from "./lib/reach.ts";
 export { agentsAt, listedFor, placesOf } from "./lib/agents.ts";
+export { mayAll } from "./lib/showing.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL, personalOf } from "./lib/personal.ts";

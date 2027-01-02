@@ -7,10 +7,10 @@
  * never in a new one, which starts with the plugin by itself.
  */
 import { defineAction, invalid } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
+import { ALL, GUESTS } from "pairz/features/spaces/contract";
 import type { PluginDefaults } from "../contract.ts";
 import { pluginsOf } from "../lib/offered.ts";
-import { byOf, teamFrom } from "../lib/org.ts";
+import { byOf } from "../lib/answers.ts";
 import { digestOf, hashOf, installId, installsOf } from "../lib/record.ts";
 import { before } from "../lib/start.ts";
 import { termsOf } from "../lib/terms.ts";
@@ -33,7 +33,8 @@ export default defineAction({
       );
     }
     const system = ctx.as();
-    const _id = installId(manifest.name, ORG);
+    const list = [ALL, GUESTS];
+    const _id = installId(manifest.name, list);
     const uses = manifest.uses ?? [];
     const hashes = async (of: (agent: string) => unknown) =>
       Object.fromEntries(
@@ -51,18 +52,16 @@ export default defineAction({
     if (!await installs.findOne({ _id })) {
       await installs.insertOne({
         _id,
+        in: list,
         plugin: manifest.name,
         title: manifest.title,
         version: manifest.version,
         digest,
-        scope: "org",
-        space: ORG,
         by: byOf(ctx),
         state: "installed",
         parts: { uses: Object.fromEntries(uses.map((agent) => [agent, agent])) },
         ...written,
         found: {},
-        team: teamFrom(plugin),
         at,
         installed: at,
       });

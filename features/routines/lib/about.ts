@@ -1,13 +1,14 @@
 /**
  * What started a run, when something that happened did: the document its
- * event is about (`About`), and the space it's in (`spaceOf`), which is the
- * only one it starts routines in. A routine says parts of it by name, in what
+ * event is about (`About`), and who sees it (`seenOf`), which says where it
+ * starts routines (places.ts). A routine says parts of it by name, in what
  * it asks, a tool's input or a chat's name: `{card.title}`, by its
  * collection, or `{doc.title}`, whatever it is (`filled`, `filledIn`). The
  * rest of it follows what an agent is asked, as content (`contentOf`).
  */
 import { type Context, type Event, valueAt } from "../../../runtime/mod.ts";
 import type { Routine } from "../collections/routine.ts";
+import { listOf, placeOf, type Seen } from "../../spaces/contract.ts";
 
 /** A document, by its collection and id: what a run is about, as it's kept. */
 export type Ref = {
@@ -28,14 +29,17 @@ export type About = {
 
 /**
  * A `routineEvents` resource entry, by event type (`card.updated`): that this event may start
- * routines. `title` is how people read it ("A card changes"). `space` is where its data says the
- * space it happened in, for an event that isn't a shared collection's change (`order.in`). `gone`
+ * routines. `title` is how people read it ("A card changes"). `space` says which spaces it's about,
+ * and so where it starts them: in the first of them where the routine runs, once. A shared
+ * collection's change is about those that see its document, in its list's order; for any other,
+ * `space` is where its data says its space (`order.in`), or works them out from its data (a card,
+ * those that aren't only watching it). `gone`
  * says, as a sentence, why nothing would start a routine that answers to it now (its column was
  * removed), or nothing when it's all there: asked before one is made, changed or turned on again.
  */
 export type RoutineEvent = {
   title: string;
-  space?: string;
+  space?: string | ((data: Record<string, unknown>, ctx: Context) => Seen | Promise<Seen>);
   gone?(
     routine: Pick<Routine, "in" | "schedule">,
     ctx: Context,
@@ -65,25 +69,35 @@ export function sharedOf(resources: Record<string, unknown>, collection: string)
   return Object.hasOwn(shared, collection) ? shared[collection] : undefined;
 }
 
+/** What an event is about, for where it starts routines: who sees it, first who it's most for, and its place. */
+export type Happened = { seen: Seen; place: string };
+
 /**
- * The space an event happened in: where its data says, as the app says for
- * its type, else where its document lives, by the rules' own word (`shared`:
- * the field that says who reads it). None known: it starts nothing.
+ * Who sees what an event is about, and where that is: as the app says for its type (`space`), else
+ * as its document says, by the rules' own word (`shared`). None known: it starts nothing. `ctx`
+ * reads as the system: who sees a thing is its own to say.
  */
-export function spaceOf(
-  resources: Record<string, unknown>,
+export async function seenOf(
+  ctx: Context,
   event: Pick<Event, "type" | "data">,
-): string | undefined {
-  const entry = eventsOf(resources)[event.type];
-  if (!entry) return undefined;
+): Promise<Happened | undefined> {
+  const { space } = eventsOf(ctx.resources)[event.type] ?? {};
   const change = changeOf(event.type);
-  const shared = change && sharedOf(resources, change.collection);
-  const said = entry.space
-    ? valueAt(event.data, entry.space)
+  const shared = change && sharedOf(ctx.resources, change.collection);
+  const doc = objectOf(event.data.doc);
+  const said = typeof space === "function"
+    ? await space(event.data, ctx)
+    : space
+    ? valueAt(event.data, space)
     : shared
-    ? objectOf(event.data.doc)?.[shared.field ?? "in"]
+    ? doc?.[shared.field ?? "in"]
     : undefined;
-  return typeof said === "string" && said ? said : undefined;
+  // Where one thing is (a space; a chat's message, its chat's place), or the spaces that see it.
+  if (typeof said === "string" && said) return { seen: await listOf(said, ctx), place: said };
+  const list = Array.isArray(said) ? said.filter((one) => typeof one === "string") : [];
+  if (!list.length || !change || typeof doc?._id !== "string") return undefined;
+  const own = Array.isArray(doc.in) ? doc.in as Seen : list;
+  return { seen: list, place: placeOf(change.collection, { _id: doc._id, in: own }) };
 }
 
 /** What an event is about: its document, else its data. */

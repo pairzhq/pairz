@@ -43,6 +43,8 @@ export type PriceRule = {
   plugin: string;
   install: string;
   space?: string;
+  /** For one of several spaces, a field of the event's data that says whose what it adds is: `doc.own`. */
+  spaceIn?: string;
   /** Its place in the plugin's list, and when the install was made: who goes first. */
   order: number;
   installedAt: string;
@@ -131,9 +133,9 @@ export function priceRules(docs: PriceRule[], warn: (message: string) => void): 
 }
 
 /** What a rule reads of an event's data, as paths. */
-const readBy = ({ where, once, cost, price }: PriceRule): string[] => [
+const readBy = ({ where, once, cost, price, spaceIn }: PriceRule): string[] => [
   ...filterPaths(where),
-  ...(once === undefined ? [] : [once]),
+  ...[once, spaceIn].filter((path) => path !== undefined),
   ...[cost, price].flatMap(fieldsIn),
 ];
 
@@ -188,6 +190,15 @@ function applied(
     ...(price === undefined ? {} : { price }),
     ...(unpriced.size ? { unpriced: [...unpriced].sort() } : {}),
   };
+}
+
+/** Whose what a rule adds is: its own space's, or the first that the event's data names. */
+function spaceOf({ space, spaceIn }: PriceRule, data: Record<string, unknown>) {
+  const named = spaceIn === undefined ? [] : [get(data, spaceIn)].flat();
+  // A list's marks (`*`, all of them) name none.
+  return space ?? named.find((one) => typeof one === "string" && /^[^*-]/.test(one)) as
+    | string
+    | undefined;
 }
 
 /** Without some of its fields. */
@@ -248,6 +259,7 @@ export function pricedBy(
   const known = rule.once === undefined || ["string", "number", "boolean"].includes(typeof value);
   const read = (path: string) =>
     path === "cost" || path === "price" || path.startsWith("use.") ? undefined : get(data, path);
+  const space = spaceOf(rule, data);
   const what = CHANGE.test(event.type) ? event.type.replace(CHANGE, "") : undefined;
   const entry: UsageEntry = {
     type: rule.type ?? "plugin",
@@ -255,7 +267,7 @@ export function pricedBy(
     quantities: { count: 1 },
     tags: {
       ...tagsOf(event.actor),
-      ...(rule.space === undefined ? {} : { space: rule.space }),
+      ...(space === undefined ? {} : { space }),
       plugin: rule.plugin,
       ...(what ? { purpose: what } : {}),
     },

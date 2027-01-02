@@ -42,18 +42,16 @@ export type PluginDefaults = { org?: string };
 /** Something kept for each part, by its kind and the plugin's name for it. */
 export type ByPart<T> = Partial<Record<KindName, Record<string, T>>>;
 
-/** A plugin installed somewhere. */
+/** A plugin installed: once, for the spaces on its list. */
 export type Install = {
-  /** `<plugin>@<space>`; the whole org's, `<plugin>@org`. */
   _id: string;
+  /** Who sees and has it: a space, several or all (spaces' `Seen`); its parts are made for the same. */
+  in: string[];
   plugin: string;
   title: string;
   version: string;
   /** A hash of all its files: which exact version it is. */
   digest: string;
-  scope: "space" | "org";
-  /** The space it's in; `*`, the whole org. */
-  space: string;
   by: string;
   /** `removed`, it's what a plugin left: its workflows, for the next install to find. */
   state: "installed" | "removed";
@@ -65,18 +63,8 @@ export type Install = {
   said: ByPart<unknown>;
   /** What it reaches and charges, as someone last said yes to. */
   agreed: Terms;
-  /** Those that were there before it; an agent of the whole org's, the spaces it worked in already. */
+  /** Those that were there before it; an agent that it brought to more spaces, the list it had. */
   found: ByPart<true | string[]>;
-  /**
-   * The whole org's install this space's hangs from: it has the skills, the
-   * agents and the integrations, and this one what each space has of its own.
-   */
-  under?: string;
-  /**
-   * The whole org's: the app's agents it brings to every space, the one to
-   * talk to first first.
-   */
-  team?: string[];
   at: string;
   installed?: string;
   updated?: string;
@@ -182,10 +170,10 @@ export type Imported = ImportListed & {
   tools: string[];
 };
 
-/** Where a plugin stands in a space. */
+/** Where a plugin stands in a place: a space, or the org (`*`). */
 export type State = "offered" | Exclude<Install["state"], "removed">;
 
-/** A plugin as a space's list shows it. */
+/** A plugin as a place's list shows it. */
 export type Listed = {
   plugin: string;
   title: string;
@@ -195,13 +183,13 @@ export type Listed = {
   icon?: string;
   maker?: string;
   state: State;
-  /** It's installed for the whole org. In a space it's `offered` until it's turned on there. */
-  everywhere?: true;
+  /** Installed: who sees it. */
+  in?: string[];
   /** How many of each kind it adds. */
   adds: Partial<Record<KindName, number>>;
   /** Whether using it costs something of its own. */
   charges: boolean;
-  /** The app offers another version than the one installed. */
+  /** There's something to bring: another version, or parts of this one that aren't there yet. */
   newer?: true;
   /** It was brought from outside: its import's id. */
   outside?: string;
@@ -278,10 +266,14 @@ export type { Difference };
 
 /** A plugin whole, as its screen shows it. */
 export type Shown = Omit<Listed, "adds" | "charges" | "newer"> & {
-  /** Whether the asker may install it here. */
+  /** The install's id, for who sees it (`seen.set`). */
+  install?: string;
+  /** Whether the asker may install it here, or change the one that's installed. */
   manage: boolean;
   /** Whether the app still offers it. */
   offered: boolean;
+  /** What it may be for, as its maker says: some spaces, or the whole org. */
+  where: ("space" | "org")[];
   adds: {
     skills: { name: string; description: string; id?: string }[];
     agents: { name: string; description?: string; icon?: string; tools: string[]; id?: string }[];
@@ -312,8 +304,6 @@ export type Shown = Omit<Listed, "adds" | "charges" | "newer"> & {
   update?: Update;
   /** Of the version installed, what the plugin says of the parts someone changed. */
   offers: Offer[];
-  /** The whole org's: the spaces it's on in, by name. */
-  spaces?: string[];
   /** What someone wrote in its agents and skills, for whoever may remove it: theirs to keep. */
   edited: Named[];
 };

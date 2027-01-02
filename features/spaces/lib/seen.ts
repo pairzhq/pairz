@@ -73,6 +73,16 @@ export function usedIn(list: Seen): Filter {
   return each.length > 1 ? { $and: each } : each[0] ?? { in: { $in: [] } };
 }
 
+/** Who sees what has one of these lists, or the other. */
+export function either(a: Seen, b: Seen): Seen {
+  const list = [...a, ...b];
+  // Left out of both, or of the one that says all.
+  const left = (one: string) =>
+    [a, b].every((each) => !each.includes(ALL) || each.includes(one)) &&
+    !list.includes(one.slice(OUT.length));
+  return tidy(list.filter((one) => one === OUT || !one.startsWith(OUT) || left(one))) ?? a;
+}
+
 /** The name a thing goes by where it's its own place: `thread:t1`. */
 export const placeKey = (on: string, id: string): string => `${on}:${id}`;
 

@@ -1,20 +1,21 @@
 /**
- * Integrations (`mcp.add`): outside MCP servers, installed in the space under
- * the org's policy, so one may wait for its yes. One the space or the org has
- * already, by its address, is used as it is; but not by a plugin from
+ * Integrations (`mcp.add`): outside MCP servers, for the spaces the install is
+ * for, under the org's policy, so one may wait for its yes. One that all of
+ * them have already, by its address, is used as it is; but not by a plugin from
  * outside, which gets one of its own: its agents may use the tools approved
  * for it, not all that the other one lets.
  */
 import type { Context } from "pairz";
-import { ORG } from "pairz/features/spaces/contract";
+import { ORG, placeOf, type Seen, shared } from "pairz/features/spaces/contract";
 import type { IntegrationSaid } from "../manifest.ts";
+import { allHave } from "../record.ts";
 import { only, type Part, type PartKind, type Place } from "./kind.ts";
 
 type Server = {
   server: string;
   name: string;
   url: string;
-  space: string;
+  in: Seen;
   tools: string[];
   mode?: string;
 };
@@ -25,12 +26,7 @@ const LONGEST = 24;
 
 const addressOf = (url: string) => URL.canParse(url) ? new URL(url).toString() : url;
 
-const input = ({ said }: Its, { space }: Place) => ({ ...said, space });
-
-/** The servers a space's agents may reach: its own, and the org's. */
-const serversIn = async (ctx: Context, space: string) =>
-  (await ctx.call<Server[]>("mcp.servers", {}))
-    .filter((one) => one.space === space || one.space === ORG);
+const input = ({ said }: Its, place: Place) => ({ ...said, space: place.in });
 
 const sameAs = ({ url }: Server, { said }: Its) => addressOf(url) === addressOf(said.url);
 
@@ -40,7 +36,7 @@ const serverOf = async (ctx: Context, id: string) =>
 
 export const integrations: PartKind<Its> = {
   kind: "integrations",
-  org: true,
+  of: "mcpServer",
   on: (app) => !!app.actions["mcp.add"],
   parts: ({ manifest }) =>
     (manifest.integrations ?? []).map((said, i) => ({
@@ -62,11 +58,17 @@ export const integrations: PartKind<Its> = {
     if (!said.tools.length && !plugin.outside) tell(".tools", "name the tools it needs");
   },
   async create(ctx, part, place) {
-    const here = await serversIn(ctx, place.space);
-    const same = place.plugin.outside ? undefined : here.find((one) => sameAs(one, part));
+    const all = await ctx.call<Server[]>("mcp.servers", {});
+    const same = place.plugin.outside
+      ? undefined
+      : all.find((one) => sameAs(one, part) && allHave(place.list, one.in));
     if (same) return { id: same.server, found: true };
     let name = part.key;
-    for (let n = 2; here.some((one) => one.space === place.space && one.name === name); n++) {
+    const org = (list: Seen) => list.includes(ORG);
+    const taken = all.filter((one) =>
+      org(one.in) === org(place.list) && shared(one.in, place.list).length
+    );
+    for (let n = 2; taken.some((one) => one.name === name); n++) {
       name = `${part.key.slice(0, LONGEST - `-${n}`.length)}-${n}`;
     }
     const { server } = await ctx.call<{ server: string }>("mcp.add", {
@@ -85,9 +87,11 @@ export const integrations: PartKind<Its> = {
   }),
   // Installed again by its name, it's changed: where the org says yes to each, it waits again.
   async update(ctx, id, part, place) {
-    const { name = part.key } = await serverOf(ctx, id) ?? {};
+    const { name = part.key, in: list = place.list } = await serverOf(ctx, id) ?? {};
     const { mode = "each", header = null } = part.said;
-    await ctx.call("mcp.add", { ...input(part, place), mode, header, name, later: true });
+    // Who sees it by now.
+    const space = placeOf("mcpServer", { _id: id, in: list });
+    await ctx.call("mcp.add", { ...part.said, space, mode, header, name, later: true });
   },
   remove: (ctx, id) => ctx.call("mcp.remove", { server: id }),
 };

@@ -1,5 +1,5 @@
 /**
- * `routine.pause`, by its maker or a manager of its space: its timer goes,
+ * `routine.pause`, by its maker or who manages all its spaces: its timer goes,
  * and it doesn't run until it's resumed (`routine.resume`). Something else
  * may pause it, as the system, when what it answers to is gone, saying why
  * (`why`): people read that on its page.

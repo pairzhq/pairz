@@ -4,12 +4,13 @@
  * replaced; what someone changed stays, and `take` names those to have as
  * the plugin says them all the same (`agents/checker`). One that reaches or
  * charges more than what was agreed to is refused (`needs_confirm`), saying
- * what, until `confirm` names its version. All of it is done, or nothing;
- * the whole org's, a space at a time.
- * Routines it brings arrive paused.
+ * what, until `confirm` names its version. All of it is done, or nothing, for
+ * every space that has it: `space` is any of them, or `*`, for the one all
+ * spaces have. Routines it brings arrive paused. One that isn't whole (made
+ * before it had all its parts) gets those it's missing.
  */
 import { defineAction, inPerson } from "pairz";
-import { mayChange, offered } from "../lib/offered.ts";
+import { changing, offered } from "../lib/offered.ts";
 import { update } from "../lib/update.ts";
 
 /**
@@ -33,12 +34,13 @@ export default defineAction({
     /** @maxItems 100 */
     take?: PartName[];
   }) => {
-    await mayChange(ctx, input.space);
+    const installed = await changing(ctx, input.plugin, input.space);
+    const { confirm, take } = input;
     const record = await update(
       ctx,
-      await offered(ctx, input.plugin, input.space),
-      input.space,
-      input,
+      await offered(ctx, input.plugin, installed.in),
+      installed,
+      { confirm, take },
     );
     return {
       install: record._id,

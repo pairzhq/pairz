@@ -8,10 +8,9 @@ export default {
   routines: {
     find: async (workflow, ctx) => {
       const routines = await ctx.as().db.collection<Routine>("routine").find({
-        in: workflow.in,
         "schedule.kind": "event",
       });
-      return routines.filter((r) => onWorkflow(r, workflow._id)).flatMap((r): WorkflowUse[] => {
+      return routines.filter((r) => onWorkflow(r, workflow)).flatMap((r): WorkflowUse[] => {
         const name = `the routine “${r.name}”`;
         return [
           ...columnsOf(r).map((column): WorkflowUse => ({

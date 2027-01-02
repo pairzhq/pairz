@@ -8,10 +8,12 @@ import { defineAction, forbidden, inPerson, invalid } from "../../../runtime/mod
 import { letOrigin, type Origin, originKey } from "../../chat/contract.ts";
 import type { Desk } from "../collections/desk.ts";
 import { answererOf } from "../lib/where.ts";
+import { type Seen, sees } from "../../spaces/contract.ts";
 
 /** What says what an origin is: `origins: { routine: { action: "routine.origin" } }`. */
 type Origins = Record<string, { action: string } | null>;
-type Found = { origin: Origin; by: string; in: string };
+/** An origin, who it runs as, and the spaces it runs in. */
+type Found = { origin: Origin; by: string; in: Seen };
 
 export default defineAction({
   description: "Lets an agent do a kind of work at a desk when a routine runs, or stops letting it",
@@ -40,7 +42,7 @@ export default defineAction({
     const says = (ctx.resources.origins as Origins | undefined)?.[input.kind]?.action;
     const found = says ? await ctx.call<Found | null>(says, { id: input.id }) : null;
     const desk = await ctx.db.collection<Desk>("desk").findOne({ _id: input.desk });
-    if (!found || !desk || desk.in !== found.in) throw invalid("That can't be allowed here.");
+    if (!found || !desk || !sees(found.in, desk.in)) throw invalid("That can't be allowed here.");
     if (answererOf(desk, found.by) !== me) {
       throw forbidden("Whoever answers for this computer says that.");
     }

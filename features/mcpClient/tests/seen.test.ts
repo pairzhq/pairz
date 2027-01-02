@@ -233,9 +233,9 @@ for (
       };
       const was: Record<string, Doc[]> = {};
       await kept.transaction(epoch, async (tx) => {
-        for (const  of of["mcpServer", "mcpConnection"]) {
-          was[of] = (await kept.find(of, {}, { sort: { _id: 1 } })).map(old);
-          await tx.rewrite(of, was[of]);
+        for (const each of ["mcpServer", "mcpConnection"]) {
+          was[each] = (await kept.find(each, {}, { sort: { _id: 1 } })).map(old);
+          await tx.rewrite(each, was[each]);
         }
         // Before the catalog: bob's sign-in in Launch, with no entry.
         const { server: _, ...before } = was.mcpConnection.find(({ _id }) => _id === ids.before)!;
@@ -321,12 +321,12 @@ for (
       const back = await opened();
       ({ epoch } = await back.open());
       await unshape(back, epoch, mcpClient.reshapes!);
-      for (const  of of["mcpServer", "mcpConnection"]) {
-        const now = (await back.find(of, {}, { sort: { _id: 1 } }))
-          .filter(({ _id }) => was[of].some((doc) => doc._id === _id));
+      for (const each of ["mcpServer", "mcpConnection"]) {
+        const now = (await back.find(each, {}, { sort: { _id: 1 } }))
+          .filter(({ _id }) => was[each].some((doc) => doc._id === _id));
         assertEquals(
           now.map(({ _id, in: at }) => [_id, at]),
-          was[of].map(({ _id, in: at }) => [_id, at]),
+          was[each].map(({ _id, in: at }) => [_id, at]),
         );
       }
       await back.close();

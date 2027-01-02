@@ -5,6 +5,7 @@
  * names. Pure.
  */
 import type { Routine, Schedule } from "pairz/features/routines/contract";
+import { ALL, type Seen, sees, spacesOn } from "pairz/features/spaces/contract";
 
 type Filter = Record<string, unknown>;
 
@@ -55,10 +56,18 @@ export function cardsOf(
   };
 }
 
-/** Whether a routine starts on cards of this workflow. */
-export const onWorkflow = (routine: Pick<Routine, "schedule">, workflow: string): boolean => {
+/** Whether a space may see what has either list. */
+const meet = (a: Seen, b: Seen): boolean =>
+  (a.includes(ALL) && b.includes(ALL)) || spacesOn(a).some((space) => sees(b, space)) ||
+  spacesOn(b).some((space) => sees(a, space));
+
+/** Whether a routine starts on cards of this workflow: it says so, or any card where it runs does. */
+export const onWorkflow = (
+  routine: Pick<Routine, "schedule" | "in">,
+  workflow: { _id: string; in: Seen },
+): boolean => {
   const cards = cardsOf(routine);
-  return !!cards && (cards.workflows?.includes(workflow) ?? true);
+  return !!cards && (cards.workflows?.includes(workflow._id) ?? meet(routine.in, workflow.in));
 };
 
 /** The columns a routine starts at, by id: none, for one that's not about a column. */
