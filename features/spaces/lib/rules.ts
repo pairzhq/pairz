@@ -34,6 +34,7 @@ import {
 import { othersAt } from "./audience.ts";
 import { outsideOf } from "./outside.ts";
 import {
+  approved,
   CHAT,
   homeOf,
   keyOf,
@@ -53,6 +54,7 @@ import {
   placeOf,
   type Seen,
   spaceAt,
+  spacesOn,
   thingAt,
   without,
 } from "./seen.ts";
@@ -109,10 +111,6 @@ function every(rules: (Filter | true)[]): Filter | true {
 const any = (filters: Filter[]): Filter =>
   filters.length > 1 ? { $or: filters } : filters[0] ?? NOTHING;
 
-/** Whether its person said yes to what it does showing in all spaces. */
-const approvedForAll = (actor: Actor) =>
-  Array.isArray(actor.approved) && actor.approved.includes(ORG);
-
 /**
  * What everyone at `one`, an entry of the list `of` where work is, reads: a space's own, what it
  * draws on, and what all spaces see, unless someone there doesn't.
@@ -154,7 +152,7 @@ async function sight(
   if (verb === "write" && spaceAt(at)) {
     // What names where it is. What all spaces see shows to more, so its person says yes first.
     const places = spacesWhere(reach, "write");
-    if (here?.can.has("write") && approvedForAll(actor)) places.push(ORG, GUESTS);
+    if (here?.can.has("write") && approved(actor, ORG)) places.push(ORG, GUESTS);
     return { things: somewhere(places, places.filter((key) => !isAll(key))), places };
   }
   const list = await listOf(at, ctx);
@@ -205,9 +203,9 @@ export async function whole(
     const principal = { ...(principalOf(actor) ?? actor), in: undefined } as Actor;
     const person = await reachOf(principal, ctx);
     const list = await listOf(at, ctx);
-    const named = list.filter((one) => !isAll(one) && !one.startsWith(OUT));
+    const named = spacesOn(list);
     if (list.length > 1 && named.every((one) => person.get(one)?.can.has(verb))) may.push(...named);
-    if ((list.includes(ORG) || approvedForAll(actor)) && runs(person)) may.push(ORG, GUESTS);
+    if ((list.includes(ORG) || approved(actor, ORG)) && runs(person)) may.push(ORG, GUESTS);
   }
   return everywhere(may, field);
 }

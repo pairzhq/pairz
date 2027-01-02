@@ -17,7 +17,7 @@ import {
 import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience.ts";
 import { needsApproval } from "./labels.ts";
 import { PERSONAL } from "./personal.ts";
-import { reachOf, type Verb } from "./reach.ts";
+import { approved, reachOf, type Verb } from "./reach.ts";
 import { whole } from "./rules.ts";
 import { verbsOn } from "./standing.ts";
 import { ALL, isAll, listOf, type Seen, spaceAt, spacesOn, tidy } from "./seen.ts";
@@ -173,8 +173,7 @@ export async function beyond(ctx: Context, to: string | Seen): Promise<Beyond | 
  */
 export async function mustCover(ctx: Context, to: string | Seen, says: string): Promise<void> {
   const wider = await beyond(ctx, to);
-  const approved = ctx.actor?.approved;
-  if (!wider || (Array.isArray(approved) && approved.includes(wider.to))) return;
+  if (!wider || approved(ctx.actor, wider.to)) return;
   throw needsApproval(wider.to, wider.named, says);
 }
 

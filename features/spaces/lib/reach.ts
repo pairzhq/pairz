@@ -349,6 +349,11 @@ function opened(reach: Reach, open: Reach): Reach {
   return reach;
 }
 
+/** Whether its person said yes to this work showing at one of these places (`approved`, set by its turn). */
+export const approved = (actor: Actor | undefined, ...places: unknown[]): boolean =>
+  Array.isArray(actor?.approved) &&
+  places.some((one) => (actor.approved as unknown[]).includes(one));
+
 /** Chats: a conversation's documents (`thread`), named so in a key (`thread:t1`). */
 export const CHAT = "thread";
 
