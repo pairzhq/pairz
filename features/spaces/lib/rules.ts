@@ -80,7 +80,15 @@ export type Shared = Record<
      * whose workflow says who sees every one): those it takes to make, take away or show it.
      */
     own?: string;
-    /** The Action that changes who sees it, when more than its list changes (see seen.set.ts). */
+    /**
+     * The Action that changes who sees it, when more than its list does (a chat's messages say
+     * where it is; a name is used once in a space). `seen.set` alone calls it, as its caller, with
+     * `{ id, in }`, once it's sure of who may, that it's a list, and that an agent's person said
+     * yes. So it has no `allow`; it writes the list itself, with what goes with it, on its own
+     * authority (`as`, or `ctx.as()`: whoever takes their own space off may change nothing else);
+     * and throws, in words for whoever asked, what doesn't suit. It's `atomic`, so a list changes
+     * in another's transaction, unless it goes on past its commit (a long chat's messages).
+     */
     seen?: string;
     /** It works in the spaces on its list: agents, those the app declares in code too. */
     works?: boolean;
