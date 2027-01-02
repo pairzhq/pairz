@@ -11,7 +11,7 @@
  */
 import { type Filter, matches } from "../../../runtime/mod.ts";
 import type { Reach, Verb } from "./reach.ts";
-import { ALL, isAll, OUT, type Seen, spacesOn, without } from "./seen.ts";
+import { ALL, isAll, OUT, outOf, type Seen, spacesOn, without } from "./seen.ts";
 
 /** What of a list names one of these places. */
 export const naming = (places: string[]): Filter => ({ in: { $in: places } });
@@ -90,8 +90,7 @@ export function onlyTheirs(reach: Reach, before: Seen, after: Seen, joins = fals
   const marks = (list: Seen) => list.filter(isAll).join();
   if ((!after.length && !joins) || marks(before) !== marks(after)) return false;
   const named = (list: Seen) => new Set(spacesOn(list));
-  const out = (list: Seen) =>
-    new Set(list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1)));
+  const out = (list: Seen) => new Set(outOf(list));
   const [was, is, kept, left] = [named(before), named(after), out(before), out(after)];
   const come = [...is.difference(was), ...kept.difference(left)];
   const gone = [...was.difference(is), ...left.difference(kept)];

@@ -2,7 +2,7 @@
  * An install's record: where it is, what tells one version of a part from
  * another, and what it keeps of each part.
  */
-import { type Context, type Filter, type FindOptions } from "pairz";
+import type { Context, Filter, FindOptions } from "pairz";
 import { ALL, type Seen, seenIn, spacesOn } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import type { KindName } from "./kinds/kind.ts";

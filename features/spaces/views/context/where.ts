@@ -9,7 +9,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { seenOf, spaceIn, type Thread } from "../../../chat/contract.ts";
 import type { Member } from "../../collections/member.ts";
 import { nameOf, namesIn } from "../../lib/names.ts";
-import { ALL, GUESTS, OUT, placeKey } from "../../lib/seen.ts";
+import { ALL, GUESTS, outOf, placeKey } from "../../lib/seen.ts";
 
 type Space = { _id: string; name: string; kind: string; owner?: string };
 
@@ -33,7 +33,7 @@ function seenByMore(thread: Thread, ctx: ViewContext<string>): string | undefine
     : thread;
   const named = channel?.channel && channel.title ? `#${channel.title}` : "a conversation";
   const all = list.includes(ALL);
-  const ids = all ? list.filter((one) => one.startsWith(OUT)).map((one) => one.slice(1)) : list;
+  const ids = all ? outOf(list) : list;
   const spaces = ctx.db.collection<Space>("space").find({ _id: { $in: ids } }).value ?? [];
   // A space its person isn't in goes unnamed.
   const known = ids.flatMap((id) => spaces.find((s) => s._id === id)?.name ?? []);

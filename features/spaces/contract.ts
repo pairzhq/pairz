@@ -88,7 +88,7 @@
  *
  * | | |
  * | --- | --- |
- * | from a list | `only` (its one space), `spacesOn`, `sees` (a space), `placeOf` (its place) |
+ * | from a list | `only` (its one space), `spacesOn`, `outOf`, `sees` (a space), `placeOf` (its place) |
  * | from a place | `listOf` (who sees it), `spaceAt` (the space it is), `thingAt` (the thing it is) |
  * | a filter | `{ in: seenIn(place) }` (a page's list), `isIn(place)` (what's in one space alone), `usedIn(list)` (what all who see it have) |
  * | two lists | `allSee` (all of one see the other), `inBoth` (the spaces that see both), `inEither` (who sees one or the other) |
@@ -161,6 +161,7 @@ export {
   listOf,
   only,
   OUT,
+  outOf,
   placeOf,
   type Seen,
   seenIn,

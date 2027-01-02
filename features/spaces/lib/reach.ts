@@ -56,7 +56,17 @@ import type { Member } from "../collections/member.ts";
 import { placesOf, worksIn } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
 import { PERSONAL } from "./personal.ts";
-import { GUESTS, isAll, listOf, placeKey, placeOf, type Seen, spacesOn, thingAt } from "./seen.ts";
+import {
+  GUESTS,
+  isAll,
+  listOf,
+  placeKey,
+  placeOf,
+  type Seen,
+  spaceAt,
+  spacesOn,
+  thingAt,
+} from "./seen.ts";
 import { verbsOn } from "./standing.ts";
 
 export type Verb = "read" | "write" | "manage";
@@ -103,6 +113,7 @@ export const runsOrg = (role?: string | null): boolean => !!role && RUN.has(role
 /** Whether an org role sees what the whole org used: who runs it, and finance. */
 export const seesOrgUsage = (role?: string | null): boolean => runsOrg(role) || role === "finance";
 const ALL: Verb[] = ["read", "write", "manage"];
+const READS: Set<Verb> = new Set(["read"]);
 
 /** The key of a person's an actor calls with (`actor.key`), if it's one. */
 export const keyOf = (actor: { kind: string; key?: unknown }): string | undefined =>
@@ -225,7 +236,7 @@ const inSpaces = (reach: Reach): Reached[] =>
  */
 function seeingAll(reach: Reach, kind: string, role?: OrgRole): void {
   const works: Verb[] = kind === "person" ? ["read", "write"] : ["read"];
-  if (role === "guest") return void reach.set(GUESTS, { can: new Set<Verb>(["read"]) });
+  if (role === "guest") return void reach.set(GUESTS, { can: READS });
   if (!role && !inSpaces(reach).length) return;
   reach.set(ORG, { can: new Set(works), ...(role ? {} : { things: true }) });
   reach.set(GUESTS, { can: new Set(works) });
@@ -321,7 +332,7 @@ const openOf = (ctx: ReadContext): Promise<Reach> =>
     return new Map(
       open.filter((m) => !m.on && m.space !== ORG && live(m, now)).map((m) => [
         m.space,
-        { can: new Set<Verb>(["read"]) },
+        { can: READS },
       ]),
     );
   });
@@ -330,7 +341,7 @@ const openOf = (ctx: ReadContext): Promise<Reach> =>
 function opened(reach: Reach, open: Reach): Reach {
   for (const space of open.keys()) {
     const held = reach.get(space);
-    if (!held) reach.set(space, { can: new Set<Verb>(["read"]), open: true });
+    if (!held) reach.set(space, { can: READS, open: true });
     else if (!held.can.has("read")) {
       reach.set(space, { ...held, can: new Set([...held.can, "read"]) });
     }
@@ -362,8 +373,8 @@ async function theirs(outside: string[], ctx: ReadContext): Promise<Reach> {
   const all: Reach = new Map();
   for (const [key, held] of each[0] ?? []) {
     if (isAll(key) || !each.every((r) => r.has(key))) continue;
-    const can = [...held.can].filter((verb) => each.every((r) => r.get(key)!.can.has(verb)));
-    if (can.length) all.set(key, { ...held, can: new Set(can) });
+    const can = each.reduce((can, r) => can.intersection(r.get(key)!.can), held.can);
+    if (can.size) all.set(key, { ...held, can });
   }
   return all;
 }
@@ -381,8 +392,8 @@ async function conversed(reach: Reach, key: string, ctx: ReadContext) {
   const within: Reach = new Map();
   for (const [held, other] of await theirs(outside, ctx)) {
     const mine = reach.get(held) ?? (other.home ? reach.get(other.home) : undefined);
-    const can = mine ? [...other.can].filter((verb) => mine.can.has(verb)) : [];
-    if (can.length) within.set(held, { ...other, can: new Set(can) });
+    const can = mine && other.can.intersection(mine.can);
+    if (can?.size) within.set(held, { ...other, can });
   }
   return within;
 }
@@ -400,7 +411,7 @@ async function contactsRead(space: string, ctx: ReadContext): Promise<Reach> {
   return new Map(
     drawn.filter((m) => !m.on && m.space !== ORG && live(m)).map((m) => [
       m.space,
-      { can: new Set<Verb>(["read"]) },
+      { can: READS },
     ]),
   );
 }
@@ -452,44 +463,33 @@ async function narrowed(
   ctx: ReadContext,
 ): Promise<Reach> {
   if (!byEvent(actor) && await personalOf(space, principal, ctx)) return reach;
-  const own = await ownPersonalOf(actor, ctx);
   const within: Reach = new Map();
-  // Somewhere all spaces see, or several do: there, and what all who see it do (rules.ts).
-  const list = isAll(space) || thingAt(space) ? await listOf(space, ctx) : undefined;
-  if (list) {
-    const can = verbsOn(list, reach);
-    for (const key of [ORG, GUESTS]) {
-      if (space === key) within.set(key, { can, things: true });
+  if (spaceAt(space)) {
+    const drawn = await reachOf({ kind: "space", id: space }, ctx);
+    for (const [key, held] of reach) {
+      const at = held.on ? held.home ?? "" : key;
+      // What all spaces see, it reads (what it may change of it, its person says: rules.ts).
+      const most = isAll(key)
+        ? READS
+        : at === space
+        ? held.can
+        : drawn.get(at)?.on
+        ? undefined
+        : drawn.get(at)?.can;
+      const can = most && held.can.intersection(most);
+      if (can?.size) within.set(key, { ...held, can, ...(isAll(key) ? { things: true } : {}) });
     }
-    if (thingAt(space) && can.size) {
-      within.set(space, { can, on: space.slice(0, space.indexOf(":")), home: space });
-    }
-    if (own && reach.get(own)?.can.has("read")) {
-      within.set(own, { can: new Set<Verb>(["read"]), own: true });
-    }
-    return within;
+  } else {
+    // Somewhere all spaces see, or several do: there, and what all who see it do (rules.ts).
+    const can = verbsOn(await listOf(space, ctx), reach);
+    const on = thingAt(space)?.on;
+    if (can.size) within.set(space, on ? { can, on, home: space } : { can, things: true });
   }
-  const drawn = await reachOf({ kind: "space", id: space }, ctx);
   // Its person's own Personal space too, read only, wherever the work is: the person it works
   // for may ask for what's theirs anywhere (what it says of it there is theirs to answer for).
-  const all = new Set<Verb>(ALL);
-  for (const [key, held] of reach) {
-    // What all spaces see, it reads (what it may change of it, its person says: rules.ts).
-    if (isAll(key)) {
-      if (held.can.has("read")) within.set(key, { can: new Set<Verb>(["read"]), things: true });
-      continue;
-    }
-    const at = held.on ? held.home : key;
-    const can = at === space
-      ? all
-      : at !== undefined && !drawn.get(at)?.on
-      ? drawn.get(at)?.can
-      : undefined;
-    const verbs = can ? [...held.can].filter((verb) => can.has(verb)) : [];
-    if (verbs.length) within.set(key, { ...held, can: new Set(verbs) });
-  }
+  const own = await ownPersonalOf(actor, ctx);
   if (own && reach.get(own)?.can.has("read") && !within.has(own)) {
-    within.set(own, { can: new Set<Verb>(["read"]), own: true });
+    within.set(own, { can: READS, own: true });
   }
   return within;
 }
@@ -559,8 +559,8 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   const both: Reach = new Map();
   /** `held` (one side's), with only the verbs the other side's `other` allows too. */
   const keep = (key: string, held: Reached, other: Reached | undefined) => {
-    const can = new Set([...held.can].filter((verb) => other?.can.has(verb)));
-    if (can.size) both.set(key, { ...held, can });
+    const can = other && held.can.intersection(other.can);
+    if (can?.size) both.set(key, { ...held, can });
   };
   for (const [key, mine] of own) {
     // The same space or document; else a document it reaches on its own, in a space they reach.
@@ -576,8 +576,8 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   // What all spaces see, as their person does, with what its own places let it do.
   const verbs = new Set(inSpaces(own).flatMap((held) => [...held.can]));
   for (const key of [ORG, GUESTS]) {
-    const can = new Set([...theirs.get(key)?.can ?? []].filter((verb) => verbs.has(verb)));
-    if (can.size) both.set(key, { can, things: true });
+    const can = theirs.get(key)?.can.intersection(verbs);
+    if (can?.size) both.set(key, { can, things: true });
   }
   return both;
 }

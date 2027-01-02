@@ -21,7 +21,18 @@ import { type Actor, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { nameOf, namesFor, namesOf, PROFILE } from "./names.ts";
 import { PERSONAL } from "./personal.ts";
-import { ALL, GUESTS, isAll, listOf, only, OUT, type Seen, spacesOn } from "./seen.ts";
+import {
+  ALL,
+  GUESTS,
+  isAll,
+  isPersonal,
+  listOf,
+  only,
+  OUT,
+  outOf,
+  type Seen,
+  spacesOn,
+} from "./seen.ts";
 import {
   CHAT,
   coverOf,
@@ -199,26 +210,15 @@ export async function readersOf(
   const inOrg = await members.find({ space: ORG });
   const roles = new Map(inOrg.map((m) => [m.member, m.role]));
   if (list.includes(ALL)) {
-    const everyone = (await members.find({ on: { $exists: false } }))
+    const out = new Set(outOf(list));
+    const seats = (await members.find({ on: { $exists: false } }))
       .filter((m) => m.member.startsWith("person:") && live(m));
-    // Someone's Personal space isn't one they'd see it in.
-    const out = list.includes(OUT)
-      ? new Set([
-        ...list.filter((one) => one.startsWith(OUT)).map((one) => one.slice(1)),
-        ...(await ctx.db.collection("space").find({ kind: PERSONAL })).map((s) => String(s._id)),
-      ])
-      : new Set<string>();
-    const places = new Map<string, string[]>();
-    for (const m of everyone) {
-      const theirs = places.get(m.member) ?? [];
-      if (m.space !== ORG) theirs.push(m.space);
-      places.set(m.member, theirs);
-    }
-    for (const [one, spaces] of places) {
+    for (const [one, theirs] of Map.groupBy(seats, (m) => m.member)) {
       const role = roles.get(one);
       if (role === "guest" && !list.includes(GUESTS)) continue;
-      const hidden = spaces.some((s) => list.includes(`${OUT}${s}`)) &&
-        spaces.every((s) => out.has(s));
+      // Someone's Personal space isn't one they'd see it in.
+      const spaces = theirs.map((m) => m.space).filter((s) => s !== ORG && !isPersonal(s));
+      const hidden = spaces.length > 0 && spaces.every((space) => out.has(space));
       if (runsOrg(role) || !hidden) people.add(one);
     }
   }

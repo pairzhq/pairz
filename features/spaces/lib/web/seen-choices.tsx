@@ -7,9 +7,8 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { Checkbox, Input, message, Radio } from "../../../../hosts/web/mod.ts";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Seen } from "../seen.ts";
-import { ALL } from "../seen.ts";
-import { changesOf, type Draft, openTo, outOf, type Spaces } from "./seeing.ts";
+import { ALL, outOf, type Seen } from "../seen.ts";
+import { changesOf, type Draft, openTo, type Spaces } from "./seeing.ts";
 import { listed } from "./who.ts";
 import { say } from "./words.ts";
 
