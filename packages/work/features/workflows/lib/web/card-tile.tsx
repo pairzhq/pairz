@@ -3,8 +3,8 @@
  * fields, when it's due (an overdue one says so, unless it's done), a mark
  * when it has a description, and who owns it (a person's initial, an
  * agent's emoji). It opens its details; it drags by pointer (a mouse at
- * once, a finger after a short press); with the keyboard, Space picks it up and the arrows move it. Its menu: open it,
- * move it (to a column, the top, the bottom), take it, delete it.
+ * once, a finger after a short press); with the keyboard, Space picks it up and the arrows move it.
+ * Its menu: open it, move it (to a column, the top, the bottom), take it, delete it.
  */
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { Avatar, Icon, Menu, type MenuItem, Tooltip } from "pairz/web";

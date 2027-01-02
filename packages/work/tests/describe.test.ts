@@ -1,7 +1,8 @@
 /**
- * Workflows', column actions' and documents' declarations, as `describe` reads them (`pairz/describe`): their
- * collections under the access rules, their Actions for people (an agent working for one too,
- * never a contact or someone signed out), their tools for agents, and the listing's rules kept.
+ * Workflows', column actions' and documents' declarations, as `describe` reads them
+ * (`pairz/describe`): their collections under the access rules, their Actions for people (an agent
+ * working for one too, never a contact or someone signed out), their tools for agents, and the
+ * listing's rules kept.
  */
 import { assert, assertEquals } from "@std/assert";
 import { describe } from "pairz/describe";
@@ -12,7 +13,8 @@ test("describe: workflows' collections, Actions and tools; listable", async () =
   const b = await describe(workflows);
   assertEquals(b.requires, ["chat", "spaces"]);
   assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["card", true], ["workflow", true]]);
-  // An upgrade is a deploy's, and what says a document the other way, other features': nobody calls them.
+  // An upgrade is a deploy's, and what says a document the other way, other features': nobody calls
+  // them.
   const own = ["board.upgradeStages", "workflow.renamed"];
   for (const a of b.actions.filter((a) => !own.includes(a.name))) {
     assertEquals(

@@ -149,7 +149,8 @@ const SAYS: Record<string, Says> = {
     as: (doc, way) =>
       doc.outcome === "waiting" ? field<Json>(doc, "call", (one) => call(one, way)) : {},
   },
-  // An agent's step that waits for an answer makes the calls that asked again. Any other is the past.
+  // An agent's step that waits for an answer makes the calls that asked again. Any other is the
+  // past.
   message: {
     where: { "awaits.0": { $exists: true } },
     as: (doc, way) =>

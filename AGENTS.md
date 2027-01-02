@@ -38,12 +38,12 @@ rules, Actions and screens, made of six primitives:
 | **Adapter**    | one implementation of a port, by name: a model provider's protocol, an email service     |
 
 A feature is plain objects. Pairz ships standard features (`chat`, `spaces`, `mcp`…), `@pairz/*`
-packages ship product features (boards, documents…), and the app writes its own. `app.ts` lists them
-in order, and they merge in that order: a later feature's resources patch an earlier one's (`null`
-removes), and a later View, adapter or route replaces one of the same name. Features reach each
-other only through the runtime, by name: one that builds on another says so (`requires: ["chat"]`)
-and imports only its `contract.ts`, never its code. The runtime is the engine every app runs on, and
-it keeps one contract for every caller:
+packages ship product features (workflows, documents…), and the app writes its own. `app.ts` lists
+them in order, and they merge in that order: a later feature's resources patch an earlier one's
+(`null` removes), and a later View, adapter or route replaces one of the same name. Features reach
+each other only through the runtime, by name: one that builds on another says so
+(`requires: ["chat"]`) and imports only its `contract.ts`, never its code. The runtime is the engine
+every app runs on, and it keeps one contract for every caller:
 
 - **Who, for whom, where.** Every call carries an actor, `{ kind, id, for?, in? }`: a person, a
   contact from outside, or an agent working `for` one of them, `in` a space.

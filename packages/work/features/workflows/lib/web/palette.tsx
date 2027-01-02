@@ -175,13 +175,13 @@ export const workflowsPaletteView = (
       title: "Workflows",
       order: 32,
       limit: 6,
-      items: all.filter((b) => !b.archived).map((b) => ({
-        key: `workflow:${b._id}`,
-        label: b.name,
+      items: all.filter((w) => !w.archived).map((w) => ({
+        key: `workflow:${w._id}`,
+        label: w.name,
         leading: mark,
-        description: placeName(places.find((p) => p._id === b.in)),
-        keywords: [b.description ?? "", "workflow", "board"],
-        href: workflowPath(b._id, b.in),
+        description: placeName(places.find((p) => p._id === w.in)),
+        keywords: [w.description ?? "", "workflow", "board"],
+        href: workflowPath(w._id, w.in),
       })),
     });
   }

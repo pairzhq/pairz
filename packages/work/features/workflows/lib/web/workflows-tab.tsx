@@ -51,8 +51,8 @@ export const workflowsTabView = (
   }
   const place = places.find((p) => p._id === space);
   const can = !!place?.can?.includes("write") && !place.archived;
-  const active = byMade(workflows.filter((b) => !b.archived));
-  const archived = byMade(workflows.filter((b) => b.archived));
+  const active = byMade(workflows.filter((w) => !w.archived));
+  const archived = byMade(workflows.filter((w) => w.archived));
   if (active.length === 1) {
     const workflow = ctx.show("workflow.inline", { _id: active[0]._id }, {
       in: space,
@@ -70,7 +70,7 @@ export const workflowsTabView = (
   }
   // The cards of several workflows, for how each stands (only when there are several to list).
   const cards = active.length > 1 && !compact
-    ? Object.fromEntries(active.map((b) => [b._id, cardsOn(ctx, b)]))
+    ? Object.fromEntries(active.map((w) => [w._id, cardsOn(ctx, w)]))
     : {};
   return (
     <div className={`workflows${compact ? " workflows-compact" : ""}`}>
@@ -135,7 +135,7 @@ function Workflows(
     );
   }
   if (compact) {
-    const shown = active.find((b) => b._id === chosen) ?? active[0];
+    const shown = active.find((w) => w._id === chosen) ?? active[0];
     return (
       <>
         {active.length > 1
@@ -147,7 +147,7 @@ function Workflows(
                 value={shown._id}
                 onChange={(event) => setChosen(event.target.value)}
               >
-                {active.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
+                {active.map((w) => <option key={w._id} value={w._id}>{w.name}</option>)}
               </Select>
             </div>
           )
@@ -179,12 +179,12 @@ function Workflows(
           : null}
       </div>
       <ul className="workflows-list">
-        {active.map((b) => (
+        {active.map((w) => (
           <WorkflowItem
-            key={b._id}
-            workflow={b}
+            key={w._id}
+            workflow={w}
             space={space}
-            on={cards[b._id]}
+            on={cards[w._id]}
           />
         ))}
       </ul>
@@ -250,7 +250,7 @@ function Archived({ workflows, space }: { workflows: Workflow[]; space: string }
     <details className="workflows-archived">
       <summary>Archived ({workflows.length})</summary>
       <ul className="workflows-list">
-        {workflows.map((b) => <WorkflowItem key={b._id} workflow={b} space={space} />)}
+        {workflows.map((w) => <WorkflowItem key={w._id} workflow={w} space={space} />)}
       </ul>
     </details>
   );

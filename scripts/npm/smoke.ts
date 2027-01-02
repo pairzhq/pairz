@@ -17,7 +17,7 @@
  *   `pairz init` that passes `pairz gen --check`.
  * - **The product packages** built beside it (`dist/packages/<name>/`, by
  *   `npm run build`), when there are: packed and installed with it, together,
- *   from their tarballs; an org's runtime with a feature of each (a board, an
+ *   from their tarballs; an org's runtime with a feature of each (a workflow, an
  *   agent made there, the org's credits, a plugin) and a directory's beside it; their
  *   entry points loaded and type-checked with Pairz's, and their front ends
  *   bundled in the same page. One `pairz` is installed, theirs and the app's.
@@ -135,7 +135,7 @@ import { spacesWeb } from "pairz/features/spaces/web";
 import { computersWeb } from "pairz/features/computers/web";
 ${
   packages.length
-    ? `import { boardsWeb, documentsWeb } from "@pairz/work/web";
+    ? `import { workflowsWeb, documentsWeb } from "@pairz/work/web";
 import { directoryWeb } from "@pairz/directory/web";
 import { creditsWeb } from "@pairz/billing/web";
 import { pluginsWeb } from "@pairz/plugins/web";
@@ -147,14 +147,14 @@ await web({
   root: document.getElementById("app")!,
   features: [webShell, chatWeb, spacesWeb, memoryWeb, computersWeb${
   packages.length
-    ? ", boardsWeb, documentsWeb, directoryWeb, creditsWeb, pluginsWeb, teamWeb, tiersWeb"
+    ? ", workflowsWeb, documentsWeb, directoryWeb, creditsWeb, pluginsWeb, teamWeb, tiersWeb"
     : ""
 }],
 });
 `;
 
 /**
- * An org's runtime with a feature of each product package, and a directory's: a board in Ana's
+ * An org's runtime with a feature of each product package, and a directory's: a workflow in Ana's
  * space, an agent she makes there, a plugin (one more agent) she installs there, her org's credits,
  * and a team org in the directory.
  */
@@ -166,7 +166,7 @@ import { spaces } from "pairz/features/spaces";
 import { identity } from "pairz/features/identity";
 import { contacts } from "pairz/features/contacts";
 import { usage } from "pairz/features/usage";
-import { boards, documents } from "@pairz/work";
+import { workflows, documents } from "@pairz/work";
 import { team, tiers } from "@pairz/team";
 import { credits } from "@pairz/billing";
 import { plugins } from "@pairz/plugins";
@@ -181,9 +181,9 @@ const reviews = pluginOf({
     title: "Reviews",
     where: ["space"],
     agents: ["reader"],
-    boards: [{ key: "jobs", name: "Jobs", columns: ["To do", "Done"] }],
+    workflows: [{ key: "jobs", name: "Jobs", columns: ["To do", "Done"] }],
   }),
-  "agents/reader.md": "---\\nname: Reader\\n---\\nAdd what you read to {{board.jobs}}.",
+  "agents/reader.md": "---\\nname: Reader\\n---\\nAdd what you read to {{workflow.jobs}}.",
 });
 const app = defineFeature({
   name: "app",
@@ -195,11 +195,11 @@ const app = defineFeature({
 });
 const org = await createRuntime({
   store: memoryStore(),
-  features: [models, chat, spaces, identity, contacts, usage, credits, team, tiers, boards, documents, plugins, app],
+  features: [models, chat, spaces, identity, contacts, usage, credits, team, tiers, workflows, documents, plugins, app],
 });
 const ana: Actor = { kind: "person", id: "ana" };
 const { space } = await org.call<{ space: string }>("space.personal", {}, { actor: ana });
-const { board } = await org.call<{ board: string }>("board.create", { in: space, name: "Launch" }, {
+const { workflow } = await org.call<{ workflow: string }>("workflow.create", { in: space, name: "Launch" }, {
   actor: ana,
 });
 const { agent } = await org.call<{ agent: string }>("agent.create", {
@@ -217,10 +217,10 @@ await org.close();
 const dir = await createRuntime({ store: memoryStore(), features: [identity, directory] });
 const made = await dir.call<{ org: string }>("org.create", { name: "Acme", by: "ana" });
 await dir.close();
-if (!board || agent !== "maya" || installed.parts.agents.reader !== "reader" || typeof spend.ok !== "boolean" || !made.org) {
-  throw new Error(\`not as made: \${JSON.stringify({ board, agent, installed, spend, made })}\`);
+if (!workflow || agent !== "maya" || installed.parts.agents.reader !== "reader" || typeof spend.ok !== "boolean" || !made.org) {
+  throw new Error(\`not as made: \${JSON.stringify({ workflow, agent, installed, spend, made })}\`);
 }
-console.log(\`  a board, an agent (@\${agent}), a plugin (\${installed.state}), the org's credits (ok: \${spend.ok}), an org (\${made.org})\`);
+console.log(\`  a workflow, an agent (@\${agent}), a plugin (\${installed.state}), the org's credits (ok: \${spend.ok}), an org (\${made.org})\`);
 `;
 
 const BUNDLE = `import { bundle } from "pairz/web/node";

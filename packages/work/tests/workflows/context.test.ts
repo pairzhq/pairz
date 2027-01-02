@@ -1,7 +1,7 @@
 /**
- * What agents know of their space's workflows each turn (the `workflows` context): what each is for and
- * its cards under way or blocked, by their columns' stages, told when it changes, in a subthread
- * too, and again once history's summaries take what they were told.
+ * What agents know of their space's workflows each turn (the `workflows` context): what each is for
+ * and its cards under way or blocked, by their columns' stages, told when it changes, in a
+ * subthread too, and again once history's summaries take what they were told.
  */
 import assert from "node:assert/strict";
 import { defineFeature, type Runtime } from "pairz";

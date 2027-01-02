@@ -26,8 +26,8 @@ export const STAGES = ["backlog", "todo", "doing", "blocked", "review", "done"] 
 export type Stage = typeof STAGES[number];
 
 /**
- * A column of a workflow: its id (kept when it's renamed), its name, which is the workflow's own, and
- * the stage of work it stands for (“Lab work” may be `doing`), kept when it's renamed too.
+ * A column of a workflow: its id (kept when it's renamed), its name, which is the workflow's own,
+ * and the stage of work it stands for (“Lab work” may be `doing`), kept when it's renamed too.
  */
 export type Column = { id: string; name: string; stage: Stage };
 

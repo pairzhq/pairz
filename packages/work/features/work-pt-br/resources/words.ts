@@ -1,4 +1,5 @@
-// Workflows', column actions' and documents' words in Brazilian Portuguese: every key of the package's WORDS.md.
+// Workflows', column actions' and documents' words in Brazilian Portuguese: every key of the
+// package's WORDS.md.
 export default {
   "workflows.tab": "Fluxos de trabalho",
 

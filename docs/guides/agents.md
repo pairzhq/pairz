@@ -409,7 +409,7 @@ await runtime.call("routine.create", {
     kind: "event",
     on: ["card.created", "card.updated"],
     where: {
-      "doc.board": board,
+      "doc.workflow": workflow,
       "doc.column": "reading",
       $or: [{ changed: { $exists: false } }, { changed: "column" }],
     },
@@ -449,7 +449,7 @@ await runtime.call("routine.create", {
   `ctx.as().call("routine.pause", { routine, why:
   "Its column was removed." })`.
 
-Boards have this built in: with `@pairz/work`'s
+Workflows have this built in: with `@pairz/work`'s
 [`columnActions`](../reference/features/column-actions.md), the card events are named already, and a
 column's menu says what happens when a card enters it.
 

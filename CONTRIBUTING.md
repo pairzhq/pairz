@@ -324,8 +324,8 @@ needs and what it requires. The hub lists features from it, and every page in
 `docs/reference/features/` is made from it.
 
 ```sh
-deno run -A scripts/describe.ts packages/work/mod.ts boards             # the declaration, as JSON
-deno run -A scripts/describe.ts packages/work/mod.ts boards --markdown  # its reference page
+deno run -A scripts/describe.ts packages/work/mod.ts workflows             # the declaration, as JSON
+deno run -A scripts/describe.ts packages/work/mod.ts workflows --markdown  # its reference page
 deno run -A scripts/describe.ts --docs                                  # every page, features.json
 deno run -A scripts/describe.ts --docs --check                          # fails when one is stale
 ```

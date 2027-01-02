@@ -3,7 +3,8 @@ import type { WorkflowColumnItem } from "../../../workflows/contract.ts";
 import { columnsOf, onWorkflow } from "../../lib/entering.ts";
 import { say } from "../../lib/web/words.ts";
 
-// "When a card enters", in each column's menu (workflows' `workflowColumnItems`), marked where it has any.
+// "When a card enters", in each column's menu (workflows' `workflowColumnItems`), marked where it
+// has any.
 export default {
   actions: {
     get title() {

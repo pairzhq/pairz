@@ -359,7 +359,8 @@ test("prices that can't work are told: events, filters, what ties them, formulas
   assertEquals(wrong({ where: base.where, price: 5 }), [
     ".on: say which events, or which usage (use), it prices",
   ]);
-  // Tied to the plugin's own workflow or agents, always: not to any workflow, nor only in one case of several.
+  // Tied to the plugin's own workflow or agents, always: not to any workflow, nor only in one case
+  // of several.
   const untied = [
     { on: "card.updated", price: 5 },
     { on: "card.updated", where: { "doc.workflow": "b1" }, price: 5 },

@@ -19,21 +19,21 @@ export default tool({
     const space = where.in;
     const workflows = await workflowsOf(ctx, space);
     if (!workflows.length) return "No workflows in this space yet. Make one with create_workflow.";
-    const line = async (b: Workflow) => {
-      const { cards, older } = await cardsOn(ctx, b);
-      const columns = b.columns.flatMap((c) => {
+    const line = async (w: Workflow) => {
+      const { cards, older } = await cardsOn(ctx, w);
+      const columns = w.columns.flatMap((c) => {
         const n = cards.filter((card) => card.column === c.id).length;
         return n ? [`${c.name} ${countSaid(n, older.includes(c.id))}`] : [];
       });
       const total = countSaid(cards.length, older.length > 0);
-      return `- ${named(b)}: ` +
+      return `- ${named(w)}: ` +
         (cards.length
           ? `${total} card${total === "1" ? "" : "s"} (${columns.join(", ")})`
           : "no cards yet") +
-        (b.description ? `. ${gist(b.description, 120)}` : "");
+        (w.description ? `. ${gist(w.description, 120)}` : "");
     };
-    const active = workflows.filter((b) => !b.archived);
-    const archived = workflows.filter((b) => b.archived);
+    const active = workflows.filter((w) => !w.archived);
+    const archived = workflows.filter((w) => w.archived);
     return [
       `${active.length} workflow${active.length === 1 ? "" : "s"} in ${
         space === ctx.in ? "this" : "that"

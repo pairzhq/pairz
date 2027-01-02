@@ -1,6 +1,6 @@
 /**
- * `read_workflow`, for agents: a workflow's own fields and its columns in order, with their cards, each
- * with its id and what it holds, and what a card entering one starts. Of a finished column
+ * `read_workflow`, for agents: a workflow's own fields and its columns in order, with their cards,
+ * each with its id and what it holds, and what a card entering one starts. Of a finished column
  * it's the latest, the last finished on top, and older ones are read by asking for more.
  */
 import { namesFor } from "pairz/features/spaces/contract";

@@ -1,7 +1,8 @@
 /**
- * `update_workflow`, for agents: a workflow's name, what it's for, and its cards' own fields, by name:
- * added, renamed, moved, given another type or other options, taken off, brought back. Its columns
- * are its people's. Taking off a field that something uses waits for the yes of whom it works for.
+ * `update_workflow`, for agents: a workflow's name, what it's for, and its cards' own fields, by
+ * name: added, renamed, moved, given another type or other options, taken off, brought back. Its
+ * columns are its people's. Taking off a field that something uses waits for the yes of whom it
+ * works for.
  */
 import { personOf } from "pairz";
 import { ask, tool, type ToolContext, workIn } from "pairz/features/chat/contract";

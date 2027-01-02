@@ -1,7 +1,8 @@
 # @pairz/work
 
-Kanban workflows, columns that start work and shared Markdown documents, in a space, for people and
-agents: features for [Pairz](https://github.com/pairzhq/pairz), beside its `chat` and `spaces`.
+Workflows, each shown as a board, columns that start work and shared Markdown documents, in a space,
+for people and agents: features for [Pairz](https://github.com/pairzhq/pairz), beside its `chat` and
+`spaces`.
 
 ```sh
 npm install @pairz/work pairz          # Node 24+, Bun
@@ -59,19 +60,20 @@ await web({
 | Import                 | What it has                                                                                                                            |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `@pairz/work`          | `workflows` (kanban), `columnActions` (a card entering a column starts work), `documents` (shared Markdown with versions and merges)   |
-| `@pairz/work/web`      | `workflowsWeb`, `columnActionsWeb`, `documentsWeb`: a space's Workflow and Documents tabs, their pages, and what a column does         |
+| `@pairz/work/web`      | `workflowsWeb`, `columnActionsWeb`, `documentsWeb`: a space's Workflows and Documents tabs, their pages, and what a column does        |
 | `@pairz/work/contract` | their shapes (`Workflow`, `Card`, `Document`…) and addresses, and when a card enters a column (`entering`), for features built on them |
 
 Each works without the others, except that `columnActions` needs `workflows` and Pairz's `routines`.
 Workflows and documents live in spaces (read where the space is read, changed where it's written),
 change only through their Actions, and give agents tools wherever a conversation is in a space.
 
-- **Workflows** are kanban: columns in order (a new one starts with Backlog, To do, Doing, Blocked,
-  In review and Done), cards dragged within and across them, owners, labels and due dates, and
-  fields of the workflow's own. Its collections are `workflow` and `card`; its tools,
-  `list_workflows`, `read_workflow`, `create_workflow`, `update_workflow`, `create_card`,
-  `update_card` and `move_card`. The app words the one line about agents on an empty Workflow tab
-  (`workflowsText: { agentHint: "…" }`, a resource).
+- **Workflows** are columns that cards go through (a new one starts with Backlog, To do, Doing,
+  Blocked, In review and Done), with owners, labels and due dates, and fields of the workflow's own.
+  The workflow is what's saved; its board is how people look at its cards, and drag them. Its
+  collections are `workflow` and `card`; its tools, `list_workflows`, `read_workflow`,
+  `create_workflow`, `update_workflow`, `create_card`, `update_card` and `move_card`. The app words
+  the one line about agents on an empty Workflows tab (`workflowsText: { agentHint: "…" }`, a
+  resource).
   - **A column's name is the workflow's own; its stage is one of six** (`STAGES`: `backlog`, `todo`,
     `doing`, `blocked`, `review`, `done`), so code and agents know what "Lab work" stands for. Say
     it (`columns: [{ name: "Lab work", stage: "doing" }]`), or a new column takes the one its name

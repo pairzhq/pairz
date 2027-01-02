@@ -2,8 +2,8 @@ import type { Routine } from "pairz/features/routines/contract";
 import type { WorkflowUse, WorkflowUses } from "../../workflows/contract.ts";
 import { columnsOf, fieldsOf, onWorkflow } from "../lib/entering.ts";
 
-// The routines that start at a workflow's columns or name its fields (workflows' `workflowUses`), read as
-// the system: whoever takes one off is told by name what would stop.
+// The routines that start at a workflow's columns or name its fields (workflows' `workflowUses`),
+// read as the system: whoever takes one off is told by name what would stop.
 export default {
   routines: {
     find: async (workflow, ctx) => {

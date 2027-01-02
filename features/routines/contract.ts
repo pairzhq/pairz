@@ -27,7 +27,7 @@ export type RoutinePanel = { view: string; order?: number };
 
 /**
  * What the View `routine.form` takes (its item `{ _id }`: the routine to change; without, a new
- * one), where another feature says what starts it: a board's column, when a card enters it.
+ * one), where another feature says what starts it: a workflow's column, when a card enters it.
  */
 export type RoutineFormHints = {
   /** The space it's in. */

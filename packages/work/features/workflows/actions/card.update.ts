@@ -66,7 +66,8 @@ export default defineAction({
         { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       );
     const fields = input.fields;
-    // The workflow is read in the same commit: a value never lands in a field that was just changed.
+    // The workflow is read in the same commit: a value never lands in a field that was just
+    // changed.
     const changed = await (fields
       ? ctx.transaction(async (tx) => {
         const card = await cardOf(tx, found._id);

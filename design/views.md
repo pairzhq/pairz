@@ -296,7 +296,7 @@ through resource kinds (no list of tabs or sections anywhere):
 - **A space's page** (`/space/<id>`, spaces' `space` View) is its header (its name, renamed in place
   by managers; Personal or shared; its people; invite; a new chat there) and its tabs: `spaceTabs`
   (`{ title, view, icon?, order?, under?, group?, own?, menu? }`), each a View given `{ _id }` and
-  hints `{ in, mode: "page" }`. A few tabs, by what's used most: Chats, an app's own (Board,
+  hints `{ in, mode: "page" }`. A few tabs, by what's used most: Chats, an app's own (Workflows,
   Documents), Computer, Routines, Settings. The rest are sections `under` one of them, in its menu:
   Settings (General, then Members, Memories, Skills, Channels such as WhatsApp, and the API) in a
   menu beside, which a phone shows as a list to tap into; Computer (Computers, Environment, Apps) as

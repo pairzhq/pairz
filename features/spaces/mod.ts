@@ -119,7 +119,7 @@ export * from "./contract.ts";
  *
  * ```ts
  * resources: { shared: { note: {} } }            // documents say where: `in`
- * resources: { shared: { board: { field: "space" } } }
+ * resources: { shared: { workflow: { field: "space" } } }
  * resources: { roles: { commenter: ["read"] } }  // more roles, as verbs
  * ```
  */

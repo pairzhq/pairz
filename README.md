@@ -281,12 +281,12 @@ beside it (`pairz/features/chat/web`).
   it.
 - **Compute:** `computers`, people's own machines, where agents run commands once their person says
   yes.
-- **Product packages,** released with Pairz at its version: `@pairz/work` has `boards` for kanban
+- **Product packages,** released with Pairz at its version: `@pairz/work` has `workflows` for kanban
   and `documents` for Markdown whose saves are versions that merge. `@pairz/team` lets people make
-  agents (`team`) and pick their models (`tiers`). `@pairz/plugins` installs agents, skills, boards
-  and routines in a space in one step (`plugins`). `@pairz/directory` puts many orgs behind one
-  address. `@pairz/billing` stops an org at what it can spend (`credits`), and takes its payments
-  (`stripe`, `stripeWebhook`).
+  agents (`team`) and pick their models (`tiers`). `@pairz/plugins` installs agents, skills,
+  workflows and routines in a space in one step (`plugins`). `@pairz/directory` puts many orgs
+  behind one address. `@pairz/billing` stops an org at what it can spend (`credits`), and takes its
+  payments (`stripe`, `stripeWebhook`).
 - **Stores:** `memoryStore`, `sqliteStore` and `postgresStore`. One conformance suite holds them to
   the same behavior, so moving from memory to PostgreSQL changes one line. Blobs stay in the store,
   or go to files with `fileBlobs`, a bucket with `httpBlobs` or Google Cloud Storage with

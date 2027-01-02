@@ -1,6 +1,6 @@
 /**
  * The shell's state: one document per person, where they are. `open` is
- * what the screen shows (a kind and its item: a conversation, a board…);
+ * what the screen shows (a kind and its item: a conversation, a workflow…);
  * `listed` is what the last numbered list showed, for picking one by number.
  * It's ordinary data: the screen follows it, and on a store that persists,
  * you continue where you left off.

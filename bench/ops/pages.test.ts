@@ -1,12 +1,12 @@
 /**
  * What a turn reads of the database doesn't grow with its conversation, nor
- * what a board's page reads with its finished cards: a page is what
+ * what a workflow's page reads with its finished cards: a page is what
  * PostgreSQL reads at a time (8 kB), and a turn reads as many in a channel
  * of 20,000 messages as in one of 1,000, another agent's steps among them or
  * not. Documents are found through indexes by their fields, and PostgreSQL
  * uses those only while it knows how many documents a value holds: a test
- * that fails here found a read that goes through a whole conversation, or a
- * whole board, which takes the database down as they grow.
+ * that fails here found a read that goes through a whole conversation, or
+ * every card of a workflow, which takes the database down as they grow.
  *
  * SQLite doesn't say what a read took: there a turn takes 50 ms at 1,000 messages and at 270,000
  * (rc.128: 51 and 400 ms).
@@ -17,7 +17,7 @@
  *   a turn, at 1,000 / 20,000 messages            299 / 3,121     92 / 92
  *   what was charged, after 10 / 200 days of 100  44 / 709        14 / 48
  *
- * Measured 2027-01-01, in pages, with 1,000 / 20,000 finished cards on a board:
+ * Measured 2027-01-01, in pages, with 1,000 / 20,000 finished cards in a workflow:
  *
  *                                                 1.0.0-rc.132    since
  *   its cards, on its page                        87 / 1,709      24 / 30
@@ -29,9 +29,9 @@ import type { Outline } from "../../features/history/mod.ts";
 import { defineFeature, type Store, type ViewContext } from "../../runtime/mod.ts";
 import { type PostgresPool, postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { env, test } from "../../testing/mod.ts";
-import { boards } from "../../packages/work/mod.ts";
-import type { Board, Card } from "../../packages/work/contract.ts";
-import { cardReads } from "../../packages/work/features/boards/lib/cards.ts";
+import { workflows } from "../../packages/work/mod.ts";
+import type { Card, Workflow } from "../../packages/work/contract.ts";
+import { cardReads } from "../../packages/work/features/workflows/lib/cards.ts";
 import { ana, start } from "./app.ts";
 
 const POSTGRES = env("PAIRZ_TEST_POSTGRES_URL");
@@ -177,32 +177,32 @@ const charged = (url: string, days: number) =>
     return seen.pages;
   });
 
-/** What a board's page reads of its cards. */
+/** What a workflow's page reads of its cards. */
 const cards = (item: { _id: string }, ctx: ViewContext) => {
-  const board = ctx.db.collection<Board>("board").findOne({ _id: item._id }).value;
-  return board &&
-    cardReads(board).map((r) =>
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id }).value;
+  return workflow &&
+    cardReads(workflow).map((r) =>
       ctx.db.collection<Card>("card").find(r.filter, r.options).value?.length
     );
 };
 
 /**
- * The pages it takes to show a board with `n` finished cards, to finish one more, and for a turn
+ * The pages it takes to show a workflow with `n` finished cards, to finish one more, and for a turn
  * in its space, whose agents know what's under way on it.
  */
-const board = (url: string, n: number) =>
+const workflow = (url: string, n: number) =>
   within(url, async (base, schema) => {
-    const features = [boards, defineFeature({ name: "page", views: { cards } })];
+    const features = [workflows, defineFeature({ name: "page", views: { cards } })];
     const first = await start(features, postgresStore({ pool: base, schema }));
     const as = { actor: ana };
-    const made = await first.runtime.call<{ board: string }>(
-      "board.create",
+    const made = await first.runtime.call<{ workflow: string }>(
+      "workflow.create",
       { in: first.space, name: "Plan" },
       as,
     );
     const { card } = await first.runtime.call<{ card: string }>(
       "card.create",
-      { board: made.board, title: "One more" },
+      { workflow: made.workflow, title: "One more" },
       as,
     );
     await first.runtime.close();
@@ -217,7 +217,7 @@ const board = (url: string, n: number) =>
             return {
               _id: `old-${from + i}`,
               in: first.space,
-              board: made.board,
+              workflow: made.workflow,
               column: "done",
               order: (from + i + 1) * 1_024,
               title: `Card ${from + i}`,
@@ -235,7 +235,7 @@ const board = (url: string, n: number) =>
     const { runtime } = await start(features, postgresStore({ pool, schema }));
     await runtime.idle();
     seen.pages = 0;
-    const page = runtime.observe("cards", { _id: made.board }, as);
+    const page = runtime.observe("cards", { _id: made.workflow }, as);
     assertEquals((await page.ready).status, "ready");
     page.close();
     const shown = seen.pages;
@@ -256,8 +256,8 @@ for (const [name, url] of Object.entries(databases)) {
     assert(long < short * 1.5, `${long} pages at 20,000 messages, ${short} at 1,000`);
   });
 
-  test(`${name}: a board reads as much after many finished cards as after few`, async () => {
-    const [few, many] = [await board(url, 1_000), await board(url, 20_000)];
+  test(`${name}: a workflow reads as much after many finished cards as after few`, async () => {
+    const [few, many] = [await workflow(url, 1_000), await workflow(url, 20_000)];
     for (const what of ["shown", "moved", "turn"] as const) {
       assert(
         many[what] < few[what] * 1.5,

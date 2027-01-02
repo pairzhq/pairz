@@ -1,8 +1,8 @@
 /**
- * A store as rc.134 left it, when workflows went by `board`, opened by this release, on every store:
- * its boards and cards, a column's routine, an agent people made, a developer's key and a plugin
- * installed there all go on, and nobody's asked about a change they didn't make. Then back, as it
- * was, for rc.134 to open again.
+ * A store as rc.134 left it, when workflows went by `board`, opened by this release, on every
+ * store: its boards and cards, a column's routine, an agent people made, a developer's key and a
+ * plugin installed there all go on, and nobody's asked about a change they didn't make. Then back,
+ * as it was, for rc.134 to open again.
  */
 import assert from "node:assert/strict";
 import { defineFeature, type Doc, type Feature, type Store, unshape } from "../../runtime/mod.ts";

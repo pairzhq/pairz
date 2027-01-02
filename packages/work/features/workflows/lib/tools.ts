@@ -62,7 +62,7 @@ export async function workflowNamed(
   typed?: string,
 ): Promise<Workflow | string> {
   const workflows = await workflowsOf(ctx, space);
-  const active = workflows.filter((b) => !b.archived);
+  const active = workflows.filter((w) => !w.archived);
   const asked = typed?.trim();
   if (!asked) {
     return active[0] ??
@@ -70,10 +70,10 @@ export async function workflowNamed(
         ? `This space's workflows are all archived: ${workflows.map(named).join(", ")}.`
         : "There's no workflow in this space yet: make one with create_workflow.");
   }
-  const found = workflows.find((b) => b._id === asked) ??
-    workflows.find((b) => fold(b.name) === fold(asked)) ??
+  const found = workflows.find((w) => w._id === asked) ??
+    workflows.find((w) => fold(w.name) === fold(asked)) ??
     (() => {
-      const close = workflows.filter((b) => fold(b.name).includes(fold(asked)));
+      const close = workflows.filter((w) => fold(w.name).includes(fold(asked)));
       return close.length === 1 ? close[0] : undefined;
     })();
   if (found) return found;

@@ -261,7 +261,7 @@ export async function ticketFor(
  * inventory throws for an async or database-backed check. Test that rule with the running app.
  *
  * ```ts
- * assertEquals(openTo({ kind: "contact", id: "c-1" }, [boards, documents]), []);
+ * assertEquals(openTo({ kind: "contact", id: "c-1" }, [workflows, documents]), []);
  * ```
  */
 export function openTo(actor: Actor, features: Features): string[] {

@@ -111,13 +111,13 @@ with Pairz at its version: `@pairz/work@1.0.0-rc.134` goes with `pairz@1.0.0-rc.
 same entry points, its features (`@pairz/work`), their front ends (`@pairz/work/web`) and their
 shapes, for features built on them (`@pairz/work/contract`), with the same names on npm and JSR.
 
-| Package            | What it has                                                                                                                                                           |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@pairz/work`      | `boards` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `boardsWeb`, `columnActionsWeb`, `documentsWeb` |
-| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                          |
-| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                         |
-| `@pairz/plugins`   | `plugins`: agents, skills, boards and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                              |
-| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                   |
+| Package            | What it has                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@pairz/work`      | `workflows` (kanban), `columnActions` (a column starts work) and `documents` (shared Markdown with versions and merges); `workflowsWeb`, `columnActionsWeb`, `documentsWeb` |
+| `@pairz/directory` | `directory`: many orgs behind one address; `directoryWeb`, the org switcher, the org's page, staff's console                                                                |
+| `@pairz/billing`   | `credits` (plans, credits, budgets), `stripe`, `stripeWebhook`, `stripePayouts`; `creditsWeb`                                                                               |
+| `@pairz/plugins`   | `plugins`: agents, skills, workflows and routines a space installs in one step; `pluginsWeb`, `pluginsPtBr`                                                                 |
+| `@pairz/team`      | `team` (agents people make), `tiers` (the models an org's agents think with); `teamWeb`, `tiersWeb`                                                                         |
 
 They import Pairz by its entry points alone, as an app's own features would. Their collections,
 Actions, events, Views and resources keep the names they had inside Pairz, so an app's data stays as
@@ -332,7 +332,7 @@ uses its feature's default, or is the system's when there is none. No actor emit
 An app is a set of features that a runtime runs: `app.ts` lists them in order, and `createRuntime`
 takes the list (`features`). A feature is an area of the app, its data, rules, Actions and screens,
 made of the six primitives. Pairz ships standard features (`chat`, `spaces`, `mcp`…), `@pairz/*`
-packages ship product features (`boards`, `documents`…), and an app writes its own. The runtime
+packages ship product features (`workflows`, `documents`…), and an app writes its own. The runtime
 treats them all alike.
 
 A feature is a plain object. `defineFeature` only types it.
@@ -832,7 +832,7 @@ elements in the terminal, React in the browser. A name says what it shows (`book
   offers itself (chat's `tool({ offer })`: `true` for every agent, a list of agents, or a function
   of the agent and thread, which also keeps it from an agent that lists it where it says no). An
   app's own tool is listed unless it says `offer`. Of the features Pairz and its packages ship,
-  boards', documents', memory's, history's, routines', skills', spaces' and voice's tools offer
+  workflows', documents', memory's, history's, routines', skills', spaces' and voice's tools offer
   themselves where they apply; computers', chat's conversation tools, webTools', openapi's and
   team's are listed. Each feature's reference page says whom its tools are offered to.
 - **Adapters** are implementations of a port, by port and name: `llm.openai`, `embeddings.hash`,
@@ -1506,8 +1506,8 @@ and `reference/features.json` has the same as data.
 
 From the [product packages](#product-packages):
 
-- **`@pairz/work`:** [`boards`](reference/features/boards.md)
-  ([web](reference/features/boards-web.md)), [`documents`](reference/features/documents.md)
+- **`@pairz/work`:** [`workflows`](reference/features/workflows.md)
+  ([web](reference/features/workflows-web.md)), [`documents`](reference/features/documents.md)
   ([web](reference/features/documents-web.md)).
 - **`@pairz/team`:** [`team`](reference/features/team.md) ([web](reference/features/team-web.md)),
   [`tiers`](reference/features/tiers.md) ([web](reference/features/tiers-web.md)).

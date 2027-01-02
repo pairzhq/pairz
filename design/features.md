@@ -37,14 +37,14 @@ program, its downloads and connected accounts stay, as standard features.
 | `models`, `chat`, `history`, `memory`, `memoryExtraction`, `skills`, `routines`, `webTools`, `openapi` | standard           | agents and conversations: the promise                                                                                         |
 | `usage`                                                                                                | standard           | every use is metered and on the record; it's also the port pricing plugs into (`spending`, the `usage` resource's `spent`)    |
 | `computers`, `computerDownloads`, `accounts`                                                           | standard           | agents work on the machines people bring, and with the accounts they connect; no hosting model, no pricing                    |
-| `boards`, `columnActions`, `documents`                                                                 | `@pairz/work`      | one product's way of working together; most apps don't                                                                        |
+| `workflows`, `columnActions`, `documents`                                                              | `@pairz/work`      | one product's way of working together; most apps don't                                                                        |
 | `directory`                                                                                            | `@pairz/directory` | many orgs behind one address is a hosting model; most apps serve one org                                                      |
 | `credits`, `stripe`, `stripeWebhook`, `stripePayouts`                                                  | `@pairz/billing`   | a business's pricing: plans, credits, a payment provider                                                                      |
 | `team`, `tiers`                                                                                        | `@pairz/team`      | agents people make, and model tiers sold by plan: product policy; the app's agents in code are chat's                         |
 | `plugins`                                                                                              | `@pairz/plugins`   | many things installed in one step, and their prices: a product offers them; most apps have their parts in code                |
 | `cloud`, `cloudPool`, `apps`                                                                           | Compass (private)  | computers and apps one product hosts, on Google Cloud (`*.pairz.app`), and prices                                             |
 
-Each package's front ends go with it: `boardsWeb`, `columnActionsWeb` and `documentsWeb`,
+Each package's front ends go with it: `workflowsWeb`, `columnActionsWeb` and `documentsWeb`,
 `directoryWeb`, `creditsWeb`, `teamWeb` and `tiersWeb`, and `pluginsWeb`.
 
 **Computers people connect, the computer program, its downloads and connected accounts are

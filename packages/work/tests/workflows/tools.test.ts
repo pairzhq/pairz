@@ -245,8 +245,8 @@ test("from Personal, an agent keeps another space's workflow once its person say
     await join(rt, launch, bob, "editor", ana);
     const mine = { in: personal } as { in?: string; thread?: string };
 
-    // From ana's Personal space, a workflow in Launch would show Launch's people what her work there
-    // may draw on: the call waits for her yes.
+    // From ana's Personal space, a workflow in Launch would show Launch's people what her work
+    // there may draw on: the call waits for her yes.
     const asked = await asks(rt, mine, "create_workflow", { in: launch, name: "Launch plan" });
     assert.deepEqual((await peekAs(rt, bob, launch)).workflows, []);
     // Once she says yes, the same call runs, as itself: Launch's workflow, for Launch's people.

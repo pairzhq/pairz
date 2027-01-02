@@ -217,7 +217,8 @@ for (const [store, make] of Object.entries(stores)) {
       assertEquals((await get(rt, other)).state, "installed");
       assertEquals((await failed(remove(rt, space))).code, "not_found");
 
-      // Again: the workflow it left, put away meanwhile, with its card, and prices by the same names.
+      // Again: the workflow it left, put away meanwhile, with its card, and prices by the same
+      // names.
       await rt.call("workflow.update", { workflow, archived: true }, { actor: ana });
       const again = await install(rt, space);
       assertEquals(again.parts.workflows!.jobs, workflow);

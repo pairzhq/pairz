@@ -1,6 +1,6 @@
 /**
- * `create_workflow`, for agents: a workflow in this space, with the usual columns or the ones named, and
- * fields of its own.
+ * `create_workflow`, for agents: a workflow in this space, with the usual columns or the ones
+ * named, and fields of its own.
  */
 import { tool, workIn } from "pairz/features/chat/contract";
 import type { Column, FieldType, Stage, WorkflowField } from "../../contract.ts";

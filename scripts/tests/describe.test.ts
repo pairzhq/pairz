@@ -187,12 +187,12 @@ test("sources: reads, comments, sentences, summaries", () => {
   );
   assertEquals(uncommented("a // b\nc /* d */ e"), "a \nc  e");
   assertEquals(
-    firstSentence("Boards: kanban boards. More here.\n\nAnd more."),
-    "Boards: kanban boards.",
+    firstSentence("Workflows: columns that cards go through. More here.\n\nAnd more."),
+    "Workflows: columns that cards go through.",
   );
   assertEquals(
-    firstSentence("Boards' web front end, for the browser:"),
-    "Boards' web front end, for the browser.",
+    firstSentence("Workflows' web front end, for the browser:"),
+    "Workflows' web front end, for the browser.",
   );
   assertEquals(
     summaryIn(
@@ -324,15 +324,15 @@ test({
         stdout: "piped",
         stderr: "piped",
       }).output();
-    const json = await cli("packages/work/mod.ts", "boards");
+    const json = await cli("packages/work/mod.ts", "workflows");
     assert(json.success, new TextDecoder().decode(json.stderr));
     const d = JSON.parse(new TextDecoder().decode(json.stdout));
     assertEquals([d.name, d.package?.name, d.runtime !== undefined], [
-      "boards",
+      "workflows",
       "@pairz/work",
       true,
     ]);
-    const markdown = await cli("packages/work/mod.ts", "boards", "--markdown");
+    const markdown = await cli("packages/work/mod.ts", "workflows", "--markdown");
     assert(new TextDecoder().decode(markdown.stdout).includes("## What it keeps"));
     const wrong = await cli("features/openapi/mod.ts", "openapi");
     assertFalse(wrong.success);

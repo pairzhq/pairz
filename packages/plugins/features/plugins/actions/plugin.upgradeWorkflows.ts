@@ -1,8 +1,8 @@
 /**
  * `plugin.upgradeWorkflows`: until 1.0.0-rc.135 workflows went by `board`. What plugins made says
- * it as it is now, and nobody changed it: each install's record is brought to that (lib/upgrade.ts).
- * It runs once per store, as the owner first starts with it, before anything else runs (one of
- * plugins' `upgrades`: a deploy), and logs what it changed. Safe to run again.
+ * it as it is now, and nobody changed it: each install's record is brought to that
+ * (lib/upgrade.ts). It runs once per store, as the owner first starts with it, before anything else
+ * runs (one of plugins' `upgrades`: a deploy), and logs what it changed. Safe to run again.
  */
 import { defineAction } from "pairz";
 import { upgraded } from "../lib/upgrade.ts";
