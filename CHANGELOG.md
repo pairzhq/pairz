@@ -88,10 +88,10 @@
   itself. Pass the `upgrading` that `runtimes` (or `serve`) gives your `open` on to `createRuntime`,
   and the page says why. Let the old release finish what it's doing before you switch: an event it
   recorded and hadn't delivered keeps its old names.
-- **Going back to rc.134** is one call for each org, with the app stopped, before the older release
-  starts: `goBack(store, features)` (`pairz/features/spaces`), from this release's code. Start
-  rc.134 without it and every org looks empty: nothing is lost, so stop it, go back, and start it
-  again.
+- **Going back to rc.135 or rc.134** is one call for each org, with the app stopped, before the
+  older release starts: `goBack(store, features)` (`pairz/features/spaces`), from this release's
+  code. Start rc.134 without it and every org looks empty: nothing is lost, so stop it, go back, and
+  start it again.
   - Nobody sees a thing there who didn't here. What several spaces see goes to the first on its
     list. What all see but some goes to one space that saw it, or to the Personal space of the org's
     owner. `goBack` answers each one (`narrowed`), to put where you want it.
@@ -189,8 +189,8 @@ back to rc.134 needs nothing put back.
   - **Where prompts start moves whether or not the summaries can be written.** As before, a prompt
     takes up to twice the tail's maximum, and says how many earlier messages it leaves out.
   - **What waits is read from the conversation,** 64 messages at a time and each one alone, so no
-    run or read grows with it. With no credit, an exchange in a conversation of 1,500 messages
-    read 23 documents, not 1,800.
+    run or read grows with it. With no credit, an exchange in a conversation of 1,500 messages read
+    23 documents, not 1,800.
   - **Nothing said is left out.** A message that a failed run never counted gets its line in its
     place, and so does a step whose tools ran for so long that the summaries had gone past its time.
   - **Prompts change once when it catches up,** as the last line is written, so the provider's cache

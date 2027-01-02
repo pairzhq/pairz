@@ -3129,6 +3129,20 @@ on the store again: each document as `back` makes it, and the reshape
 forgotten, so it's made again when this release comes back. With the app
 stopped. Answers how many documents each changed.
 
+### untilAnswered
+
+```ts
+import { untilAnswered } from "pairz";
+function untilAnswered(send: () => Promise<Response>, most?): Promise<Response>
+```
+
+What a page's request is answered, once it is: what keeps it from an answer
+for now it waits out, asking again soon, then up to 5 s apart, and at once
+when the browser is back online or its page is shown again: the network
+gone (a fetch that fails), or the server busy or restarting (5xx, 429,
+408). After `most` tries (none: until it's answered), it gives what the
+last one did.
+
 ### validator
 
 ```ts

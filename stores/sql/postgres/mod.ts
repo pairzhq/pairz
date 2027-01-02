@@ -917,18 +917,9 @@ export async function postgresStore(options: {
         // update of it waits, and applies to what this one leaves.
         const { bind, params } = binder();
         const at = source(collection, filter, bind);
-<<<<<<< HEAD
-        const found = (await run(
-          tx,
-          `SELECT ${at.columns} FROM ${at.from} AND ${at.where}${
-            page(options.many ? {} : { limit: 1 }, at.dialect, bind)
-          } FOR UPDATE`,
-          params,
-        )).map(at.read);
-=======
-        const matching = `SELECT ${at.columns} FROM ${at.from} AND ${
-          where(filter, at.dialect, bind, at.scalars)
-        }${page(options.many ? {} : { limit: 1 }, at.dialect, bind)} FOR UPDATE`;
+        const matching = `SELECT ${at.columns} FROM ${at.from} AND ${at.where}${
+          page(options.many ? {} : { limit: 1 }, at.dialect, bind)
+        } FOR UPDATE`;
         let found = (await run(tx, matching, params)).map(at.read);
         if (!found.length && seed) {
           if ((await insert(collection, [seed], true)).size) {
@@ -943,7 +934,6 @@ export async function postgresStore(options: {
           found = (await run(tx, matching, params)).map(at.read);
           if (!found.length) throw duplicateKey(collection, seed._id);
         }
->>>>>>> origin/fix/first-visit
         const changes: Change[] = [];
         for (const doc of found) {
           const next = applyUpdate(doc, update);
