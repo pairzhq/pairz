@@ -1,55 +1,52 @@
 /**
- * Agents someone has met, to add to a space: those that don't work there
- * yet (the app's, and those people made where the person reaches), each by
- * its emoji and names, what it does or where it belongs; found as they're
- * typed; each added at once, in the role chosen for them (`member.set`),
- * which says so. First in the list, making a new one instead.
+ * Agents someone has met, to have work in a space, or in all of them: those
+ * that don't yet and that they may (the app's, and those people made where
+ * the person manages), each by its emoji and names, what it does and where
+ * it works; found as they're typed; each added at once (`seen.set`), which
+ * says so. First in the list, making a new one instead.
  */
 import { type ReactNode, useId, useState } from "react";
-import { Avatar, Button, Icon, Input, message, Select } from "pairz/web";
-import { AGENT_ROLES } from "pairz/features/spaces/web";
+import type { ViewContext } from "pairz";
+import { Avatar, Button, Icon, Input, message } from "pairz/web";
+import { ALL, GUESTS, joining } from "pairz/features/spaces/contract";
+import { SeenTag } from "pairz/features/spaces/web";
 import type { Agent } from "pairz/features/chat/contract";
 import { found, listed, shownAs } from "./agents.ts";
 import { type Place, placeName } from "./places.ts";
 import { sayText } from "pairz/web/words";
 import { say } from "./words.ts";
 
-type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-
 /** Past this many, there's a field to find one. */
 const FIND = 5;
 
-/** Where an agent comes from, in a few words. */
-export const belongs = (agent: Agent, places: Place[]) => {
-  if (!agent.in) return say("oneOfApps");
-  const home = places.find((p) => p._id === agent.in);
-  return home ? say("madeIn", { place: placeName(home) }) : say("madeInOther");
-};
-
 export function KnownAgents(
-  { space, agents, places, call, onNew }: {
+  { space, agents, ctx, onNew }: {
+    /** The space, or all of them. */
     space: Place;
     /** The agents they've met that don't work here, by id. */
     agents: [string, Agent][];
-    places: Place[];
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     onNew(): void;
   },
 ): ReactNode {
   const id = useId();
   const [search, setSearch] = useState("");
-  const [role, setRole] = useState("editor");
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
   const [added, setAdded] = useState<string[]>([]);
   const all = agents.map(([key, agent]) => ({ id: key, ...shownAs(key, agent), agent }));
   const shown = found(all, search);
   const where = placeName(space);
-  const add = async (agent: string, name: string) => {
+  const add = async (agent: string, name: string, list: string[] = []) => {
     setBusy(agent);
     setError(undefined);
     try {
-      await call("member.set", { space: space._id, member: { kind: "agent", id: agent }, role });
+      // In all spaces it's for their guests too, as the org's agents are.
+      await ctx.call("seen.set", {
+        on: "agent",
+        id: agent,
+        in: space._id === ALL ? [ALL, GUESTS] : joining(list, space._id),
+      });
       setAdded((now) => [...now, name]);
     } catch (e) {
       setError(message(e));
@@ -79,12 +76,6 @@ export function KnownAgents(
             </>
           )
           : <p className="agent-known-intro">{say("knownIntro")}</p>}
-        <label className="agent-known-role">
-          <span>{say("addsAs")}</span>
-          <Select size="sm" value={role} onChange={(event) => setRole(event.target.value)}>
-            {AGENT_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </Select>
-        </label>
       </div>
       <ul className="agent-known-list">
         <li>
@@ -107,7 +98,9 @@ export function KnownAgents(
             <span className="agent-known-text">
               <span className="agent-known-name">
                 {a.name} <span className="agent-handle">@{a.id}</span>
-                <span className="agent-known-from">{belongs(a.agent, places)}</span>
+                {a.agent.from
+                  ? <span className="agent-known-from">{say("oneOfApps")}</span>
+                  : <SeenTag ctx={ctx} value={a.agent.in ?? []} />}
               </span>
               {a.agent.description
                 ? <span className="agent-known-what">{sayText(a.agent.description)}</span>
@@ -119,7 +112,7 @@ export function KnownAgents(
               loading={busy === a.id}
               disabled={!!busy && busy !== a.id}
               aria-label={say("addAgentTo", { name: a.name, place: where })}
-              onClick={() => void add(a.id, a.name)}
+              onClick={() => void add(a.id, a.name, a.agent.in)}
             >
               {say("add")}
             </Button>
@@ -145,7 +138,7 @@ export function KnownAgents(
               {say("worksNowNames", { names: listed(added), place: where, count: added.length })}
             </span>
           )
-          : AGENT_ROLES.find((r) => r.value === role)?.lets}
+          : null}
       </p>
     </div>
   );

@@ -58,8 +58,9 @@ async function ask(rt: Runtime, actor: Actor, space: string, text: string) {
   return history.filter((m) => m.from !== actor.id).map((m) => `${m.from}: ${m.text}`);
 }
 
-const add = (rt: Runtime, space: string, agent: string, by: Actor, role = "editor") =>
-  rt.call("member.set", { space, member: { kind: "agent", id: agent }, role }, { actor: by });
+/** Where an agent works from now on. */
+const list = (rt: Runtime, agent: string, spaces: string[], by: Actor) =>
+  rt.call("seen.set", { on: "agent", id: agent, in: spaces }, { actor: by });
 
 test("what an agent is made with: the models an agent talks with", async () => {
   const rt = await start();
@@ -71,7 +72,7 @@ test("what an agent is made with: the models an agent talks with", async () => {
   }
 });
 
-test("managers make agents where they belong; others add the ones they've met", async () => {
+test("managers make agents where they manage, and have them in every space of theirs", async () => {
   const rt = await start();
   try {
     const space = async (name: string, by: Actor) =>
@@ -79,7 +80,7 @@ test("managers make agents where they belong; others add the ones they've met", 
     const launch = await space("Launch", ana);
     await join(rt, launch, bob, "editor", ana);
 
-    // An editor can't make one in Launch; its manager can, then adds it.
+    // An editor can't make one in Launch; its manager can, and it works there.
     const make = (actor: Actor) =>
       rt.call<{ agent: string }>("agent.create", {
         in: launch,
@@ -91,10 +92,9 @@ test("managers make agents where they belong; others add the ones they've met", 
     const { agent } = await make(ana);
     assertEquals(agent, "maya");
     assertEquals((await make(ana)).agent, "maya-2", "another Maya is called apart");
-    await add(rt, launch, agent, ana);
     assertEquals(await ask(rt, bob, launch, "@maya draft it"), ["maya: I write."]);
     const seen = await rt.query<Here>("thread.agents", { in: launch }, { actor: bob });
-    assertEquals(seen.here.sort(), ["lead", "maya"]);
+    assertEquals(seen.here.sort(), ["lead", "maya", "maya-2"]);
     assertEquals([seen.agents.maya.name, seen.agents.maya.description], [
       "Maya",
       "Writes launch copy",
@@ -110,12 +110,25 @@ test("managers make agents where they belong; others add the ones they've met", 
     await rt.call("agent.update", { agent, instructions: "I write well." }, { actor: ana });
     assertEquals(await ask(rt, bob, launch, "@maya again"), ["maya: I write well."]);
 
-    // Bob met Maya in Launch: he adds it to his own space. Cy never did.
+    // Bob met Maya in Launch, which isn't his to manage: he has it in his own space once he is a
+    // manager there too. The app's Scout, he has at once. Cy never met Maya.
     const bobs = await space("Bob's", bob);
-    await add(rt, bobs, agent, bob);
+    assertEquals(await refused(list(rt, agent, [launch, bobs], bob)), "forbidden");
+    await list(rt, "scout", [bobs], bob);
+    await rt.call("member.set", {
+      space: launch,
+      member: { kind: "person", id: "bob" },
+      role: "manager",
+    }, { actor: ana });
+    await list(rt, agent, [launch, bobs], bob);
     assertEquals(await ask(rt, bob, bobs, "@maya hi"), ["maya: I write well."]);
+    // Now it takes both spaces' managers to change it.
+    assertEquals(
+      await refused(rt.call("agent.update", { agent, icon: "✍️" }, { actor: ana })),
+      "forbidden",
+    );
     const cys = await space("Cy's", cy);
-    assertEquals(await refused(add(rt, cys, agent, cy)), "invalid");
+    assertEquals(await refused(list(rt, agent, [cys], cy)), "not_found");
     const strange = await rt.query<Here>("thread.agents", { in: cys, names: [agent] }, {
       actor: cy,
     });
@@ -128,7 +141,7 @@ test("managers make agents where they belong; others add the ones they've met", 
 
     // Removed, it leaves every space it worked in.
     await rt.call("space.agent", { space: bobs, agent }, { actor: bob });
-    await rt.call("agent.delete", { agent }, { actor: ana });
+    await rt.call("agent.delete", { agent }, { actor: bob });
     await rt.idle();
     assertEquals((await rt.query<Here>("thread.agents", { in: bobs }, { actor: bob })).default, [
       "lead",
@@ -136,6 +149,7 @@ test("managers make agents where they belong; others add the ones they've met", 
     assertEquals(await refused(ask(rt, bob, launch, "@maya hi")), "done");
     assertEquals((await rt.query<Here>("thread.agents", { in: launch }, { actor: ana })).here, [
       "lead",
+      "maya-2",
     ]);
   } finally {
     await rt.close();

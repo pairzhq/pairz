@@ -4,9 +4,9 @@
  * new spaces start with the team as it is. The org's version of one of the
  * app's keeps only what it changed of its tools, so tools the app adds
  * later reach it. An agent proposes one, and it's made only on its person's
- * yes. And the app's welcome: once per person.
+ * yes, and so is one changed. And the app's welcome: once per person.
  */
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertStringIncludes } from "@std/assert";
 import { type Actor, createRuntime, defineAction, defineFeature, type Runtime } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
 import { sqliteStore } from "pairz/stores/sqlite";
@@ -60,7 +60,7 @@ async function start(): Promise<Runtime> {
               instructions: "I lead.",
               model: "s/north",
               default: true,
-              tools: ["propose_agent"],
+              tools: ["propose_agent", "list_agents", "change_agent"],
             },
             east: { instructions: "I build.", model: "s/east", default: true },
           },
@@ -102,7 +102,7 @@ test("the org's team: changed, taken off, put back; its own agents work in every
       actor: ana,
     })).space;
     assertEquals(await seated(rt, later), ["north"]);
-    await rt.call("agent.restore", { agent: "east" }, { actor: ana });
+    await rt.call("seen.set", { on: "agent", id: "east", in: ["*", "*guests"] }, { actor: ana });
     assertEquals([await seated(rt, launch), await seated(rt, later)], [
       ["east", "north"],
       ["east", "north"],
@@ -123,7 +123,10 @@ test("the org's team: changed, taken off, put back; its own agents work in every
 
     // Back as the app has it.
     await rt.call("agent.reset", { agent: "north" }, { actor: ana });
-    assertEquals((await named(rt, ["north"])).north, undefined, "nothing of the org's left");
+    assertEquals((await named(rt, ["north"])).north, {
+      from: "app",
+      in: ["*", "*guests"],
+    } as unknown as Agent, "nothing of the org's left");
 
     // Only who runs the org changes its team. (Each call made as it's awaited: one refused while
     // another was still awaited would go unhandled.)
@@ -215,7 +218,7 @@ test("the org's version of an app's agent keeps its tool changes: tools the app 
         name: "East",
         instructions: "I build.",
         tools: ["search", "notes"],
-        in: ORG,
+        in: [ORG, "*guests"],
         by: "person:ana",
         at: "2026-11-01T00:00:00Z",
       },
@@ -335,6 +338,101 @@ test("an agent proposes an agent; it's made only on its person's yes", async () 
     await rt.idle();
     assertEquals((await named(rt, ["ledger"])).ledger?.like, "east");
     assertEquals((await seated(rt, space)).includes("ledger"), true);
+  } finally {
+    await rt.close();
+  }
+});
+
+test("an agent lists and changes agents for its person, only what they may, on their yes", async () => {
+  const rt = await start();
+  const say = async (space: string, text: string, actor: Actor, script: typeof moves) => {
+    moves = script;
+    const { thread } = await rt.call<{ thread: string }>("chat.send", { in: space, text }, {
+      actor,
+    });
+    await rt.idle();
+    const asked = await rt.query<{ _id: string; text?: string; preview?: string }[]>(
+      "approval.pending",
+      {},
+      { actor },
+    );
+    return { thread, asked };
+  };
+  const yes = async (approval: string, actor: Actor) => {
+    await rt.call("chat.approve", { approval, answer: "once" }, { actor });
+    await rt.idle();
+  };
+  const told = async (thread: string, actor: Actor) =>
+    (await rt.query<{ toolCalls?: { output?: string }[] }[]>("message.history", { thread }, {
+      actor,
+    }))
+      .flatMap((m) => m.toolCalls ?? []).map((t) => t.output);
+  try {
+    const space = async (name: string) =>
+      (await rt.call<{ space: string }>("space.create", { name }, { actor: bob })).space;
+    const [alpha, beta] = [await space("Alpha"), await space("Beta")];
+    await rt.call("agent.create", { name: "Maya", in: alpha }, { actor: bob });
+    const mine = (await rt.call<{ space: string }>("space.personal", {}, { actor: bob })).space;
+
+    const list = await say(mine, "Who is there?", bob, [
+      { tool: "list_agents", input: {} },
+      "Them.",
+    ]);
+    const [said] = await told(list.thread, bob);
+    assertStringIncludes(said ?? "", `@maya (Maya): works in Alpha (${alpha})`);
+    assertStringIncludes(said ?? "", "@north: works in every space; one of the app's");
+
+    // Both things asked at once, done only once he says so.
+    const both = await say(mine, "Maya should know our tone, and help in Beta.", bob, [
+      {
+        tool: "change_agent",
+        input: { agent: "maya", instructions: "Warm, short.", add_to: beta },
+      },
+      "Asked.",
+      "Done.",
+    ]);
+    assertEquals(both.asked.map((a) => [a.text, a.preview]), [[
+      "change Maya: its instructions; have Maya work in Beta",
+      "its instructions: Warm, short.",
+    ]]);
+    assertEquals(await seated(rt, beta), ["east", "north"]);
+    await yes(both.asked[0]._id, bob);
+    assertEquals(await seated(rt, beta), ["east", "maya", "north"]);
+    assertEquals((await named(rt, ["maya"])).maya.instructions, "Warm, short.");
+
+    // His spaces are his to say; what the org has isn't.
+    const north = await say(mine, "Take North out of Beta.", bob, [
+      { tool: "change_agent", input: { agent: "north", take_out_of: beta } },
+      "Asked.",
+      "Done.",
+    ]);
+    await yes(north.asked[0]._id, bob);
+    assertEquals([await seated(rt, beta), await seated(rt, alpha)], [
+      ["east", "maya"],
+      ["east", "maya", "north"],
+    ]);
+    for (
+      const input of [
+        { agent: "north", description: "Mine now." },
+        { agent: "east", take_out_of: "*" },
+        { agent: "maya", add_to: "*" },
+      ]
+    ) {
+      const { asked, thread } = await say(mine, "Do it.", bob, [
+        { tool: "change_agent", input },
+        "No.",
+      ]);
+      assertEquals(asked, [], JSON.stringify(input));
+      assertStringIncludes((await told(thread, bob))[0] ?? "", "Only the org's owners and admins");
+    }
+
+    const gone = await say(mine, "Delete Maya.", bob, [
+      { tool: "change_agent", input: { agent: "maya", delete: true } },
+      "Asked.",
+      "Done.",
+    ]);
+    await yes(gone.asked[0]._id, bob);
+    assertEquals(await seated(rt, alpha), ["east", "north"]);
   } finally {
     await rt.close();
   }

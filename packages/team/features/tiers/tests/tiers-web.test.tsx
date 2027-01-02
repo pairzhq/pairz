@@ -3,9 +3,8 @@
  * who chose the tier in words; the org's tiers as cards, each kind of work's
  * model, the default marked, and changing them only for who may; where the
  * app has plans, the switch for members' subscriptions (a warning when on)
- * and a tier's fallbacks on them in its editor; the team with each agent's
- * kind and model; a space's default tier; and the credits a tier goes
- * through on Free.
+ * and a tier's fallbacks on them in its editor; a space's default tier; and the
+ * credits a tier goes through on Free.
  */
 import { assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
@@ -13,7 +12,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Shown } from "../mod.ts";
 import { moved, OrgAgents, SpendNote, TierEditor } from "../lib/web/org.tsx";
 import { SpaceTier } from "../lib/web/space.tsx";
-import { Team, type TeamAgent } from "../lib/web/team.tsx";
 import {
   bySaid,
   creditsGo,
@@ -86,13 +84,6 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   ...more,
 });
 
-const team: TeamAgent[] = [
-  { id: "north", name: "North", icon: "🧭", description: "Decides. Then more.", kind: "app" },
-  { id: "east", name: "East", kind: "changed" },
-  { id: "ledger", name: "Ledger", kind: "org", like: "north" },
-  { id: "west", name: "West", kind: "app", off: true },
-];
-
 test("prices, efforts, who chose and who runs a model, in words", () => {
   assertEquals(
     [0.0002, 0.0013, 0.039, 0.096, 0.4, 1.2].map(perReply),
@@ -135,7 +126,7 @@ test("a tier's price for the person: theirs with their plans, nothing on them al
 });
 
 test("the org's tiers: the default, each kind's model and fallbacks, and changing them for who may", () => {
-  const owner = text(<OrgAgents shown={shown()} team={team} may org="Acme" call={call} />);
+  const owner = text(<OrgAgents shown={shown()} may org="Acme" call={call} />);
   assertStringIncludes(owner, "New chats use Everyday , your plan's default.");
   assertStringIncludes(owner, "Everyday Default");
   assertStringIncludes(owner, "2.3¢ a message");
@@ -146,7 +137,7 @@ test("the org's tiers: the default, each kind's model and fallbacks, and changin
   assertStringIncludes(owner, "Members can use All tiers Up to Everyday Only the default");
   assertEquals(owner.includes("Up to Expert"), false, "up to the last is all of them");
   assertEquals(owner.includes("owners and admins change these"), false);
-  const member = text(<OrgAgents shown={shown()} team={team} may={false} org="Acme" call={call} />);
+  const member = text(<OrgAgents shown={shown()} may={false} org="Acme" call={call} />);
   assertStringIncludes(member, "Only Acme's owners and admins change these.");
   assertEquals(
     [
@@ -159,11 +150,11 @@ test("the org's tiers: the default, each kind's model and fallbacks, and changin
   // Only the default: said, to everyone.
   const fixed = shown({ org: { tier: "everyday", cap: null, fixed: true } });
   assertStringIncludes(
-    text(<OrgAgents shown={fixed} team={team} may org="Acme" call={call} />),
+    text(<OrgAgents shown={fixed} may org="Acme" call={call} />),
     "Every chat runs on the default: nobody switches a chat's or a space's tier.",
   );
   assertStringIncludes(
-    text(<OrgAgents shown={fixed} team={team} may={false} org="Acme" call={call} />),
+    text(<OrgAgents shown={fixed} may={false} org="Acme" call={call} />),
     "Only the org's owners and admins change these, and every chat runs on the default.",
   );
 });
@@ -172,7 +163,6 @@ test("members' subscriptions whenever possible: a switch where the app has plans
   const off = text(
     <OrgAgents
       shown={shown({ org: { tier: null, cap: null, fixed: false, plansFirst: false } })}
-      team={team}
       may
       org="Acme"
       call={call}
@@ -182,7 +172,7 @@ test("members' subscriptions whenever possible: a switch where the app has plans
   assertStringIncludes(off, "Off: each agent tries its models in the tier's order");
   assertEquals(off.includes("lose what makes them complementary"), false);
   const on = shown({ org: { tier: null, cap: null, fixed: false, plansFirst: true } });
-  const said = text(<OrgAgents shown={on} team={team} may org="Acme" call={call} />);
+  const said = text(<OrgAgents shown={on} may org="Acme" call={call} />);
   assertStringIncludes(said, "On: any of an agent's models a member's subscription runs");
   assertStringIncludes(
     said,
@@ -190,12 +180,12 @@ test("members' subscriptions whenever possible: a switch where the app has plans
   );
   // An app without plans, or someone who doesn't run the org: no switch.
   assertEquals(
-    text(<OrgAgents shown={shown()} team={team} may org="Acme" call={call} />)
+    text(<OrgAgents shown={shown()} may org="Acme" call={call} />)
       .includes("subscriptions whenever possible"),
     false,
   );
   assertEquals(
-    text(<OrgAgents shown={on} team={team} may={false} org="Acme" call={call} />)
+    text(<OrgAgents shown={on} may={false} org="Acme" call={call} />)
       .includes("subscriptions whenever possible"),
     false,
   );
@@ -249,23 +239,6 @@ test("a heavier default on Free says how much faster it spends; a plan with no c
     />,
   );
   assertStringIncludes(none, "Free gives this org no credits.");
-});
-
-test("the team: each agent's kind and model on the default tier; the org's and changed ones marked", () => {
-  const owner = text(
-    <Team shown={shown()} team={team} may org="Acme" tier="everyday" call={call} />,
-  );
-  assertStringIncludes(owner, "Every space in Acme starts with these agents.");
-  assertStringIncludes(owner, "North @north Decides.");
-  assertStringIncludes(owner, "Decides Claude Haiku 5.5, low effort on Everyday");
-  assertStringIncludes(owner, "East @east Changed");
-  assertStringIncludes(owner, "Ledger @ledger Your org's");
-  assertStringIncludes(owner, "Not on your team W West");
-  assertStringIncludes(owner, "Add back");
-  assertStringIncludes(owner, "Add an agent");
-  const member = text(<Team shown={shown()} team={team} may={false} tier="everyday" call={call} />);
-  assertStringIncludes(member, "Every space of yours starts with these agents.");
-  assertEquals([member.includes("Add an agent"), member.includes("Add back")], [false, false]);
 });
 
 test("a space's default tier: as the org's says so; its managers choose any, with each one's price", () => {

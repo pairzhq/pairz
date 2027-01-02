@@ -952,7 +952,7 @@ test("agents that something else brings are still the app's: their kinds of work
     await rt.call("agent.update", { agent: "east", description: "Builds it" }, { actor: ana });
     const { agents } = await rt.query<Team>("thread.agents", { names: ["east"] }, { actor: ana });
     // Its page tells one of the app's by this.
-    assertEquals([agents.east.in, agents.east.default], ["*", false]);
+    assertEquals([agents.east.from, agents.east.in], ["changed", []]);
   } finally {
     await rt.close();
   }
