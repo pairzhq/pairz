@@ -5,13 +5,14 @@
  * `Saved`) and of who has one open (`Presence`), and its addresses
  * (`documentPath`, `documentsTab`) and limits. The rest is reached by name:
  * its collections (`document`, `documentVersion`, `documentPresence`), its
- * queries (`document.list`, `document.recent`, `documentVersion.history`),
+ * queries (`document.list`, `document.recent`, `document.rights`,
+ * `documentVersion.history`),
  * its Actions (`document.create`, `document.save`, `document.rename`,
  * `document.delete`, `document.restore`, `document.presence`) and its
  * tools (`list_documents`, `read_document`, `write_document`,
  * `append_document`, `edit_document`).
  */
-export type { Document, Listed } from "./collections/document.ts";
+export type { Document, Listed, Rights } from "./collections/document.ts";
 export type { DocumentVersion, Saved } from "./collections/documentVersion.ts";
 export type { Presence } from "./collections/documentPresence.ts";
 export { documentPath, documentsTab, LIMIT, TITLE } from "./lib/text.ts";
