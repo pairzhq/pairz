@@ -64,7 +64,7 @@ const list = async (rt: Parameters<typeof everything>[0]) =>
 test("the org's page: each install with who sees it, a space's alone, and one installed for some", async () => {
   const { rt, launch, attic, shop } = await opened();
   try {
-    await at(rt, "ana", "/org?tab=plugins", async () => {
+    await at(rt, "ana", "/org?tab=plugins", () => {
       assertEquals(rows(), ["Reviews|Installed|Attic", "Reviews|Not installed|"]);
     });
     await at(rt, "ana", `/org?tab=plugins&space=${shop}`, () => {

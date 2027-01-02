@@ -61,7 +61,7 @@ reviews/
 | `version`                      | `1.0.0`                                                                                                                                                                        |
 | `title`, `description`, `icon` | what people read; the icon is an emoji                                                                                                                                         |
 | `maker`                        | who makes it                                                                                                                                                                   |
-| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-several-spaces-or-the-whole-org))                                                                          |
+| `where`                        | where it may be installed: `"space"`, `"org"` ([the whole org](#for-the-whole-org))                                                                                            |
 | `skills`, `agents`             | each a folder in `skills/`, a file in `agents/`                                                                                                                                |
 | `uses`                         | agents the app has already, by name: they join the space                                                                                                                       |
 | `integrations`                 | MCP servers: `name`, `url` (https), `tools`, `mode`, who signs in (`each`, the default, `space`, `none`), and `header`, where a key goes when it isn't `Authorization: Bearer` |
@@ -297,7 +297,7 @@ app offers any that space could have. The one picked is installed there, and its
 the space's default responder (`answers: true` in `plugin.install`); "Start without one" is one
 press.
 
-## For several spaces, or the whole org
+## For the whole org
 
 A plugin is installed once, for the spaces on its list: one, several or, with `"org"` in `where`,
 all of them and those to come. Whoever installs it manages each; for all, they run the org:
