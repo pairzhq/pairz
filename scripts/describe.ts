@@ -163,7 +163,7 @@ async function one(path: string, wanted: string | undefined, markdown: boolean) 
 
 type Found = {
   feature: Feature;
-  /** Its export: `boards`, or `directoryMember` for one a function makes. */
+  /** Its export: `workflows`, or `directoryMember` for one a function makes. */
   name: string;
   /** The entry point it's exported from, as imported (`pairz/features/work`). */
   module: string;
