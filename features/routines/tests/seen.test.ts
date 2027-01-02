@@ -108,7 +108,6 @@ const member = (space: string, who: string, role: string): [string, Doc] => [
 ];
 const space = (id: string, more: Record<string, unknown> = {}): [string, Doc][] => [
   ["space", { _id: id, name: id, kind: "shared", ...more }],
-  member(id, "agent:lead", "editor"),
 ];
 
 /** The time, as code tells it, is the clock's. */

@@ -34,7 +34,8 @@ boundary: the runtime enforces, so agents can be naive and still safe.
   - **spaces:** any document can have members; a shared space or an org is a document that mostly
     holds others; a single doc can be shared on its own (the Google Docs case);
   - **containment:** a shared document lives `in` one space;
-  - **members:** an edge from a person, an agent or another space to a space, with a role.
+  - **members:** an edge from a person or another space to a space, with a role. (An agent isn't
+    one: its list says where it works, below.)
 
   You reach a document if you're a member of it or of a space containing it, with the role along
   that path. A space can be a member of a space: that's how a space draws on another (sources).
@@ -91,13 +92,13 @@ boundary: the runtime enforces, so agents can be naive and still safe.
 
 ## Agents
 
-- **Agents are members,** like people: same edges, same roles. Code declares an agent's maximum
-  (scopes, tools, whether it may join shared spaces); admins place it within that maximum. The four
-  core agents are members of every space by default, listed and removable there.
-- **A turn reaches** the person's reach ∩ the agent's memberships ∩ where it works (its chat's
-  space, `in`) and what that draws on; in the person's own Personal space, all they reach
-  (design/work.md, 2026-11-08). Agents never change memberships; only an elevated tool can, after a
-  person confirms.
+- **An agent says where it works,** in its own list (`in`), as everything the org has says who sees
+  it (2027-01-02; until then agents were members of spaces, each space with its copy). Code declares
+  an agent's maximum (scopes, tools, whether it's from outside); people place it within that. The
+  app's default agents work everywhere until someone says otherwise.
+- **A turn reaches** the person's reach ∩ where the agent works ∩ where its chat is (its space,
+  `in`) and what that draws on; in the person's own Personal space, all they reach (design/work.md,
+  2026-11-08). Agents never change who works where by themselves: they ask, and a person allows.
 - **Broader than the person only through code:** elevated Actions and tools run with a grant of
   their own (`ctx.as(grant("salary_band"))`, on the record as that grant) and declare what their
   output reveals (`salary_band` releases an aggregate). The model never holds the grant; the tool's
@@ -210,10 +211,10 @@ the socket (`Authorization: Bearer <key>`).
   `allow` keeps working: `people` lets it in, and `inPerson` keeps it out of what a person must do
   themselves.
 - **It reaches through its membership.** A key is a member of the space it was made in (`key:<id>`),
-  as an agent is, and reaches what both its membership and its person reach. It has no org role, so
-  even an admin's key reaches only its space, at its role. Its role follows from its scope: an
-  editor when the scope calls an Action or writes, else a viewer, and never more than its person may
-  be there. Keys show among the space's members, where its managers revoke them.
+  and reaches what both its membership and its person reach. It has no org role, so even an admin's
+  key reaches only its space, at its role. Its role follows from its scope: an editor when the scope
+  calls an Action or writes, else a viewer, and never more than its person may be there. Keys show
+  among the space's members, where its managers revoke them.
 - **Its scope says what it may ask for:** `call`, `query`, `view`, `read` and `write`, each a list
   of exact names. The lists are typed because names collide across kinds (`message` is a collection
   and a View); there are no wildcards, so a key never quietly gains an Action a feature adds later.
@@ -282,7 +283,7 @@ The access feature's first part, `spaces` (`features/spaces`):
   readers do, and its person's own Personal space; what it learns there gets the channel's list, so
   it comes back only where everyone could have read it. From one space to a channel others read, its
   person says yes first, told how many would. Who answers there: the agents every space on the list
-  has; for all spaces, the org's team, and the org's default (`space.agent` with `space: "*"`).
+  has, and the org's default (`space.agent` with `space: "*"`).
 - **Views follow reach:** what the rules read for an observed View counts as its reads, so being let
   in or removed changes what it shows at once.
 - **Measured** (`examples/access-bench.ts`, 100k notes in 1,000 spaces, latest 50 through the
@@ -310,20 +311,24 @@ Also built:
   the person a sign-in already verified it for (a Google sign-in's). Every refusal says the same for
   an address nobody has; codes, tries and callers are limited.
 
-- **Agents are members:** each agent on its own (`agent:maya`), a viewer or an editor, never a
-  manager; an editor answers where it's a member, a viewer only reads there. A new space starts with
-  the org's team, the first answering its new chats (`space.agent` changes which): the app's default
-  agents and those a plugin brings to the whole org (the `orgTeams` resource names the collection
-  that says which), but the ones the org took off, then the org's own. Chat asks who answers in a
-  space through its optional `roster` resource (`space.roster`), so only they answer, are mentioned
-  or messaged there (`not_here` otherwise); without spaces, chat reads nothing for it. People make
-  agents with the team feature (`agent.create`, kept in its `agent` collection, which it shares as
-  `{ member: "agent", write: "manage" }`, and tells chat about through chat's `agentSources`): one
-  belongs where it was made, whose managers change it, and is read wherever it works; a manager adds
-  an agent they've met (one the app declares, or one that belongs to or works in a space they
-  reach). Removed, it leaves every space. Reading an agent labels nothing: it's meant for everywhere
-  it works. A turn acts as its agent for its person where its chat is
-  (`{ kind: "agent", id, for, in }`; `at` until 2026-11-08), reaching what both reach there.
+- **An agent's list** (`in`, with the one rule of `seen.ts`): one space, several, or all of them,
+  with their guests, but those left out. It works where its list sees, and who reads it is who meets
+  it there. One people make is a document (team's `agent`), made where its maker manages; who
+  manages every space on its list changes it, and the list. One the app declares needs no document:
+  its defaults work everywhere, guests' chats too, the rest nowhere, and a document of its name says
+  otherwise, or what the org changed of it. So a new space has the org's agents at once, and nothing
+  is copied into it. A space's managers bring in, and take out, an agent the app declares or all
+  spaces have, for their own space alone.
+- **Who answers** is one function (`agentsAt`, `lib/agents.ts`), which chat asks through its
+  optional `roster` resource (`space.roster`) and everything else goes by: in a space, the agents
+  that work there; where several spaces see a conversation, those that work in every one. Only they
+  answer, are mentioned or messaged there (`not_here` otherwise); without spaces, chat reads nothing
+  for it. Whoever has no agent of their own is answered by the space's default responder
+  (`space.agent`), else the org's, else the first; `null` is no agent. Which one is worked out as
+  it's read, so one that stops working there stops answering there.
+- **An agent's turn** acts as its agent for its person where its chat is
+  (`{ kind: "agent", id, for, in }`; `at` until 2026-11-08), reaching what both reach there. Reading
+  an agent labels nothing: it's meant for everywhere it works.
 - **Labels:** the owner keeps, per job, the labels of what it read (a document's space and its
   sources) and hands them to each insert or replace (the runtime's `labels` hook). In a collection
   with `labels: true`, a document written into a space whose members can't all see some of them (not

@@ -21,6 +21,7 @@ import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
+import { placed } from "../../spaces/tests/placed.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { type Memory, memory } from "../../memory/mod.ts";
@@ -144,7 +145,7 @@ type Here = {
 async function org(fn: (here: Here) => Promise<void>, store: Store = memoryStore()) {
   const rt = await createRuntime({
     store,
-    features: [models, identity, spaces, contacts, chat, memory, testWho, app],
+    features: [models, identity, spaces, contacts, chat, memory, testWho, placed, app],
   });
   try {
     await rt.call("test.put", {
@@ -159,9 +160,8 @@ async function org(fn: (here: Here) => Promise<void>, store: Store = memoryStore
         member("alpha", "person:al", "editor"),
         member("alpha", "person:gus", "editor"),
         member("beta", "person:be", "editor"),
-        ...["alpha", "beta", "gamma"].map((s) => member(s, "agent:lead", "editor")),
-        member("alpha", "agent:scout", "editor"),
-        member("beta", "agent:scout", "editor"),
+        // Lead is the app's default, so everywhere.
+        ["agent", { _id: "scout", in: ["alpha", "beta"] }],
       ],
     });
     for (const p of [al, own]) await rt.call("space.personal", {}, { actor: p });

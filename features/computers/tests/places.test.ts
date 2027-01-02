@@ -151,7 +151,6 @@ async function start(store = memoryStore(), topic = crypto.randomUUID() as strin
       member("alpha", "person:al", "manager"),
       member("alpha", "person:gus", "viewer"),
       member("beta", "person:bea", "editor"),
-      ...["alpha", "beta", BOBS].map((s) => member(s, "agent:north", "editor")),
       ["plan", { _id: "both", in: ["alpha", "beta"] }],
       ...["al", "bea", "bob"].map((owner): [string, Doc] => [
         "computer",

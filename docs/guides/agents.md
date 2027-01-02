@@ -42,9 +42,10 @@ export const desk: Feature = defineFeature({
 - **`tools`** names the `tools` resource's entries it may call, and `send_message` to talk to other
   agents in the conversation. `skills` names the skills it may read (all, when not said).
 - **`description`** says what it does, for other agents deciding whom to message.
-- **`default: true`** joins new conversations and, with the access feature, answers new spaces' new
-  chats. When no agent says so, the first declared does. `default: false` keeps one out of new
-  spaces, for agents a [plugin](plugins.md#an-apps-own-team-as-a-plugin) brings.
+- **`default: true`** answers new conversations and, with the access feature, works in every space,
+  until someone says otherwise ([Where an agent works](#where-an-agent-works)). When no agent says
+  so, the first declared does. `default: false` has one work nowhere until it's added, for agents a
+  [plugin](plugins.md#an-apps-own-team-as-a-plugin) brings.
 - **`history: { maxAge }`** (ms) keeps what's older than that, back from the newest message, out of
   its prompt (and in the chat).
 - **`integrations`** lists the outside apps it may use, by id (`mcpClient`'s: an integration's own
@@ -209,6 +210,24 @@ reads only spaces that have it as a viewer, and writes nothing.
 
 [spaces](../reference/features/spaces.md) keeps the rule; [chat](../reference/features/chat.md) asks
 the person.
+
+## Where an agent works
+
+With the access feature, each agent says where it works, in a list (`in`), as most of what an org
+has says who sees it: `["alpha"]`, `["alpha", "beta"]`, or `["*", "*guests"]`, every space there is
+and will be, guests' chats too. `["*", "-", "-hr"]` is all of them but HR.
+
+- The app's default agents work everywhere, its others nowhere, until someone says otherwise. Agents
+  people make work where they're made ([team](../reference/features/team.md)).
+- `seen.set { on: "agent", id, in }` changes it, for those who manage every space on it, before and
+  after. A space's managers may also bring an agent the app declares, or one of all spaces, into
+  their own, and take it out. In an app without the team feature, agents work where code says: the
+  defaults everywhere, and those a space of the app's own names (`spaces`).
+- In a conversation several spaces see, the agents that work in every one of them answer.
+- A space's default responder answers what names nobody: the one chosen there (`space.agent`), else
+  the org's (`space: "*"`), else the first.
+
+`agentsAt(ctx, place)` says who works somewhere, for your own code.
 
 ## An agent from outside
 

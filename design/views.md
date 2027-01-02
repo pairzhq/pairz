@@ -355,26 +355,26 @@ through resource kinds (no list of tabs or sections anywhere):
 
 ### Agents on the web
 
-Built 2026-10-29, on agents as space members (design/access.md): each agent works only where it's a
-member, and each space has one that answers its new chats. Three front ends share it, each showing
-what's its own: chat shows agents in chats, team makes and changes them, spaces adds them to spaces.
+Built 2026-10-29, on agents that say where they work (design/access.md): each space has one that
+answers its new chats, or the org's. Three front ends share it, each showing what's its own: chat
+shows agents in chats, team makes and changes them, spaces adds them to spaces.
 
 - **Members** (spaces'): each agent shows by its emoji (or initial), the name it's shown as and the
-  one it's called by (`@maya`), what it does, its role and whether it's the default responder
-  (chat's `thread.agents`). Its sheet has the rest: managers change its role, make it the default
-  responder, open it to edit (when they manage where it belongs) and take it out; "Add an agent"
-  opens the invite surface at Agents. Settings' default responder is one of those that answer there
-  (editors).
+  one it's called by (`@maya`), what it does, where it works (`SeenTag`) and whether it's the
+  default responder (chat's `thread.agents`). Its sheet has the rest: where it works, changed with
+  `SeenBy`; managers make it the default responder, and take it out of their space; "Add an agent"
+  adds one to the space, or, on the org's page, to all of them. Settings' default responder is one
+  of those that work there, or whoever the org's is.
 - **Adding one** (team's `agent.add`, the Agents tab, through spaces' `spaceInvite`): one the person
-  has met that doesn't work there yet (`agent.known`), in a role, at once; or a new one, in one
-  form: name, what it should do, instructions (written for them with `agent.draft` if they like, and
-  undone with a press), model, tools, emoji, role, optionally starting from one of the app's agents.
-  Made, it says what's next.
-- **Its page** (`/agent/<id>`, team's View of kind `agent`): who it is, where it works among the
-  person's spaces, what it's told and uses; "Ask" opens a new chat where it works with `@name` typed
-  (`?to=`). Those who manage where it belongs edit it in place (`?edit=1`) and delete it, after a
-  question that says it leaves every space it works in. The app's own agents are read only; a
-  manager starts a new agent from one.
+  has met that doesn't work there yet (`agent.known`), at once; or a new one, in one form: name,
+  what it should do, instructions (written for them with `agent.draft` if they like, and undone with
+  a press), model, tools, emoji, optionally starting from one of the app's agents. Made, it says
+  what's next.
+- **Its page** (`/agent/<id>`, team's View of kind `agent`): who it is, where it works, what it's
+  told and uses; "Ask" opens a new chat where it works with `@name` typed (`?to=`). Those who manage
+  every space it works in edit it in place (`?edit=1`) and delete it, after a question that says it
+  leaves them all. The app's own are the org's owners' and admins' to change; a manager starts a new
+  agent from one.
 - **In a chat** (chat's): agents show as they're named, with their emoji (authors, addressees, who's
   writing, the header's faces), from `thread.agents`; names link to their pages. `@` lists the
   agents answering in the chat's space (the toolkit's `Autocomplete`, placed by script).
@@ -382,9 +382,9 @@ what's its own: chat shows agents in chats, team makes and changes them, spaces 
   View shows over the box instead of the error, with what was typed and a way to send it again.
   Spaces' `space.not-here` takes `not_here`: of the names mentioned that don't answer there (the
   composer offers them; `thread.agents` with `names` says which are agents the person meets),
-  managers "Add it and send" (a viewer there is made an editor), others are told to ask one. Chat
-  calls no Action of spaces': the refusal's `agents` doesn't cross the wire (only `message` and
-  `code` do), so the composer passes what was typed.
+  managers "Add it and send", others are told to ask one. Chat calls no Action of spaces': the
+  refusal's `agents` doesn't cross the wire (only `message` and `code` do), so the composer passes
+  what was typed.
 - **Elsewhere:** memory's and computers' Views (who a memory is about or by, an agent asking for an
   OK, whose a job is) name agents through chat's `agentsShown`, which, in a front end (whose Views
   run without the app's `agents` and `agentSources`), asks `thread.agents`.

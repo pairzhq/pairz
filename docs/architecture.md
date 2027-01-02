@@ -49,9 +49,9 @@ Ana in her own space:
 `in` is opaque to the runtime, as `id` is. It carries it and records it, and a feature gives it
 meaning. So it does with a feature's own fields: `thread` is chat's, the conversation the agent
 works in. With the access feature, `in` is a space, and an agent's work for a person reaches only
-what the person reaches, within the agent's own memberships, in that space and what it draws on. In
-the person's own Personal space, that's everything they reach, and what its agents do there for them
-is theirs, wherever it goes: their chief of staff. The decisions behind this are in
+what the person reaches, where the agent works, in that space and what it draws on. In the person's
+own Personal space, that's everything they reach, and what its agents do there for them is theirs,
+wherever it goes: their chief of staff. The decisions behind this are in
 [the work design](../design/work.md).
 
 ## One call, end to end
@@ -123,7 +123,7 @@ The runtime keeps these whatever the features do.
    answers it changed before anything reacting to that commit reads.
 
 With the access feature, one more holds: **an agent's work for someone reaches at most what they
-reach,** within the agent's memberships, where it works and what that place draws on.
+reach,** where the agent works, in the place its work is and what that draws on.
 
 ## The layers
 

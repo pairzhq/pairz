@@ -59,8 +59,8 @@ archiving, orgs. It gives `in` its meaning:
 
 - **Reach for work done for someone** (an agent's, a key's, or a person's done for them, `onBehalf`:
   a routine's, or a tool's acting as its agent's person) that is somewhere is **the person's reach ∩
-  the agent's memberships ∩ `in`, and what `in` draws on**, at most with the role `in` holds there
-  (a viewer of Marketing reads it, never writes it).
+  where the agent works ∩ `in`, and what `in` draws on**, at most with the role `in` holds there (a
+  viewer of Marketing reads it, never writes it).
 - **Ana's own Personal space is the exception:** only she sees what's said there, so her agents
   there reach all she does. That's where reaching across her spaces is safe, and it keeps "private
   chats reach across all your spaces". What they do there for her is hers, under her authority: what
@@ -114,8 +114,8 @@ now keeps what rules work out (the runtime's `ReadContext.kept`), by a key and w
 reads matched, before or after: exactly when it could have changed.
 
 - **Reach is kept per who, for whom and where** (`reachKey`; a person's own on every page alike), an
-  agent's memberships and its person's reach apart, so they're worked out once for every place it
-  works. Lists of a reach (`where`) are made once.
+  agent's places and its person's reach apart, so they're worked out once for every place it works.
+  Lists of a reach (`where`) are made once.
 - **Nested answers** pass on what they read: Ana's memberships changing lets go of every agent's
   reach for her. A View observed for an actor reads what its rules read, kept or not, so it follows
   its reach as before.

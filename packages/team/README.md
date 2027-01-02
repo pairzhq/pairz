@@ -32,14 +32,15 @@ import { teamWeb, tiersWeb } from "@pairz/team/web";
 | `@pairz/team/web`      | `teamWeb` (an agent's page, making one, adding one to a space), `tiersWeb`           |
 | `@pairz/team/contract` | their shapes (`AgentDoc`, `ModelPick`, `Tier`, `Shown`…), for features built on them |
 
-- **`team`**: agents people make where they belong (a space), with their instructions, tools and
-  model, added to other spaces by those who've met them, changed only by who manage the space they
-  belong to; removed, one leaves every space it worked in. Its collection is `agent`; chat asks it
-  what an agent not in the app's code is (the `agentSources` resource). The org's version of one of
-  the app's agents keeps only what the org changed of its tools (`{ add, remove }`), so tools the
-  app gives its agents later reach it. An agent keeps which integrations it may use (`integrations`:
-  all when absent, none when empty), and whether it came from outside (`outside`, set by
-  `agent.create` and never taken off:
+- **`team`**: agents people make, with their instructions, tools and model, each with a list of the
+  spaces it works in (`in`), changed by who manages all of them; deleted, one leaves every space.
+  Its collection is `agent`; chat asks it what an agent not in the app's code is (the `agentSources`
+  resource). The app's agents need no document: one of their name says where it works, when that
+  isn't as the app has it, and only what the org changed of it (of its tools, `{ add, remove }`), so
+  what the app changes later reaches it. Agents do as much for their person, who allows each change:
+  `list_agents`, `propose_agent`, `change_agent` (an app gives them to the agents it lets). An agent
+  keeps which integrations it may use (`integrations`: all when absent, none when empty), and
+  whether it came from outside (`outside`, set by `agent.create` and never taken off:
   [an agent from outside](https://github.com/pairzhq/pairz/blob/main/docs/guides/agents.md#an-agent-from-outside)).
   Another feature adds its part to an agent's page with the `agentPanels` resource (`AgentPanel`),
   as `mcpClient` does for its integrations.

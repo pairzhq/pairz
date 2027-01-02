@@ -107,7 +107,6 @@ async function start() {
       member("alpha", "person:dee", "manager"),
       member("beta", "person:dee", "manager"),
       member("hr", "person:hal", "manager"),
-      ...["alpha", "beta", "hr", "personal:bob"].map((s) => member(s, "agent:north", "editor")),
     ],
   });
   const own = { actor: person("own") };

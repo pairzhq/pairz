@@ -242,8 +242,8 @@ changes a document one of those reads matched, before or after the change. That'
 answer could have changed.
 
 - **Keyed by who, for whom and where.** The access feature keeps reach under that key. It keeps an
-  agent's memberships and its person's reach apart, so each is worked out once for every place the
-  agent works.
+  agent's places and its person's reach apart, so each is worked out once for every place the agent
+  works.
 - **Nested.** An agent's reach asks for its person's, and reads what that one read. So a change to
   the person's memberships lets both go.
 - **Followed.** A View observed for an actor reads what its rules read, kept or not. When someone is
