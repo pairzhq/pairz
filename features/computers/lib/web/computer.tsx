@@ -86,7 +86,7 @@ export const computerView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
             </Button>
           }
         >
-          It was forgotten, or it isn't yours. Your computers are in the sidebar.
+          It was forgotten, or it isn't yours. Yours are in your Personal space, in Computers.
         </EmptyState>
       </div>
     );
