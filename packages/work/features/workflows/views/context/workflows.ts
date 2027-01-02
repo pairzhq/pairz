@@ -12,7 +12,7 @@
  */
 import type { ViewContext } from "pairz";
 import type { Thread } from "pairz/features/chat/contract";
-import { ALL, isSpace, listedAt, nameOf, namesIn, only, spacesOn } from "pairz/features/spaces/contract";
+import { ALL, listedFrom, nameOf, namesIn, only, placeOf, type Seen, spacesOn, thingAt } from "pairz/features/spaces/contract";
 import type { Card, Stage, Workflow } from "../../contract.ts";
 import { cardNamed, named } from "../../lib/said.ts";
 import { gist } from "../../lib/tools.ts";
@@ -22,12 +22,13 @@ const LISTED = 24;
 
 const ACTIVE: readonly Stage[] = ["doing", "blocked"];
 
-export default (_thread: Thread, ctx: ViewContext): string | undefined => {
-  // Where the agent works: a space, a channel of several, or of them all.
-  const place = ctx.in;
+export default (thread: Thread, ctx: ViewContext): string | undefined => {
+  // Where its chat is: a space, or a channel of several, or of them all.
+  const at = thread.in as string | Seen | undefined;
+  const place = Array.isArray(at) ? placeOf("thread", { _id: thread._id, in: at }) : at;
   if (!place) return undefined;
   const workflows = ctx.db.collection<Workflow>("workflow").find(
-    { ...listedAt(place), archived: { $exists: false } },
+    { ...listedFrom(place, ctx), archived: { $exists: false } },
     { sort: { at: -1 } },
   );
   if (workflows.status !== "ready" || !workflows.value.length) return undefined;
@@ -36,7 +37,7 @@ export default (_thread: Thread, ctx: ViewContext): string | undefined => {
     columns: workflow.columns.filter((c) => ACTIVE.includes(c.stage)),
   }));
   const cards = ctx.db.collection<Card>("card").find({
-    ...listedAt(place),
+    ...listedFrom(place, ctx),
     // Each column by its own value, not `$in`: PostgreSQL then finds each through the index.
     $or: listed.flatMap(({ workflow, columns }) =>
       columns.map((c) => ({ workflow: workflow._id, column: c.id }))
@@ -68,7 +69,7 @@ export default (_thread: Thread, ctx: ViewContext): string | undefined => {
   // Each workflow its share, so one with many doesn't hide another's.
   const each = Math.max(1, Math.floor(LISTED / Math.max(1, busy)));
   return [
-    `${isSpace(place) ? "This space's workflows" : "The workflows everyone here sees"}, with what ` +
+    `${place !== ALL && !thingAt(place, ctx) ? "This space's workflows" : "The workflows everyone here sees"}, with what ` +
     "each is for and its cards under way or blocked (read_workflow has the rest):",
     ...listed.flatMap(({ workflow, columns }) => {
       const its = columns.flatMap((column) =>

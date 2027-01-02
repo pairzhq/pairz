@@ -6,7 +6,7 @@
  * own its cards hold.
  */
 import { defineAction, type Infer, people } from "pairz";
-import { ALL, listOf } from "pairz/features/spaces/contract";
+import { listOf, mustMake } from "pairz/features/spaces/contract";
 import type { FieldType, Stage } from "../contract.ts";
 import { changeFields, onWorkflow } from "../lib/workflow-fields.ts";
 import { changeColumns, DEFAULT_COLUMNS } from "../lib/columns.ts";
@@ -61,6 +61,7 @@ export default defineAction({
       })),
     );
     const list = await listOf(input.in, ctx);
+    await mustMake(ctx, list, name);
     const workflow = newId();
     const description = input.description?.trim();
     await ctx.db.collection("workflow").insertOne({
@@ -72,11 +73,7 @@ export default defineAction({
       ...(fields.length ? { fields } : {}),
       by: keyOf(ctx.actor),
       at: new Date().toISOString(),
-    }).catch(said(
-      list.includes(ALL)
-        ? "Only the org's owners and admins make a workflow for all spaces."
-        : "Only editors of a space add workflows to it.",
-    ));
+    }).catch(said());
     return { workflow, name, columns, fields: onWorkflow({ fields }) };
   },
 });

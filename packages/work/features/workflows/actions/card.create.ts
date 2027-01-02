@@ -10,10 +10,10 @@
  * field, that was just removed.
  */
 import { defineAction, type Infer, people } from "pairz";
-import { ALL, only } from "pairz/features/spaces/contract";
+import { mustMake, only } from "pairz/features/spaces/contract";
 import type { Workflow } from "../contract.ts";
 import { leaves } from "../lib/workflow-fields.ts";
-import { forbidden, invalid, notFound } from "../lib/errors.ts";
+import { invalid, notFound, said } from "../lib/errors.ts";
 import {
   type ASSIGNEE,
   type DESCRIPTION,
@@ -59,6 +59,7 @@ export default defineAction({
     }
     const own = ownOf(given, known.in);
     if (!own) throw invalid(`A card is for spaces that see its workflow, “${known.name}”.`);
+    await mustMake(ctx, own, title);
     if (input.assignee) await mustBeAmong(ctx, seenBy(own, known.watch), input.assignee);
     const due = input.due ? dueOf(input.due) : undefined;
     const labels = input.labels ? labelsOf(input.labels) : [];
@@ -103,13 +104,7 @@ export default defineAction({
         await tx.call("card.link", { card, workflow: workflow._id, links, seen });
       }
       return { column, order, workflow };
-    }).catch((error) => {
-      throw (error as { code?: string }).code !== "forbidden" ? error : forbidden(
-        own.includes(ALL)
-          ? "Only the org's owners and admins make a card for all spaces: say which space it's for."
-          : "You can only make a card for spaces you may change.",
-      );
-    });
+    }).catch(said());
     return {
       card,
       workflow: placed.workflow._id,

@@ -4,7 +4,8 @@
  * (resources/shared.ts) everyone there reads it, and who writes in every one of
  * them changes it; people with `workflow.*`, agents with their tools.
  */
-import { defineCollection } from "pairz";
+import { defineCollection, people } from "pairz";
+import { rightsTo, type Seen } from "pairz/features/spaces/contract";
 import type { Stage } from "../contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had. Code
@@ -32,4 +33,24 @@ interface WorkflowFields {
 
 export default defineCollection<WorkflowFields>({
   indexes: [["in"]],
+  queries: {
+    /**
+     * What the asker may do with what has each of these lists, a workflow's and its cards', for a
+     * page to offer: work on it (`write`), and set it up, share it or take it away (`whole`).
+     */
+    rights: {
+      description: "What the asker may do with a workflow or cards these spaces see",
+      allow: people,
+      input: {
+        type: "object",
+        properties: {
+          lists: { type: "array", items: { type: "array", items: { type: "string" } } },
+        },
+        required: ["lists"],
+        additionalProperties: false,
+      },
+      run: (_workflows, { lists }: { lists: Seen[] }, ctx) =>
+        Promise.all(lists.map((list) => rightsTo(ctx, list))),
+    },
+  },
 });

@@ -199,9 +199,9 @@ export async function whole(
   actor: Actor,
   reach: Reach,
   verb: Verb,
-  /** The field that says whose it is: its list, or those on it that don't only watch (`own`). */
-  field: string,
   ctx: ReadContext,
+  /** The field that says whose it is: its list, or those on it that don't only watch (`own`). */
+  field = "in",
 ): Promise<Filter | true> {
   if (!narrows(actor)) {
     if (reach.get(ORG)?.can.has("manage")) return true;
@@ -475,8 +475,10 @@ async function listed(
   }
   // A query naming a space it reaches goes to the store as it is.
   const named = filter?.in;
-  const there = typeof named === "string" && inASpace(named, reach) ? reach.get(named) : undefined;
-  if (access === "read" && there?.can.has("read")) return limited(true);
+  const there = typeof named === "string" ? reach.get(named) : undefined;
+  if (access === "read" && there?.can.has("read") && inASpace(named as string, reach)) {
+    return limited(true);
+  }
   // Made, taken away, moved, or only for its managers (or all who see it) to change: the whole
   // list counts.
   const strict = access === "write" &&
@@ -484,7 +486,7 @@ async function listed(
   const seen = verb === "manage"
     ? { places: where(reach, "manage"), listed: on("in", NOTHING) }
     : await sight(actor, reach, verb === "read" ? "read" : "write", used, ctx);
-  const may = strict ? await whole(actor, reach, verb, own, ctx) : true;
+  const may = strict ? await whole(actor, reach, verb, ctx, own) : true;
   // Taken away or shown to others: what it works on, where it is.
   const rule = isPart || may === true && strict
     ? may

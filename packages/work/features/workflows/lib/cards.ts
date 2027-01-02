@@ -5,8 +5,7 @@
  * for more of them, always from the last, or for all (`Infinity`). People's
  * screens and agents' tools read a workflow so.
  */
-import type { FindOptions } from "pairz";
-import { ALL, listedAt } from "pairz/features/spaces/contract";
+import type { Filter, FindOptions } from "pairz";
 import type { Card, Workflow } from "../contract.ts";
 
 /** How many of a finished column's cards are read unless more are asked for, and how many more. */
@@ -18,16 +17,15 @@ export type Cards = { cards: Card[]; older: string[] };
 type Asked = Pick<Workflow, "_id" | "columns">;
 
 /**
- * What to find for a workflow's cards seen at `place` (a space's, or, for `*`, all the reader
- * sees), with the latest `latest` of each finished column.
+ * What to find for a workflow's cards: those `seen` where they're asked for (a space's,
+ * `listedAt`; none given, all the reader sees), with the latest `latest` of each finished column.
  */
 export function cardReads(
   workflow: Asked,
-  place: string,
+  seen: Filter = {},
   latest = LATEST,
 ): { filter: Record<string, unknown>; options?: FindOptions }[] {
-  // All its reader sees needs no more: a workflow is in one's Personal space or isn't.
-  const on = { ...(place === ALL ? {} : listedAt(place)), workflow: workflow._id };
+  const on = { ...seen, workflow: workflow._id };
   if (latest === Infinity) return [{ filter: on }];
   const open = workflow.columns.filter((c) => c.stage !== "done");
   return [

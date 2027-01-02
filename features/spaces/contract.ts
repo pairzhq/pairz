@@ -123,7 +123,6 @@ export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
   GUESTS,
-  isSpace,
   listedAt,
   listedFrom,
   listing,
@@ -135,6 +134,7 @@ export {
   seenIn,
   sees,
   spacesOn,
+  thingAt,
   tidy,
   without,
 } from "./lib/seen.ts";

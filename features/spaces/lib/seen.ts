@@ -11,7 +11,7 @@
  * than one does, the thing itself (`thread:t1`), whose list then says. So
  * changing who sees a long channel doesn't rewrite it.
  */
-import type { Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
+import type { Doc, Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
 
 /** Who sees something: spaces, and the marks below. */
 export type Seen = string[];
@@ -42,18 +42,14 @@ export const sees = (list: Seen, space: string): boolean =>
 /** What `space` sees, as a condition on `in`: its own, and what all spaces see unless it's left out. */
 export const seenIn = (space: string): Filter => ({ $in: [space, ALL], $ne: without(space) });
 
-/** Whether a place is a space, and not a mark or a thing several spaces see (`thread:t1`). */
-export const isSpace = (place: string) => !isMark(place) && !/^(?!personal:)[^:]+:/.test(place);
-
 /**
- * What a page, or work, at a place lists, as a filter: at a space, what it sees; anywhere wider
- * (the org, a channel of several spaces), all its reader sees but what's kept in Personal spaces
- * (their ids start so, `space.personal`).
+ * What a page lists, as a filter: a space's, what it sees; the org's (`"*"`), all its reader sees
+ * but what's kept in Personal spaces (their ids start so, `space.personal`).
  */
 export const listedAt = (place: string): Filter =>
-  isSpace(place)
-    ? { in: seenIn(place) }
-    : { in: { $not: { $elemMatch: { $regex: "^personal:" } } } };
+  place === ALL
+    ? { in: { $not: { $elemMatch: { $regex: "^personal:" } } } }
+    : { in: seenIn(place) };
 
 /** The name a thing goes by where it's its own place: `thread:t1`. */
 export const placeKey = (on: string, id: string): string => `${on}:${id}`;
@@ -129,6 +125,8 @@ export function tidy(list: readonly string[]): Seen | undefined {
  */
 export const listing = (collection: string, field = "in"): Reshape => ({
   collection,
-  doc: ({ [field]: at, ...doc }) => typeof at === "string" ? { ...doc, in: [at] } : undefined,
-  back: ({ in: list, ...doc }) => Array.isArray(list) ? { ...doc, [field]: list[0] } : undefined,
+  doc: ({ _id, [field]: at, ...doc }) =>
+    typeof at === "string" ? { ...doc, _id, in: [at] } : undefined,
+  back: ({ _id, in: list, ...doc }) =>
+    Array.isArray(list) ? { ...doc, _id, [field]: list[0] } : undefined,
 });

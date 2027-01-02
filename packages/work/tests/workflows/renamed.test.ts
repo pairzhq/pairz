@@ -114,12 +114,27 @@ test("work that waits on someone goes on by the names there are; what's past sta
   });
 });
 
-test("a card's workflow is under its name, and back", () => {
+test("a card's workflow is under its name, and it says whose it is, and back", () => {
   const { doc, back } = reshapes["card.workflow"];
   const card = { _id: "c1", in: "s1", board: "b1", column: "todo", order: 1024, title: "board" };
   const { board: _, ...rest } = card;
-  const now = { ...rest, workflow: "b1" };
+  const now = { ...rest, workflow: "b1", in: ["s1"], own: ["s1"] };
   assert.deepEqual(doc(card), now);
   assert.equal(doc(now), undefined);
   assert.deepEqual(back!(now), card);
+});
+
+test("a workflow says who sees it as a list, and back in its first space, without what's new", () => {
+  const { doc, back } = reshapes["board.workflow"];
+  const board = { _id: "b1", in: "s1", name: "Jobs", columns: [], fields: [] };
+  const now = { ...board, in: ["s1"] };
+  assert.deepEqual(doc(board), now);
+  assert.equal(doc(now), undefined);
+  assert.deepEqual(back!(now), board);
+  assert.equal(back!(board), undefined);
+  const field = { id: "epic", name: "Epic", type: "card" };
+  assert.deepEqual(
+    back!({ ...now, in: ["*", "-", "-hr"], watch: ["m"], watching: 0, fields: [field] }),
+    { ...board, in: "*", fields: [{ ...field, removed: true }] },
+  );
 });
