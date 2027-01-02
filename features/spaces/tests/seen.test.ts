@@ -328,6 +328,19 @@ test("seen by: guests see what names a space of theirs, and what's open to them"
   await runtime.close();
 });
 
+test("seen by: who's in the org is for those with a role there, not for someone in a space alone", async () => {
+  const runtime = await start(memoryStore());
+  await runtime.call("t.put", { docs: [member("beta", "person:rae", "viewer")] });
+  const people = (who: string, f: Filter) =>
+    runtime.call<string[]>("t.find", { c: "member", f }, { actor: person(who) });
+  for (const f of [{}, { space: "*" }]) {
+    assertEquals((await people("rae", f)).filter((id) => id.startsWith("*|")), []);
+    assertEquals((await people("nia", f)).filter((id) => id.startsWith("*|")).length, 7);
+  }
+  assertEquals((await people("rae", {})).every((id) => id.startsWith("beta|")), true);
+  await runtime.close();
+});
+
 test("seen.set: who may say who sees something, and what it keeps", async () => {
   const runtime = await start(memoryStore());
   const set = (who: Actor, id: string, list: string[], on = "thing") =>
