@@ -17,10 +17,12 @@ import actionCardUpdate from "./actions/card.update.ts";
 import actionWorkflowCreate from "./actions/workflow.create.ts";
 import actionWorkflowDelete from "./actions/workflow.delete.ts";
 import actionWorkflowRenamed from "./actions/workflow.renamed.ts";
+import actionWorkflowSeen from "./actions/workflow.seen.ts";
 import actionWorkflowUpdate from "./actions/workflow.update.ts";
 import collectionCard from "./collections/card.ts";
 import collectionCardLink from "./collections/cardLink.ts";
 import collectionWorkflow from "./collections/workflow.ts";
+import eventWorkflowShown from "./events/workflow.shown.ts";
 import processorWorkflowWatched from "./processors/workflow.watched.ts";
 import resourceContext from "./resources/context.ts";
 import resourceShared from "./resources/shared.ts";
@@ -810,6 +812,29 @@ export const workflows: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "workflow.seen": {
+      ...actionWorkflowSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who sees something: spaces, and the marks below."
+          }
+        },
+        "required": [
+          "id",
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
     "workflow.update": {
       ...actionWorkflowUpdate,
       input: {
@@ -1172,6 +1197,37 @@ export const workflows: Feature = defineFeature({
           "in",
           "name"
         ]
+      },
+    },
+  },
+  events: {
+    "workflow.shown": {
+      ...eventWorkflowShown,
+      schema: {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "was": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "now",
+          "was",
+          "workflow"
+        ],
+        "additionalProperties": false
       },
     },
   },

@@ -5,6 +5,7 @@
  */
 import { defineProcessor } from "pairz";
 import type { Routine } from "pairz/features/routines/contract";
+import type { Workflow } from "../../workflows/contract.ts";
 import { onWorkflow } from "../lib/entering.ts";
 import { gone } from "../lib/gone.ts";
 
@@ -18,13 +19,12 @@ export default defineProcessor({
   as: "column-actions",
   key: (event) => String((event.data.doc as { _id: string })._id),
   run: async (ctx, event) => {
-    const workflow = event.data.doc as { _id: string; in: string };
+    const workflow = event.data.doc as Workflow;
     const routines = await ctx.db.collection<Routine>("routine").find({
-      in: workflow.in,
       "schedule.kind": "event",
       paused: { $exists: false },
     });
-    for (const routine of routines.filter((r) => onWorkflow(r, workflow._id))) {
+    for (const routine of routines.filter((r) => onWorkflow(r, workflow))) {
       const why = await gone(routine, ctx);
       if (why) await ctx.call("routine.pause", { routine: routine._id, why });
     }

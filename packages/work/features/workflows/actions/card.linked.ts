@@ -19,7 +19,9 @@ export default defineAction({
   }) => {
     const rows = ctx.db.collection<CardLink>("cardLink");
     return {
-      to: await rows.find({ from: cards.length > 1 ? { $in: cards } : cards[0] }, { sort: { field: 1, n: 1 } }),
+      to: await rows.find({ from: cards.length > 1 ? { $in: cards } : cards[0] }, {
+        sort: { field: 1, n: 1 },
+      }),
       from: latest ? await rows.find({ to: cards[0] }, { sort: { at: -1 }, limit: latest }) : [],
     };
   },

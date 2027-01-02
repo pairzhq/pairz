@@ -1,9 +1,9 @@
 /**
  * A workflow's column: its stage mark, its name (renamed in place by editors),
- * how many cards it has (and how many show, when filtered), its menu (add a
- * card, rename, move it left or right, what other features add to it
- * (`workflowColumnItems`, each opening its View in a sheet, and marked by its
- * name where it has something of it), remove it: at once
+ * how many cards it has (and how many show, when filtered), a mark for what
+ * other features set there (`workflowColumnItems`: what it starts), which leads to
+ * the workflow's Setup, its menu (add a card, rename, move it left or right,
+ * Setup for the rest, remove it: at once
  * when it's empty, or saying where its cards go), its cards, and a quick add at its foot. In
  * a side panel it folds. And the workflow's last column: one to add.
  */
@@ -16,48 +16,41 @@ import {
   InlineEdit,
   Input,
   Kbd,
-  LazyView,
   Menu,
   type MenuItem,
   message,
   Select,
   Textarea,
 } from "pairz/web";
-import {
-  type Column,
-  type Stage,
-  STAGES,
-  type Workflow,
-  type WorkflowColumnItem,
-} from "../../contract.ts";
+import type { Column, Workflow, WorkflowColumnItem } from "../../contract.ts";
 import { countSaid } from "../cards.ts";
 import { usual } from "../order.ts";
 import { Sheet, SheetHead } from "./card-sheet.tsx";
 import { StageMark } from "./glyphs.tsx";
 import { say } from "./words.ts";
 
-/** What another feature adds to a column's menu, and what each column has of it (`marks`), by id. */
+/** What another feature sets for a column, and what each column has of it (`marks`), by id. */
 export type ColumnItem = Omit<WorkflowColumnItem, "marks"> & { marks: Record<string, string> };
 
-/** What other features add to a column's menu, lowest `order` first, without those taken away. */
+/** What other features set for a column, lowest `order` first, without those taken away. */
 export const columnItems = (
   given: unknown,
   workflow: Workflow,
   ctx: ViewContext<ReactNode>,
+  place: string,
 ): ColumnItem[] =>
   Object.values((given ?? {}) as Record<string, WorkflowColumnItem | null>)
     .filter((item) => !!item)
     .map((item): ColumnItem => ({
       // Its title read here: a resource's may be a getter, for its words.
       ...item,
-      marks: item.marks?.(workflow, ctx) ?? {},
+      marks: item.marks?.(workflow, ctx, place) ?? {},
     }))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title));
 
 export function ColumnView(
   {
-    workflow,
-    space,
+    setup,
     more,
     column,
     index,
@@ -66,6 +59,7 @@ export function ColumnView(
     older,
     shown,
     can,
+    setUp,
     compact,
     over,
     folded,
@@ -75,12 +69,12 @@ export function ColumnView(
     onAdd,
     onChange,
     onRemove,
+    whose,
     children,
   }: {
-    /** Its workflow, and where the person works: for what `more` opens. */
-    workflow: string;
-    space: string;
-    /** What other features add to its menu. */
+    /** Its workflow's Setup, at this column. */
+    setup: string;
+    /** What other features set for it. */
     more: ColumnItem[];
     column: Column;
     index: number;
@@ -90,7 +84,10 @@ export function ColumnView(
     shown: number;
     /** It has older cards than those: its count says so. */
     older: boolean;
+    /** Whether the person may add a card to it. */
     can: boolean;
+    /** Whether they may set the workflow up: rename it, move it, take it off. */
+    setUp: boolean;
     compact: boolean;
     /** A dragged card would land here. */
     over: boolean;
@@ -100,6 +97,8 @@ export function ColumnView(
     adding: boolean;
     onAdding(open: boolean): void;
     onAdd(title: string): Promise<void>;
+    /** Whose a card added there is, when that's to be said. */
+    whose?: { picker: ReactNode; said: boolean };
     /** The workflow's columns, changed: renamed or moved. */
     onChange(columns: Column[]): Promise<unknown>;
     /** Removes it, its cards going `into` another column. */
@@ -108,9 +107,7 @@ export function ColumnView(
   },
 ): ReactNode {
   const [renaming, setRenaming] = useState(false);
-  const [staging, setStaging] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [opened, setOpened] = useState<ColumnItem>();
   const [error, setError] = useState<string>();
   const all = countSaid(total, older);
   const counted = shown === total ? all : `${shown} of ${all}`;
@@ -121,38 +118,28 @@ export function ColumnView(
     void onChange(next).catch((e) => setError(message(e)));
   };
   const items: (MenuItem | "separator")[] = [
-    { label: "Add a card", icon: "plus", onSelect: () => onAdding(true) },
-    { label: "Rename", icon: "pencil", onSelect: () => setRenaming(true) },
-    {
-      label: say("stageMenu", { stage: stageSaid(column.stage) }),
-      icon: "check",
-      onSelect: () => setStaging(true),
-    },
-    ...(index > 0
+    ...(can
+      ? [{ label: "Add a card", icon: "plus" as const, onSelect: () => onAdding(true) }]
+      : []),
+    ...(setUp
+      ? [{ label: "Rename", icon: "pencil" as const, onSelect: () => setRenaming(true) }]
+      : []),
+    ...(setUp && index > 0
       ? [{
         label: compact ? "Move up" : "Move left",
         icon: "chevron-left" as const,
         onSelect: () => swap(-1),
       }]
       : []),
-    ...(index < columns.length - 1
+    ...(setUp && index < columns.length - 1
       ? [{
         label: compact ? "Move down" : "Move right",
         icon: "chevron" as const,
         onSelect: () => swap(1),
       }]
       : []),
-    ...(more.length
-      ? [
-        "separator" as const,
-        ...more.map((item) => ({
-          label: item.title,
-          ...(item.icon ? { icon: item.icon } : {}),
-          onSelect: () => setOpened(item),
-        })),
-      ]
-      : []),
-    ...(columns.length > 1
+    { label: say("setup"), icon: "settings", href: setup },
+    ...(setUp && columns.length > 1
       ? [
         "separator" as const,
         {
@@ -199,7 +186,7 @@ export function ColumnView(
               done={() => setRenaming(false)}
             />
           )
-          : can
+          : setUp
           ? (
             <button
               type="button"
@@ -221,20 +208,24 @@ export function ColumnView(
                 className="board-column-mark"
                 label={`${item.title}: ${item.marks[column.id]}`}
                 size="sm"
-                onClick={() => setOpened(item)}
+                href={setup}
               />
             )
             : null
         )}
-        {can && !renaming
+        {!renaming
           ? (
             <span className="board-column-tools">
-              <IconButton
-                icon="plus"
-                label={`Add a card to ${column.name}`}
-                size="sm"
-                onClick={() => onAdding(true)}
-              />
+              {can
+                ? (
+                  <IconButton
+                    icon="plus"
+                    label={`Add a card to ${column.name}`}
+                    size="sm"
+                    onClick={() => onAdding(true)}
+                  />
+                )
+                : null}
               <Menu label={`${column.name}: more`} align="end" size="sm" items={items} />
             </span>
           )
@@ -246,7 +237,14 @@ export function ColumnView(
         ? (
           <div className="board-column-foot">
             {adding
-              ? <QuickAdd column={column} onAdd={onAdd} onClose={() => onAdding(false)} />
+              ? (
+                <QuickAdd
+                  column={column}
+                  whose={whose}
+                  onAdd={onAdd}
+                  onClose={() => onAdding(false)}
+                />
+              )
               : (
                 <button type="button" className="board-add" onClick={() => onAdding(true)}>
                   <Icon name="plus" size={15} />
@@ -254,16 +252,6 @@ export function ColumnView(
                 </button>
               )}
           </div>
-        )
-        : null}
-      {staging
-        ? (
-          <ColumnStage
-            column={column}
-            onClose={() => setStaging(false)}
-            onSave={(stage) =>
-              onChange(columns.map((c) => c.id === column.id ? { ...c, stage } : c))}
-          />
         )
         : null}
       {removing
@@ -277,37 +265,15 @@ export function ColumnView(
           />
         )
         : null}
-      {opened
-        ? (
-          <Sheet
-            open
-            onClose={() => setOpened(undefined)}
-            label={`${column.name}: ${opened.title}`}
-          >
-            <div className="card-sheet">
-              <SheetHead close={() => setOpened(undefined)}>
-                <StageMark stage={column.stage} />
-                {column.name} · {opened.title}
-              </SheetHead>
-              <div className="card-sheet-body">
-                <LazyView
-                  kind={opened.view}
-                  item={{ workflow, column: column.id }}
-                  hints={{ in: space }}
-                />
-              </div>
-            </div>
-          </Sheet>
-        )
-        : null}
     </section>
   );
 }
 
 /** A card's title typed at a column's foot: Enter adds it and keeps the field for the next. */
 function QuickAdd(
-  { column, onAdd, onClose }: {
+  { column, whose, onAdd, onClose }: {
     column: Column;
+    whose?: { picker: ReactNode; said: boolean };
     onAdd(title: string): Promise<void>;
     onClose(): void;
   },
@@ -323,6 +289,7 @@ function QuickAdd(
   const add = async () => {
     const text = title.trim();
     if (!text || busy) return;
+    if (whose && !whose.said) return setError(say("whoseFirst"));
     setBusy(true);
     setError(undefined);
     try {
@@ -366,6 +333,14 @@ function QuickAdd(
           }
         }}
       />
+      {whose
+        ? (
+          <div className="board-quick-whose">
+            <span>{say("whose")}</span>
+            {whose.picker}
+          </div>
+        )
+        : null}
       {error ? <p role="alert" className="board-error">{error}</p> : null}
       <div className="board-quick-end">
         <span className="board-quick-hint">
@@ -388,74 +363,8 @@ function QuickAdd(
   );
 }
 
-/** A stage, in the app's words. */
-const stageSaid = (stage: Stage): string =>
-  ({
-    backlog: say("stageBacklog"),
-    todo: say("stageTodo"),
-    doing: say("stageDoing"),
-    blocked: say("stageBlocked"),
-    review: say("stageReview"),
-    done: say("stageDone"),
-  })[stage];
-
-/** The stage of work a column stands for, whatever its name: chosen, then saved. */
-function ColumnStage(
-  { column, onClose, onSave }: {
-    column: Column;
-    onClose(): void;
-    onSave(stage: Stage): Promise<unknown>;
-  },
-): ReactNode {
-  const [stage, setStage] = useState(column.stage);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const title = say("stageOf", { column: `“${column.name}”` });
-  return (
-    <Sheet open onClose={onClose} label={title}>
-      <form
-        className="card-sheet"
-        onSubmit={async (event: FormEvent) => {
-          event.preventDefault();
-          setBusy(true);
-          setError(undefined);
-          try {
-            await onSave(stage);
-            onClose();
-          } catch (e) {
-            setError(message(e));
-            setBusy(false);
-          }
-        }}
-      >
-        <SheetHead close={onClose}>
-          <StageMark stage={stage} />
-          {title}
-        </SheetHead>
-        <div className="card-sheet-body">
-          <p className="card-sheet-say">{say("stageAbout")}</p>
-          <Select
-            value={stage}
-            onChange={(event) => setStage(event.target.value as Stage)}
-            aria-label={title}
-          >
-            {STAGES.map((s) => <option key={s} value={s}>{stageSaid(s)}</option>)}
-          </Select>
-          {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
-        </div>
-        <footer className="card-sheet-foot">
-          <span className="card-sheet-end">
-            <Button variant="ghost" onClick={onClose}>{say("cancel")}</Button>
-            <Button type="submit" variant="primary" loading={busy}>{say("save")}</Button>
-          </span>
-        </footer>
-      </form>
-    </Sheet>
-  );
-}
-
 /** Removing a column that has cards: where they go first. */
-function RemoveColumn(
+export function RemoveColumn(
   { column, columns, total, onClose, onRemove }: {
     column: Column;
     columns: Column[];

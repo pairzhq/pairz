@@ -3,14 +3,7 @@
  * and whether someone is in a space that sees a card (its owner has to be). What the
  * caller doesn't reach, the rules keep out of sight, so it reads as missing.
  */
-import {
-  ALL,
-  nameOf,
-  namesFor,
-  OUT,
-  type Seen,
-  spacesOn,
-} from "pairz/features/spaces/contract";
+import { ALL, nameOf, namesFor, OUT, type Seen, spacesOn } from "pairz/features/spaces/contract";
 import type { Card, Workflow } from "../contract.ts";
 import { invalid, notFound } from "./errors.ts";
 

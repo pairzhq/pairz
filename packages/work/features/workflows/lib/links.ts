@@ -30,7 +30,9 @@ export async function changeCard(
   for (const [id, value] of Object.entries(given)) {
     const field = onWorkflow(workflow).find((f) => f.id === id);
     if (field?.type !== "card") {
-      if (Array.isArray(value)) throw invalid(`“${field?.name ?? id}” holds one value, not a list.`);
+      if (Array.isArray(value)) {
+        throw invalid(`“${field?.name ?? id}” holds one value, not a list.`);
+      }
       values[id] = value;
       continue;
     }

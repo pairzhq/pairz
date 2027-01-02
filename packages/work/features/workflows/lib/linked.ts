@@ -38,7 +38,10 @@ const workflowsOf = async (ctx: Reads, ids: string[]): Promise<Workflow[]> =>
     : [];
 
 /** A link, and the card at its other end, when its reader sees it. */
-const link = (row: CardLink, card?: LinkedCard): Link => ({ _id: row._id, ...(card ? { card } : {}) });
+const link = (row: CardLink, card?: LinkedCard): Link => ({
+  _id: row._id,
+  ...(card ? { card } : {}),
+});
 
 /** What each of these cards points to, by its id: of those the asker sees, and only as far. */
 export async function pointingOf(

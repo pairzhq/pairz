@@ -1,9 +1,11 @@
 /**
  * A workflow's page (kind `workflow`, at `/workflow/<id>`; `?card=<id>` opens a
- * card): its name (renamed in place), its space, what it's for, its menu,
- * then its board, filling the page and scrolling sideways. And a
+ * card, `?setup=` its Setup): its name (renamed in place), what it's for, its menu,
+ * then its board, filling the page and scrolling sideways, or its Setup
+ * (setup.tsx). Opened from a space (`?in=<space>`), it shows the cards that
+ * space sees; from the org, all its viewer sees, each saying whose it is. And a
  * workflow shown inside something else (kind `workflow.inline`, item `{ _id }`,
- * hints `{ in, mode }`): a space's tab with one workflow (`inline`), or the
+ * hints `{ in, mode }`): a tab with one workflow (`inline`), or the
  * side panel beside a chat (`panel`, compact), its name a link to its page.
  * A finished column shows its latest cards. Its older ones are read on demand
  * (kind `workflow.cards`): more of them with "Show older", and all of them once
@@ -16,16 +18,19 @@ import {
   Badge,
   Button,
   EmptyState,
+  go,
   Menu,
   message,
   Notice,
   Page,
   Skeleton,
+  Tabs,
   Title,
   useOutputs,
 } from "pairz/web";
+import { ALL, only } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
-import { workflowPath, workflowsTab } from "../../contract.ts";
+import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";
 import {
   DeleteWorkflow,
@@ -36,10 +41,20 @@ import {
 } from "./workflow-head.tsx";
 import { BoardView } from "./board-view.tsx";
 import { type ColumnItem, columnItems } from "./column.tsx";
-import { FieldsSheet } from "./fields-editor.tsx";
 import { Glyph } from "./glyphs.tsx";
-import { type Loaded, type Place, placeName, placesOf, workflowData } from "./load.ts";
+import {
+  type Loaded,
+  type Place,
+  placeName,
+  placeOn,
+  placesOf,
+  rightsOn,
+  workflowData,
+  writes,
+} from "./load.ts";
+import { SetupView } from "./setup.tsx";
 import STYLE from "./style.css.ts";
+import { whoseOn } from "./whose.tsx";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -54,8 +69,16 @@ export const workflowPageView = (
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
   const places = placesOf(ctx);
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
-  const data = workflowData(ctx, workflow, { opened: query.card });
-  if (workflow === undefined || !places) return <Loading page />;
+  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
+  const data = workflowData(ctx, workflow, place, { opened: query.card });
+  // Those a card field may be kept to, where that's set.
+  const others = query.setup === undefined
+    ? []
+    : ctx.db.collection<Pick<Workflow, "_id" | "name">>("workflow").find(
+      { archived: { $exists: false } },
+      { projection: { name: 1 }, sort: { name: 1 } },
+    ).value;
+  if (workflow === undefined || !places || !others) return <Loading page />;
   if (!workflow) {
     return (
       <div className="board-missing">
@@ -72,21 +95,22 @@ export const workflowPageView = (
       </div>
     );
   }
-  const space = typeof ctx.hints.in === "string" ? ctx.hints.in : workflow.in;
   return (
     <>
       {style}
       <WorkflowScreen
-        key={workflow._id}
+        // Elsewhere, other cards: nothing chosen there stays.
+        key={`${workflow._id} ${place}`}
+        ctx={ctx}
         workflow={workflow}
         data={data}
-        place={places.find((p) => p._id === workflow.in)}
-        me={ctx.viewer?.name}
+        place={place}
+        places={places}
         mode="page"
-        space={space}
         opened={query.card}
-        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx)}
-        call={ctx.call}
+        setup={query.setup}
+        others={others}
+        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
       />
     </>
   );
@@ -98,7 +122,8 @@ export const workflowInlineView = (
 ): ReactNode => {
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
   const places = placesOf(ctx);
-  const data = workflowData(ctx, workflow);
+  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
+  const data = workflowData(ctx, workflow, place);
   const mode = ctx.hints.mode === "panel" ? "panel" : "inline";
   if (workflow === undefined || !places) return <Loading />;
   if (!workflow) return null;
@@ -106,15 +131,14 @@ export const workflowInlineView = (
     <>
       {style}
       <WorkflowScreen
-        key={workflow._id}
+        key={`${workflow._id} ${place}`}
+        ctx={ctx}
         workflow={workflow}
         data={data}
-        place={places.find((p) => p._id === workflow.in)}
-        me={ctx.viewer?.name}
+        place={place}
+        places={places}
         mode={mode}
-        space={typeof ctx.hints.in === "string" ? ctx.hints.in : workflow.in}
-        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx)}
-        call={ctx.call}
+        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
       />
     </>
   );
@@ -122,9 +146,13 @@ export const workflowInlineView = (
 
 /** A workflow's data with more of its finished cards: the latest `latest` of a column, or all. */
 export const workflowCardsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): Loaded => {
-  const { latest, opened } = ctx.hints as { latest?: number; opened?: string };
+  const { latest, opened, place = ALL } = ctx.hints as {
+    latest?: number;
+    opened?: string;
+    place?: string;
+  };
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
-  return workflowData(ctx, workflow, { latest: latest ?? Infinity, opened });
+  return workflowData(ctx, workflow, place, { latest: latest ?? Infinity, opened });
 };
 
 /** While a board loads: its shape, quietly. */
@@ -147,21 +175,26 @@ function Loading({ page }: { page?: boolean }): ReactNode {
 }
 
 function WorkflowScreen(
-  { workflow, data: first, place, me, mode, space, opened, columnItems, call }: {
+  { ctx, workflow, data: first, place, places, mode, opened, setup, others = [], columnItems }: {
+    ctx: ViewContext<ReactNode>;
     workflow: Workflow;
     data: Loaded;
-    place?: Place;
-    me?: string;
+    /** Where it's seen from: a space, whose cards show, or the org (`*`). */
+    place: string;
+    places: Place[];
     mode: "page" | "inline" | "panel";
-    space: string;
     opened?: string;
+    /** Its Setup shows, at this column when it says one. */
+    setup?: string;
+    /** The workflows a card field may be kept to. */
+    others?: Pick<Workflow, "_id" | "name">[];
     columnItems: ColumnItem[];
-    call: Call;
   },
 ): ReactNode {
+  const call: Call = ctx.call;
+  const me = ctx.viewer?.name;
   const [renaming, setRenaming] = useState(false);
   const [describing, setDescribing] = useState(false);
-  const [fielding, setFielding] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [addingColumn, setAddingColumn] = useState(false);
   const [making, setMaking] = useState(false);
@@ -173,21 +206,27 @@ function WorkflowScreen(
   const { values: [more] } = useOutputs(
     latest === LATEST
       ? []
-      : [{ kind: "workflow.cards", item: { _id: workflow._id }, hints: { latest, opened } }],
+      : [{ kind: "workflow.cards", item: { _id: workflow._id }, hints: { latest, opened, place } }],
   ) as { values: (Loaded | undefined)[] };
   const data = more?.cards ? more : first;
-  const can = !!place?.can?.includes("write") && !place.archived;
-  const where = placeName(place);
+  const at = places.find((p) => p._id === place);
+  const where = placeName(at, place);
+  // Who may set it up, the same for every space that sees it; and who adds cards, here.
+  const setUp = rightsOn(data.rights, workflow.in).whole;
+  const whose = whoseOn(workflow, places, data.rights);
+  const can = place === ALL ? whose.all || whose.spaces.length > 0 : writes(at);
   const menu = workflowMenu({
     workflow,
-    can,
-    ...(mode === "page" ? {} : { inline: { space } }),
+    can: setUp,
+    place,
+    inline: mode !== "page",
     onRename: () => setRenaming(true),
     onDescribe: () => setDescribing(true),
-    onFields: () => setFielding(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
-    ...(mode === "page" ? {} : { onNewWorkflow: () => setMaking(true) }),
+    ...(mode !== "page" && place !== ALL && writes(at)
+      ? { onNewWorkflow: () => setMaking(true) }
+      : {}),
     call: <R,>(action: string, input?: unknown) =>
       call<R>(action, input).catch((e): never => {
         setError(message(e));
@@ -200,7 +239,7 @@ function WorkflowScreen(
         tone="neutral"
         icon="archive"
         title="This workflow is archived"
-        action={can
+        action={setUp
           ? (
             <Button
               size="sm"
@@ -215,7 +254,7 @@ function WorkflowScreen(
           )
           : undefined}
       >
-        It's kept apart from the space's workflows in use; its cards still change.
+        It's kept apart from the workflows in use; its cards still change.
       </Notice>
     )
     : null;
@@ -223,18 +262,27 @@ function WorkflowScreen(
   const board$ = data.cards && data.people
     ? (
       <BoardView
+        ctx={ctx}
         workflow={workflow}
         cards={data.cards}
         older={data.older}
         onOlder={() => setMany(many + LATEST)}
         onLook={() => setLooking(true)}
+        rights={data.rights}
+        pointing={data.pointing}
+        whose={whose}
         people={data.people}
+        spaces={places.filter((p) => p.kind !== "personal").map((p) => ({
+          _id: p._id,
+          name: placeName(p),
+        }))}
         team={data.team}
         names={data.names}
         me={me}
         can={can}
+        setUp={setUp}
         mode={mode}
-        space={space}
+        place={place}
         call={call}
         opened={opened}
         columnItems={columnItems}
@@ -249,13 +297,13 @@ function WorkflowScreen(
                   ? (
                     <WorkflowName
                       workflow={workflow}
-                      can={can}
+                      can={setUp}
                       renaming
                       onRenaming={setRenaming}
                       call={call}
                     />
                   )
-                  : <a href={workflowPath(workflow._id, space)}>{workflow.name}</a>}
+                  : <a href={workflowPath(workflow._id, place)}>{workflow.name}</a>}
                 {workflow.archived ? <Badge>Archived</Badge> : null}
               </h2>
               <div className="board-head-actions">
@@ -266,7 +314,7 @@ function WorkflowScreen(
               ? (
                 <WorkflowAbout
                   workflow={workflow}
-                  can={can}
+                  can={setUp}
                   writing={describing}
                   onWriting={setDescribing}
                   call={call}
@@ -288,24 +336,22 @@ function WorkflowScreen(
     );
   const extras = (
     <>
-      {fielding
-        ? <FieldsSheet workflow={workflow} onClose={() => setFielding(false)} call={call} />
-        : null}
       {deleting
         ? (
           <DeleteWorkflow
             workflow={workflow}
             cards={countSaid(data.cards?.length ?? 0, !!data.older?.length)}
+            others={place !== ALL && !only(workflow.in)}
             onClose={() => setDeleting(false)}
             call={call}
-            after={mode === "page" ? workflowsTab(workflow.in) : undefined}
+            after={mode === "page" ? workflowsTab(place) : undefined}
           />
         )
         : null}
       {making
         ? (
           <NewWorkflow
-            space={workflow.in}
+            space={place}
             where={where}
             onClose={() => setMaking(false)}
             call={call}
@@ -327,7 +373,7 @@ function WorkflowScreen(
       title={
         <WorkflowName
           workflow={workflow}
-          can={can}
+          can={setUp}
           renaming={renaming}
           onRenaming={setRenaming}
           call={call}
@@ -338,12 +384,15 @@ function WorkflowScreen(
           <Glyph name="board" size={20} />
         </span>
       }
-      back={{ href: workflowsTab(workflow.in), label: `${where} · ${say("tab")}` }}
+      back={{
+        href: workflowsTab(place),
+        label: `${place === ALL ? "Org" : where} · ${say("tab")}`,
+      }}
       badges={workflow.archived ? <Badge>Archived</Badge> : null}
       description={
         <WorkflowAbout
           workflow={workflow}
-          can={can}
+          can={setUp}
           writing={describing}
           onWriting={setDescribing}
           call={call}
@@ -358,7 +407,38 @@ function WorkflowScreen(
       <Title text={workflow.name} />
       {archived}
       {failed}
-      {board$}
+      <Tabs
+        label={workflow.name}
+        value={setup === undefined ? "board" : "setup"}
+        onChange={(tab) =>
+          go(tab === "setup" ? setupPath(workflow._id, place) : workflowPath(workflow._id, place))}
+        tabs={[
+          { value: "board", label: say("board"), href: workflowPath(workflow._id, place) },
+          { value: "setup", label: say("setup"), href: setupPath(workflow._id, place) },
+        ]}
+      />
+      {setup === undefined ? board$ : data.cards
+        ? (
+          <SetupView
+            ctx={ctx}
+            workflow={workflow}
+            workflows={others}
+            place={place}
+            places={places}
+            can={setUp}
+            items={columnItems}
+            counts={Object.fromEntries(workflow.columns.map((c) => [
+              c.id,
+              countSaid(
+                data.cards!.filter((card) => card.column === c.id).length,
+                !!data.older?.includes(c.id),
+              ),
+            ]))}
+            at={setup || undefined}
+            onDelete={() => setDeleting(true)}
+          />
+        )
+        : <Skeleton height={420} radius="xl" />}
       {extras}
     </Page>
   );

@@ -6,9 +6,9 @@
  * workflow's own fields, what a filter keeps, and a workflow's cards by column,
  * with moves still on their way shown where they're going.
  */
-import { nameOf } from "pairz/features/spaces/contract";
+import { ALL, nameOf, OUT, type Seen, sees } from "pairz/features/spaces/contract";
 import { formatNumber } from "pairz/web/words";
-import type { Card, Column, FieldValue, Workflow, WorkflowField } from "../../contract.ts";
+import type { Card, Column, FieldValue, Links, Workflow, WorkflowField } from "../../contract.ts";
 import { optionOf } from "../workflow-fields.ts";
 import { countSaid } from "../cards.ts";
 import { fold } from "../columns.ts";
@@ -67,6 +67,8 @@ export type Someone = {
   icon?: string;
   /** A quieter line: a person's email, an agent's role. */
   note?: string;
+  /** The spaces they're in, and the org (`*`), when they're one of its people. */
+  in?: string[];
 };
 
 /** What chat's `thread.agents` says of agents: how each shows. */
@@ -109,12 +111,22 @@ export function someoneOf(key: string, team?: Team, me?: string, names?: Names):
   };
 }
 
+/** Whether someone is in a space on this list, as far as what's read says: a card it has goes to them. */
+export function among(list: Seen, { in: where = [], kind }: Someone): boolean {
+  const spaces = where.filter((space) => space !== ALL);
+  if (spaces.some((space) => list.includes(space))) return true;
+  if (!list.includes(ALL)) return false;
+  // All spaces: everyone in the org, but those only in what's left out; agents, by their spaces.
+  return spaces.some((space) => sees(list, space) && (kind === "agent" || where.includes(ALL))) ||
+    (where.includes(ALL) && (!list.includes(OUT) || !spaces.length));
+}
+
 /**
  * Who cards here can go to: the space's people (you first) then its agents,
  * by name; and anyone a card already has who's no longer there, kept.
  */
 export function peopleOf(
-  members: { member: string }[],
+  members: { space?: string; member: string; role?: string }[],
   team: Team | undefined,
   me?: string,
   also: string[] = [],
@@ -122,7 +134,16 @@ export function peopleOf(
 ): Someone[] {
   const keys = [...new Set([...members.map((m) => m.member), ...also])]
     .filter((k) => k.startsWith("person:") || k.startsWith("agent:"));
-  const all = keys.map((k) => someoneOf(k, team, me, names));
+  const where = new Map<string, string[]>();
+  for (const { space, member, role } of members) {
+    if (space && !(space === ALL && role === "guest")) {
+      where.set(member, [...where.get(member) ?? [], space]);
+    }
+  }
+  const all = keys.map((k) => ({
+    ...someoneOf(k, team, me, names),
+    ...(where.has(k) ? { in: where.get(k)! } : {}),
+  }));
   const rank = (s: Someone) => s.kind === "person" ? (s.key === `person:${me}` ? 0 : 1) : 2;
   return all.sort((a, b) =>
     rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
@@ -144,6 +165,8 @@ export function valueShown(field: WorkflowField, value: FieldValue, today: strin
       return value ? say("yes") : say("no");
     case "link":
       return String(value).replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+    // What it points to isn't a value of the card's: its links are (`linkShown`).
+    case "card":
     case "text":
       return String(value);
   }
@@ -152,23 +175,53 @@ export function valueShown(field: WorkflowField, value: FieldValue, today: strin
 /** How many of its own fields a card shows on the board. */
 const ON_TILE = 2;
 
+/** What a link shows: the card it points to, or that there's one they can't see. */
+export const linkShown = (link: Links["to"][number]) => link.card?.title ?? say("unseenCard");
+
 /** What a card shows of its workflow's fields: the first it has a value for (a box, once ticked). */
-export const onTile = (fields: WorkflowField[], card: Pick<Card, "fields">) =>
+export const onTile = (
+  fields: WorkflowField[],
+  card: Pick<Card, "fields">,
+  today: string,
+  links: Links["to"] = [],
+): { field: WorkflowField; text: string }[] =>
   fields.flatMap((field) => {
+    if (field.type === "card") {
+      const its = links.filter((link) => link.field === field.id);
+      return its.length
+        ? [{ field, text: linkShown(its[0]) + (its.length > 1 ? ` +${its.length - 1}` : "") }]
+        : [];
+    }
     const value = card.fields?.[field.id];
-    return value === undefined || value === false ? [] : [{ field, value }];
+    return value === undefined || value === false
+      ? []
+      : [{ field, text: valueShown(field, value, today) }];
   }).slice(0, ON_TILE);
 
 /**
  * What the board is filtered by: words, owners (`none` for nobody), labels,
- * and its own choices and checkboxes (`<field>:<option>`, `<field>:yes`).
+ * its own choices and checkboxes (`<field>:<option>`, `<field>:yes`), and, in the org, the spaces
+ * cards are for.
  */
-export type Filters = { search: string; assignees: string[]; labels: string[]; fields: string[] };
+export type Filters = {
+  search: string;
+  assignees: string[];
+  labels: string[];
+  fields: string[];
+  spaces: string[];
+};
 
-export const NO_FILTERS: Filters = { search: "", assignees: [], labels: [], fields: [] };
+export const NO_FILTERS: Filters = {
+  search: "",
+  assignees: [],
+  labels: [],
+  fields: [],
+  spaces: [],
+};
 
 export const filtering = (f: Filters) =>
-  !!f.search.trim() || f.assignees.length > 0 || f.labels.length > 0 || f.fields.length > 0;
+  !!f.search.trim() ||
+  [f.assignees, f.labels, f.fields, f.spaces].some((chosen) => chosen.length > 0);
 
 /** A choice or a checkbox of a card's, as filters name it: one not ticked is `no`. */
 const picked = (field: WorkflowField, card: Card) =>
@@ -214,6 +267,7 @@ export function kept(
   names: (key: string) => string = (k) => k,
   fields: WorkflowField[] = [],
 ): boolean {
+  if (f.spaces.length && !f.spaces.some((space) => sees(card.own, space))) return false;
   if (f.assignees.length && !f.assignees.includes(card.assignee ?? "none")) return false;
   if (
     f.labels.length &&

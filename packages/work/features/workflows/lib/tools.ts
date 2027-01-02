@@ -24,13 +24,7 @@ import {
   spacesOn,
 } from "pairz/features/spaces/contract";
 import type { Card, Column, LinkedCard, Links, Workflow, WorkflowField } from "../contract.ts";
-import {
-  fieldOf,
-  fieldSaid,
-  kept,
-  onWorkflow,
-  valueSaid,
-} from "./workflow-fields.ts";
+import { fieldOf, fieldSaid, kept, onWorkflow, valueSaid } from "./workflow-fields.ts";
 import { cardReads, cardsRead } from "./cards.ts";
 import { columnOf, fold } from "./columns.ts";
 import { titled } from "./find.ts";

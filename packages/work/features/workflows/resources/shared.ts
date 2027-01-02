@@ -5,6 +5,6 @@
  * has see every card.
  */
 export default {
-  workflow: { list: true, whole: true },
+  workflow: { list: true, whole: true, seen: "workflow.seen" },
   card: { list: true, own: "own", seen: "card.seen" },
 };

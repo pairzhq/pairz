@@ -213,13 +213,9 @@ export const reshapes: Record<string, Reshape> = {
   "card.workflow": {
     collection: "card",
     doc: ({ board, ...card }) =>
-      board === undefined
-        ? undefined
-        : { ...card, workflow: board, in: [card.in], own: [card.in] },
+      board === undefined ? undefined : { ...card, workflow: board, in: [card.in], own: [card.in] },
     back: ({ workflow, own, ...card }) =>
-      workflow === undefined
-        ? undefined
-        : { ...card, board: workflow, in: (own as string[])[0] },
+      workflow === undefined ? undefined : { ...card, board: workflow, in: (own as string[])[0] },
   },
   ...Object.fromEntries(
     Object.entries(SAYS).map(([collection, { where }]): [string, Reshape] => {

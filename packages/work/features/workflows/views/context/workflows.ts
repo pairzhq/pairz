@@ -12,7 +12,17 @@
  */
 import type { ViewContext } from "pairz";
 import type { Thread } from "pairz/features/chat/contract";
-import { ALL, listedFrom, nameOf, namesIn, only, placeOf, type Seen, spacesOn, thingAt } from "pairz/features/spaces/contract";
+import {
+  ALL,
+  listedFrom,
+  nameOf,
+  namesIn,
+  only,
+  placeOf,
+  type Seen,
+  spacesOn,
+  thingAt,
+} from "pairz/features/spaces/contract";
 import type { Card, Stage, Workflow } from "../../contract.ts";
 import { cardNamed, named } from "../../lib/said.ts";
 import { gist } from "../../lib/tools.ts";
@@ -69,7 +79,11 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
   // Each workflow its share, so one with many doesn't hide another's.
   const each = Math.max(1, Math.floor(LISTED / Math.max(1, busy)));
   return [
-    `${place !== ALL && !thingAt(place, ctx) ? "This space's workflows" : "The workflows everyone here sees"}, with what ` +
+    `${
+      place !== ALL && !thingAt(place, ctx)
+        ? "This space's workflows"
+        : "The workflows everyone here sees"
+    }, with what ` +
     "each is for and its cards under way or blocked (read_workflow has the rest):",
     ...listed.flatMap(({ workflow, columns }) => {
       const its = columns.flatMap((column) =>
@@ -80,7 +94,9 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
           )
       );
       return [
-        `- ${named(workflow)}${seen(workflow)}${workflow.description ? `: ${gist(workflow.description, 300)}` : ""}`,
+        `- ${named(workflow)}${seen(workflow)}${
+          workflow.description ? `: ${gist(workflow.description, 300)}` : ""
+        }`,
         ...its.slice(0, each),
         ...(its.length > each ? ["  - and more"] : []),
       ];

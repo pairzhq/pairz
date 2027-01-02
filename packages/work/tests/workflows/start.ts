@@ -83,6 +83,21 @@ const peek = defineAction({
   }),
 });
 
+/** Puts documents in the store as they are, and reads what's on the record: as the system. */
+const put = defineAction({
+  input: { type: "object" },
+  run: async (ctx, { collection, docs }: { collection: string; docs: { _id: string }[] }) => {
+    for (const doc of docs) await ctx.db.collection(collection).insertOne(doc);
+  },
+});
+
+/** Everything of a collection its caller sees. */
+const read = defineAction({
+  input: { type: "object" },
+  allow: () => true,
+  run: (ctx, { collection }: { collection: string }) => ctx.db.collection(collection).find({}),
+});
+
 /** The runtime, with `more` features of a test's own after the app's. */
 export async function start(
   make: () => Store | Promise<Store>,
@@ -108,7 +123,7 @@ export async function start(
       workflows,
       defineFeature({
         name: "app",
-        actions: { "test.peek": peek },
+        actions: { "test.peek": peek, "test.put": put, "test.read": read },
         resources: {
           shared: { thread: {}, message: { drew: true } },
           provider: { s: { adapter: "s" } },
