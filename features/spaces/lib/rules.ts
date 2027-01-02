@@ -176,11 +176,13 @@ async function sight(
     list.filter((one) => !one.startsWith(OUT)).map(async (one) =>
       (await readAt(one, list, used, ctx)).filter((key) =>
         // In one space, no more than its person and it both reach there.
-        person ? person.get(key)?.can.has("read") : reach.has(key)
+        list.length > 1 || isAll(one) || reach.has(key)
       )
     ),
   );
-  const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
+  const all = (each[0] ?? []).filter((key) =>
+    each.every((keys) => keys.includes(key)) && (!person || person.get(key)?.can.has("read"))
+  );
   // What all spaces see but these, or one of these, isn't what everyone here sees; nor, in someone
   // else's Personal space, what any is left out of, as theirs may be.
   const hidden = {

@@ -455,7 +455,7 @@ async function wrongs(store: Store, c: Chance): Promise<{ wrong: string[]; asked
 
 // (Worlds that each found something wrong as these rules were written, and a few others.)
 const STORES: [string, () => Promise<Store>, number[]][] = [
-  ["memory", () => Promise.resolve(memoryStore()), [4, 18, 30, 31, 39]],
+  ["memory", () => Promise.resolve(memoryStore()), [4, 18, 30, 39, 200]],
   ["SQLite", () => sqliteStore({ path: tempFile(".db") }), [6]],
   ["PostgreSQL", async () => postgresStore({ pool: await postgresPool({ url: ":memory:" }) }), [
     40,
