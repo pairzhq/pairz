@@ -3,8 +3,8 @@
  * notes' (archived with it): it's listed apart, and a new message brings it
  * back; Restore is at hand, and a refusal is said in its place.
  */
-import { type ReactNode, useState } from "react";
-import { Button, message, Notice } from "../../../../hosts/web/mod.ts";
+import type { ReactNode } from "react";
+import { Button, Notice, useAct } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -18,8 +18,7 @@ export function ArchivedNote(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Notice
       tone="neutral"
@@ -32,15 +31,9 @@ export function ArchivedNote(
           icon="restore"
           loading={busy}
           onClick={async () => {
-            setBusy(true);
-            setError(undefined);
-            try {
+            await act(async () => {
               await call("chat.archive", { thread, archived: false });
-            } catch (e) {
-              setError(message(e));
-            } finally {
-              setBusy(false);
-            }
+            });
           }}
         >
           {say("restore")}

@@ -7,7 +7,7 @@
  * what's next: make it the default responder, open its page, or make another.
  */
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
-import { Avatar, Button, Icon, message, Select } from "pairz/web";
+import { Avatar, Button, Icon, Select, useAct } from "pairz/web";
 import type { Agent } from "pairz/features/chat/contract";
 import { AgentFields, type Draft } from "./agent-fields.tsx";
 import { Describe, KindField, type KindOption } from "./agent-describe.tsx";
@@ -67,8 +67,7 @@ export function NewAgent(
   const [kind, setKind] = useState(kinds?.[0]?.kind ?? "");
   // Described first, unless it starts from one of the app's agents.
   const [step, setStep] = useState<"describe" | "form">(from ? "form" : "describe");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const [made, setMade] = useState<MadeAgent>();
   const name = draft.name.trim();
   const handle = name ? handleOf(name, (taken) => taken in known) : "";
@@ -118,9 +117,7 @@ export function NewAgent(
       onSubmit={async (event) => {
         event.preventDefault();
         if (!name || (!kinds?.length && !draft.model) || busy) return;
-        setBusy(true);
-        setError(undefined);
-        try {
+        await act(async () => {
           const { agent } = await call<{ agent: string }>("agent.create", {
             in: space._id,
             name,
@@ -132,11 +129,7 @@ export function NewAgent(
             ...(from ? { from } : {}),
           });
           setMade({ id: agent, ...shownAs(agent, { name, icon: draft.icon || undefined }) });
-        } catch (e) {
-          setError(message(e));
-        } finally {
-          setBusy(false);
-        }
+        });
       }}
     >
       {onBack || app.length
@@ -212,8 +205,7 @@ function Done(
   { made, space, call, again }: { made: MadeAgent; space: Place; call: Call; again(): void },
 ): ReactNode {
   const [answers, setAnswers] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const where = placeName(space);
   return (
     <div className="agent-made" role="status">
@@ -237,16 +229,10 @@ function Done(
             loading={busy}
             disabled={answers}
             onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await call("space.agent", { space: space._id, agent: made.id });
                 setAnswers(true);
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             {answers ? say("responder") : say("makeAnswer")}

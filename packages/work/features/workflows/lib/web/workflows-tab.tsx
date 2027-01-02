@@ -9,7 +9,7 @@
  */
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
-import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
+import { Button, EmptyState, LazyView, Notice, Select, Skeleton, Time, useAct } from "pairz/web";
 import { aroundOf, makesAt, type Place, seenIn, tabOf } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
 import type { NamedSpace, Workflow } from "../../contract.ts";
@@ -296,20 +296,14 @@ function Empty(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const make = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("workflow.create", {
         in: space,
         name: where === "Personal" ? "My workflow" : `${where} workflow`,
       });
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   return (
     <div className="workflows-empty">

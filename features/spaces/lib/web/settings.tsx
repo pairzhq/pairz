@@ -17,6 +17,7 @@ import {
   Notice,
   Skeleton,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Member, Reached } from "../../contract.ts";
 import { Answers, answersText } from "./answers.tsx";
@@ -151,8 +152,7 @@ function Settings(
  */
 function Leave({ space, call }: { space: Reached; call: Call }): ReactNode {
   const [sure, setSure] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Setting
       title={say("leave")}
@@ -166,16 +166,11 @@ function Leave({ space, call }: { space: Reached; call: Call }): ReactNode {
               variant="destructive"
               disabled={busy}
               onClick={async () => {
-                setBusy(true);
-                try {
+                const left = await act(async () => {
                   await call("space.leave", { space: space._id });
                   location.href = "/";
-                } catch (e) {
-                  setError(message(e));
-                  setSure(false);
-                } finally {
-                  setBusy(false);
-                }
+                });
+                if (!left) setSure(false);
               }}
             >
               {say("leaveNamed", { name: spaceName(space) })}
@@ -193,20 +188,12 @@ function Leave({ space, call }: { space: Reached; call: Call }): ReactNode {
  */
 function Archive({ space, call }: { space: Reached; call: Call }): ReactNode {
   const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const archive = async (archived: boolean) => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const { busy, error, act } = useAct();
+  const archive = (archived: boolean) =>
+    act(async () => {
       await call("space.archive", { space: space._id, archived });
       setAsking(false);
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return (
     <Setting
       title={space.archived ? say("archived") : say("archiveSetting")}

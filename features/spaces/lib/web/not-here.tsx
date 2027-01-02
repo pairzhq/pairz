@@ -9,9 +9,9 @@
  * typed (`resend`); anyone else is told to ask someone who manages it. Names
  * that aren't such agents leave the refusal's own words.
  */
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Avatar, Button, message, Notice } from "../../../../hosts/web/mod.ts";
+import { Avatar, Button, Notice, useAct } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
 import { joining, type Seen } from "../seen.ts";
 import STYLE from "./style.css.ts";
@@ -84,24 +84,17 @@ function NotHere(
     dismiss?(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const who = listed(away.map((a) => a.name));
   const where = spaceName(space);
   const manage = space.can.includes("manage") && !space.archived;
-  const add = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const add = () =>
+    act(async () => {
       for (const a of away) {
         await call("seen.set", { on: "agent", id: a.id, in: joining(a.seen, space._id) });
       }
       await resend?.();
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
-  };
+    }, true);
   return (
     <Notice
       tone="info"

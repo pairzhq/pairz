@@ -24,6 +24,7 @@ import {
   type MenuItem,
   message,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Preview } from "../../collections/preview.ts";
 import type { Job } from "../workloads.ts";
@@ -245,28 +246,6 @@ export function PreviewsTab(
         {say("previewsNoneAbout")}
       </EmptyState>
     );
-}
-
-/** Doing one thing at a time to a preview: whether it's under way, and why the last one failed. */
-export function useAct(): {
-  busy: boolean;
-  error?: string;
-  act(doing: () => Promise<unknown>): Promise<void>;
-} {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const act = async (doing: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await doing();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, ...(error ? { error } : {}), act };
 }
 
 /**

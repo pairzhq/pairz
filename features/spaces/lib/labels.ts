@@ -1,42 +1,23 @@
 /**
  * Where an agent's work may go, and what it drew on, on the record.
  *
- * - **The bound.** Work done for someone (an agent's, a routine's) reads only
- *   what both its destination and its asker reach (reach.ts): a space and
- *   what it draws on, a conversation shared on its own with a contact and
- *   what its space lets contacts read, or, in its person's own Personal
- *   space, all they reach; anywhere, their own Personal space too, read
- *   only. Its answer there needs nothing more: everyone it's shown to could
- *   see what it read, but for what's its person's own, which is theirs to
- *   have said where they asked (the agent is told what's theirs, to say it
- *   only as their ask needs).
- * - **Going wider is a share.** What it writes anywhere whose readers don't
- *   all reach its bound (a Personal space's agent posting in Launch, a team's
- *   answering into a contact's chat) is refused (`needs_approval`) until its
- *   person says yes to that place (`approved` on the actor: the turn sets it
- *   from their answer). Nothing is ever hidden once written.
- * - **Elevating, in front of a contact.** Trusted code going beyond its
- *   caller (`ctx.as()`) in an Action's job, for an agent answering in a
- *   conversation shared with a contact, goes on only if that Action lets a
- *   contact call it (its `allow`): the tools an app offers there are its own
- *   choice, and run as they are. Refused, it goes beyond "what everyone in
- *   this conversation may see". An agent's turn is a Processor, so its
- *   tools are code in a Processor's job: what the app's own rules decide on
- *   their own (moving a contact's chat to people) is a Processor of its own
- *   that declares a grant (`as`), acting for nobody, and so asked nothing
- *   here; the agent's tools calling the same Action are still refused. The
- *   agent at work is the nearest one (the actor, or who works on its
- *   person's behalf, `behalfOf`), however far its code went on, across jobs
- *   too, with or without anyone it works for. Limit: one agent made from
- *   another without a conversation (`thread: undefined`; one made from an
- *   agent in a conversation is in it too) hides the earlier: code going on
- *   from it isn't asked.
- * - **On the record.** A document an agent writes in a collection that keeps
- *   it (`shared: { message: { drew: true } }`) says which other spaces its
- *   job read (`drew`), for whoever moves its conversation (chat.move): never
- *   a gate, and only spaces its own readers reach (what an approved share
- *   drew on beyond them isn't theirs to learn; trusted code's own reads, as
- *   the system, are never counted).
+ * - **The bound.** Work done for someone reads only what both its destination and its asker reach
+ *   (reach.ts). Its answer there needs nothing more: everyone it's shown to could see what it
+ *   read, but for what's its person's own, theirs to have said where they asked.
+ * - **Going wider is a share.** What it writes where not all readers reach its bound (a Personal
+ *   space's agent posting in Launch, a team's answering a contact) is refused (`needs_approval`)
+ *   until its person says yes to that place (`approved` on the actor: the turn sets it from their
+ *   answer). Nothing is ever hidden once written.
+ * - **Elevating, in front of a contact.** For an agent answering in a conversation shared with a
+ *   contact, an Action's job goes beyond its caller (`ctx.as()`) only if that Action lets a
+ *   contact call it (its `allow`): the tools an app offers there are its own choice. What the
+ *   app's own rules do by themselves (moving a contact's chat to people) is a Processor that
+ *   declares a grant (`as`), for nobody, so it's asked nothing here. The agent asked about is the
+ *   nearest one at work (`behalfOf`), however far its code went on. Limit: one agent made from
+ *   another without a conversation (`thread: undefined`) hides the earlier.
+ * - **On the record.** A document an agent writes in a collection that keeps it (`drew: true` in
+ *   `shared`) says which other spaces its job read, for whoever moves its conversation
+ *   (chat.move): never a gate, and only spaces its own readers reach.
  */
 import type { Actor, Labels, ReadContext } from "../../../runtime/mod.ts";
 import { behalfOf, whereOf } from "../../../runtime/mod.ts";

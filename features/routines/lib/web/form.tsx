@@ -17,10 +17,10 @@ import {
   Button,
   Checkbox,
   Input,
-  message,
   Select,
   Skeleton,
   Textarea,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Routine, Starts } from "../../collections/routine.ts";
 import { chatTitle, defaultChatName, nameFrom } from "../routines.ts";
@@ -77,8 +77,7 @@ export function RoutineForm(
   const [on, setOn] = useState(true);
   const asking = useRef<HTMLTextAreaElement>(null);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const set = (patch: Partial<Draft>) => setDraft((now) => ({ ...now, ...patch }));
   const fresh = !routine;
   const schedule = scheduleOf(picking);
@@ -130,9 +129,7 @@ export function RoutineForm(
     setTried(true);
     if (busy || Object.keys(problems).length) return;
     if (routine && !Object.keys(changed).length) return done(routine);
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       const made = routine
         ? await call<{ routine: string }>("routine.update", { routine, ...changed })
         : await call<{ routine: string }>("routine.create", {
@@ -147,10 +144,7 @@ export function RoutineForm(
           ...(byEvent && !on ? { paused: true } : {}),
         });
       done(made.routine);
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
 
   return (

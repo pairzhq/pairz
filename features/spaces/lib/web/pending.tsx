@@ -3,8 +3,8 @@
  * email, the role it's for (and the space, where more than one is listed), who invited them and
  * when. Nothing waiting, nothing shows.
  */
-import { type ReactNode, useState } from "react";
-import { Badge, Button, Card, Icon, message, Time } from "../../../../hosts/web/mod.ts";
+import type { ReactNode } from "react";
+import { Badge, Button, Card, Icon, Time, useAct } from "../../../../hosts/web/mod.ts";
 import type { Invitation } from "../../contract.ts";
 import { roleName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
@@ -62,8 +62,7 @@ export function Pending({ waiting }: { waiting: Waiting[] }): ReactNode {
 }
 
 function Row({ email, role, note, takeBack }: Waiting) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Card as="li" padding="none" className="space-row space-row-invited">
       <span className="space-row-mark space-row-mail">
@@ -82,16 +81,7 @@ function Row({ email, role, note, takeBack }: Waiting) {
           variant="ghost"
           loading={busy}
           aria-label={say("takeBackTo", { email })}
-          onClick={async () => {
-            setBusy(true);
-            setError(undefined);
-            try {
-              await takeBack();
-            } catch (e) {
-              setError(message(e));
-              setBusy(false);
-            }
-          }}
+          onClick={() => void act(takeBack, true)}
         >
           {say("takeBack")}
         </Button>

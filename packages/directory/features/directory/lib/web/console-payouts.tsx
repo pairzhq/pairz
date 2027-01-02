@@ -8,9 +8,20 @@
  * or not.
  */
 import { type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, Dialog, EmptyState, Field, Input, message, Notice, Time } from "pairz/web";
+import {
+  Badge,
+  Button,
+  Dialog,
+  EmptyState,
+  Field,
+  Input,
+  message,
+  Notice,
+  Time,
+  useAct,
+} from "pairz/web";
 import { dollarsOf } from "./codes.ts";
-import { Failed, Retry, useAct, useAsked, Waiting } from "./console-parts.tsx";
+import { Failed, Retry, useAsked, Waiting } from "./console-parts.tsx";
 import {
   approvePayouts,
   checkPayouts,
@@ -227,7 +238,7 @@ export function ApprovePayouts(
             variant="primary"
             loading={busy}
             disabled={!payouts.length}
-            onClick={() => void act(go, onDone)}
+            onClick={() => void act(() => go().then(onDone))}
           >
             {say(list.byHand ? "approveTotal" : "payTotal", { amount: dollarsOf(total) })}
           </Button>
@@ -271,7 +282,7 @@ export function SettlePayout(
     if (!payout) return;
     const { partner, month } = payout;
     const said = { partner, month, paid, ...(ref.trim() ? { ref: ref.trim() } : {}) };
-    void act(() => settlePayout(said), onDone);
+    void act(() => settlePayout(said).then(onDone));
   };
   return (
     <Dialog
