@@ -132,14 +132,16 @@ export function worksAt(ctx: Pick<ReadContext, "resources">, agent: Placed, list
 
 /**
  * Who works at a place (a space, `*`, or a thing several spaces see: `thread:t1`): the agents
- * whose list every space that sees it sees. To a guest, those open to guests alone.
+ * whose list every space that sees it sees. To a guest, those open to guests alone: whoever
+ * else reads the place reads where its agents work.
  */
 export async function agentsAt(ctx: Context, place: string): Promise<string[]> {
   const system = ctx.as();
   const [list, all] = await Promise.all([listOf(place, system), everyAgent(system)]);
   const here = all.filter((agent) => worksAt(ctx, agent, list));
   const { actor } = ctx;
-  if (!actor || actor.kind !== "person" || narrows(actor)) return here.map(({ id }) => id);
+  const open = here.every((agent) => !agent.in.includes(ALL) || agent.in.includes(GUESTS));
+  if (open || !actor || actor.kind !== "person" || narrows(actor)) return here.map(({ id }) => id);
   const reach = await reachOf(actor, system);
   return here.filter((agent) => verbsOn(agent.in, reach).has("read")).map(({ id }) => id);
 }
@@ -158,20 +160,22 @@ export type Roster = { agents: string[]; default?: string; people?: string[] };
  * answers where several spaces see it; else the first agent there. `null` is no agent, and one
  * chosen that doesn't work there now is passed over.
  */
-export async function rosterAt(ctx: Context, place: string, people: boolean): Promise<Roster> {
+export async function rosterAt(
+  ctx: Context,
+  place: string,
+  /** The space it is, or is in alone. */
+  space: Pick<Space, "agent"> | null,
+  people: boolean,
+): Promise<Roster> {
   const system = ctx.as();
-  const list = await listOf(place, system);
-  const space = only(list);
-  const [agents, said, org, members] = await Promise.all([
+  const [agents, members] = await Promise.all([
     agentsAt(ctx, place),
-    space ? system.db.collection<Space>("space").findOne({ _id: space }) : null,
-    orgOf(system),
-    people ? peopleAt(system, list) : undefined,
+    people ? listOf(place, system).then((list) => peopleAt(system, list)) : undefined,
   ]);
-  const chosen = [said?.agent, org?.agent].find((one) =>
-    one === null || (one !== undefined && agents.includes(one))
-  );
-  const answers = chosen === undefined ? agents[0] : chosen ?? undefined;
+  const answering = (one?: string | null) =>
+    one === null || (one !== undefined && agents.includes(one));
+  const chosen = answering(space?.agent) ? space!.agent : (await orgOf(system))?.agent;
+  const answers = answering(chosen) ? chosen ?? undefined : agents[0];
   return {
     agents,
     ...(answers ? { default: answers } : {}),
