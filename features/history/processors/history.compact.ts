@@ -301,7 +301,8 @@ async function atOnce<T>(items: T[], limit: number, fn: (item: T, i: number) => 
 }
 
 /** Oldest first; those of one moment as they came, which is how a read newest first has them too. */
-const inOrder = (read: Message[]) => read.toSorted((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+const inOrder = (read: Message[]) =>
+  read.toSorted((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
 
 /** A message in the tail: what it costs a prompt, and whether it's an agent's step. */
 type Whole = { id: string; at: string; step: boolean; weight: number };
