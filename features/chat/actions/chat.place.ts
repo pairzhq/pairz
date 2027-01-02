@@ -45,12 +45,12 @@ const refused = (message: string, code = "invalid") => failure(code, message, { 
 export default defineAction({
   description: "Takes a conversation, with everything in it, to who sees it now",
   record: false,
-  run: async (ctx, input: { id: string; in?: string[] }) => {
-    const system = ctx.as();
-    const thread = await system.db.collection<Thread>("thread").findOne({ _id: input.id });
+  run: async (given, input: { id: string; in?: string[] }) => {
+    const ctx = given.as();
+    const thread = await ctx.db.collection<Thread>("thread").findOne({ _id: input.id });
     if (!thread) return {};
-    if (input.in && !await starts(system, thread, input.in)) return {};
-    await goesOn(system, input.id);
+    if (input.in && !await starts(ctx, thread, input.in)) return {};
+    await goesOn(ctx, input.id);
     return {};
   },
 });

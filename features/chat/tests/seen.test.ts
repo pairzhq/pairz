@@ -21,7 +21,6 @@ import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
 import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
-import { placed } from "../../spaces/tests/placed.ts";
 import { identity } from "../../identity/mod.ts";
 import { contacts } from "../../contacts/mod.ts";
 import { type Memory, memory } from "../../memory/mod.ts";
@@ -145,7 +144,7 @@ type Here = {
 async function org(fn: (here: Here) => Promise<void>, store: Store = memoryStore()) {
   const rt = await createRuntime({
     store,
-    features: [models, identity, spaces, contacts, chat, memory, testWho, placed, app],
+    features: [models, identity, spaces, contacts, chat, memory, testWho, app],
   });
   try {
     await rt.call("test.put", {
@@ -160,8 +159,6 @@ async function org(fn: (here: Here) => Promise<void>, store: Store = memoryStore
         member("alpha", "person:al", "editor"),
         member("alpha", "person:gus", "editor"),
         member("beta", "person:be", "editor"),
-        // Lead is the app's default, so everywhere.
-        ["agent", { _id: "scout", in: ["alpha", "beta"] }],
       ],
     });
     for (const p of [al, own]) await rt.call("space.personal", {}, { actor: p });
@@ -320,8 +317,8 @@ test("who answers there: the agents every space on it has, and whom it says by d
       const t = await rt.query<Team>("thread.agents", { in: at, thread }, { actor: who });
       return [t.here.join(" "), t.default.join(" "), t.people.map((p) => p.id).sort().join(" ")];
     };
-    assertEquals(await team("alpha", "alpha"), ["lead scout", "lead", "gus"]);
-    assertEquals(await team("thread:both", "both"), ["lead scout", "lead", "be gus"]);
+    assertEquals(await team("alpha", "alpha"), ["lead", "lead", "gus"]);
+    assertEquals(await team("thread:both", "both"), ["lead", "lead", "be gus"]);
     // All spaces: the org's own team, and its people to mention, but its guests unless they read.
     const [, usual, people] = await team("*", "general");
     assertEquals([usual, people], ["lead", "be nia own"]);
@@ -331,7 +328,7 @@ test("who answers there: the agents every space on it has, and whom it says by d
       await code(rt.call("space.agent", { space: "*", agent: "scout" }, { actor: al })),
       "forbidden",
     );
-    // (One some spaces don't have isn't the org's: what it answers there, they'd read.)
+    // (One that doesn't work there can't be it.)
     assertEquals(
       await code(rt.call("space.agent", { space: "*", agent: "scout" }, { actor: own })),
       "invalid",
