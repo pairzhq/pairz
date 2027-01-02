@@ -1,8 +1,8 @@
 /**
  * Who has a document open right now, and who's editing it: one entry per
  * page open (a person's two tabs are two), kept in the owner's memory only
- * (`durable: false`: no store, no events, gone on restart). In the
- * document's space, so whoever reads the document sees who's there. Each
+ * (`durable: false`: no store, no events, gone on restart). Part of the
+ * document, so whoever reads it sees who's there. Each
  * open page says it's still there every little while (`at`); one that
  * stops saying so is gone a minute later, even if it never said goodbye.
  */
@@ -13,6 +13,7 @@ export { BEAT_MS, presenceId, STALE_MS } from "../lib/presence.ts";
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface PresenceFields {
   document: string;
+  // Where the document is (spaces' `placeOf`).
   in: string;
   // Who: `person:ana`.
   who: string;

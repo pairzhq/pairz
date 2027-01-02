@@ -125,7 +125,7 @@ export {
   GUESTS,
   listedAt,
   listedFrom,
-  listedNow,
+  listing,
   listOf,
   only,
   OUT,

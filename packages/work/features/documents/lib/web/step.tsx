@@ -75,7 +75,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
       : <b>{title}</b>;
 
   if (call.name === "list_documents") {
-    const many = output.match(/^Documents here \((\d+)\)/)?.[1];
+    const many = output.match(/^Documents here \((\d+\+?)\)/)?.[1];
     return (
       <span className="doc-step-line">
         {style}
@@ -154,7 +154,7 @@ export const documentStepView = (call: ShownCall, ctx: ViewContext<ReactNode>): 
           {w.made ? "Made it" : w.unchanged ? "No changes" : verb.done + " it"} · version{" "}
           {w.version}
           {w.unchanged ? null : <Counts added={w.added} removed={w.removed} />}
-          {doc === null ? <span>· since deleted</span> : null}
+          {doc === null ? <span>· since deleted, or not shown to you</span> : null}
         </span>
       </span>
       {doc === null

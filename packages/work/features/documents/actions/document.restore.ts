@@ -5,7 +5,7 @@
 import { defineAction, people } from "pairz";
 import { type DocumentVersion, versionId } from "../collections/documentVersion.ts";
 import { keyOf } from "../lib/text.ts";
-import { commit, fail, load, plainly } from "../lib/write.ts";
+import { changing, commit, fail } from "../lib/write.ts";
 
 export default defineAction({
   description: "Brings back an old version of a document, as its next version",
@@ -19,8 +19,7 @@ export default defineAction({
      */
     version: number;
   }) => {
-    return await ctx.transaction(async (tx) => {
-      const doc = await load(tx.db, input.document);
+    return await changing(ctx, input.document, async (tx, doc) => {
       const old = await tx.db.collection<DocumentVersion>("documentVersion").findOne({
         _id: versionId(doc._id, input.version),
       });
@@ -31,8 +30,6 @@ export default defineAction({
         kind: "restore",
         from: input.version,
       }, { by: keyOf(ctx.actor!) });
-    }).catch((error) => {
-      throw plainly(error);
     });
   },
 });

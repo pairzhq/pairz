@@ -334,11 +334,15 @@ export const rules: Guard = async (
     const spaces = where(by, access === "read" ? "read" : "manage");
     // (The org is no space among them: what's kept of it there, its default agent, the system reads.)
     if (collection === "space") return { _id: { $in: spaces.filter((one) => one !== ORG) } };
-    // Where a contact is a member, asked by its own key: it finds its chats so. (Anyone else
-    // reads memberships as far as they reach, as below: a developer key, its space's.)
-    if (access === "read" && actor.kind === "contact" && filter?.member === memberKey(actor)) {
-      return { member: memberKey(actor) };
-    }
+    // Where someone is a member, asked by their own key, or their role in the org: a contact finds
+    // its chats so, and a page what a guest may do. (Anyone else reads memberships as far as they
+    // reach, as below: a developer key, its space's.)
+    const self = actor.kind === "contact" || (actor.kind === "person" && !narrows(actor));
+    const own = memberKey(actor);
+    if (
+      access === "read" && self &&
+      (filter?.member === own || filter?._id === `${ORG}|${own}`)
+    ) return { member: own };
     // Who a document of a space is shared with on its own (a contact, in a chat), asked by its key.
     const named = filter?.space;
     if (access === "read" && typeof named === "string" && !spaces.includes(named)) {

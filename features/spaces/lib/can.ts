@@ -18,7 +18,7 @@ import { audienceOf, type Beyond, beyond as beyondOf, shownAt } from "./audience
 import { needsApproval } from "./labels.ts";
 import { docKey, reachOf, type Verb, verbsOn } from "./reach.ts";
 import { whole } from "./rules.ts";
-import { ALL, GUESTS, listOf, type Seen, thingAt } from "./seen.ts";
+import { ALL, GUESTS, listOf, type Seen, spacesOn, thingAt } from "./seen.ts";
 
 export async function may(
   ctx: Context,
@@ -70,9 +70,9 @@ async function mayWhole(
   if (!actor || actor.kind === "system") return true;
   const reach = await reachOf(actor, ctx);
   // A space put away is read, not written in: nothing new is only there.
-  if (verb === "write" && list.every((one) => reach.get(one)?.can.has(verb) === false)) {
-    return false;
-  }
+  const named = spacesOn(list);
+  const away = named.filter((space) => reach.get(space)?.can.has(verb) === false);
+  if (verb === "write" && named.length && away.length === list.length) return false;
   const rule = await whole(actor, reach, verb, ctx);
   return rule === true || matches({ in: list }, rule);
 }

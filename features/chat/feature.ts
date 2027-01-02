@@ -193,7 +193,7 @@
  *   the place that shows it, given `{ thread, answer }` (see `Addition`).
  */
 import { failure, type Feature, personOf } from "../../runtime/mod.ts";
-import { listedNow } from "../spaces/contract.ts";
+import { listing } from "../spaces/contract.ts";
 import { agentsOf, modelOf } from "./lib/agents.ts";
 import { drafter } from "./lib/file.ts";
 import { serveFile } from "./lib/serve-file.ts";
@@ -217,7 +217,7 @@ const OWNED = ["approval", "grant", "mention"];
 export default {
   requires: ["models"],
   // Who sees a thread was one space, up to rc.134. What's in it says the same as before.
-  reshapes: { "thread.seen": { collection: "thread", ...listedNow } },
+  reshapes: { "thread.seen": listing("thread") },
   // What releases before rc.106 kept, kept as chat keeps it now, once per store, before anything
   // runs: a turn's uncommitted step (`intent`), then what its runs waited on (`call`). And the
   // turns rc.123 left waiting for what they sent in `notify` mode, and who answered in each thread.

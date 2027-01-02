@@ -37,13 +37,13 @@
  * and tools that chat gives its agents.
  */
 import { failure, type Feature } from "../../runtime/mod.ts";
-import { listedNow } from "../spaces/contract.ts";
+import { listing } from "../spaces/contract.ts";
 import { settingsOf } from "./lib/settings.ts";
 
 export default {
   requires: ["chat"],
   // Who sees a memory was one space, up to rc.134.
-  reshapes: { "memory.seen": { collection: "memory", ...listedNow } },
+  reshapes: { "memory.seen": listing("memory") },
   // Its records change through its Actions, never written directly from outside.
   guard: (_actor, { collection, access, direct }) => {
     if (direct && access === "write" && ["memory", "memoryProgress"].includes(collection)) {

@@ -9,6 +9,7 @@ import actionDocumentPresence from "./actions/document.presence.ts";
 import actionDocumentRename from "./actions/document.rename.ts";
 import actionDocumentRestore from "./actions/document.restore.ts";
 import actionDocumentSave from "./actions/document.save.ts";
+import actionDocumentSeen from "./actions/document.seen.ts";
 import collectionDocument from "./collections/document.ts";
 import collectionDocumentPresence from "./collections/documentPresence.ts";
 import collectionDocumentVersion from "./collections/documentVersion.ts";
@@ -51,10 +52,13 @@ const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
  *   `list_documents`, `read_document`, `write_document`,
  *   `append_document`, `edit_document`. Each change reads and writes in one
  *   transaction, so agents never conflict, and it's a version like any.
- * - **Shared in spaces** (spaces' `shared` resource): the access feature's
- *   rules keep every read and write to what the actor reaches; a viewer
- *   reads, an editor writes, and anyone who reads a document may say
- *   they're there. Nothing outside writes them directly (the REST API, a
+ * - **Seen by** a space, several, or all of them (`in`, a list; spaces'
+ *   `shared` resource): the access feature's rules keep every read and write
+ *   to what the actor reaches; a viewer reads, an editor of a space that sees
+ *   one writes, and anyone who reads it may say they're there. Who may in
+ *   every space on its list deletes it and says who sees it (`seen.set`),
+ *   its history with it. In the org's page, and by who runs the org, one is
+ *   made for all spaces. Nothing outside writes them directly (the REST API, a
  *   browser's socket): only the Actions keep every save a version, by whom
  *   it was.
  *
@@ -211,6 +215,28 @@ export const documents: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "document.seen": {
+      ...actionDocumentSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+    },
   },
   collections: {
     "document": {
@@ -225,7 +251,10 @@ export const documents: Feature = defineFeature({
             "type": "string"
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "savedAt": {
             "type": "string"
@@ -268,13 +297,23 @@ export const documents: Feature = defineFeature({
           "type": "object",
           "properties": {
             "in": {
-              "type": "string"
+              "type": "string",
+              "description": "A space, or `\"*\"`, the org."
+            },
+            "limit": {
+              "type": "number",
+              "description": "How many, the latest; all of them unless said."
+            },
+            "search": {
+              "type": "string",
+              "description": "Words each has in its title or how it opens, in any case and accents."
             }
           },
           "required": [
             "in"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "What `list` is asked."
         }),
         "recent": withInput(collectionDocument.queries?.["recent"], {
           "type": "object",
@@ -283,6 +322,18 @@ export const documents: Feature = defineFeature({
               "type": "number"
             }
           },
+          "additionalProperties": false
+        }),
+        "rights": withInput(collectionDocument.queries?.["rights"], {
+          "type": "object",
+          "properties": {
+            "document": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "document"
+          ],
           "additionalProperties": false
         }),
       },
@@ -430,7 +481,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space, by its id (your context lists them), or *, all of them."
             },
             "text": {
               "type": "string",
@@ -457,7 +508,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space, by its id (your context lists them), or *, all of them."
             },
             "new": {
               "type": "string",
@@ -484,7 +535,12 @@ export const documents: Feature = defineFeature({
           "properties": {
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space, by its id (your context lists them), or *, all of them."
+            },
+            "latest": {
+              "type": "integer",
+              "description": "How many of them, the latest (50).",
+              "minimum": 1
             }
           },
           "additionalProperties": false
@@ -502,7 +558,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space, by its id (your context lists them), or *, all of them."
             },
             "version": {
               "type": "integer",
@@ -527,7 +583,7 @@ export const documents: Feature = defineFeature({
             },
             "in": {
               "type": "string",
-              "description": "Another space, by its id (your context lists them)."
+              "description": "Another space, by its id (your context lists them), or *, all of them."
             },
             "text": {
               "type": "string",

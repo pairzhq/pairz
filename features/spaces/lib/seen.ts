@@ -11,7 +11,7 @@
  * than one does, the thing itself (`thread:t1`), whose list then says. So
  * changing who sees a long channel doesn't rewrite it.
  */
-import type { Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
+import type { Doc, Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
 
 /** Who sees something: spaces, and the marks below. */
 export type Seen = string[];
@@ -103,15 +103,6 @@ export async function listOf(
     : list;
 }
 
-/**
- * How a collection that kept the one space each thing was in (up to rc.134) comes to keep who sees
- * it, and back (`Feature.reshapes`): going back, a list keeps its first.
- */
-export const listedNow: Pick<Reshape, "doc" | "back"> = {
-  doc: (doc) => typeof doc.in === "string" ? { ...doc, in: [doc.in] } : undefined,
-  back: (doc) => Array.isArray(doc.in) ? { ...doc, in: doc.in[0] } : undefined,
-};
-
 /** A list as it's kept: each once, marks that say nothing gone. Undefined: it isn't one. */
 export function tidy(list: readonly string[]): Seen | undefined {
   const given = new Set(list.filter((one) => one && one !== OUT));
@@ -127,3 +118,15 @@ export function tidy(list: readonly string[]): Seen | undefined {
     ...named,
   ];
 }
+
+/**
+ * A collection that said the one space it was in, up to rc.134, made to keep a list (`reshapes`);
+ * and back, each where its list says first.
+ */
+export const listing = (collection: string, field = "in"): Reshape => ({
+  collection,
+  doc: ({ _id, [field]: at, ...doc }) =>
+    typeof at === "string" ? { ...doc, _id, in: [at] } : undefined,
+  back: ({ _id, in: list, ...doc }) =>
+    Array.isArray(list) ? { ...doc, _id, [field]: list[0] } : undefined,
+});
