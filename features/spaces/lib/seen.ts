@@ -42,14 +42,18 @@ export const sees = (list: Seen, space: string): boolean =>
 /** What `space` sees, as a condition on `in`: its own, and what all spaces see unless it's left out. */
 export const seenIn = (space: string): Filter => ({ $in: [space, ALL], $ne: without(space) });
 
+/** Whether a place is a space, and not a mark or a thing several spaces see (`thread:t1`). */
+export const isSpace = (place: string) => !isMark(place) && !/^(?!personal:)[^:]+:/.test(place);
+
 /**
- * What a page lists, as a filter: a space's, what it sees; the org's (`"*"`), all its reader sees
- * but what's kept in Personal spaces (their ids start so, `space.personal`).
+ * What a page, or work, at a place lists, as a filter: at a space, what it sees; anywhere wider
+ * (the org, a channel of several spaces), all its reader sees but what's kept in Personal spaces
+ * (their ids start so, `space.personal`).
  */
 export const listedAt = (place: string): Filter =>
-  place === ALL
-    ? { in: { $not: { $elemMatch: { $regex: "^personal:" } } } }
-    : { in: seenIn(place) };
+  isSpace(place)
+    ? { in: seenIn(place) }
+    : { in: { $not: { $elemMatch: { $regex: "^personal:" } } } };
 
 /** The name a thing goes by where it's its own place: `thread:t1`. */
 export const placeKey = (on: string, id: string): string => `${on}:${id}`;

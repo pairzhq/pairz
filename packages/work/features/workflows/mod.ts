@@ -6,14 +6,22 @@ import feature from "./feature.ts";
 import actionBoardUpgradeStages from "./actions/board.upgradeStages.ts";
 import actionCardCreate from "./actions/card.create.ts";
 import actionCardDelete from "./actions/card.delete.ts";
+import actionCardFollow from "./actions/card.follow.ts";
+import actionCardGone from "./actions/card.gone.ts";
+import actionCardLink from "./actions/card.link.ts";
+import actionCardLinked from "./actions/card.linked.ts";
 import actionCardMove from "./actions/card.move.ts";
+import actionCardPlace from "./actions/card.place.ts";
+import actionCardSeen from "./actions/card.seen.ts";
 import actionCardUpdate from "./actions/card.update.ts";
 import actionWorkflowCreate from "./actions/workflow.create.ts";
 import actionWorkflowDelete from "./actions/workflow.delete.ts";
 import actionWorkflowRenamed from "./actions/workflow.renamed.ts";
 import actionWorkflowUpdate from "./actions/workflow.update.ts";
 import collectionCard from "./collections/card.ts";
+import collectionCardLink from "./collections/cardLink.ts";
 import collectionWorkflow from "./collections/workflow.ts";
+import processorWorkflowWatched from "./processors/workflow.watched.ts";
 import resourceContext from "./resources/context.ts";
 import resourceShared from "./resources/shared.ts";
 import resourceToolsCreateCard from "./resources/tools/create_card.ts";
@@ -40,26 +48,35 @@ export * from "./contract.ts";
  * with its owner, what done looks like, an honest column, and any blocker.
  * The workflow is what's saved; its board is how people look at its cards.
  *
- * - **Workflows** (`workflow`) live in a space, with their columns in order (a new
+ * - **Workflows** (`workflow`) say who sees them (one space, several, or all:
+ *   the spaces feature's list), with their columns in order (a new
  *   one starts with Backlog, To do, Doing, Blocked, In review and Done),
  *   each under a name of its own and standing for one of six stages of work
  *   (`STAGES`), so what's under way is known whatever a column is called;
  *   **cards** (`card`) are in a workflow, in a column, at an order there. A
  *   workflow may have fields of its own (text, a number, a date, a choice, a
- *   checkbox, a link), which its cards hold values for: a price, a page
- *   count, the site to look at. One marked required is needed to leave the
+ *   checkbox, a link, other cards), which its cards hold values for: a price, a page
+ *   count, the site to look at, the epic it's part of. One marked required is needed to leave the
  *   first column. One taken off leaves its values on the cards, and shows
- *   them again once it's back. Both
- *   are shared in spaces, so the spaces feature's rules keep every read and
- *   write to what the actor reaches: everyone there reads them, its editors
- *   change them.
+ *   them again once it's back. The spaces feature's rules keep every read and
+ *   write to what the actor reaches.
+ * - **In several spaces**, a workflow is one process: its columns, fields and
+ *   what they start are the same for all, and whoever may write in every one of
+ *   them sets it up. Each card is for a space of those, several, or all
+ *   (`own`), and a space sees its own; the spaces the workflow says (`watch`)
+ *   see every card. A space that comes off the list no longer sees it; its
+ *   cards stay as they were, and show again once it's back.
+ * - **A card points to others** (a field of type `card`) wherever they are, and each
+ *   says what points to it. Whoever can't see the other end reads that there's a card
+ *   they can't see, and nothing more (`card.links`).
  * - **People** use the Actions: `workflow.create`, `workflow.update` (its name,
  *   description and columns: added, renamed, reordered, removed when empty
- *   or with their cards moved elsewhere; and its fields), `workflow.delete` (with its cards),
+ *   or with their cards moved elsewhere; its fields, and who sees every card),
+ *   `workflow.delete` (with its cards),
  *   `card.create`, `card.update` (`null` clears a field), `card.move` (to a
  *   column, before or after a card, or at its top or bottom; unless given, the
  *   top of a finished column and the bottom of any other) and
- *   `card.delete`. What several documents must agree on commits together.
+ *   `card.delete`; and `seen.set` for who sees either. What several documents must agree on commits together.
  *   Nothing outside writes either directly (the REST API, a browser's
  *   socket): only these Actions keep a workflow's columns and its cards' order
  *   agreeing.
@@ -71,8 +88,8 @@ export * from "./contract.ts";
  *   long work keeps to its goal however much is said since.
  * - **Other features** may use a workflow's columns and fields (a routine that
  *   starts when a card enters one): each says so in `workflowUses`, so taking
- *   one off asks first, and adds its settings to a column's menu on the web
- *   in `workflowColumnItems` (both in the contract).
+ *   one off asks first, and sets it in the workflow's Setup on the web, by
+ *   `workflowColumnItems` (both in the contract).
  *
  * Its front end is `workflowsWeb` (`@pairz/work/web`).
  *
@@ -115,12 +132,32 @@ export const workflows: Feature = defineFeature({
           "fields": {
             "type": "object",
             "additionalProperties": {
-              "type": [
-                "string",
-                "number",
-                "boolean",
-                "null"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
               ]
+            }
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "labels": {
@@ -165,6 +202,286 @@ export const workflows: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "card.follow": {
+      ...actionCardFollow,
+      input: {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "into": {
+            "type": "string"
+          },
+          "retyped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "now": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "many": {
+                      "const": true,
+                      "description": "A card field's: it points to several cards, not one."
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "removed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One of a choice's options. `removed`: no longer offered; cards that have it keep it."
+                      },
+                      "description": "A choice's, in order."
+                    },
+                    "removed": {
+                      "const": true
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "card",
+                        "checkbox",
+                        "choice",
+                        "date",
+                        "link",
+                        "number",
+                        "text"
+                      ],
+                      "description": "What a workflow's own field holds."
+                    },
+                    "workflow": {
+                      "type": "string",
+                      "description": "A card field's: only cards of this workflow; any card, unless given."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A field of a workflow's own, which its cards hold a value for: its id (made\nfrom its name as a column's is, and kept when it's renamed), its name and\nwhat it holds. `required`: a card needs it to leave the workflow's first\ncolumn. `removed`: off the workflow, kept so that adding it back shows the\nvalues its cards still have. What a `card` field points to isn't on the card:\nit's asked of `card.links`, which says only what its asker may see."
+                },
+                "was": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "many": {
+                      "const": true,
+                      "description": "A card field's: it points to several cards, not one."
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "removed": {
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One of a choice's options. `removed`: no longer offered; cards that have it keep it."
+                      },
+                      "description": "A choice's, in order."
+                    },
+                    "removed": {
+                      "const": true
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "card",
+                        "checkbox",
+                        "choice",
+                        "date",
+                        "link",
+                        "number",
+                        "text"
+                      ],
+                      "description": "What a workflow's own field holds."
+                    },
+                    "workflow": {
+                      "type": "string",
+                      "description": "A card field's: only cards of this workflow; any card, unless given."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "type"
+                  ],
+                  "additionalProperties": false,
+                  "description": "A field of a workflow's own, which its cards hold a value for: its id (made\nfrom its name as a column's is, and kept when it's renamed), its name and\nwhat it holds. `required`: a card needs it to leave the workflow's first\ncolumn. `removed`: off the workflow, kept so that adding it back shows the\nvalues its cards still have. What a `card` field points to isn't on the card:\nit's asked of `card.links`, which says only what its asker may see."
+                }
+              },
+              "required": [
+                "now",
+                "was"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "was": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "backlog",
+                    "blocked",
+                    "doing",
+                    "done",
+                    "review",
+                    "todo"
+                  ],
+                  "description": "A stage of work."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "stage"
+              ],
+              "additionalProperties": false,
+              "description": "A column of a workflow: its id (kept when it's renamed), its name, which is the workflow's own,\nand the stage of work it stands for (“Lab work” may be `doing`), kept when it's renamed too."
+            }
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "retyped",
+          "was",
+          "workflow"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.gone": {
+      ...actionCardGone,
+      input: {
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+    },
+    "card.link": {
+      ...actionCardLink,
+      input: {
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "string"
+          },
+          "links": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "seen": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "card",
+          "links",
+          "seen",
+          "workflow"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.linked": {
+      ...actionCardLinked,
+      input: {
+        "type": "object",
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "latest": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "cards"
+        ],
+        "additionalProperties": false
+      },
+    },
     "card.move": {
       ...actionCardMove,
       input: {
@@ -192,6 +509,64 @@ export const workflows: Feature = defineFeature({
         },
         "required": [
           "card"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.place": {
+      ...actionCardPlace,
+      input: {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "enum": [
+              "bottom",
+              "top"
+            ]
+          },
+          "before": {
+            "type": "string"
+          },
+          "card": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "workflow"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "card.seen": {
+      ...actionCardSeen,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who sees something: spaces, and the marks below."
+          }
+        },
+        "required": [
+          "id",
+          "in"
         ],
         "additionalProperties": false
       },
@@ -242,11 +617,25 @@ export const workflows: Feature = defineFeature({
           "fields": {
             "type": "object",
             "additionalProperties": {
-              "type": [
-                "string",
-                "number",
-                "boolean",
-                "null"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
               ]
             }
           },
@@ -323,6 +712,9 @@ export const workflows: Feature = defineFeature({
             "items": {
               "type": "object",
               "properties": {
+                "many": {
+                  "type": "boolean"
+                },
                 "name": {
                   "maxLength": 60,
                   "minLength": 1,
@@ -342,6 +734,7 @@ export const workflows: Feature = defineFeature({
                 "type": {
                   "type": "string",
                   "enum": [
+                    "card",
                     "checkbox",
                     "choice",
                     "date",
@@ -350,6 +743,9 @@ export const workflows: Feature = defineFeature({
                     "text"
                   ],
                   "description": "What a workflow's own field holds."
+                },
+                "workflow": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -478,6 +874,9 @@ export const workflows: Feature = defineFeature({
                 "id": {
                   "type": "string"
                 },
+                "many": {
+                  "type": "boolean"
+                },
                 "name": {
                   "maxLength": 60,
                   "minLength": 1,
@@ -509,6 +908,7 @@ export const workflows: Feature = defineFeature({
                 "type": {
                   "type": "string",
                   "enum": [
+                    "card",
                     "checkbox",
                     "choice",
                     "date",
@@ -517,6 +917,12 @@ export const workflows: Feature = defineFeature({
                     "text"
                   ],
                   "description": "What a workflow's own field holds."
+                },
+                "workflow": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -532,6 +938,12 @@ export const workflows: Feature = defineFeature({
             "maxLength": 80,
             "minLength": 1,
             "type": "string"
+          },
+          "watch": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "workflow": {
             "type": "string",
@@ -580,7 +992,10 @@ export const workflows: Feature = defineFeature({
             }
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "labels": {
             "type": "array",
@@ -590,6 +1005,12 @@ export const workflows: Feature = defineFeature({
           },
           "order": {
             "type": "number"
+          },
+          "own": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "title": {
             "type": "string"
@@ -609,9 +1030,45 @@ export const workflows: Feature = defineFeature({
           "column",
           "in",
           "order",
+          "own",
           "title",
           "workflow"
         ]
+      },
+    },
+    "cardLink": {
+      ...collectionCardLink,
+      schema: {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "n": {
+            "type": "number"
+          },
+          "to": {
+            "type": "string"
+          },
+          "workflow": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "field",
+          "from",
+          "n",
+          "to",
+          "workflow"
+        ],
+        "additionalProperties": false
       },
     },
     "workflow": {
@@ -685,7 +1142,10 @@ export const workflows: Feature = defineFeature({
             }
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "name": {
             "type": "string"
@@ -695,6 +1155,15 @@ export const workflows: Feature = defineFeature({
           },
           "updatedBy": {
             "type": "string"
+          },
+          "watch": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "watching": {
+            "type": "number"
           }
         },
         "required": [
@@ -705,6 +1174,9 @@ export const workflows: Feature = defineFeature({
         ]
       },
     },
+  },
+  processors: {
+    "workflow.watched": processorWorkflowWatched,
   },
   resources: {
     "context": resourceContext,
@@ -742,14 +1214,35 @@ export const workflows: Feature = defineFeature({
             "fields": {
               "type": "object",
               "additionalProperties": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "null"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
                 ]
               },
-              "description": "The workflow's own fields, by name, a choice by its option's: {\"Pages\": 12, \"Size\": \"Small\"}."
+              "description": "The workflow's own fields, by name, a choice by its option's, a card by its title or id: {\"Pages\": 12, \"Size\": \"Small\", \"Needs\": [\"Saved cards\"]}."
+            },
+            "for": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The spaces it's for, by name or id, or all, among those that see the workflow."
             },
             "in": {
               "type": "string",
@@ -824,6 +1317,10 @@ export const workflows: Feature = defineFeature({
               "items": {
                 "type": "object",
                 "properties": {
+                  "many": {
+                    "type": "boolean",
+                    "description": "A card field's: it points to several cards (the epic is one; what it needs may be many)."
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -843,6 +1340,7 @@ export const workflows: Feature = defineFeature({
                   "type": {
                     "type": "string",
                     "enum": [
+                      "card",
                       "checkbox",
                       "choice",
                       "date",
@@ -931,6 +1429,10 @@ export const workflows: Feature = defineFeature({
         input: {
           "type": "object",
           "properties": {
+            "card": {
+              "type": "string",
+              "description": "One card, by its id or title, whole: nothing else of the workflow."
+            },
             "in": {
               "type": "string",
               "description": "Another space, by its id (your context lists them)."
@@ -981,14 +1483,35 @@ export const workflows: Feature = defineFeature({
             "fields": {
               "type": "object",
               "additionalProperties": {
-                "type": [
-                  "string",
-                  "number",
-                  "boolean",
-                  "null"
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
                 ]
               },
-              "description": "The workflow's own fields to change, by name: {\"Pages\": 12}. The others stay as they are."
+              "description": "The workflow's own fields to change, by name: {\"Pages\": 12}; a card field's cards by title or id, the whole list. The others stay as they are."
+            },
+            "for": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The spaces it's for, by name or id, or all: the whole list, among those that see the workflow."
             },
             "in": {
               "type": "string",
@@ -1025,6 +1548,63 @@ export const workflows: Feature = defineFeature({
         input: {
           "type": "object",
           "properties": {
+            "archived": {
+              "type": "boolean",
+              "description": "Whether it's put away, apart from those in use."
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "into": {
+                    "type": "string",
+                    "description": "With remove: the column its cards go to, by name or id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "The column's name now (or its id), or a new column's.",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "place": {
+                    "type": "number",
+                    "description": "Its place, left to right: 1 is first."
+                  },
+                  "remove": {
+                    "type": "boolean",
+                    "description": "Take it off the workflow; into says where its cards go."
+                  },
+                  "rename": {
+                    "type": "string",
+                    "description": "Its new name.",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "backlog",
+                      "blocked",
+                      "doing",
+                      "done",
+                      "review",
+                      "todo"
+                    ],
+                    "description": "What its cards are, whatever its name: \"Lab work\" may be doing, \"Paused\" blocked."
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "description": "The columns to change, by name, one change each."
+            },
+            "delete": {
+              "type": "boolean",
+              "description": "Delete it, with its cards: your person is asked first."
+            },
             "description": {
               "type": [
                 "string",
@@ -1032,11 +1612,22 @@ export const workflows: Feature = defineFeature({
               ],
               "description": "What it's for, in a line or two; empty to clear."
             },
+            "every_card": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The spaces, of those, that see every card, whoever's it is: the whole list; none for nobody."
+            },
             "fields": {
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
+                  "many": {
+                    "type": "boolean",
+                    "description": "A card field's: whether it points to several cards, rather than one."
+                  },
                   "name": {
                     "type": "string",
                     "description": "The field's name now, or a new field's.",
@@ -1071,6 +1662,7 @@ export const workflows: Feature = defineFeature({
                   "type": {
                     "type": "string",
                     "enum": [
+                      "card",
                       "checkbox",
                       "choice",
                       "date",
@@ -1079,6 +1671,13 @@ export const workflows: Feature = defineFeature({
                       "text"
                     ],
                     "description": "What it holds: say it for a new field."
+                  },
+                  "workflow": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "A card field's: the only workflow whose cards it points to, by name or id; empty for any."
                   }
                 },
                 "required": [
@@ -1097,6 +1696,13 @@ export const workflows: Feature = defineFeature({
               "description": "Its new name.",
               "minLength": 1,
               "maxLength": 80
+            },
+            "seen_by": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The spaces that see it, by name or id, or all: the whole list."
             },
             "workflow": {
               "type": "string",

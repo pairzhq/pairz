@@ -1,5 +1,5 @@
 /**
- * `create_workflow`, for agents: a workflow in this space, with the usual columns or the ones
+ * `create_workflow`, for agents: a workflow where it works, with the usual columns or the ones
  * named, and fields of its own.
  */
 import { tool, workIn } from "pairz/features/chat/contract";
@@ -29,6 +29,8 @@ type NewField = {
   required?: boolean;
   /** A choice's options, by name. */
   options?: string[];
+  /** A card field's: it points to several cards (the epic is one; what it needs may be many). */
+  many?: boolean;
 };
 
 export default tool({

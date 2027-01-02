@@ -1,10 +1,12 @@
 /**
- * `workflow.create`: a workflow in a space, by someone who may write there (the
+ * `workflow.create`: a workflow where it's made (`in`: a space, `*` for all of
+ * them, a channel's for those that see it), by someone who may write in each (the
  * rules say), with the team's usual columns (Backlog, To do, Doing,
  * Blocked, In review, Done) unless it's given its own, and any fields of its
  * own its cards hold.
  */
 import { defineAction, type Infer, people } from "pairz";
+import { ALL, listOf } from "pairz/features/spaces/contract";
 import type { FieldType, Stage } from "../contract.ts";
 import { changeFields, onWorkflow } from "../lib/workflow-fields.ts";
 import { changeColumns, DEFAULT_COLUMNS } from "../lib/columns.ts";
@@ -42,6 +44,8 @@ export default defineAction({
       type: FieldType;
       required?: boolean;
       options?: Infer<typeof OPTION_NAME>[];
+      many?: boolean;
+      workflow?: string;
     }[];
   }) => {
     const name = input.name.trim();
@@ -56,18 +60,23 @@ export default defineAction({
         ...(options ? { options: options.map((o) => ({ name: o })) } : {}),
       })),
     );
+    const list = await listOf(input.in, ctx);
     const workflow = newId();
     const description = input.description?.trim();
     await ctx.db.collection("workflow").insertOne({
       _id: workflow,
-      in: input.in,
+      in: list,
       name,
       ...(description ? { description } : {}),
       columns,
       ...(fields.length ? { fields } : {}),
       by: keyOf(ctx.actor),
       at: new Date().toISOString(),
-    }).catch(said("Only editors of a space add workflows to it."));
+    }).catch(said(
+      list.includes(ALL)
+        ? "Only the org's owners and admins make a workflow for all spaces."
+        : "Only editors of a space add workflows to it.",
+    ));
     return { workflow, name, columns, fields: onWorkflow({ fields }) };
   },
 });

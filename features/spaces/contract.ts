@@ -121,6 +121,7 @@ export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
   GUESTS,
+  isSpace,
   listedAt,
   listOf,
   only,
@@ -145,7 +146,9 @@ export {
   ROLES,
   runsOrg,
   seesOrgUsage,
+  verbsOn,
 } from "./lib/reach.ts";
+export { mayAll } from "./lib/showing.ts";
 export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
 export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";
 export type { Shared } from "./lib/rules.ts";

@@ -6,7 +6,9 @@
  * one before.
  *
  * Only what's a name changes: a tool an agent lists, an event a routine
- * starts on, a card's field in a filter, a part filled in (`{card.board}`).
+ * starts on, a card's field in a filter, a part filled in (`{card.board}`). A
+ * workflow and a card also say who sees them as a list now, where they said
+ * the one space they were in; back, a list keeps its first space.
  * What people and agents wrote stays as they wrote it, and so does the
  * record: old events keep their names, and a past call its own. Pure.
  */
@@ -186,19 +188,38 @@ function renamed<T extends Json>(collection: string, doc: T, way: Way): T {
 export const saidAs = <T extends Json>(collection: string, doc: T, back = false): T =>
   renamed(collection, doc, back ? BEFORE : NOW);
 
+/** A workflow as rc.134 had it: in one space, and a card's links to others off it. */
+const aBoard = ({ watch: _, watching: __, ...workflow }: Doc): Doc => ({
+  ...workflow,
+  in: [workflow.in].flat()[0],
+  ...(Array.isArray(workflow.fields)
+    ? {
+      fields: workflow.fields.map((field) =>
+        field.type === "card" ? { ...field, removed: true } : field
+      ),
+    }
+    : {}),
+});
+
 /** How everything stored that says `board` comes to say `workflow`, and back. */
 export const reshapes: Record<string, Reshape> = {
   "board.workflow": {
     collection: "board",
     to: "workflow",
-    doc: () => undefined,
-    back: () => undefined,
+    doc: (workflow) =>
+      typeof workflow.in === "string" ? { ...workflow, in: [workflow.in] } : undefined,
+    back: (workflow) => Array.isArray(workflow.in) ? aBoard(workflow) : undefined,
   },
   "card.workflow": {
     collection: "card",
-    doc: ({ board, ...card }) => board === undefined ? undefined : { ...card, workflow: board },
-    back: ({ workflow, ...card }) =>
-      workflow === undefined ? undefined : { ...card, board: workflow },
+    doc: ({ board, ...card }) =>
+      board === undefined
+        ? undefined
+        : { ...card, workflow: board, in: [card.in], own: [card.in] },
+    back: ({ workflow, own, ...card }) =>
+      workflow === undefined
+        ? undefined
+        : { ...card, board: workflow, in: (own as string[])[0] },
   },
   ...Object.fromEntries(
     Object.entries(SAYS).map(([collection, { where }]): [string, Reshape] => {
