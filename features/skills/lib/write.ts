@@ -5,7 +5,7 @@
  */
 import type { Context } from "../../../runtime/mod.ts";
 import { invalid } from "../../../runtime/mod.ts";
-import { ALL, only, PERSONAL, type Seen, shared } from "../../spaces/contract.ts";
+import { ALL, inBoth, only, PERSONAL, type Seen } from "../../spaces/contract.ts";
 import type { SkillDoc } from "../collections/skill.ts";
 import { SKILL_MD } from "./check.ts";
 import { appSkills } from "./skills.ts";
@@ -52,7 +52,7 @@ export async function free(ctx: Context, list: Seen, name: string, self?: string
     name,
     ...(self ? { _id: { $ne: self } } : {}),
   });
-  const taken = others.map((one) => shared(list, one.in)).find((both) => both.length);
+  const taken = others.map((one) => inBoth(list, one.in)).find((both) => both.length);
   if (!taken) return;
   if (taken.includes(ALL)) {
     throw invalid(`All spaces have a skill called "${name}" already: pick another name.`);

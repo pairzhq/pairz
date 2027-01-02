@@ -43,7 +43,7 @@ import type { Mention } from "../../collections/mention.ts";
 import type { Message } from "../../collections/message.ts";
 import type { Thread } from "../../collections/thread.ts";
 import type { Team } from "../agents.ts";
-import { placeIn, seenOf, spaceAt, usedAt } from "../chat-of.ts";
+import { placeIn, seenOf, usedAt } from "../chat-of.ts";
 import { notesOf } from "../notes.ts";
 import type {
   ComposerControl,
@@ -80,7 +80,7 @@ import { waitingOn } from "./waiting.ts";
 import { foldWork } from "./work.ts";
 import { byAgent, names } from "./who.ts";
 import { say } from "./words.ts";
-import { nameOf, namesIn, picturesIn } from "../../../spaces/contract.ts";
+import { nameOf, namesIn, picturesIn, spaceAt } from "../../../spaces/contract.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
 import { DELEGATED } from "../types.ts";
 import { channels, threadsOf } from "../threads.ts";

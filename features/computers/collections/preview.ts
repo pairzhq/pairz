@@ -18,7 +18,7 @@ import type { Domain } from "./domain.ts";
 import { publishedUrls } from "../lib/hosts.ts";
 import { previewUrl } from "../lib/preview-url.ts";
 import { settingsOf } from "../lib/settings.ts";
-import { listedIn } from "../lib/where.ts";
+import { isIn } from "../../spaces/contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface PreviewFields {
@@ -71,7 +71,7 @@ export default defineCollection<PreviewFields>({
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
       run: async (previews, params, ctx) => {
-        const space = listedIn((params as { in: string }).in);
+        const space = isIn((params as { in: string }).in);
         const settings = settingsOf(ctx);
         const domain = settings.previews?.domain;
         const found = await previews.find({ space }, { sort: { at: -1 } });

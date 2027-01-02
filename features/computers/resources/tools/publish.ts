@@ -10,7 +10,8 @@ import { type Computer, fromOf, mayOpen, previewDesk } from "../../lib/on.ts";
 import { makePreview } from "../../lib/preview.ts";
 import { nameTaken, previewToChange, publish } from "../../lib/publish.ts";
 import { settingsOf } from "../../lib/settings.ts";
-import { desksIn, isSpace, NO_ONE_SPACE } from "../../lib/where.ts";
+import { desksIn, NO_ONE_SPACE } from "../../lib/where.ts";
+import { spaceAt } from "../../../spaces/contract.ts";
 
 export default tool({
   outside: false,
@@ -39,7 +40,7 @@ export default tool({
   }, ctx) => {
     const space = ctx.in;
     if (!space) return "This conversation isn't in a space, so there's no computer here.";
-    if (!isSpace(space, ctx)) return NO_ONE_SPACE;
+    if (!spaceAt(space)) return NO_ONE_SPACE;
     const domains = settingsOf(ctx).publish?.domains;
     if (!domains) return "This app doesn't publish what computers serve.";
     if (!input.job && !input.port && !input.preview) {

@@ -3,7 +3,7 @@
  * another, and what it keeps of each part.
  */
 import { type Context, type Filter, type FindOptions, matches } from "pairz";
-import { ALL, type Seen, seenIn, shared, spacesOn, usedIn } from "pairz/features/spaces/contract";
+import { ALL, inBoth, type Seen, seenIn, spacesOn, usedIn } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import type { KindName } from "./kinds/kind.ts";
 import type { Plugin } from "./plugin.ts";
@@ -43,7 +43,7 @@ export const clashing = async (
   self?: string,
 ): Promise<{ in: Seen; both: string[] }[]> =>
   (await installsIn(ctx.as(), { plugin, ...(self ? { _id: { $ne: self } } : {}) }))
-    .map((one) => ({ in: one.in, both: shared(one.in, list) })).filter(({ both }) => both.length);
+    .map((one) => ({ in: one.in, both: inBoth(one.in, list) })).filter(({ both }) => both.length);
 
 /** JSON with its keys in one order, so equal values read the same. */
 export const plain = (value: unknown): string =>

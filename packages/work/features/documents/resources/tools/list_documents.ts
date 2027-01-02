@@ -1,5 +1,5 @@
 /** `list_documents`, for agents: this space's documents, latest saved first: the last of them, or more. */
-import { listedFrom, namesFor } from "pairz/features/spaces/contract";
+import { namesFor, seenIn } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import type { Document } from "../../collections/document.ts";
 import { excerptOf, kb } from "../../lib/text.ts";
@@ -28,7 +28,7 @@ export default tool({
     const where = await workIn(ctx, there);
     if (typeof where === "string") return where;
     // One more than it lists says whether there are older ones.
-    const found = await ctx.db.collection<Document>("document").find(listedFrom(where.in, ctx), {
+    const found = await ctx.db.collection<Document>("document").find({ in: seenIn(where.in) }, {
       sort: { savedAt: -1 },
       limit: latest + 1,
     });

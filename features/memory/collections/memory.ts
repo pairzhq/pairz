@@ -2,7 +2,7 @@
 import { defineCollection, people } from "../../../runtime/mod.ts";
 import { LIMIT, readable, RELEVANT, type Scope } from "../lib/scope.ts";
 import { search } from "../lib/search.ts";
-import { listedAt } from "../../spaces/contract.ts";
+import { seenIn } from "../../spaces/contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MemoryFields {
@@ -61,7 +61,10 @@ export default defineCollection<MemoryFields>({
       allow: people,
       run: (memories, params = {}) => {
         const p = params as { limit?: number; in?: string };
-        return memories.find({ forgotten: { $exists: false }, ...(p.in ? listedAt(p.in) : {}) }, {
+        return memories.find({
+          forgotten: { $exists: false },
+          ...(p.in ? { in: seenIn(p.in) } : {}),
+        }, {
           sort: { at: -1 },
           limit: p.limit ?? 50,
         });

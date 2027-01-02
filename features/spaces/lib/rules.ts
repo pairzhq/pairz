@@ -242,7 +242,7 @@ async function severalOf(
   const places = new Set<string>();
   for (const doc of found) {
     const place = placeOf(of, doc);
-    const thing = thingAt(place, ctx);
+    const thing = thingAt(place);
     if (!thing) {
       // One space sees it, or all: what's part of it says so, and what it hasn't come to yet,
       // while who sees it changes, still says the thing itself.

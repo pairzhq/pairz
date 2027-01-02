@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { listedAt } from "pairz/features/spaces/contract";
+import { seenIn } from "pairz/features/spaces/contract";
 import type { Install } from "../../contract.ts";
 import { Plugins } from "../../lib/web/plugins.tsx";
 import STYLE from "../../lib/web/style.css.ts";
@@ -12,7 +12,7 @@ import STYLE from "../../lib/web/style.css.ts";
 const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   if (!space) return null;
-  const records = ctx.db.collection<Install>("pluginInstall").find(listedAt(space)).value;
+  const records = ctx.db.collection<Install>("pluginInstall").find({ in: seenIn(space) }).value;
   return (
     <>
       <style href="plugins-web" precedence="pairz">{STYLE}</style>

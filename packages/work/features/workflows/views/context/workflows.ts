@@ -14,12 +14,12 @@ import type { ViewContext } from "pairz";
 import { placeIn, type Thread } from "pairz/features/chat/contract";
 import {
   ALL,
-  listedFrom,
   nameOf,
   namesIn,
   only,
+  seenIn,
+  spaceAt,
   spacesOn,
-  thingAt,
 } from "pairz/features/spaces/contract";
 import type { Card, Stage, Workflow } from "../../contract.ts";
 import { cardNamed, named } from "../../lib/said.ts";
@@ -35,7 +35,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
   const place = placeIn(thread);
   if (!place) return undefined;
   const workflows = ctx.db.collection<Workflow>("workflow").find(
-    { ...listedFrom(place, ctx), archived: { $exists: false } },
+    { in: seenIn(place), archived: { $exists: false } },
     { sort: { at: -1 } },
   );
   if (workflows.status !== "ready" || !workflows.value.length) return undefined;
@@ -44,7 +44,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
     columns: workflow.columns.filter((c) => ACTIVE.includes(c.stage)),
   }));
   const cards = ctx.db.collection<Card>("card").find({
-    ...listedFrom(place, ctx),
+    in: seenIn(place),
     // Each column by its own value, not `$in`: PostgreSQL then finds each through the index.
     $or: listed.flatMap(({ workflow, columns }) =>
       columns.map((c) => ({ workflow: workflow._id, column: c.id }))
@@ -77,9 +77,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
   const each = Math.max(1, Math.floor(LISTED / Math.max(1, busy)));
   return [
     `${
-      place !== ALL && !thingAt(place, ctx)
-        ? "This space's workflows"
-        : "The workflows everyone here sees"
+      spaceAt(place) ? "This space's workflows" : "The workflows everyone here sees"
     }, with what ` +
     "each is for and its cards under way or blocked (read_workflow has the rest):",
     ...listed.flatMap(({ workflow, columns }) => {

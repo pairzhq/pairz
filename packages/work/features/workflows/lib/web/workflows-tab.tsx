@@ -10,7 +10,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "pairz";
 import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import { ALL, listedAt } from "pairz/features/spaces/contract";
+import { ALL, seenIn } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
@@ -41,7 +41,7 @@ export const workflowsTabView = (
   // The org's page, filtered by a space: what that space sees, as it sees it.
   const space = page === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : page;
   const compact = ctx.hints.mode === "panel";
-  const workflows = ctx.db.collection<Workflow>("workflow").find(listedAt(space)).value;
+  const workflows = ctx.db.collection<Workflow>("workflow").find({ in: seenIn(space) }).value;
   const places = placesOf(ctx);
   const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
   if (!workflows || !places || !seeing) {

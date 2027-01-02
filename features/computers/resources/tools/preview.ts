@@ -6,7 +6,8 @@
 import { tool } from "../../../chat/contract.ts";
 import { type Computer, fromOf, mayOpen, previewDesk } from "../../lib/on.ts";
 import { makePreview } from "../../lib/preview.ts";
-import { isSpace, NO_ONE_SPACE } from "../../lib/where.ts";
+import { NO_ONE_SPACE } from "../../lib/where.ts";
+import { spaceAt } from "../../../spaces/contract.ts";
 
 export default tool({
   outside: false,
@@ -27,7 +28,7 @@ export default tool({
     computer?: Computer;
   }, ctx) => {
     if (!ctx.in) return "This conversation isn't in a space, so there's no computer here.";
-    if (!isSpace(ctx.in, ctx)) return NO_ONE_SPACE;
+    if (!spaceAt(ctx.in)) return NO_ONE_SPACE;
     const given = {
       in: ctx.in,
       ...(input.job ? { job: input.job } : {}),

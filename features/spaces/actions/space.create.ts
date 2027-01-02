@@ -3,9 +3,10 @@
  * it. The org's agents work there at once, as in every space. Not one the app declares
  * (see lib/declared.ts): those are the app's, made by `space.keep`.
  */
-import { defineAction, inPerson } from "../../../runtime/mod.ts";
+import { defineAction, inPerson, invalid } from "../../../runtime/mod.ts";
 import { declaredOf } from "../lib/declared.ts";
 import { memberKey, orgRoleOf } from "../lib/reach.ts";
+import { isPersonal, spaceAt } from "../lib/seen.ts";
 
 export default defineAction({
   description: "Makes a space (a shared one, an org…); its maker manages it",
@@ -24,6 +25,12 @@ export default defineAction({
       throw Object.assign(new Error(`Space "${input.id}" is the app's own.`), {
         code: "forbidden",
       });
+    }
+    // What a list or a place means something else by (`*`, `-hr`, `thread:t1`), or Ana's Personal space.
+    if (input.id !== undefined && (!spaceAt(input.id) || isPersonal(input.id))) {
+      throw invalid(
+        `"${input.id}" can't be a space's id: it has no ":", and doesn't start with "-".`,
+      );
     }
     const id = input.id ?? crypto.randomUUID();
     // Its maker manages it: a person, even through a key of theirs (which stays in its own space).

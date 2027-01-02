@@ -4,7 +4,7 @@
  * its own, by its own Seen by, keeps that.
  */
 import type { Context } from "pairz";
-import { ALL, either, GUESTS, OUT, type Seen, tidy } from "pairz/features/spaces/contract";
+import { ALL, GUESTS, inEither, OUT, type Seen, tidy } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import type { PartKind } from "./kinds/kind.ts";
 import { allHave, forget, hashOf, installsIn, put } from "./record.ts";
@@ -70,7 +70,7 @@ export async function show(ctx: Context, record: Install, now: Seen): Promise<vo
     } else {
       // For who else uses it, and who had it before, as ever.
       const others = (await usersOf(ctx, kind, id, record._id)).map((one) => one.in);
-      const over = (list: Seen) => [...others, ...(found ? [found] : [])].reduce(either, list);
+      const over = (list: Seen) => [...others, ...(found ? [found] : [])].reduce(inEither, list);
       await follow(ctx, kind, id, over(was), over(now));
     }
   }

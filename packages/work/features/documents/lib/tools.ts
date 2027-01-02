@@ -10,7 +10,7 @@
  * caught here.
  */
 import { type Thread, type ToolContext, workIn } from "pairz/features/chat/contract";
-import { listedFrom } from "pairz/features/spaces/contract";
+import { seenIn } from "pairz/features/spaces/contract";
 import type { Document } from "../collections/document.ts";
 import type { DocumentVersion } from "../collections/documentVersion.ts";
 import { fold, forOf, keyOf } from "./text.ts";
@@ -42,7 +42,7 @@ export const titledAt = async (
   db: Db,
   place: string,
 ): Promise<Titled[]> =>
-  await db.collection<Document>("document").find(listedFrom(place, ctx), {
+  await db.collection<Document>("document").find({ in: seenIn(place) }, {
     sort: { savedAt: -1 },
     projection: { title: 1, version: 1 },
   });
