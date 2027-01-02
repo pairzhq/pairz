@@ -9,7 +9,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
 import type { ProviderShown } from "../contract.ts";
-import { accountsView, sectionsOf } from "../lib/web/accounts.tsx";
+import { accountsView } from "../lib/web/accounts.tsx";
 import { test } from "../../../testing/mod.ts";
 
 const chatgpt: ProviderShown = {
@@ -67,8 +67,6 @@ test("other front ends' sections show first, in order, with the address's query;
   const card = markup.indexOf("Connect ChatGPT");
   assert(first >= 0 && first < plans && plans < card, "each section in order, then the providers");
   assertStringIncludes(markup, "Your AI");
-  assertEquals(sectionsOf(SECTIONS).map((s) => s.key), ["early", "plans"]);
-  assertEquals(sectionsOf(undefined), []);
 });
 
 test("a section that shows the plans takes the providers that pay for models; the rest are Other accounts", () => {

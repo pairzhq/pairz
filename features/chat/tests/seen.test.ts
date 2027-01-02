@@ -18,7 +18,7 @@ import {
 import { unshape } from "../../../runtime/reshape.ts";
 import { memoryStore } from "../../../stores/memory/mod.ts";
 import { sqliteStore } from "../../../stores/sql/sqlite/mod.ts";
-import { postgresPool, postgresStore } from "../../../stores/sql/postgres/mod.ts";
+import { postgresStore } from "../../../stores/sql/postgres/mod.ts";
 import models, { type LlmAdapter, type LlmMessage } from "../../models/mod.ts";
 import { spaces } from "../../spaces/mod.ts";
 import { identity } from "../../identity/mod.ts";
@@ -204,7 +204,7 @@ const code = (call: Promise<unknown>) =>
 const stores: Record<string, () => Promise<Store> | Store> = {
   memory: () => memoryStore(),
   sqlite: () => sqliteStore({ path: tempFile(".sqlite") }),
-  pglite: async () => await postgresStore({ pool: await postgresPool({ url: ":memory:" }) }),
+  pglite: async () => await postgresStore({ url: ":memory:" }),
 };
 
 /** Who reads which, and writes in which. */

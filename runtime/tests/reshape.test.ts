@@ -16,7 +16,7 @@ import {
 import { type Reshape, unshape } from "../reshape.ts";
 import { memoryStore } from "../../stores/memory/mod.ts";
 import { sqliteStore } from "../../stores/sql/sqlite/mod.ts";
-import { postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
+import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { tempFile, test } from "../../testing/mod.ts";
 
 const text = { type: "string" } as const;
@@ -90,8 +90,8 @@ const stores: [string, () => Promise<() => Promise<Store>>][] = [
     return async () => await sqliteStore({ path });
   }],
   ["PostgreSQL", async () => {
-    const pool = await postgresPool({ url: ":memory:" });
-    return async () => await postgresStore({ pool, schema: "app" });
+    const url = `file://${await tempFile()}`;
+    return async () => await postgresStore({ url });
   }],
 ];
 

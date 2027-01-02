@@ -21,9 +21,9 @@ import type { Replied } from "../actions/chat.replied.ts";
 import { originOf } from "./origin.ts";
 import { placeOfThread } from "./acting.ts";
 import { limitReached } from "./send.ts";
-import { chatOf, chatOfId, placeIn, spaceAt } from "./chat-of.ts";
+import { chatOf, chatOfId, placeIn } from "./chat-of.ts";
 import { noted, startedWith } from "./summary.ts";
-import { beyond } from "../../spaces/contract.ts";
+import { beyond, spaceAt } from "../../spaces/contract.ts";
 import { cameWith, DELEGATED, type Step, type Told, type Turn } from "./types.ts";
 
 /** What a call that never returned says, in the step a turn keeps when it ends without it. */

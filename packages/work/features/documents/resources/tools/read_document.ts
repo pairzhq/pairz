@@ -6,7 +6,7 @@ import { namesFor } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import { type DocumentVersion, versionId } from "../../collections/documentVersion.ts";
 import { kb } from "../../lib/text.ts";
-import { ELSEWHERE, type In, inSpace, link, named, when } from "../../lib/tools.ts";
+import { type In, inSpace, link, named, when } from "../../lib/tools.ts";
 import { agentNamer, nameOf, peopleOf } from "../../lib/who.ts";
 
 export default tool({
@@ -14,7 +14,7 @@ export default tool({
   annotations: { readOnly: true },
   offer: inSpace,
   description: "Read a document of this space, by its title or id: its text (Markdown), with " +
-    "its version and who saved it. With version, an older one, as it was then." + ELSEWHERE,
+    "its version and who saved it. With version, an older one, as it was then.",
   run: async ({ document, version, in: there }: {
     /**
      * Its title or id.

@@ -34,7 +34,7 @@ export async function may(
   // Read as the system: what's read to decide labels nothing the caller then writes.
   const reach = await reachOf(actor, ctx.as());
   // Where several spaces see what's there (a channel of theirs): as its list says.
-  if (!on && thingAt(space, ctx)) return (await verbsAt(ctx, space)).has(verb);
+  if (!on && thingAt(space)) return (await verbsAt(ctx, space)).has(verb);
   const held = reach.get(on ? docKey(on, space) : space);
   // A document shared on its own is never a space: only asked about as that document.
   return !!held && !!held.on === !!on && held.can.has(verb);

@@ -6,9 +6,9 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { ALL, GUESTS, ORG, runsOrg } from "../../../spaces/contract.ts";
+import { ALL, GUESTS, ORG, runsOrg, spaceAt } from "../../../spaces/contract.ts";
 import type { Thread } from "../../collections/thread.ts";
-import { placeIn, spaceAt } from "../chat-of.ts";
+import { placeIn } from "../chat-of.ts";
 
 /** The page a place is on: its space, or the org's. None: several spaces see it, and neither says. */
 export const pageAt = (place?: string): string | undefined =>

@@ -12,7 +12,7 @@
  * too, for the space's members: the computer itself is its owner's alone.
  */
 import { defineCollection, people, personOf } from "../../../runtime/mod.ts";
-import { listedIn } from "../lib/where.ts";
+import { isIn } from "../../spaces/contract.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface DeskFields {
@@ -53,7 +53,7 @@ export default defineCollection<DeskFields>({
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
       run: (desks, params) =>
-        desks.find({ in: listedIn((params as { in: string }).in) }, {
+        desks.find({ in: isIn((params as { in: string }).in) }, {
           sort: { default: -1, online: -1, name: 1 },
         }),
     },

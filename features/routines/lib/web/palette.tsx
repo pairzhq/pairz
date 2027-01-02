@@ -12,50 +12,31 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import {
-  go,
-  type PaletteGroup,
-  type PaletteItem,
-  type PaletteStep,
-} from "../../../../hosts/web/mod.ts";
+import { confirmStep, go, type PaletteGroup, type PaletteItem } from "../../../../hosts/web/mod.ts";
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import { localZone } from "../schedule.ts";
-import {
-  type Place,
-  placeFor,
-  placeName,
-  routinePath,
-  routinesTab,
-  threadPath,
-  whenSaid,
-} from "./routines.ts";
+import { routinePath, routinesTab, threadPath, whenSaid } from "./routines.ts";
 import { say } from "./words.ts";
-import { ALL } from "../../../spaces/contract.ts";
+import { ALL, aroundOf, backTo, makesAt, placeName } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 /** Deleting a routine, once they've read what it means; then its space's routines. */
-const deleteStep = (r: Routine, at: string, call: Call): PaletteStep => ({
-  title: `Delete “${r.name}”?`,
-  confirm: true,
-  note: "It stops running, and its runs go. The chats it posted in stay.",
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "routine:delete",
-        label: "Delete it",
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("routine.delete", { routine: r._id });
-          go(routinesTab(at));
-        },
+const deleteStep = (r: Routine, at: string, call: Call) =>
+  confirmStep({
+    key: "routine:delete",
+    title: `Delete “${r.name}”?`,
+    note: "It stops running, and its runs go. The chats it posted in stay.",
+    yes: {
+      label: "Delete it",
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("routine.delete", { routine: r._id });
+        go(routinesTab(at));
       },
-      { key: "routine:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 export const routinePaletteView = (
   _: unknown,
@@ -66,17 +47,15 @@ export const routinePaletteView = (
   const opened = page.kind === "routine" && page.id
     ? ctx.db.collection<Routine>("routine").findOne({ _id: page.id }).value
     : null;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const around = aroundOf(ctx);
   const asked = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
-  const here = opened && places ? placeFor(opened.in, asked, places) ?? ALL : asked;
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
+  const here = opened && around ? backTo(opened.in, asked, around.places) ?? ALL : asked;
   const listed = here
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: here }).value
     : [];
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
-  if (opened === undefined || !places || !seeing || !listed || !starts) return null;
-  const place = places.find((p) => p._id === here);
-  const makes = here === ALL ? seeing.all : !!place?.can?.includes("write") && !place.archived;
+  if (opened === undefined || !around || !listed || !starts) return null;
+  const place = around.places.find((p) => p._id === here);
   const zone = localZone();
   const groups: PaletteGroup[] = [];
   const open = opened ? listed.find((r) => r._id === opened._id) : undefined;
@@ -163,7 +142,7 @@ export const routinePaletteView = (
       })),
     });
   }
-  if (here && makes) {
+  if (here && makesAt(around, here)) {
     groups.push({
       title: "Create",
       order: 40,

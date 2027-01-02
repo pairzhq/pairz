@@ -5,20 +5,20 @@
  * app's into theirs, and reads the rest.
  */
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
-import { type Actor, createRuntime, defineFeature, type Runtime } from "pairz";
-import { memoryStore } from "pairz/stores/memory";
-import models from "pairz/features/models";
-import { chat } from "pairz/features/chat";
-import { chatWeb } from "pairz/features/chat/web";
-import { spaces } from "pairz/features/spaces";
-import { spacesWeb } from "pairz/features/spaces/web";
-import { identity } from "pairz/features/identity";
-import { contacts } from "pairz/features/contacts";
-import { webShell } from "pairz/features/web-shell";
-import { team } from "../features/team/mod.ts";
-import { teamWeb } from "../features/team/web.ts";
-import { all, at, click, control } from "../../../features/spaces/tests/page.tsx";
-import { test } from "pairz/testing";
+import { type Actor, createRuntime, defineFeature, type Runtime } from "../../runtime/mod.ts";
+import { memoryStore } from "../../stores/memory/mod.ts";
+import models from "../../features/models/mod.ts";
+import { chat } from "../../features/chat/mod.ts";
+import { chatWeb } from "../../features/chat/web.ts";
+import { spaces } from "../../features/spaces/mod.ts";
+import { spacesWeb } from "../../features/spaces/web.ts";
+import { identity } from "../../features/identity/mod.ts";
+import { contacts } from "../../features/contacts/mod.ts";
+import { webShell } from "../../features/web-shell/mod.ts";
+import { team } from "../../packages/team/features/team/mod.ts";
+import { teamWeb } from "../../packages/team/features/team/web.ts";
+import { all, at, click, control } from "../../features/spaces/tests/page.tsx";
+import { test } from "../../testing/mod.ts";
 
 const person = (id: string): Actor => ({ kind: "person", id });
 const [ana, bob] = [person("ana"), person("bob")];

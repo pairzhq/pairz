@@ -3,7 +3,7 @@
  * person manages (to add an agent there, or make one there), and deleting
  * an agent, a question that says what it means before it's done.
  */
-import { Avatar, type PaletteControl, type PaletteStep } from "pairz/web";
+import { Avatar, confirmStep, type PaletteControl, type PaletteStep } from "pairz/web";
 import { type Place, placeName } from "./places.ts";
 import { say } from "./words.ts";
 
@@ -41,28 +41,21 @@ export function spaceStep(
 }
 
 /** Deleting an agent, once they've read what it means; then `after`. */
-export function deleteStep(
+export const deleteStep = (
   { agent, name, call, after }: { agent: string; name: string; call: Call; after(): void },
-): PaletteStep {
-  return {
+) =>
+  confirmStep({
+    key: "agent:delete",
     title: say("deleteTitle", { name }),
-    confirm: true,
     note: say("deleteStepNote"),
-    items: () => [{
-      title: "",
-      items: [
-        {
-          key: "agent:delete",
-          label: say("deleteButton", { name }),
-          icon: "trash",
-          tone: "destructive",
-          run: async () => {
-            await call("agent.delete", { agent });
-            after();
-          },
-        },
-        { key: "agent:keep", label: say("deleteStepKeep"), icon: "close", run: (p) => p.back() },
-      ],
-    }],
-  };
-}
+    yes: {
+      label: say("deleteButton", { name }),
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("agent.delete", { agent });
+        after();
+      },
+    },
+    keep: say("deleteStepKeep"),
+  });

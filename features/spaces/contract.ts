@@ -123,15 +123,26 @@ export {
   verbsAt,
 } from "./lib/can.ts";
 export { type Beyond, within } from "./lib/audience.ts";
+export { type Clash, clashOf } from "./lib/clash.ts";
+export {
+  type Around,
+  aroundOf,
+  backTo,
+  makesAt,
+  mayIn,
+  type Place,
+  placeName,
+  tabOf,
+} from "./lib/around.ts";
 export {
   ALL,
-  either,
   GUESTS,
+  inBoth,
+  inEither,
+  isIn,
   isPersonal,
   joining,
   leaving,
-  listedAt,
-  listedFrom,
   listing,
   listOf,
   only,
@@ -140,7 +151,7 @@ export {
   type Seen,
   seenIn,
   sees,
-  shared,
+  spaceAt,
   spacesOn,
   thingAt,
   tidy,
@@ -199,7 +210,7 @@ export type PageTab = {
   when?: string;
   /**
    * It lists things by who sees them: on the org's page, a choice of a space shows over it, and
-   * its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `listedAt("*")`).
+   * its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `{ in: seenIn("*") }`).
    */
   bySpace?: boolean;
   /** A section of this tab (its key), listed in its menu rather than among the tabs. */

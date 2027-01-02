@@ -4,20 +4,24 @@
  * is only that it's there: never which, nor what it's called.
  */
 import type { ReadContext } from "pairz";
-import type { Card, Link, LinkedCard, Links, Pointing, Workflow } from "../contract.ts";
+import type { Card, Link, LinkedCard, Links, NamedSpace, Pointing, Workflow } from "../contract.ts";
 import type { CardLink } from "../collections/cardLink.ts";
 import { onWorkflow } from "./workflow-fields.ts";
 
 /** How many of what points to a card are read, unless more are asked for. */
 export const LATEST_LINKS = 50;
 
-type Reads = Pick<ReadContext, "db">;
+type Reads = Pick<ReadContext, "db" | "call">;
 
 /** These cards as links show them, by their ids: those the asker sees, in a workflow they see. */
 export async function shownAs(ctx: Reads, cards: Card[]): Promise<Map<string, LinkedCard>> {
   const on = new Map(
     (await workflowsOf(ctx, cards.map((card) => card.workflow))).map((w) => [w._id, w]),
   );
+  const watched = [...on.values()].filter((w) => w.watch?.length).map((w) => w._id);
+  const spaces = watched.length
+    ? await ctx.call<Record<string, NamedSpace[]>>("workflow.spaces", { workflows: watched })
+    : {};
   return new Map(cards.flatMap((card): [string, LinkedCard][] => {
     const workflow = on.get(card.workflow);
     const column = workflow?.columns.find((c) => c.id === card.column) ?? workflow?.columns[0];
@@ -26,7 +30,11 @@ export async function shownAs(ctx: Reads, cards: Card[]): Promise<Map<string, Li
       _id: card._id,
       title: card.title,
       own: card.own,
-      workflow: { _id: workflow._id, name: workflow.name },
+      workflow: {
+        _id: workflow._id,
+        name: workflow.name,
+        ...(spaces[workflow._id] ? { spaces: spaces[workflow._id] } : {}),
+      },
       column: { name: column.name, stage: column.stage },
     }]];
   }));
@@ -45,7 +53,7 @@ const link = (row: CardLink, card?: LinkedCard): Link => ({
 
 /** What each of these cards points to, by its id: of those the asker sees, and only as far. */
 export async function pointingOf(
-  ctx: Pick<ReadContext, "db" | "call">,
+  ctx: Reads,
   asked: string[],
 ): Promise<Pointing> {
   const cards = ctx.db.collection<Card>("card");
@@ -66,7 +74,7 @@ export async function pointingOf(
 
 /** A card's links, both ways, for one its asker sees: none, otherwise. */
 export async function linksOf(
-  ctx: Pick<ReadContext, "db" | "call">,
+  ctx: Reads,
   card: string,
   latest = LATEST_LINKS,
 ): Promise<Links> {

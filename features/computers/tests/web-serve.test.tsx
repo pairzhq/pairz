@@ -10,6 +10,7 @@ import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ViewContext } from "../../../runtime/mod.ts";
+import { addedOf } from "../../../hosts/web/mod.ts";
 import type { Preview } from "../collections/preview.ts";
 import type { Computer } from "../collections/computer.ts";
 import type { Desk } from "../collections/desk.ts";
@@ -17,7 +18,7 @@ import type { Job } from "../lib/workloads.ts";
 import type { Reached } from "../../spaces/contract.ts";
 import { AddChoices, AddDialog } from "../lib/web/add.tsx";
 import { Desks } from "../lib/web/desks.tsx";
-import { jobActionsOf, kindsOf } from "../lib/web/kinds.ts";
+import { kindsOf } from "../lib/web/kinds.ts";
 import { JobServe, PreviewsTab, type Served } from "../lib/web/serve.tsx";
 import { PublishDialog, Published, typedName } from "../lib/web/publish.tsx";
 import { publishedUrls } from "../lib/hosts.ts";
@@ -180,7 +181,7 @@ const served = (previews: Preview[]): Served => ({
   folder: "~/Computer/acme",
   previews,
   // An app's own action on a job (its `jobActions` resource): publishing it, as Compass's.
-  actions: jobActionsOf({ publish: { view: "app.publish", order: 10 } }),
+  actions: addedOf({ publish: { view: "app.publish", order: 10 } }),
 });
 
 test("a job that serves a port: its preview, before and after", () => {

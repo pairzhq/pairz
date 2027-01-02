@@ -6,7 +6,6 @@ import {
   agentsShown,
   type Message,
   seenOf,
-  spaceAt,
   spaceIn,
   type Thread,
   type ToolContext,
@@ -25,6 +24,7 @@ import {
   PERSONAL,
   type Seen,
   seenIn,
+  spaceAt,
   withNames,
   without,
 } from "../../spaces/contract.ts";

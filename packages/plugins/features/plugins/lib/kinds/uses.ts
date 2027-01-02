@@ -2,7 +2,7 @@
  * Agents the app has already (`uses`): each works in the spaces the install is
  * for, besides those where it did (`seen.set` on `agent`).
  */
-import { either, ORG, placesOf, sees, spacesOn } from "pairz/features/spaces/contract";
+import { inEither, ORG, placesOf, sees, spacesOn } from "pairz/features/spaces/contract";
 import { agentsOf } from "pairz/features/chat/contract";
 import { allHave, installsIn } from "../record.ts";
 import type { Part, PartKind } from "./kind.ts";
@@ -30,7 +30,7 @@ export const uses: PartKind<Part> = {
     await ctx.call("seen.set", {
       on: "agent",
       id: key,
-      in: before.length ? either(before, list) : list,
+      in: before.length ? inEither(before, list) : list,
     });
     // Where it was before any plugin: one that brought it knows.
     const other = (await installsIn(ctx.as(), {}))

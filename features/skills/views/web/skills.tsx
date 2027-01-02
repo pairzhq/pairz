@@ -27,19 +27,10 @@ import {
 import type { Shown } from "../../lib/skills.ts";
 import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
-import {
-  blank,
-  manages,
-  matches,
-  type Place,
-  placeName,
-  skillPath,
-  theirs,
-} from "../../lib/web/skills.ts";
+import { blank, matches, skillPath, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import { ORG } from "../../../spaces/contract.ts";
+import { type Around, aroundOf, makesAt, ORG, placeName, tabOf } from "../../../spaces/contract.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
-import { runs, useStanding } from "../../../web-shell/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -47,14 +38,12 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 const SEARCHED = 6;
 
 const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  // On the org's page, one space's, when one is picked.
-  const picked = typeof ctx.hints.space === "string" ? ctx.hints.space : space;
-  const listed = ctx.db.collection("skill").query<Shown[]>("list", { in: picked }).value;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const { place, from } = tabOf(item, ctx);
+  const listed = ctx.db.collection("skill").query<Shown[]>("list", { in: from }).value;
+  const around = aroundOf(ctx);
   const compact = ctx.hints.mode === "panel";
   const style = <style href="skills-web" precedence="pairz">{STYLE}</style>;
-  if (!listed || !places) {
+  if (!listed || !around) {
     return (
       <div className="skills" aria-busy="true">
         {style}
@@ -67,9 +56,9 @@ const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactN
       {style}
       <Skills
         ctx={ctx}
-        space={space}
-        here={picked}
-        places={places}
+        space={place}
+        here={from}
+        around={around}
         skills={listed}
         compact={compact}
       />
@@ -78,25 +67,22 @@ const skillsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactN
 };
 
 function Skills(
-  { ctx, space, here, places, skills, compact }: {
+  { ctx, space, here, around, skills, compact }: {
     ctx: ViewContext<ReactNode>;
     space: string;
     /** Whose are listed: the place's, or, in the org, a space's that's picked. */
     here: string;
-    /** The spaces the person is in. */
-    places: Place[];
+    around: Around;
     skills: Shown[];
     compact: boolean;
   },
 ): ReactNode {
   const call: Call = ctx.call;
   const org = space === ORG;
-  const standing = useStanding(call, org || skills.some((s) => s.source === "org"));
-  const admin = !!standing && runs(standing);
-  const place = places.find((p) => p._id === space);
+  const place = around.places.find((p) => p._id === space);
   // Its name, as it's shown.
   const where = org ? "all spaces" : place ? placeName(place) : "this space";
-  const manage = org ? admin : manages(place);
+  const manage = makesAt(around, space, "manage");
   const [search, setSearch] = useState("");
   const [writing, setWriting] = useState(false);
   const [deleting, setDeleting] = useState<Shown>();
@@ -172,7 +158,7 @@ function Skills(
   const row = (s: Shown) => {
     const items: (MenuItem | "separator")[] = [
       { label: "Open", icon: "external", href: skillPath(s._id, space) },
-      ...(s.in && theirs(s.in, places, admin)
+      ...(s.in && theirs(s.in, around)
         ? [
           { label: "Edit", icon: "pencil" as const, href: skillPath(s._id, space, true) },
           "separator" as const,
@@ -196,7 +182,7 @@ function Skills(
             <span className="skills-row-what">{s.description}</span>
           </span>
           <span className="skills-row-meta">
-            {s.in ? <SeenTag ctx={ctx} value={s.in} here={here} /> : null}
+            {s.in ? <SeenTag value={s.in} here={here} /> : null}
             {s.files.length
               ? <span>{s.files.length} file{s.files.length === 1 ? "" : "s"}</span>
               : <span>Instructions only</span>}

@@ -18,7 +18,6 @@ import {
   cardFound,
   cardsOn,
   type Ctx,
-  ELSEWHERE,
   fieldsSaid,
   gist,
   type In,
@@ -69,23 +68,22 @@ export default tool({
   annotations: { readOnly: true },
   offer: inSpace,
   description:
-    "Read a workflow in this space, its board (by its name or id; without one, the space's " +
-    "first): its own fields, and its columns in order, with their cards, each with its id, " +
-    "title, owner, labels, due date, fields and a line of its description, and which columns " +
-    "start work when a card enters them. A finished column has its latest on top. Read it before " +
-    "you change it. With card, that card alone: all it says, and the cards it points to or that point to it." +
-    ELSEWHERE,
+    "Read a workflow in this space (its first, unless you name one): its own fields; its " +
+    "columns in order, with their cards, each with its id, title, owner, labels, due date, " +
+    "fields and a line of its description; and which columns start work when a card enters " +
+    "them. A finished column has its latest on top. Read it before you change it. With card, " +
+    "that card alone: all it says, the cards it points to and those that point to it.",
   run: async ({ workflow: typed, card, latest = LATEST, in: there }: {
     in?: In;
     /** Its name or id. */
     workflow?: string;
     /**
-     * How many of the latest cards of a finished column: 50, unless given.
+     * How many of a finished column's latest: 50, unless given.
      * @integer
      * @minimum 1
      */
     latest?: number;
-    /** One card, by its id or title, whole: nothing else of the workflow. */
+    /** Its id or title. */
     card?: string;
   }, ctx) => {
     const where = await workIn(ctx, there, "read");
@@ -102,14 +100,14 @@ export default tool({
     const [{ cards, older }, uses, [seen]] = await Promise.all([
       cardsOn(ctx, space, workflow, latest),
       usesOf(ctx, workflow),
-      seenSaid(ctx, space, [workflow.in]),
+      seenSaid(ctx, space, [workflow.in], [workflow]),
     ]);
     const [people, pointing, whose] = await Promise.all([
       peopleIn(ctx, space, [...new Set(cards.flatMap((c) => c.in))]),
       onWorkflow(workflow).some((f) => f.type === "card")
         ? ctx.db.collection("card").query<Pointing>("pointing", { cards: cards.map((c) => c._id) })
         : {} as Pointing,
-      seenSaid(ctx, space, cards.map((c) => c.own)),
+      seenSaid(ctx, space, cards.map((c) => c.own), [workflow]),
     ]);
     const more = new Map(
       cards.map((c, i) => [c._id, { to: pointing[c._id], whose: whose[i] }]),
@@ -167,7 +165,7 @@ async function whole(
     linksOn(ctx, card),
     peopleIn(ctx, space, card.in),
     namesFor(ctx, card.assignee?.startsWith("person:") ? [card.assignee] : []),
-    seenSaid(ctx, space, [card.own]),
+    seenSaid(ctx, space, [card.own], [workflow]),
   ]);
   const line = cardLine(
     card,

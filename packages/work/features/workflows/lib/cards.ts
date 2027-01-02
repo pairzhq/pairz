@@ -18,7 +18,7 @@ type Asked = Pick<Workflow, "_id" | "columns">;
 
 /**
  * What to find for a workflow's cards: those `seen` where they're asked for (a space's,
- * `listedAt`; none given, all the reader sees), with the latest `latest` of each finished column.
+ * `seenIn`; none given, all the reader sees), with the latest `latest` of each finished column.
  */
 export function cardReads(
   workflow: Asked,

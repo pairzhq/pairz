@@ -100,7 +100,7 @@ export function KnownAgents(
                 {a.name} <span className="agent-handle">@{a.id}</span>
                 {a.agent.from
                   ? <span className="agent-known-from">{say("oneOfApps")}</span>
-                  : <SeenTag ctx={ctx} value={a.agent.in ?? []} />}
+                  : <SeenTag value={a.agent.in ?? []} />}
               </span>
               {a.agent.description
                 ? <span className="agent-known-what">{sayText(a.agent.description)}</span>

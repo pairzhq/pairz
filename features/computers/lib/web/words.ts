@@ -111,7 +111,6 @@ export const say = defineWords("computers", {
   terminal: "Terminal",
   online: "Online",
   offline: "Offline",
-  seenAt: "last seen {time}",
 
   // Lists, and a computer shared with others' agents
   listPair: "{first} and {second}",

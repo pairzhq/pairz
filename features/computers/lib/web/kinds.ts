@@ -22,7 +22,7 @@
  *   drawn under it, in Environments (item: contract.ts's `EnvChanged`).
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { IconName } from "../../../../hosts/web/mod.ts";
+import { addedOf, type IconName } from "../../../../hosts/web/mod.ts";
 
 export type ComputerKind = {
   /** What one is called: "Cloud computer". */
@@ -83,11 +83,7 @@ export function queryOf(name: string): [string, string] | undefined {
 
 /** The kinds given, lowest `order` first (by key when they tie), leaving out those taken away or incomplete. */
 export function kindsOf(given: unknown): Kind[] {
-  return Object.entries((given ?? {}) as Record<string, ComputerKind | null>)
-    .flatMap(([key, kind]) =>
-      kind?.view && kind.title && kind.mine && queryOf(kind.mine) ? [{ ...kind, key }] : []
-    )
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
+  return addedOf<ComputerKind>(given).filter((k) => k.title && k.mine && queryOf(k.mine));
 }
 
 /** Each computer of a kind, by its id: from each kind's records (undefined while they load). */
@@ -144,13 +140,5 @@ export type JobServed = {
   folder?: string;
 };
 
-export function jobActionsOf(given: unknown): (JobAction & { key: string })[] {
-  return Object.entries((given ?? {}) as Record<string, JobAction | null>)
-    .flatMap(([key, action]) => action?.view ? [{ ...action, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
-}
-
 /** An `envActions` resource: a View drawn under a space's environment. */
 export type EnvAction = { view: string; order?: number };
-
-export const envActionsOf: (given: unknown) => (EnvAction & { key: string })[] = jobActionsOf;

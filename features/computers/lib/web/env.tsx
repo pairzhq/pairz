@@ -15,6 +15,7 @@
 import { type ReactNode, useId, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Button,
   Card,
   Checkbox,
@@ -32,26 +33,22 @@ import {
   Textarea,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { ALL, only, type Reached, type Seen } from "../../../spaces/contract.ts";
+import { ALL, isPersonal, only, type Reached, type Seen, tabOf } from "../../../spaces/contract.ts";
 import { SeenBy, SeenPick, SeenTag } from "../../../spaces/contract.web.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import type { EnvChanged } from "../../contract.ts";
 import { nameProblem, oneLine, typedName } from "./environment.ts";
-import { type EnvAction, envActionsOf } from "./kinds.ts";
+import type { EnvAction } from "./kinds.ts";
 import STYLE from "./style.css.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 export const envSpaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  // The space picked on the org's page, when one is: its own, as on its page.
-  const { space: picked, in: at, mode } = ctx.hints;
-  const place = typeof picked === "string"
-    ? picked
-    : item._id ?? (typeof at === "string" ? at : "");
+  const { from: place } = tabOf(item, ctx);
   const vars = ctx.db.collection("envVar").query<EnvVar[]>("here", { in: place }).value;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
   const org = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  const compact = mode === "panel";
+  const compact = ctx.hints.mode === "panel";
   const style = <style href="computers-web" precedence="pairz">{STYLE}</style>;
   if (vars === undefined || spaces === undefined || org === undefined) {
     return (
@@ -74,7 +71,7 @@ export const envSpaceView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         vars={vars}
         manages={managing(spaces, org.all)}
         compact={compact}
-        actions={space ? envActionsOf(ctx.resources.envActions) : []}
+        actions={space ? addedOf<EnvAction>(ctx.resources.envActions) : []}
       />
     </>
   );
@@ -250,21 +247,18 @@ function WhoHas(
     here: string;
   },
 ): ReactNode {
-  if (only(v.in)?.startsWith("personal:")) return null;
-  return only(v.in) === here && !manages.of(v.in)
-    ? <SeenTag ctx={ctx} value={v.in} here={here} />
-    : (
-      <SeenBy
-        ctx={ctx}
-        on="envVar"
-        id={v._id}
-        name={v.name}
-        value={v.in}
-        guests={false}
-        about={() =>
-          Promise.resolve("its value, which anything that runs in those spaces can read")}
-      />
-    );
+  if (v.in.every(isPersonal)) return null;
+  return only(v.in) === here && !manages.of(v.in) ? <SeenTag value={v.in} here={here} /> : (
+    <SeenBy
+      ctx={ctx}
+      on="envVar"
+      id={v._id}
+      name={v.name}
+      value={v.in}
+      guests={false}
+      about={() => Promise.resolve("its value, which anything that runs in those spaces can read")}
+    />
+  );
 }
 
 function EnvRow(

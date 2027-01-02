@@ -36,7 +36,7 @@ import {
   openPalette,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../spaces/contract.ts";
+import { nameOf as personName, placeName, type Reached } from "../../../spaces/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { AddChoices, AddDialog, type AddStep } from "./add.tsx";
@@ -44,7 +44,6 @@ import type { Kind } from "./kinds.ts";
 import { ComputerMark } from "./mark.tsx";
 import { moveStep, pickStep, renameStep } from "./move.ts";
 import { folderPath, nameOf } from "./names.ts";
-import { nameOf as personName } from "../../../spaces/contract.ts";
 import { SignedInNotice } from "./plan-shared.tsx";
 import { type Machine, signedPlan } from "./plan-states.ts";
 import type { PlansData } from "./plans-data.ts";
@@ -54,17 +53,18 @@ import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
-/** A space as people say it: yours is Personal. */
-const called = (space: Reached) => space.kind === "personal" ? "Personal" : space.name;
-
 /** What it means to share a computer into a shared space, said before it's done. */
 export function ShareWarning(
   { space, name, kept }: { space: Reached; name: string; kept?: boolean },
 ): ReactNode {
   return (
-    <Notice tone="warning" icon="alert" title={`${called(space)}'s members will work on ${name}`}>
+    <Notice
+      tone="warning"
+      icon="alert"
+      title={`${placeName(space)}'s members will work on ${name}`}
+    >
       {say(kept ? "shareKeptWarning" : "shareOwnWarning", {
-        space: called(space),
+        space: placeName(space),
         computer: name,
       })}
     </Notice>
@@ -204,7 +204,7 @@ export function Desks(
         ? (
           <ul
             className="desks-list"
-            aria-label={here ? `${called(here)}'s computers` : say("computersTab")}
+            aria-label={here ? `${placeName(here)}'s computers` : say("computersTab")}
           >
             {desks.flatMap((d) => {
               const space = here ?? spaces.find((s) => s._id === d.in);
@@ -380,7 +380,7 @@ function Adding(
       call={call}
       computers={mine}
       space={to._id}
-      where={called(to)}
+      where={placeName(to)}
       {...(to.kind === "personal" ? {} : { notice: <ShareWarning space={to} name="it" /> })}
       kinds={kinds}
       kindOf={kindOf}
@@ -583,7 +583,7 @@ function DeskCard(
       ? [
         "separator" as const,
         {
-          label: `Take it out of ${called(space)}`,
+          label: `Take it out of ${placeName(space)}`,
           icon: "close" as const,
           tone: "destructive" as const,
           onSelect: remove,
@@ -750,7 +750,7 @@ function RemoveDialog(
       open={!!desk}
       onClose={close}
       size="sm"
-      title={`Take ${name} out of ${called(space)}?`}
+      title={`Take ${name} out of ${placeName(space)}?`}
       footer={
         <>
           <Button onClick={close}>Cancel</Button>

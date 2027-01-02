@@ -28,7 +28,7 @@ import {
   Title,
   useOutputs,
 } from "pairz/web";
-import { ALL, only } from "pairz/features/spaces/contract";
+import { ALL, mayIn, only, type Place, placeName } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";
@@ -42,16 +42,7 @@ import {
 import { BoardView } from "./board-view.tsx";
 import { type ColumnItem, columnItems } from "./column.tsx";
 import { Glyph } from "./glyphs.tsx";
-import {
-  type Loaded,
-  type Place,
-  placeName,
-  placeOn,
-  placesOf,
-  rightsOn,
-  workflowData,
-  writes,
-} from "./load.ts";
+import { type Loaded, placeOn, placeSaid, placesOf, rightsOn, workflowData } from "./load.ts";
 import { SetupView } from "./setup.tsx";
 import STYLE from "./style.css.ts";
 import { whoseOn } from "./whose.tsx";
@@ -61,16 +52,29 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
 const style = <style href="workflows-web" precedence="pairz">{STYLE}</style>;
 
+/** A workflow as it's seen from where it's looked at: `undefined` as it loads; `null`, it isn't there. */
+function seenAt(item: { _id?: string }, ctx: ViewContext<ReactNode>, opened?: string) {
+  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
+  const places = placesOf(ctx);
+  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
+  const data = workflowData(ctx, workflow, place, { opened });
+  if (workflow === undefined || !places) return undefined;
+  return workflow && {
+    ...{ ctx, workflow, data, place, places, opened },
+    columnItems: columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place),
+  };
+}
+
+/** Elsewhere, other cards: nothing chosen there stays. */
+const keyOf = ({ workflow, place }: { workflow: Workflow; place: string }) =>
+  `${workflow._id} ${place}`;
+
 export const workflowPageView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const id = item._id ?? "";
-  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: id }).value;
-  const places = placesOf(ctx);
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
-  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
-  const data = workflowData(ctx, workflow, place, { opened: query.card });
+  const seen = seenAt(item, ctx, query.card);
   // Those a card field may be kept to, where that's set.
   const others = query.setup === undefined
     ? []
@@ -78,8 +82,8 @@ export const workflowPageView = (
       { archived: { $exists: false } },
       { projection: { name: 1 }, sort: { name: 1 } },
     ).value;
-  if (workflow === undefined || !places || !others) return <Loading page />;
-  if (!workflow) {
+  if (seen === undefined || !others) return <Loading page />;
+  if (!seen) {
     return (
       <div className="board-missing">
         {style}
@@ -98,20 +102,7 @@ export const workflowPageView = (
   return (
     <>
       {style}
-      <WorkflowScreen
-        // Elsewhere, other cards: nothing chosen there stays.
-        key={`${workflow._id} ${place}`}
-        ctx={ctx}
-        workflow={workflow}
-        data={data}
-        place={place}
-        places={places}
-        mode="page"
-        opened={query.card}
-        setup={query.setup}
-        others={others}
-        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
-      />
+      <WorkflowScreen key={keyOf(seen)} {...seen} mode="page" setup={query.setup} others={others} />
     </>
   );
 };
@@ -120,25 +111,15 @@ export const workflowInlineView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
-  const places = placesOf(ctx);
-  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
-  const data = workflowData(ctx, workflow, place);
-  const mode = ctx.hints.mode === "panel" ? "panel" : "inline";
-  if (workflow === undefined || !places) return <Loading />;
-  if (!workflow) return null;
-  return (
+  const seen = seenAt(item, ctx);
+  if (seen === undefined) return <Loading />;
+  return seen && (
     <>
       {style}
       <WorkflowScreen
-        key={`${workflow._id} ${place}`}
-        ctx={ctx}
-        workflow={workflow}
-        data={data}
-        place={place}
-        places={places}
-        mode={mode}
-        columnItems={columnItems(ctx.resources.workflowColumnItems, workflow, ctx, place)}
+        key={keyOf(seen)}
+        {...seen}
+        mode={ctx.hints.mode === "panel" ? "panel" : "inline"}
       />
     </>
   );
@@ -210,11 +191,11 @@ function WorkflowScreen(
   ) as { values: (Loaded | undefined)[] };
   const data = more?.cards ? more : first;
   const at = places.find((p) => p._id === place);
-  const where = placeName(at, place);
+  const where = placeSaid(at, place);
   // Who may set it up, the same for every space that sees it; and who adds cards, here.
   const setUp = rightsOn(data.rights, workflow.in).whole;
   const whose = whoseOn(workflow, places, data.rights);
-  const can = place === ALL ? whose.all || whose.spaces.length > 0 : writes(at);
+  const can = place === ALL ? whose.all || whose.spaces.length > 0 : mayIn(at, "write");
   const menu = workflowMenu({
     workflow,
     can: setUp,
@@ -224,7 +205,7 @@ function WorkflowScreen(
     onDescribe: () => setDescribing(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
-    ...(mode !== "page" && place !== ALL && writes(at)
+    ...(mode !== "page" && place !== ALL && mayIn(at, "write")
       ? { onNewWorkflow: () => setMaking(true) }
       : {}),
     call: <R,>(action: string, input?: unknown) =>
@@ -272,10 +253,11 @@ function WorkflowScreen(
         pointing={data.pointing}
         whose={whose}
         people={data.people}
-        spaces={places.filter((p) => p.kind !== "personal").map((p) => ({
+        spaces={data.told ?? places.filter((p) => p.kind !== "personal").map((p) => ({
           _id: p._id,
           name: placeName(p),
         }))}
+        told={data.told}
         team={data.team}
         names={data.names}
         me={me}
@@ -425,6 +407,7 @@ function WorkflowScreen(
             workflows={others}
             place={place}
             places={places}
+            told={data.told}
             can={setUp}
             items={columnItems}
             counts={Object.fromEntries(workflow.columns.map((c) => [

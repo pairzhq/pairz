@@ -14,6 +14,7 @@
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Button,
   EmptyState,
   go,
@@ -53,7 +54,7 @@ export const accountsView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode
     );
   }
   // Other front ends' sections, first (`accountSections`), as the address asks.
-  const given = sectionsOf(ctx.resources.accountSections);
+  const given = addedOf<AccountSection>(ctx.resources.accountSections);
   const sections = given.map((section) => (
     <Fragment key={section.key}>
       {ctx.show(section.view, {}, { query, mode: density })}
@@ -81,12 +82,6 @@ export const accountsView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode
     </Page>
   );
 };
-
-/** The sections an `accountSections` resource adds, lowest `order` first (by key when they tie). */
-export const sectionsOf = (given: unknown): (AccountSection & { key: string })[] =>
-  Object.entries((given ?? {}) as Record<string, AccountSection | null>)
-    .flatMap(([key, section]) => section?.view ? [{ ...section, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
 
 function AccountsBody(
   { providers, titles, accounts, query, call, sections, heading }: {

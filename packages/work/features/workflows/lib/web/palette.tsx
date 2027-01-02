@@ -11,12 +11,12 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
-import { ALL, only } from "pairz/features/spaces/contract";
+import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
+import { ALL, mayIn, only, placeName } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { placeName, placeOn, placesOf, rightsOn, rightsTo, writes } from "./load.ts";
+import { placeOn, placeSaid, placesOf, rightsOn, rightsTo } from "./load.ts";
 import { startsAs, type Whose, whoseOn } from "./whose.tsx";
 import { say } from "./words.ts";
 
@@ -120,27 +120,21 @@ const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep 
 });
 
 /** Deleting a workflow, once they've read that its cards go too. */
-const deleteStep = (workflow: Workflow, place: string, call: Call): PaletteStep => ({
-  title: `Delete ${workflow.name}?`,
-  confirm: true,
-  note: "Its cards go with it, for everyone who sees it. It can't be brought back.",
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "workflow:delete",
-        label: `Delete ${workflow.name}`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("workflow.delete", { workflow: workflow._id });
-          go(workflowsTab(place));
-        },
+const deleteStep = (workflow: Workflow, place: string, call: Call) =>
+  confirmStep({
+    key: "workflow:delete",
+    title: `Delete ${workflow.name}?`,
+    note: "Its cards go with it, for everyone who sees it. It can't be brought back.",
+    yes: {
+      label: `Delete ${workflow.name}`,
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("workflow.delete", { workflow: workflow._id });
+        go(workflowsTab(place));
       },
-      { key: "workflow:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 export const workflowsPaletteView = (
   _: unknown,
@@ -160,7 +154,7 @@ export const workflowsPaletteView = (
   const groups: PaletteGroup[] = [];
   const space = open ? placeOn(open, here) : here;
   const place = places.find((p) => p._id === space);
-  const can = writes(place);
+  const can = mayIn(place, "write");
   if (open) {
     const items: PaletteItem[] = [];
     const whose = whoseOn(open, places, rights);
@@ -176,7 +170,7 @@ export const workflowsPaletteView = (
     }
     items.push({
       key: "workflow:space",
-      label: `${space === ALL ? "The org" : placeName(place)}'s workflows`,
+      label: `${space === ALL ? "The org" : placeSaid(place)}'s workflows`,
       leading: mark,
       href: workflowsTab(space!),
     });
@@ -215,7 +209,7 @@ export const workflowsPaletteView = (
         label: w.name,
         leading: mark,
         description: only(w.in)
-          ? placeName(places.find((p) => p._id === only(w.in)))
+          ? placeSaid(places.find((p) => p._id === only(w.in)))
           : w.in.includes(ALL)
           ? "All spaces"
           : places.filter((p) => w.in.includes(p._id)).map((p) => placeName(p)).join(", "),
@@ -232,9 +226,9 @@ export const workflowsPaletteView = (
         key: "workflow:new",
         label: "New workflow…",
         leading: mark,
-        description: placeName(place),
+        description: placeSaid(place),
         keywords: ["workflow", "board", "kanban", "project"],
-        step: newWorkflowStep(space, placeName(place), ctx.call),
+        step: newWorkflowStep(space, placeSaid(place), ctx.call),
       }],
     });
   }
