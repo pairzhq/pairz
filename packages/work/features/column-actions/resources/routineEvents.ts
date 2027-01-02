@@ -1,4 +1,5 @@
 import type { RoutineEvent } from "pairz/features/routines/contract";
+import type { Card } from "../../workflows/contract.ts";
 import { gone } from "../lib/gone.ts";
 
 // What a card does that may start a routine (routines' `routineEvents`), for the spaces it's for:
@@ -6,11 +7,11 @@ import { gone } from "../lib/gone.ts";
 // column's there.
 export default {
   "card.created": { title: "A card is added", space: "doc.own", gone },
-  // Coming to say who watches it isn't a card's change: it's its workflow's, in every card at once.
   "card.updated": {
     title: "A card changes",
-    space: "doc.own",
-    where: { changed: { $elemMatch: { $ne: "in" } } },
+    // Saying who sees every card of its workflow isn't a change of the card's: it starts nothing.
+    space: ({ doc, changed }) =>
+      (changed as string[]).every((field) => field === "in") ? [] : (doc as Card).own,
     gone,
   },
 } satisfies Record<string, RoutineEvent>;

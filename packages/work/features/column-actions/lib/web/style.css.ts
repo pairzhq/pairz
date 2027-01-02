@@ -1,6 +1,6 @@
 // style.css's text, generated from it: edit style.css.
-export default `.column-actions { display: grid; justify-items: start; gap: 6px; }
-.column-actions > .pairz-button { margin-left: -8px; }
+export default `.column-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.column-actions-list + .pairz-button { margin-left: -8px; }
 .column-actions-none { margin: 0; color: var(--muted-foreground); font-size: 13.5px;
   line-height: 1.5; }
 .column-actions-list { display: grid; gap: 10px; width: 100%; margin: 0; padding: 0; list-style: none; }

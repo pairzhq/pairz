@@ -10,6 +10,7 @@ import { covers } from "../lib/places.ts";
 
 export default defineAction({
   description: "Has a routine run in other spaces (spaces' seen.set calls it)",
+  atomic: true,
   run: async (ctx, { id, in: list }: {
     /** @minLength 1 */
     id: string;

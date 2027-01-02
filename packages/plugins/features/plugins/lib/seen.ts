@@ -7,7 +7,7 @@ import type { Context } from "pairz";
 import { ALL, either, GUESTS, OUT, type Seen, tidy } from "pairz/features/spaces/contract";
 import type { Install } from "../contract.ts";
 import type { PartKind } from "./kinds/kind.ts";
-import { allHave, forget, hashOf, put } from "./record.ts";
+import { allHave, forget, hashOf, installsIn, put } from "./record.ts";
 import { recorded } from "./settle.ts";
 
 /** A list, guests aside. */
@@ -31,6 +31,16 @@ const listOf = async (ctx: Context, kind: PartKind, id: string): Promise<Seen | 
   kind.seen
     ? await kind.seen(ctx, id)
     : (await ctx.as().db.collection<{ in: Seen }>(kind.of!).findOne({ _id: id }))?.in;
+
+/** The other installs that use a part: one that was there as they came, or an agent of the app's. */
+export const usersOf = async (
+  ctx: Context,
+  { kind }: PartKind,
+  id: string,
+  self?: string,
+): Promise<Install[]> =>
+  (await installsIn(ctx.as(), { _id: { $ne: self } }))
+    .filter((one) => Object.values(one.parts[kind] ?? {}).includes(id));
 
 /** A part's list, changed as the one it was made for does. */
 export async function follow(ctx: Context, kind: PartKind, id: string, was: Seen, now: Seen) {
@@ -58,7 +68,9 @@ export async function show(ctx: Context, record: Install, now: Seen): Promise<vo
       const its = await listOf(ctx, kind, id);
       if (its && !allHave(now, its)) forget(record, kind.kind, key);
     } else {
-      const over = (list: Seen) => found ? either(found, list) : list;
+      // For who else uses it, and who had it before, as ever.
+      const others = (await usersOf(ctx, kind, id, record._id)).map((one) => one.in);
+      const over = (list: Seen) => [...others, ...(found ? [found] : [])].reduce(either, list);
       await follow(ctx, kind, id, over(was), over(now));
     }
   }

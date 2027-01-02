@@ -209,9 +209,9 @@ for (const [store, make] of Object.entries(stores)) {
           elsewhere.parts.agents!.reader,
         ].sort(),
       );
-      assertEquals(await here(rt, space), ["assistant", parts.agents!.checker]);
+      assertEquals(await here(rt, space), ["assistant", parts.agents!.checker, "helper"]);
       assertEquals((await everything(rt, "routine")).flatMap((r) => r.in), [other]);
-      assertEquals((await everything(rt, "skill")).map((s) => s.in), [other]);
+      assertEquals((await everything(rt, "skill")).flatMap((s) => s.in), [other]);
       assertEquals((await one(rt, "card", kept))!.workflow, workflow, "the cards stay");
       assertEquals((await get(rt, space)).state, "offered");
       assertEquals((await get(rt, other)).state, "installed");

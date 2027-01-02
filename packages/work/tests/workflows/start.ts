@@ -267,7 +267,6 @@ export async function org(
       member("*", `person:${id}`, role),
       ...Object.entries(spaces).map(([space, r]) => member(space, `person:${id}`, r)),
     ]),
-    ...["alpha", "beta", "mgmt"].map((space) => member(space, "agent:north", "editor")),
   ]);
   const as = (actor: Actor | string) => ({
     actor: typeof actor === "string" ? person(actor) : actor,

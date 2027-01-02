@@ -13,8 +13,6 @@ export default {
   "workflows.workingOnWorkflow": "Trabalhando em um fluxo de trabalho…",
 
   "workflows.fields": "Campos",
-  "workflows.fieldsMenu": "Campos…",
-  "workflows.fieldsOf": "Os campos de {workflow}",
   "workflows.fieldsAbout":
     "O que cada cartão daqui diz, além do título, do dono, das etiquetas e do prazo. " +
     "Os dois primeiros que o cartão tiver aparecem no quadro.",
@@ -29,6 +27,13 @@ export default {
   "workflows.choice": "Escolha",
   "workflows.checkbox": "Caixa de seleção",
   "workflows.link": "Link",
+  "workflows.card": "Cartão",
+  "workflows.cards": "Cartões",
+  "workflows.cardsOf": "De qual fluxo de trabalho são os cartões que ele cita",
+  "workflows.cardsOfAny": "Cartões de qualquer fluxo de trabalho",
+  "workflows.unseenWorkflow": "Um fluxo de trabalho que você não pode ver",
+  "workflows.fieldMany": "Vários cartões",
+  "workflows.noFields": "Nenhum.",
   "workflows.fieldRequired": "Obrigatório para o cartão sair de {column}",
   "workflows.fieldRequiredFirst": "Obrigatório para o cartão sair da primeira coluna",
   "workflows.options": "As opções dele",
@@ -49,17 +54,70 @@ export default {
   "workflows.cancel": "Cancelar",
   "workflows.close": "Fechar",
 
-  "workflows.stageMenu": "Etapa: {stage}…",
-  "workflows.stageOf": "O que {column} representa",
-  "workflows.stageAbout":
-    "O nome é seu. A etapa diz aos fluxos de trabalho e aos agentes o que são os cartões daqui: eles " +
-    "veem o que está em andamento ou bloqueado sem abrir o fluxo de trabalho.",
+  "workflows.board": "Quadro",
+  "workflows.setup": "Configuração",
+  "workflows.setupRead": "Você pode ler isto, mas só quem edita no espaço dele configura.",
+  "workflows.setupOthers":
+    "Vários espaços veem este fluxo de trabalho, então só quem pode mudar as coisas em cada um " +
+    "deles o configura.",
+  "workflows.setupColumns": "Colunas",
+  "workflows.setupColumnsAbout":
+    "Em ordem, cada uma com a etapa em que estão os cartões dela, seja qual for o nome: por ela os " +
+    "agentes veem o que está em andamento ou bloqueado. As mesmas para todo espaço que vê este " +
+    "fluxo de trabalho.",
+  "workflows.columnName": "O nome da coluna",
+  "workflows.rename": "Renomear",
+  "workflows.setupSeen": "Visto por",
+  "workflows.setupSeenAbout":
+    "Os espaços que usam este fluxo de trabalho, cada um com os cartões dele. O que você tirar " +
+    "deixa de vê-lo; os cartões dele ficam como estão e voltam a aparecer se você o puser de volta.",
+  "workflows.watch": "Quem vê todos os cartões",
+  "workflows.watchAbout":
+    "Os espaços que veem todos os cartões daqui, seja de qual espaço eles forem.",
+  "workflows.watchNone": "Nenhum espaço",
+  "workflows.watching": {
+    one: "Em andamento: um cartão até agora.",
+    other: "Em andamento: {count} cartões até agora.",
+  },
+  "workflows.moreSpaces": {
+    one: "um que você não pode ver",
+    other: "{count} que você não pode ver",
+  },
+  "workflows.setupDelete": "Excluir",
+  "workflows.setupDeleteAbout":
+    "Com todos os cartões dele, para todos que o veem. Não dá para trazê-lo de volta.",
+  "workflows.setupDeleteButton": "Excluir o fluxo de trabalho…",
+
+  "workflows.stageOf": "A etapa de {column}",
   "workflows.stageBacklog": "Backlog",
   "workflows.stageTodo": "A fazer",
   "workflows.stageDoing": "Em andamento",
   "workflows.stageBlocked": "Bloqueado",
   "workflows.stageReview": "Em revisão",
   "workflows.stageDone": "Concluído",
+
+  "workflows.whose": "Para",
+  "workflows.whoseAll": "Todos os espaços daqui",
+  "workflows.whoseNone": "Qual espaço?",
+  "workflows.whoseFirst": "Diga para qual espaço ele é.",
+  "workflows.seenBy": "Visto por",
+  "workflows.space": "Espaço",
+  "workflows.spaces": "Espaços",
+  "workflows.findSpace": "Achar um espaço",
+  "workflows.ownerLeft":
+    "{name} não está em nenhum dos espaços para os quais este cartão é agora, então ele ficou sem dono.",
+
+  "workflows.findCard": "Achar um cartão",
+  "workflows.findCardFor": "Um cartão para {name}",
+  "workflows.foundNone": "Nenhum cartão tem isso no título.",
+  "workflows.noCards": "Ainda não há outros cartões.",
+  "workflows.unseenCard": "Um cartão que você não pode ver",
+  "workflows.unseenCards": {
+    one: "Um cartão que você não pode ver",
+    other: "{count} cartões que você não pode ver",
+  },
+  "workflows.linkedFrom": "Citado em",
+  "workflows.asTheir": "em {field}",
 
   "workflows.showOlder": "Mostrar mais antigos",
 
@@ -79,11 +137,7 @@ export default {
 
   "columnActions.title": "Quando um cartão entra",
   "columnActions.count": { one: "uma ação", other: "{count} ações" },
-  "columnActions.about":
-    "O que acontece quando um cartão é adicionado a esta coluna ou movido para ela, " +
-    "não importa por quem.",
-  "columnActions.none": "Nada ainda.",
-  "columnActions.noneYours": "Nada. Quem pode mudar este fluxo de trabalho configura.",
+  "columnActions.none": "Não inicia nada.",
   "columnActions.add": "Adicionar uma ação",
   "columnActions.another": "Adicionar outra",
   "columnActions.asks": "Pede a {agent}: {text}",
@@ -109,6 +163,8 @@ export default {
   "columnActions.runNow": "Rodar agora",
   "columnActions.card": "Sobre qual cartão",
   "columnActions.noCards": "Não há cartão neste fluxo de trabalho para ela rodar.",
+  "columnActions.findCard": "Achar um cartão",
+  "columnActions.noneFound": "Nenhum cartão tem isso",
   "columnActions.cardIn": "{title} ({column})",
   "columnActions.started": "Começou.",
   "columnActions.openChat": "Abrir a conversa dele",

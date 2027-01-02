@@ -20,8 +20,8 @@ import type { Its, KindName, Part, PartKind, Place } from "./kinds/kind.ts";
 import { keyFrom } from "./ids.ts";
 import { filled, type Names, NONE } from "./names.ts";
 import type { Plugin } from "./plugin.ts";
-import { follow } from "./seen.ts";
-import { forget, hashOf, installsIn, plain, put, save } from "./record.ts";
+import { follow, usersOf } from "./seen.ts";
+import { forget, hashOf, plain, put, save } from "./record.ts";
 
 /** What people and Actions call a part: `agents/checker`. */
 export const nameOf = (kind: KindName, key: string): string => `${kind}/${key}`;
@@ -232,25 +232,26 @@ export async function changedSince(
 
 /**
  * Takes a part away, if it's the plugin's to take: not one that was there
- * before it. One that other plugins found there and use is from now on the
- * first one's, to go when it does, and only for who uses it still.
+ * before it. One that other plugins found there and use is theirs from now
+ * on, for the spaces that have them, to go with the last of them.
  */
 export async function takeAway(ctx: Context, kind: PartKind, key: string, record: Install) {
   const { kind: name } = kind;
   const found = record.found[name]?.[key];
   if (found === true || kind.lasting || !kind.remove) return;
   const id = record.parts[name]![key];
-  const users = (await installsIn(ctx.as(), { _id: { $ne: record._id } }))
-    .filter((one) => Object.values(one.parts[name] ?? {}).includes(id));
+  const users = await usersOf(ctx, kind, id, record._id);
   if (!users.length) {
     if (await kind.read(ctx, id, record.in) !== undefined) await kind.remove(ctx, id, found);
     return;
   }
-  const [heir] = users;
-  const [theirs] = Object.entries(heir.parts[name]!).find(([, one]) => one === id)!;
-  if (found) put(heir.found, name, theirs, found);
-  else delete heir.found[name]?.[theirs];
-  await save(ctx.as(), heir);
-  const now = users.map((one) => one.in).reduce(either, found ?? heir.in);
+  for (const user of users) {
+    const [theirs] = Object.entries(user.parts[name]!).find(([, one]) => one === id)!;
+    if (user.found[name]?.[theirs] !== true) continue;
+    if (found) put(user.found, name, theirs, found);
+    else delete user.found[name]![theirs];
+    await save(ctx.as(), user);
+  }
+  const now = users.map((one) => one.in).reduce(either, found ?? users[0].in);
   await follow(ctx, kind, id, either(now, record.in), now);
 }

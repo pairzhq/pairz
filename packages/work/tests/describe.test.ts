@@ -12,10 +12,26 @@ import { columnActions, documents, workflows } from "../mod.ts";
 test("describe: workflows' collections, Actions and tools; listable", async () => {
   const b = await describe(workflows);
   assertEquals(b.requires, ["chat", "spaces"]);
-  assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["card", true], ["workflow", true]]);
-  // An upgrade is a deploy's, and what says a document the other way, other features': nobody calls
-  // them.
-  const own = ["board.upgradeStages", "workflow.renamed"];
+  assertEquals(b.keeps.map((c) => [c.name, c.shared]), [["card", true], ["cardLink", false], [
+    "workflow",
+    true,
+  ]]);
+  // An upgrade is a deploy's, and the rest are other features' and workflows' own: nobody calls them.
+  const own = [
+    "board.upgradeStages",
+    "card.follow",
+    "card.gone",
+    "card.link",
+    "card.linked",
+    "card.place",
+    "card.seen",
+    "workflow.renamed",
+    "workflow.seen",
+  ];
+  assertEquals(
+    b.actions.filter((a) => a.callers?.person !== "yes").map((a) => a.name).sort(),
+    own,
+  );
   for (const a of b.actions.filter((a) => !own.includes(a.name))) {
     assertEquals(
       [

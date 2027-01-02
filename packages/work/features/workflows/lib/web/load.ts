@@ -13,14 +13,15 @@ import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import {
   ALL,
+  type Everyone,
   listedAt,
   namesIn,
   only,
   type Seen,
   sees,
-  spacesOn,
 } from "pairz/features/spaces/contract";
 import type { Card, Pointing, Workflow } from "../../contract.ts";
+import { among } from "../among.ts";
 import { cardReads, type Cards, cardsRead } from "../cards.ts";
 import { onWorkflow } from "../workflow-fields.ts";
 import { type Names, peopleOf, type Someone, type Team } from "./shown.ts";
@@ -122,20 +123,17 @@ export function workflowData(
     ? [...on.cards, one]
     : on.cards;
   const rights = rightsTo(ctx, [workflow.in, ...(cards ?? []).flatMap((c) => [c.in, c.own])]);
-  // Those a card here may go to: who's in a space that sees it.
+  // Those a card here may go to: who's in a space that sees it, or sees the workflow.
   const lists = [place === ALL ? workflow.in : [place], ...(cards ?? []).map((c) => c.in)];
-  const all = lists.some((list) => list.includes(ALL));
-  const spaces = [...new Set(lists.flatMap(spacesOn)), ...(all ? [ALL] : [])].sort();
-  const members = ctx.db.collection<Member>("member").find(
-    // Everyone in the org, and every space's agents, where all spaces see one.
-    all
-      ? { $or: [{ space: { $in: spaces } }, { member: { $regex: "^agent:" } }] }
-      : { space: spaces.length === 1 ? spaces[0] : { $in: spaces } },
-  ).value;
+  const each = [...new Set(lists.map((list) => only(list)))];
+  const members = ctx.db.collection("member").query<Everyone>(
+    "who",
+    each.length === 1 && each[0] ? { in: each[0] } : {},
+  ).value?.people.filter((someone) => lists.some((list) => among(list, someone)));
   const held = (cards ?? []).flatMap((c) => c.assignee ? [c.assignee] : []);
   const agents = members
-    ? [...new Set([...members.map((m) => m.member), ...held])]
-      .filter((k) => k.startsWith("agent:")).map((k) => k.slice(6)).sort()
+    ? [...new Set([...members.map((m) => m.key), ...held])]
+      .filter((k) => k.startsWith("agent:")).map((k) => k.slice("agent:".length)).sort()
     : undefined;
   const team = agents
     ? ctx.db.collection("thread").query<Team>("agents", { in: place, names: agents }).value
@@ -143,7 +141,7 @@ export function workflowData(
   const names = namesIn(
     ctx,
     [
-      ...(members ?? []).map((m) => m.member),
+      ...(members ?? []).map((m) => m.key),
       ...held,
       ...(cards ?? []).flatMap((c) => [c.by, c.updatedBy]),
     ].filter((k): k is string => !!k?.startsWith("person:")),
@@ -164,5 +162,3 @@ export function workflowData(
     names,
   };
 }
-
-type Member = { space: string; member: string; role?: string };
