@@ -14,6 +14,8 @@ const PAGE = 200;
 
 export default defineAction({
   description: "Shows a document to other spaces, its history with it (spaces' seen.set calls it)",
+  // Its caller may take their own space off, and no other: `seen.set` has said so.
+  as: "documents",
   atomic: true,
   run: async (ctx, { id, in: list }: {
     /** @minLength 1 */

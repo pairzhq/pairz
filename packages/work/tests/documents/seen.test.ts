@@ -390,6 +390,22 @@ test("its history goes with it as more spaces see it, and back, however long", a
   }
 });
 
+test("who writes in one of its spaces takes it off there", async () => {
+  const { rt, ids } = await start();
+  try {
+    await rt.call("seen.set", { on: "document", id: ids.both, in: ["beta"] }, {
+      actor: person("al"),
+    });
+    const seen = async (who: string) =>
+      (await rt.call<Doc[]>("t.find", { c: "document", f: { _id: ids.both } }, {
+        actor: person(who),
+      })).map((d) => d.in);
+    assert.deepEqual([await seen("al"), await seen("dee")], [[], [["beta"]]]);
+  } finally {
+    await rt.close();
+  }
+});
+
 test("a list's latest, those that say some words, and no more than asked", async () => {
   const { rt } = await start();
   try {
