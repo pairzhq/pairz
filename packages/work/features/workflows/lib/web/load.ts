@@ -17,11 +17,11 @@ import {
   namesIn,
   only,
   type Place,
-  placeName,
   type Seen,
   seenIn,
   sees,
 } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Card, NamedSpace, Pointing, Workflow } from "../../contract.ts";
 import { among } from "../among.ts";
 import { cardReads, type Cards, cardsRead } from "../cards.ts";

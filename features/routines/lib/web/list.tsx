@@ -36,8 +36,8 @@ import { type Example, EXAMPLES, routinePath, standingOf, whenSaid, WRONG } from
 import { threadPath } from "../../../chat/contract.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { ALL, aroundOf, makesAt, placeName, tabOf } from "../../../spaces/contract.ts";
-import { SeenTag } from "../../../spaces/contract.web.ts";
+import { ALL, aroundOf, makesAt, tabOf } from "../../../spaces/contract.ts";
+import { placeName, SeenTag } from "../../../spaces/contract.web.ts";
 
 /** Now, again every half minute: what "in 3 hours" is said from. */
 export function useNow(): number {

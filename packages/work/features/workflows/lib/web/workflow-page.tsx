@@ -28,15 +28,8 @@ import {
   Title,
   useOutputs,
 } from "pairz/web";
-import {
-  ALL,
-  aroundOf,
-  makesAt,
-  mayIn,
-  only,
-  type Place,
-  placeName,
-} from "pairz/features/spaces/contract";
+import { ALL, aroundOf, makesAt, mayIn, only, type Place } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";

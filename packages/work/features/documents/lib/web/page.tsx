@@ -20,8 +20,8 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL, backTo, type Place, placeName } from "pairz/features/spaces/contract";
-import { SeenBy } from "pairz/features/spaces/web";
+import { ALL, backTo, type Place } from "pairz/features/spaces/contract";
+import { placeName, SeenBy } from "pairz/features/spaces/web";
 import {
   Badge,
   Button,

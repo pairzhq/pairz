@@ -36,7 +36,8 @@ import {
   openPalette,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { nameOf as personName, placeName, type Reached } from "../../../spaces/contract.ts";
+import { nameOf as personName, type Reached } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { AddChoices, AddDialog, type AddStep } from "./add.tsx";

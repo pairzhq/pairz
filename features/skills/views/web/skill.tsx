@@ -35,16 +35,8 @@ import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
 import { markdownish, skillPath, skillsTab, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import {
-  type Around,
-  aroundOf,
-  nameOf,
-  namesIn,
-  only,
-  ORG,
-  placeName,
-} from "../../../spaces/contract.ts";
-import { SeenBy } from "../../../spaces/contract.web.ts";
+import { type Around, aroundOf, nameOf, namesIn, only, ORG } from "../../../spaces/contract.ts";
+import { placeName, SeenBy } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Read = { skill: Shown; file: string; text?: string; missing?: true } | null;

@@ -138,16 +138,7 @@ export {
 } from "./lib/can.ts";
 export { type Beyond, within } from "./lib/audience.ts";
 export { type Clash, clashOf } from "./lib/clash.ts";
-export {
-  type Around,
-  aroundOf,
-  backTo,
-  makesAt,
-  mayIn,
-  type Place,
-  placeName,
-  tabOf,
-} from "./lib/around.ts";
+export { type Around, aroundOf, backTo, makesAt, mayIn, type Place, tabOf } from "./lib/around.ts";
 export {
   ALL,
   allSee,

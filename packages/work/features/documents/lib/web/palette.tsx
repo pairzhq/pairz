@@ -12,14 +12,8 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import {
-  ALL,
-  aroundOf,
-  backTo,
-  makesAt,
-  placeName,
-  spacesOn,
-} from "pairz/features/spaces/contract";
+import { ALL, aroundOf, backTo, makesAt, spacesOn } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
 import type { Document, Listed, Rights } from "../../contract.ts";
 import { documentPath, documentsTab, TITLE } from "../text.ts";

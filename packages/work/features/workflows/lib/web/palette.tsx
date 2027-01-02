@@ -12,7 +12,8 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
-import { ALL, aroundOf, makesAt, mayIn, only, placeName } from "pairz/features/spaces/contract";
+import { ALL, aroundOf, makesAt, mayIn, only } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";

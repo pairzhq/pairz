@@ -8,7 +8,8 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import type { PaletteGroup, PaletteItem } from "../../../../hosts/web/mod.ts";
-import { placeName, type Reached } from "../../../spaces/contract.ts";
+import { type Reached } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 import type { Desk } from "../../collections/desk.ts";
 import { moveStep } from "./move.ts";
 import { nameOf } from "./names.ts";

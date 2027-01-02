@@ -18,7 +18,8 @@ import { localZone } from "../schedule.ts";
 import { routinePath, routinesTab, whenSaid } from "./routines.ts";
 import { threadPath } from "../../../chat/contract.ts";
 import { say } from "./words.ts";
-import { ALL, aroundOf, backTo, makesAt, placeName } from "../../../spaces/contract.ts";
+import { ALL, aroundOf, backTo, makesAt } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 

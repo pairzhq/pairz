@@ -9,6 +9,7 @@
  * kind's View says so, and wakes it (at once, as its page opens: `wake`).
  * Its previews show either way: they're the app's to tell, not its.
  */
+import { placeName } from "../../../spaces/contract.web.ts";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   CodeBlock,
@@ -25,7 +26,6 @@ import type { Preview } from "../../collections/preview.ts";
 import { FilesTab } from "./files.tsx";
 import { JobsTab, useJobs } from "./jobs.tsx";
 import type { JobAction, Kind } from "./kinds.ts";
-import { placeName } from "../../../spaces/contract.ts";
 import { previewsAt } from "./previews.ts";
 import { folderPath, type Named, nameOf, workOn } from "./names.ts";
 import type { Space } from "./page.tsx";
