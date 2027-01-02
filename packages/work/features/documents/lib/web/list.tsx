@@ -419,6 +419,8 @@ function Documents(
               </p>
             </div>
           )
+          : place === ALL
+          ? null
           : (
             <p className="docs-start-hint">
               {say("editorsAdd", { space: where })}

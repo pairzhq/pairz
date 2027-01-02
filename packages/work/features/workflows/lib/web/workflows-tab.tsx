@@ -199,7 +199,7 @@ function Workflows(
     <>
       <div className="workflows-head">
         <p className="workflows-intro">
-          {say("intro", { space: where })}
+          {say("intro")}
         </p>
         {can
           ? (
@@ -351,7 +351,7 @@ function Empty(
           )
           : null}
       >
-        {say("emptyAbout")} {can ? "" : say("editorsMake", { space: where })}
+        {say("emptyAbout")} {can || space === ALL ? "" : say("editorsMake", { space: where })}
       </EmptyState>
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
       {compact ? null : (

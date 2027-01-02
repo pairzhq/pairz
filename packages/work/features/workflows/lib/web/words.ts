@@ -235,7 +235,7 @@ export const PHRASES = {
   org: "Org",
   whichWorkflow: "Which workflow",
   intro:
-    "Where the work in {space} stands: one real outcome per card, with its owner and an honest column. Agents read and keep these too.",
+    "Where the work stands: one real outcome per card, with its owner and an honest column. Agents read and keep these too.",
   noCardsYet: "No cards yet",
   doneCount: "{count} done",
   archivedCount: "Archived ({count})",

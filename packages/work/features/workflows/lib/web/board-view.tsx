@@ -350,7 +350,7 @@ export function BoardView(props: BoardProps): ReactNode {
     }
   };
 
-  /** say("moveTo"): the workflow's columns, in the command palette. */
+  /** "Move to…": the workflow's columns, in the command palette. */
   const moveStep = (card: Card): PaletteStep => ({
     title: say("moveTitle", {
       title: card.title.length > 40 ? `${card.title.slice(0, 39)}…` : card.title,
@@ -373,7 +373,11 @@ export function BoardView(props: BoardProps): ReactNode {
     { label: say("open"), icon: "external", onSelect: () => setOpen(card._id) },
     ...(mayChange(card)
       ? [
-        { label: "Move to…", icon: "move" as const, onSelect: () => openPalette(moveStep(card)) },
+        {
+          label: say("moveTo"),
+          icon: "move" as const,
+          onSelect: () => openPalette(moveStep(card)),
+        },
         {
           label: say("toTop"),
           icon: "send" as const,

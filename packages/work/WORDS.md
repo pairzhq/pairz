@@ -405,7 +405,7 @@ Generated: `deno run -A packages/work/tests/words.ts`.
 | `workflows.goHome` | Go home |
 | `workflows.goTop` | They go to the top, in the order they're in. |
 | `workflows.howItWorks` | How a workflow works |
-| `workflows.intro` | Where the work in {space} stands: one real outcome per card, with its owner and an honest column. Agents read and keep these too. |
+| `workflows.intro` | Where the work stands: one real outcome per card, with its owner and an honest column. Agents read and keep these too. |
 | `workflows.inUse` | Take it off anyway? |
 | `workflows.inUseConfirm` | Take it off |
 | `workflows.inUseKeep` | Keep it |

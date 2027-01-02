@@ -397,7 +397,7 @@ function DocumentPage(
       : []),
     ...(at
       ? [{
-        label: say("spaceDocuments", { space: where }),
+        label: at === ALL ? say("orgDocuments") : say("spaceDocuments", { space: where }),
         icon: "file" as const,
         href: documentsTab(at),
       }]
