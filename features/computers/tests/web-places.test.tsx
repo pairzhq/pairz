@@ -206,12 +206,14 @@ test("adding one on the org's page asks which space it's for, of those they may 
   try {
     await at(rt, "bob", "/org?tab=computer", async () => {
       await click("Add a computer");
-      const offered = all("[role=option]").join(" ");
+      // The question's options, not those of the page's own choice of a space.
+      const options = [...document.querySelectorAll<HTMLElement>("[role=option]")]
+        .filter((one) => !one.closest(".by-space"));
+      const offered = options.map((one) => one.textContent).join(" ");
       assertStringIncludes(offered, "Alpha");
       assertStringIncludes(offered, "Personal");
       assertFalse(offered.includes("Beta"), offered);
-      const alpha = [...document.querySelectorAll<HTMLElement>("[role=option]")]
-        .find((one) => one.textContent?.includes("Alpha"))!;
+      const alpha = options.find((one) => one.textContent?.includes("Alpha"))!;
       await act(() => alpha.click());
       await settled();
       assertEquals(
