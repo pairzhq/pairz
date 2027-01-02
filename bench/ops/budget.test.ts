@@ -5,13 +5,15 @@
  * (app.ts). The counts don't depend on timing: a test that fails here found
  * work a turn didn't do before (a read for each message, a job for each
  * step), not noise. Since 2026-12-30 a turn asks the owner before each of its steps what waits for
- * its agent: a call each, which reads nothing from the store.
+ * its agent: a call each, which reads nothing from the store. Since 2027-01-02 a turn reads who sees
+ * where it works once more (what several spaces see, and the org's agents), however many its steps.
  *
  * Measured 2026-12-08 (before: on 1.0.0-rc.92):
  *
  *                                          calls          jobs
  *   a plain turn, empty / 300 messages     71 / 78        8
- *   a turn of 20 tool steps                135 (211)      9 (48)       (2026-12-30: 181, 11)
+ *   a turn of 20 tool steps                135 (211)      9 (48)       (2026-12-30: 181, 11;
+ *                                                                     2027-01-02: 188, 11)
  *   showing a 20-message conversation      13 (21)        1        (page.test.tsx)
  */
 import { assert } from "@std/assert";
@@ -19,7 +21,7 @@ import { test } from "../../testing/mod.ts";
 import { ana, cost, start, STEPS } from "./app.ts";
 
 const PLAIN = { calls: 94, jobs: 10 };
-const STEPPED = { calls: 185, jobs: 11 };
+const STEPPED = { calls: 195, jobs: 11 };
 
 const within = (what: string, got: { calls: number; jobs: number }, max: typeof PLAIN) =>
   assert(
@@ -73,7 +75,7 @@ test("a plain turn costs at most 94 calls and 10 jobs, however long its conversa
   }
 });
 
-test(`a turn of ${STEPS} tool steps costs at most 162 calls and 11 jobs: its steps start no jobs`, async () => {
+test(`a turn of ${STEPS} tool steps costs at most ${STEPPED.calls} calls and ${STEPPED.jobs} jobs: its steps start no jobs`, async () => {
   const { runtime, say } = await conversation();
   try {
     within(`a turn of ${STEPS} steps`, await cost(runtime, () => say("work", ["worker"])), STEPPED);
