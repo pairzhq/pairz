@@ -1,8 +1,9 @@
 /**
  * MCP client: integrations, outside MCP servers people install and connect at
- * runtime, whose tools agents use. Installed for the whole org (its owners
- * and admins), for a space (its managers, under the org's policy) or for one
- * person, each is used one way (`mode`): each person signs in with their own
+ * runtime, whose tools agents use. Each has a list of the spaces that see it
+ * (`in`): all of them (by the org's owners and admins), some (by who manages
+ * them, under the org's policy), or one person's Personal space, which goes
+ * with them wherever they work. Each is used one way (`mode`): each person signs in with their own
  * account, a space's manager signs in once for everyone there, or nobody
  * signs in. Where one stands for each person (ready, as whom; needs them;
  * needs its setup; waits on a manager or an admin) is one rule, `mcp.here`'s.
@@ -24,11 +25,17 @@
  *     resources: { mcpClient: { url: "https://app.example", key: secrets.mcpKey } },
  *   })]
  */
-import { failure, type Feature, type Guard } from "../../runtime/mod.ts";
+import { failure, type Feature, type Guard, personOf } from "../../runtime/mod.ts";
+import { notOthers } from "./lib/policy.ts";
+import { reshapes } from "./lib/seen.ts";
 
 const NOBODY = { _id: { $in: [] } };
 
-/** People read their own connections; sign-ins, registrations, the catalog and its policy are the feature's alone (read through its Actions). */
+/**
+ * People read their own connections; sign-ins, registrations, the catalog and its policy are the
+ * feature's alone (read through its Actions). Code that asks for an entry as someone gets those
+ * their spaces see (spaces' rule, `shared`), and never what's in someone else's Personal space.
+ */
 const rules: Guard = (actor, { collection, access, direct }) => {
   if (collection === "mcpFlow" || collection === "mcpRegistration") return NOBODY;
   if (collection === "mcpServer" || collection === "mcpPolicy") {
@@ -37,7 +44,13 @@ const rules: Guard = (actor, { collection, access, direct }) => {
         public: true,
       });
     }
-    return NOBODY;
+    if (collection === "mcpPolicy") return NOBODY;
+    if (direct) {
+      throw failure("forbidden", "Ask mcp.here, or mcp.servers, what's in the catalog.", {
+        public: true,
+      });
+    }
+    return notOthers(personOf(actor));
   }
   if (collection !== "mcpConnection") return undefined;
   if (direct && access === "write") {
@@ -48,5 +61,7 @@ const rules: Guard = (actor, { collection, access, direct }) => {
 
 export default {
   requires: ["chat", "spaces", "accounts", "webTools"],
+  reshapes,
+  upgrades: ["mcp.upgradePersonal"],
   guard: rules,
 } satisfies Partial<Feature>;

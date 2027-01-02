@@ -7,10 +7,9 @@
  * a server either way.
  */
 import { defineAction, failure, forbidden, inPerson } from "../../../runtime/mod.ts";
-import { digest } from "../../accounts/contract.ts";
 import type { Server } from "../collections/mcpServer.ts";
 import { forget } from "../lib/ask.ts";
-import { ALL, probeEntry, servers } from "../lib/catalog.ts";
+import { ALL, namedIn, probeEntry, servers } from "../lib/catalog.ts";
 import { runsTheOrg } from "../lib/policy.ts";
 import { connections } from "../lib/session.ts";
 
@@ -47,8 +46,8 @@ export default defineAction({
         await forget(ctx, doc._id);
         return { status: "refused" };
       }
-      const _id = (await digest(`${doc.in}\n${doc.name}`)).slice(0, 32);
-      const before = await servers(ctx).findOne({ _id });
+      const before = await namedIn(ctx, doc.in, doc.name);
+      const _id = before?._id ?? crypto.randomUUID();
       if (before && before.url !== doc.url) {
         throw failure("invalid", `"${doc.name}" there is another server now: refuse this one`, {
           public: true,

@@ -1,11 +1,12 @@
 /**
- * `skill.update`: changes a space's skill, by someone who manages its space
- * (the rules say): any of its name, when it's for and its instructions, and
+ * `skill.update`: changes a skill, by someone who manages every space that
+ * sees it (the rules say): any of its name, when it's for and its instructions, and
  * its files (`files`: the whole set it keeps, so those left out go). In one
  * commit.
  */
 import { defineAction, people } from "../../../runtime/mod.ts";
 import type { SkillDoc } from "../collections/skill.ts";
+import { placeOf } from "../../spaces/contract.ts";
 import { checked } from "../lib/check.ts";
 import { fileDoc, type FileInput, free, invalid, listed, said, SKILL_MD } from "../lib/write.ts";
 
@@ -37,12 +38,12 @@ export default defineAction({
   }) => {
     const { skill: id, files, instructions } = input;
     const found = await ctx.db.collection<SkillDoc>("skill").findOne({ _id: id });
-    if (!found || !found.in) throw invalid("No such skill here: it may have been deleted.");
-    const space = found.in;
+    if (!found) throw invalid("No such skill here: it may have been deleted.");
+    const place = placeOf("skill", found);
     const name = input.name?.trim();
     const description = input.description?.trim();
     checked({ name, description, instructions, files });
-    if (name && name !== found.name) await free(ctx, space, name, id);
+    if (name && name !== found.name) await free(ctx, found.in, name, id);
     const gone = files
       ? found.files.filter((f) => !files.some((given) => given.path === f.path))
       : [];
@@ -58,7 +59,7 @@ export default defineAction({
       if (!changed.matchedCount) throw Object.assign(new Error("gone"), { code: "forbidden" });
       const texts = tx.db.collection("skillFile");
       const write = (path: string, text: string) => {
-        const { _id, ...doc } = fileDoc(id, space, path, text);
+        const { _id, ...doc } = fileDoc(id, place, path, text);
         return texts.replaceOne({ _id }, doc, { upsert: true });
       };
       if (instructions !== undefined) await write(SKILL_MD, instructions);

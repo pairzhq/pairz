@@ -27,11 +27,13 @@ import {
   coverOf,
   coverOfAll,
   homeOf,
+  live,
   narrows,
   ORG,
   ownPersonalOf,
   PUBLIC,
   reachOf,
+  runsOrg,
   sharedWith,
 } from "./reach.ts";
 
@@ -193,25 +195,64 @@ export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit
   return { named: space.name, people: (await peopleOf(target, ctx)).size };
 }
 
+/**
+ * Who sees what has this list: everyone in a space it names, and, when all spaces see it, the
+ * org's people, but those only in spaces left out of it (who runs the org sees it all the same)
+ * and, unless it's marked for them too, its guests. `guests`: those among them who are.
+ */
+export async function readersOf(
+  list: Seen,
+  ctx: ReadContext,
+): Promise<{ people: Set<string>; guests: Set<string> }> {
+  const members = ctx.db.collection<Member>("member");
+  const named = spacesOn(list);
+  const people = new Set<string>();
+  for (const found of await Promise.all(named.map((space) => peopleOf(space, ctx)))) {
+    for (const one of found) people.add(one);
+  }
+  const inOrg = await members.find({ space: ORG });
+  const roles = new Map(inOrg.map((m) => [m.member, m.role]));
+  if (list.includes(ALL)) {
+    const everyone = (await members.find({ on: { $exists: false } }))
+      .filter((m) => m.member.startsWith("person:") && live(m));
+    // Someone's Personal space isn't one they'd see it in.
+    const out = list.includes(OUT)
+      ? new Set([
+        ...list.filter((one) => one.startsWith(OUT)).map((one) => one.slice(1)),
+        ...(await ctx.db.collection("space").find({ kind: PERSONAL })).map((s) => String(s._id)),
+      ])
+      : new Set<string>();
+    const places = new Map<string, string[]>();
+    for (const m of everyone) {
+      const theirs = places.get(m.member) ?? [];
+      if (m.space !== ORG) theirs.push(m.space);
+      places.set(m.member, theirs);
+    }
+    for (const [one, spaces] of places) {
+      const role = roles.get(one);
+      if (role === "guest") {
+        if (list.includes(GUESTS)) people.add(one);
+        continue;
+      }
+      const hidden = spaces.some((s) => list.includes(`${OUT}${s}`)) &&
+        spaces.every((s) => out.has(s));
+      if (runsOrg(role) || !hidden) people.add(one);
+    }
+  }
+  return {
+    people,
+    guests: new Set([...people].filter((one) => roles.get(one) === "guest")),
+  };
+}
+
 /** A list as people say it ("Alpha and Beta", "all spaces"), and how many people see what has it. */
 export async function seenBy(list: Seen, ctx: ReadContext): Promise<Omit<Beyond, "to">> {
-  const members = ctx.db.collection<Member>("member");
-  const org = list.includes(ALL)
-    ? (await members.find({ space: ORG })).filter((m) =>
-      list.includes(GUESTS) || m.role !== "guest"
-    )
-      .map((m) => m.member)
-    : [];
   const named = await Promise.all(spacesOn(list).map((space) => audienceOf(space, ctx)));
-  const people = new Set(org);
-  for (const space of spacesOn(list)) {
-    for (const one of await peopleOf(space, ctx)) people.add(one);
-  }
   return {
     named: list.includes(ALL)
       ? list.includes(GUESTS) ? "all spaces, and their guests" : "all spaces"
       : listed(named.map((space) => space.named)),
-    people: people.size,
+    people: (await readersOf(list, ctx)).people.size,
   };
 }
 

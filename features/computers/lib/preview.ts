@@ -21,7 +21,7 @@ import { previewUrl } from "./preview-url.ts";
 import { notStaffOn } from "./publish.ts";
 import { settingsOf } from "./settings.ts";
 import { jobOn } from "./jobs.ts";
-import { desksIn, named } from "./where.ts";
+import { desksIn, isSpace, named, NO_ONE_SPACE } from "./where.ts";
 import { type Job, WORK } from "./workloads.ts";
 import { must } from "../../spaces/contract.ts";
 
@@ -65,6 +65,7 @@ export async function makePreview(
   const person = personOf(ctx.actor);
   if (!person) throw fail("A preview is made for a person.", "forbidden");
   const where = await spaceOf(ctx, input.in);
+  if (!isSpace(where, ctx)) throw fail(NO_ONE_SPACE);
   await must(ctx, "write", where, "You can't work in this space.");
   // The computer named; else the job's (whichever runs it); else one online first, else the
   // space's own (asleep, it wakes when asked).

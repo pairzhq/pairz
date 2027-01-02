@@ -10,12 +10,17 @@
  * tab (`hints.item`, its desk: its own address, Back to the list); with
  * one, it's worked on in place. A viewer sees them; those who may write here
  * work on them. In a side panel (`hints.mode: "panel"`), the same, compact,
- * to watch what agents do while you chat.
+ * to watch what agents do while you chat. In the person's own Personal
+ * space, every computer of theirs is listed, wherever it is, with the plans
+ * it runs and its month. On the org's page (`_id` is `"*"`), those of every
+ * space they're in (or of the one picked there: `hints.space`), each row
+ * saying its space, and each opening as in its own.
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { Notice, Skeleton } from "../../../../hosts/web/mod.ts";
-import type { Reached } from "../../../spaces/contract.ts";
+import { ALL, type Reached } from "../../../spaces/contract.ts";
+import { SeenTag } from "../../../spaces/contract.web.ts";
 import type { Team } from "../../../chat/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
 import type { Desk } from "../../collections/desk.ts";
@@ -24,13 +29,13 @@ import { Desks } from "./desks.tsx";
 import { blockedBy, type JobAction, jobActionsOf, type Kind, kindsIn, queryOf } from "./kinds.ts";
 import { machineOf, type Named, namedOf } from "./names.ts";
 import { PreviewsTab } from "./serve.tsx";
+import { type PlansData, plansData } from "./plans-data.ts";
 import { previewsAt } from "./previews.ts";
 import STYLE from "./style.css.ts";
 import { Workspace } from "./workspace.tsx";
 import { nameOf as personName, namesIn } from "../../../spaces/contract.ts";
 import type { Grant } from "../../../chat/contract.ts";
 import { Allowed } from "./allowed.tsx";
-import { useItems } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
@@ -39,16 +44,26 @@ export const spaceComputersView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const id = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  const desks = ctx.db.collection("desk").query<Desk[]>("here", { in: id }).value;
+  // The space picked on the org's page, when one is: its own, as on its page.
+  const place = typeof ctx.hints.space === "string"
+    ? ctx.hints.space
+    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
+  const desks = ctx.db.collection("desk").query<Desk[]>("here", { in: place }).value;
+  const opened = typeof ctx.hints.item === "string"
+    ? desks?.find((d) => d._id === ctx.hints.item)
+    : undefined;
+  // The space shown: on the org's page, the one of the computer opened, if one is.
+  const id = place === ALL ? opened?.in : place;
   const mine = ctx.db.collection("computer").query<Computer[]>("mine", {}).value;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
   // The agents answering here, as they're named: whose its jobs are.
-  const team = ctx.db.collection("thread").query<Team>("agents", { in: id }).value;
+  const team = id ? ctx.db.collection("thread").query<Team>("agents", { in: id }).value : undefined;
   // What the person has let agents do here.
   const grants = ctx.db.collection("grant").query<Grant[]>("mine", {}).value ?? [];
   // What its computers serve, at addresses of their own.
-  const previews = ctx.db.collection("preview").query<Preview[]>("here", { in: id }).value;
+  const previews = id
+    ? ctx.db.collection("preview").query<Preview[]>("here", { in: id }).value
+    : undefined;
   // Kinds of computer beyond people's own machines (cloud ones), and which of the person's are.
   const { kinds, kindOf } = kindsIn(ctx);
   // Whether the person may make each kind here now (only admins, a budget spent): why not, shown.
@@ -74,13 +89,42 @@ export const spaceComputersView = (
     );
   }
   const space = spaces.find((s) => s._id === id);
-  if (!space) return null;
+  if (!space && place !== ALL) return null;
   // People by name: its members (who started jobs), whose its computers are.
-  const members = ctx.db.collection<{ member: string }>("member").find({ space: id }).value ?? [];
+  const members = space
+    ? ctx.db.collection<{ member: string }>("member").find({ space: space._id }).value ?? []
+    : [];
   const names = namesIn(ctx, [
     ...members.map((m) => m.member).filter((m) => m.startsWith("person:")),
     ...desks.map((d) => d.owner),
   ]);
+  if (!space) {
+    return (
+      <div className={`space-computers${compact ? " space-computers-compact" : ""}`}>
+        {style}
+        {typeof ctx.hints.item === "string"
+          ? <Notice tone="neutral" icon="computer">{say("deskGone")}</Notice>
+          : (
+            <Desks
+              spaces={spaces}
+              desks={desks}
+              mine={mine}
+              seen={(d) => <SeenTag ctx={ctx} value={[d.in]} here={ALL} />}
+              opens
+              me={ctx.viewer?.name}
+              call={ctx.call}
+              compact={compact}
+              kinds={offered}
+              kindOf={kindOf}
+              names={names}
+            />
+          )}
+      </div>
+    );
+  }
+  // Their own Personal space lists every computer of theirs, with what it runs.
+  const own = space.kind === "personal" && space.owner === ctx.viewer?.name;
+  const yours = own && !compact ? plansData(ctx) : undefined;
   return (
     <>
       {style}
@@ -98,6 +142,7 @@ export const spaceComputersView = (
         kindOf={kindOf}
         previews={previews ?? []}
         jobActions={jobActionsOf(ctx.resources.jobActions)}
+        {...(yours ? { yours } : {})}
         {...(typeof ctx.hints.item === "string" ? { item: ctx.hints.item } : {})}
       />
       <Allowed
@@ -124,6 +169,7 @@ function SpaceComputers(
     kindOf,
     previews,
     jobActions,
+    yours,
     item,
   }: {
     space: Reached;
@@ -138,13 +184,16 @@ function SpaceComputers(
     kindOf: Record<string, Kind>;
     previews: Preview[];
     jobActions: JobAction[];
+    /** In the person's own Personal space: every computer of theirs, and the plans each runs. */
+    yours?: PlansData;
     /** The desk opened as an item of the tab (several: from the list). */
     item?: string;
   },
 ): ReactNode {
-  const items = useItems();
   const write = space.can.includes("write");
-  const several = desks.length > 1;
+  // Theirs that are elsewhere are in their list too.
+  const several = desks.length > 1 ||
+    (!!desks.length && !!yours && yours.computers.length > desks.length);
   // Opened as an item: that one alone, worked on (Back to the list is the page's).
   if (item) {
     const opened = desks.find((d) => d._id === item);
@@ -179,8 +228,7 @@ function SpaceComputers(
         space={space}
         desks={desks}
         mine={mine}
-        chosen={desk?._id}
-        choose={items.open}
+        {...(yours ? { yours } : {})}
         opens={several}
         me={me}
         call={call}

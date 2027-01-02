@@ -5,7 +5,8 @@
  */
 import { type Actor, defineCollection, people } from "../../../runtime/mod.ts";
 import { outsideOf } from "../lib/outside.ts";
-import { reachOf, type Verb, where } from "../lib/reach.ts";
+import { ORG, reachOf, type Verb, where } from "../lib/reach.ts";
+import type { Shared } from "../lib/rules.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface SpaceFields {
@@ -47,6 +48,25 @@ export default defineCollection<SpaceFields>({
       },
     },
     /**
+     * What the asker may say of who sees things, beside where they may write and manage
+     * (`reached`): whether what all spaces see is theirs to say (`all`: who runs the org), and
+     * the collections where it takes managing a space, not only writing in it (`managed`).
+     */
+    seeing: {
+      description: "What the asker may say of who sees the org's things",
+      allow: people,
+      run: async (_spaces, _, ctx): Promise<Seeing> => {
+        const shared = (ctx.resources.shared ?? {}) as Shared;
+        const reach = ctx.actor ? await reachOf(ctx.actor, ctx) : undefined;
+        return {
+          all: !!reach?.get(ORG)?.can.has("manage"),
+          managed: Object.keys(shared).filter((on) =>
+            shared[on].list && shared[on].write === "manage"
+          ).sort(),
+        };
+      },
+    },
+    /**
      * Where an agent can hand work, for the person it works for: the spaces they
      * may write in (not someone else's Personal one), each with who answers there. None for
      * work an agent from outside is behind: it stays where it is.
@@ -82,3 +102,6 @@ export type Space = SpaceFields & { _id: string };
 
 /** A space as `space.reached` answers: with what the asker may do there. */
 export type Reached = Space & { can: Verb[] };
+
+/** What the asker may say of who sees things, as `space.seeing` answers. */
+export type Seeing = { all: boolean; managed: string[] };

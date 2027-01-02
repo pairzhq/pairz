@@ -13,8 +13,8 @@ import { defineAction, inPerson } from "../../../runtime/mod.ts";
 import type { Downloads } from "../lib/releases.ts";
 import { plainName } from "../lib/folder.ts";
 import { code, hash } from "../lib/secret.ts";
+import { mustWorkIn } from "../lib/desks.ts";
 import { settingsOf } from "../lib/settings.ts";
-import { must } from "../../spaces/contract.ts";
 
 export default defineAction({
   description: "A one-time code to connect a computer to a space",
@@ -24,7 +24,7 @@ export default defineAction({
   run: async (ctx, input: { in?: string }) => {
     const space = input.in ??
       (await ctx.call<{ space: string }>("space.personal", {})).space;
-    await must(ctx, "write", space, "You can't work in this space.");
+    await mustWorkIn(ctx, space);
     const made = code();
     const { codeMinutes, url } = settingsOf(ctx);
     const expires = new Date(Date.now() + codeMinutes * 60_000).toISOString();

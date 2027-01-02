@@ -1,6 +1,6 @@
 /** `space.personal`: your Personal space (one per person), made the first time it's asked for. */
 import { defineAction, forbidden, people, personOf } from "../../../runtime/mod.ts";
-import { PERSONAL } from "../lib/personal.ts";
+import { PERSONAL, personalOf } from "../lib/personal.ts";
 import { memberKey } from "../lib/reach.ts";
 import { keepProfileOf } from "../lib/profile.ts";
 
@@ -11,7 +11,7 @@ export default defineAction({
     // Its person's, even asked by a key of theirs, or their agent.
     const person = personOf(ctx.actor);
     if (!person) throw forbidden("A Personal space is a person's.");
-    const id = `personal:${person}`;
+    const id = personalOf(person);
     const who = memberKey({ kind: "person", id: person });
     const system = ctx.as();
     if (!await system.db.collection("space").findOne({ _id: id })) {

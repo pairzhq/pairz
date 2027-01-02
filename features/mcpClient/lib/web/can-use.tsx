@@ -26,7 +26,7 @@ const readyText = (row: McpIntegration) =>
 export function CanUse(
   { call, space, where, skills }: {
     call: Call;
-    space?: string;
+    space: string;
     where?: string;
     skills: SkillShown[];
   },

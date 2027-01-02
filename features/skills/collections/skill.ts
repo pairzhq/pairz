@@ -1,27 +1,30 @@
 /**
- * Skills people make in a space (`in`): its name (what agents call it by),
+ * Skills people make, each seen by the spaces on its list (`in`, seen.ts of
+ * the spaces feature: one, several, or all of them): its name (what agents call it by),
  * when it's for, and the files it has besides its instructions (each path
  * and size); the instructions and files themselves are `skillFile`
- * documents, read only when wanted. Its managers make, change and delete
- * them (the access feature's rules); everyone there, and their agents, use
- * them. The org's own is in `*`: its owners' and admins' to change, and used
- * in every space. Its queries, for front ends:
+ * documents, read only when wanted. Who manages every space on its list makes,
+ * changes and deletes it (the access feature's rules); everyone there, and
+ * their agents, use it. One all spaces see is its owners' and admins' to
+ * change. Its queries, for front ends:
  *
- * - `list`: the skills where the asker is (`{ in }`): the app's, then the
- *   org's and the space's, each by name and said the same way (`Shown`);
+ * - `list`: the skills where the asker is (`{ in }`: a space, a chat's place, or
+ *   `*`, all they see): the app's, then those people made, each by name and said the same
+ *   way (`Shown`);
  * - `read`: one of them (`{ skill, file? }`), with its instructions, or a
  *   file of it;
  * - `files`: the text of each of its other files (`{ skill }`), to change them.
  */
 import { defineCollection, people, type ReadContext } from "../../../runtime/mod.ts";
-import { appSkills, keptFor, type Shown, shownApp, shownSpace } from "../lib/skills.ts";
+import { appSkills, BY_NAME, type Shown, shownApp, shownMade } from "../lib/skills.ts";
 import { SKILL_MD } from "../lib/check.ts";
+import { ALL, listedAt, listOf, usedIn } from "../../spaces/contract.ts";
 import type { SkillFile } from "./skillFile.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface SkillFields {
-  // The space it's in; `*`, every one: the org's own.
-  in?: string;
+  // Who sees it: spaces, or all of them (`*`).
+  in: string[];
   // What agents call it by: `weekly-report`.
   name: string;
   // When it's for: what agents see beside its name, to decide whether to read it.
@@ -46,7 +49,7 @@ interface SkillFields {
 
 export type SkillDoc = SkillFields & { _id: string };
 
-/** A skill's text, the app's or a space's: its instructions, or one of its files. */
+/** A skill's text, the app's or one people made: its instructions, or one of its files. */
 async function textOf(ctx: ReadContext, skill: Shown, file: string): Promise<string | undefined> {
   if (skill.source === "app") {
     const declared = appSkills(ctx)[skill.name];
@@ -59,18 +62,23 @@ async function textOf(ctx: ReadContext, skill: Shown, file: string): Promise<str
 }
 
 export default defineCollection<SkillFields>({
-  indexes: [["in"]],
+  indexes: [["in", "name"], { fields: ["at"], where: { "in.1": { $exists: true } } }],
   queries: {
     list: {
-      description: "The skills where the asker is: the app's, then the org's and the space's",
+      description: "The skills where the asker is: the app's, then those people made",
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
       run: async (skills, given = {}, ctx) => {
         const params = given as { in?: string };
-        const made = params.in ? await skills.find(...keptFor(params.in)) : [];
+        const made = params.in
+          ? await skills.find(
+            params.in === ALL ? listedAt(ALL) : usedIn(await listOf(params.in, ctx)),
+            BY_NAME,
+          )
+          : [];
         const app = Object.entries(appSkills(ctx)).map(([name, s]) => shownApp(name, s))
           .sort((a, b) => a.name.localeCompare(b.name));
-        return [...app, ...made.map((doc) => shownSpace(doc as SkillDoc))];
+        return [...app, ...made.map((doc) => shownMade(doc as SkillDoc))];
       },
     },
     read: {
@@ -84,7 +92,7 @@ export default defineCollection<SkillFields>({
         const shown = app
           ? shownApp(params.skill.slice(4), app)
           : await skills.findOne({ _id: params.skill }).then((doc) =>
-            doc ? shownSpace(doc as SkillDoc) : undefined
+            doc ? shownMade(doc as SkillDoc) : undefined
           );
         if (!shown) return null;
         const file = params.file ?? SKILL_MD;

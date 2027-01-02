@@ -22,6 +22,7 @@ import actionOrgSummary from "./actions/org.summary.ts";
 import actionOrgUninvite from "./actions/org.uninvite.ts";
 import actionRequestDeny from "./actions/request.deny.ts";
 import actionRequestGrant from "./actions/request.grant.ts";
+import actionSeenCount from "./actions/seen.count.ts";
 import actionSeenSet from "./actions/seen.set.ts";
 import actionSpaceAgent from "./actions/space.agent.ts";
 import actionSpaceAgents from "./actions/space.agents.ts";
@@ -48,8 +49,13 @@ import resourceToolsRequestAccess from "./resources/tools/request_access.ts";
 import resourceUsageNames from "./resources/usageNames.ts";
 import viewContextElsewhere from "./views/context/elsewhere.ts";
 import viewContextWhere from "./views/context/where.ts";
+import type { JSONSchema, QueryDef } from "../../runtime/mod.ts";
 
 export * from "./contract.ts";
+
+// A named query, as a function or { run, allow }, with its params' schema.
+const withInput = (query: QueryDef | undefined, input: JSONSchema): QueryDef =>
+  typeof query === "function" ? { run: query, input } : { ...query!, input };
 
 /**
  * Spaces: who reaches what, for every collection that shares its documents.
@@ -483,6 +489,24 @@ export const spaces: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "seen.count": {
+      ...actionSeenCount,
+      input: {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "in"
+        ],
+        "additionalProperties": false
+      },
+    },
     "seen.set": actionSeenSet,
     "space.agent": {
       ...actionSpaceAgent,
@@ -729,6 +753,18 @@ export const spaces: Feature = defineFeature({
           "role",
           "space"
         ]
+      },
+      queries: {
+        ...collectionMember.queries,
+        "who": withInput(collectionMember.queries?.["who"], {
+          "type": "object",
+          "properties": {
+            "in": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }),
       },
     },
     "org": {

@@ -85,6 +85,10 @@ export default `
   .space-tabs { position: static; }
 }
 
+/* The org's page, by space: a small choice over a tab's list */
+.by-space { display: flex; justify-content: flex-end; margin: -8px 0 14px; }
+.by-space > .pairz-picker { min-width: 140px; }
+
 /* A tab's sections (sections.tsx): a menu beside them (settings), or tabs above (the computer's) */
 .space-sections { container: space-sections / inline-size; }
 .space-sections-side { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; align-items: start; }
@@ -144,20 +148,32 @@ export default `
 .space-section-head .pairz-button { margin-right: -6px; }
 .space-section-about { margin: -2px 2px 2px; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
 
+/* Someone in the list: a button that opens all there is to say of them, and in their sheet */
+.member-open { width: 100%; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer; }
+.member-open:hover { background: var(--accent); }
+.member-open:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.member-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-chevron { color: var(--muted-foreground); }
+.member > .space-row-more { margin: -4px 14px 10px 58px; }
+.member-body { display: grid; gap: 20px; }
+.member-fixed { margin: 0; font-weight: 620; }
+.member-seats { display: grid; gap: 8px; }
+.member-seats > ul { list-style: none; display: grid; margin: 0; padding: 0; }
+.member-seat { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; align-items: center; gap: 8px;
+  min-height: 48px; border-top: 1px solid var(--border); }
+.member-seat-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-answer { grid-column: 1 / -1; justify-self: start; margin: -4px 0 8px -10px; }
+
 /* Agents among the members */
-.space-row-face { display: grid; }
 .space-row-link { min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis;
   white-space: nowrap; }
 .space-row-link:hover { text-decoration: underline; text-underline-offset: 3px;
   text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); }
 .space-row-handle { flex: none; color: var(--muted-foreground); font: 500 12.5px var(--font-mono); }
 .space-row-name .pairz-badge { flex: none; }
-.space-row-agent[aria-busy] { opacity: .7; }
 .space-row-more { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; margin-top: 2px; }
 .space-row-more:empty { display: none; }
-.space-agents-none { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
-  padding: 14px 16px; border-style: dashed; box-shadow: none; background: transparent; }
-.space-agents-none p { margin: 0; color: var(--muted-foreground); font-size: 13.5px; }
 .space-invite { display: grid; gap: 7px; }
 .space-invite-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
 .space-invite-row > .pairz-select { min-width: 128px; }
@@ -169,9 +185,7 @@ export default `
 .space-invite-done { color: var(--success-text); }
 @container space-tab (max-width: 520px) {
   .space-row { gap: 10px; padding-left: 12px; }
-  .space-row-agent { grid-template-columns: 32px minmax(0, 1fr); }
-  .space-row-agent .space-row-end { grid-column: 2; }
-  .space-row-agent .space-row-handle { display: none; }
+  .member .space-row-handle { display: none; }
   .space-row-asking { grid-template-columns: 32px minmax(0, 1fr); }
   .space-row-asking .space-row-end { grid-column: 1 / -1; flex-wrap: wrap; }
   .space-invite-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -251,6 +265,38 @@ export default `
     height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
+/* Who sees something: its label in lists, and the control (seen-by.tsx) */
+.seen-tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%;
+  color: var(--muted-foreground); font-size: 12px; line-height: 1.4; }
+.seen-tag-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen-by { max-width: 100%; }
+.seen-by-text { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--muted-foreground);
+  font-size: 13px; }
+.seen-body, .seen-choices, .seen-how, .seen-guests { display: grid; gap: 14px; min-width: 0; }
+.seen-how, .seen-guests { gap: 10px; }
+.seen-said { display: grid; gap: 1px; }
+.seen-said small { color: var(--muted-foreground); font-size: 12.5px; }
+.seen-spaces { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); }
+.seen-spaces > legend { padding: 0 6px; margin-left: -6px; color: var(--muted-foreground); font-size: 12.5px; }
+.seen-ticks { display: grid; gap: 8px; max-height: 260px; overflow-y: auto; scrollbar-width: thin; }
+.seen-note, .seen-change { margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; }
+.seen-change { min-height: 1.5em; color: var(--foreground); }
+.seen-leave { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (pointer: coarse) {
+  .seen-by { min-height: 44px; }
+  .seen-how > .pairz-radio, .seen-ticks > .pairz-checkbox, .seen-guests > .pairz-checkbox { min-height: 44px;
+    align-items: center; }
+  .seen-how, .seen-guests, .seen-ticks { gap: 2px; }
+}
+/* On a phone, a sheet from the bottom */
+@media (max-width: 600px) {
+  .pairz-dialog:has(> .seen-dialog) { width: 100vw; max-height: calc(100dvh - 32px); margin-block: auto 0;
+    border-width: 1px 0 0; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; }
+  .seen-dialog .pairz-dialog-foot { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .seen-dialog .pairz-dialog-foot > .pairz-button { flex: 1; }
+}
+
 /* The org's Overview: its spaces, and what front ends show at a glance */
 .overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .overview > .space-section { grid-template-columns: minmax(0, 1fr); }
@@ -285,11 +331,6 @@ export default `
 .glance-detail { flex: none; color: var(--muted-foreground); font-size: 12.5px; }
 
 /* The org's people, and what it is */
-.org-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
-.org-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.org-row-spacer { width: 30px; }
-.org-row .space-row-end > .pairz-badge { min-width: 116px; justify-content: center; }
-.org-note { margin: -8px 0 0; }
 .org-remove { display: grid; gap: 18px; }
 .org-remove-means { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; color: var(--secondary-foreground);
   font-size: 14px; line-height: 1.5; }
@@ -301,8 +342,6 @@ export default `
 .org-about-roles b { color: var(--foreground); font-weight: 620; }
 .org-about-sees .pairz-notice-body { line-height: 1.55; }
 @container space-tab (max-width: 520px) {
-  .org-row { grid-template-columns: 34px minmax(0, 1fr); }
-  .org-row .space-row-end { grid-column: 2; }
 }
 
 `;

@@ -12,8 +12,8 @@ import { type ReactNode, useId, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { LazyView, Notice, Skeleton, Tabs } from "../../../../hosts/web/mod.ts";
 import type { Invitation, Reached } from "../../contract.ts";
-import { InviteForm } from "./invite.tsx";
-import { Pending } from "./pending.tsx";
+import { InviteForm, inviteToSpace } from "./invite.tsx";
+import { Pending, waitingIn } from "./pending.tsx";
 import STYLE from "./style.css.ts";
 import { type Kind, kindsOf } from "./tabs.ts";
 import { spaceName } from "./who.ts";
@@ -109,8 +109,8 @@ function Inviting(
           )
           : (
             <div className="space-inviting-kind">
-              <InviteForm space={space} call={call} autoFocus />
-              <Pending invitations={invitations} me={me} call={call} names={names} />
+              <InviteForm to={inviteToSpace(space._id, call)} autoFocus />
+              <Pending waiting={waitingIn(invitations, { me, call, names })} />
             </div>
           )}
       </div>
