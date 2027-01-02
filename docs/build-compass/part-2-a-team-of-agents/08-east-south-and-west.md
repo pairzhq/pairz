@@ -86,7 +86,7 @@ default: true,
 
 - **Each names its own model alias.** `app.ts` has set `north`, `east`, `south` and `west` since
   chapter 1, so no setting changes. With a key, each thinks with its own model and effort.
-- **All four are `default`.** Each joins every new space, and North, the first, is its default
+- **All four are `default`.** Each works in every space, and North, the first, is its default
   responder.
 - **Their tools are names.** Chat's `send_message`, `list_conversations` and `read_conversation`,
   and the board's six. No tool code is written here.
