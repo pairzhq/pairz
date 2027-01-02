@@ -31,8 +31,7 @@ export default tool({
   }, ctx) => {
     const where = await workIn(ctx, there);
     if (typeof where === "string") return where;
-    const space = where.in;
-    const doc = await named(ctx.db, space, document);
+    const doc = await named(ctx, where.in, document);
     if (typeof doc === "string") return doc;
     const name = agentNamer(ctx);
     const old = version && version !== doc.version

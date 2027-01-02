@@ -195,7 +195,7 @@ const approvedAt = (actor: Actor, place: string) =>
  * what all spaces see, only who runs the org (true: anything). Work where several spaces see it:
  * as the person it's for may in each of them. An agent never manages.
  */
-async function whole(
+export async function whole(
   actor: Actor,
   reach: Reach,
   verb: Verb,
@@ -465,8 +465,14 @@ async function listed(
   ];
   const limited = (rule: Filter | true): Filter | true =>
     rule === true ? (limits.length ? every(limits) : true) : every([rule, ...limits]);
-  // Who runs the org reaches all of it.
-  if (reach.get(ORG)?.can.has("manage") && !narrows(actor)) return limited(true);
+  // Who runs the org reaches all of it; what's only in spaces put away, they read and manage.
+  if (reach.get(ORG)?.can.has("manage") && !narrows(actor)) {
+    const away = verb === "write"
+      ? [...reach.keys()].filter((key) => inASpace(key, reach) && !reach.get(key)!.can.has(verb))
+      : [];
+    if (!away.length) return limited(true);
+    return limited(on("in", isPart ? { $nin: away } : { $elemMatch: { $nin: away } }));
+  }
   // A query naming a space it reaches goes to the store as it is.
   const named = filter?.in;
   const there = typeof named === "string" && inASpace(named, reach) ? reach.get(named) : undefined;
