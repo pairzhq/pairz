@@ -43,7 +43,7 @@ import {
   type Verb,
   where,
 } from "./reach.ts";
-import { GUESTS, listOf, OUT, placeKey, placeOf, thingAt, without } from "./seen.ts";
+import { GUESTS, isPersonal, listOf, OUT, placeKey, placeOf, thingAt, without } from "./seen.ts";
 
 /**
  * The `shared` resource: collections whose documents live in spaces, the
@@ -99,29 +99,38 @@ const NOTHING: Filter = { $in: [] };
  */
 type Sight = { places: string[]; listed: Filter };
 
-/** The spaces among `places` that being left out of "all spaces" is said of. */
-const shownTo = (places: string[], reach: Reach) => places.filter((key) => inASpace(key, reach));
-
-/** What those at `places` see, by its list: it names one, and if all spaces see it (guests too), one isn't left out. */
+/**
+ * What's listed for `places`, where someone reads or works: it names one, and, if all spaces see it
+ * (guests too), one of theirs isn't left out. Theirs to read, whatever's asked: nobody works on
+ * what they don't see.
+ */
 function among(places: string[], reach: Reach): Filter {
   const named = on("in", { $in: places });
   const all = places.includes(ORG) || places.includes(GUESTS);
-  if (!all || reach.get(ORG)?.can.has("manage")) return named;
-  const spaces = shownTo(places, reach);
-  if (spaces.length === 1) return on("in", { $in: places, $ne: without(spaces[0]) });
-  return spaces.length
-    ? {
-      $and: [named, {
-        $or: [OUT, ...spaces.map(without)].map((mark) => on("in", { $ne: mark })),
-      }],
-    }
-    : named;
+  const spaces = where(reach, "read").filter((key) => inASpace(key, reach));
+  if (!all || !spaces.length || reach.get(ORG)?.can.has("manage")) return named;
+  const rule = spaces.length === 1
+    ? on("in", { $in: places, $ne: without(spaces[0]) })
+    : every([named, {
+      $or: [OUT, ...spaces.map(without)].map((mark) => on("in", { $ne: mark })),
+    }]);
+  // What names a space the public reads is anyone's, whatever it's left out of.
+  const open = places.filter((key) => reach.get(key)!.open);
+  return open.length ? { $or: [rule, on("in", { $in: open })] } : rule;
 }
+
+/** What whoever `actor` works for reaches themselves, wherever the work is. */
+const reachBehind = (actor: Actor, ctx: ReadContext): Promise<Reach> =>
+  reachOf(
+    { ...(principalOf(actor) ?? actor), in: undefined, outside: outsideOf(actor) } as Actor,
+    ctx,
+  );
 
 /**
  * What `actor` sees of a collection's documents that keep a list, and works on. Their own: what
  * names a space of theirs, and what all spaces see. Work for them: what everyone where it is
- * sees, so what it says there is never news to them, and what's their person's own.
+ * sees, so what it says there is never news to them, as far as its person does too, and what's
+ * their person's own.
  */
 async function sight(
   actor: Actor,
@@ -134,9 +143,17 @@ async function sight(
   const places = where(reach, verb);
   const at = narrows(actor) ? whereOf(actor) : undefined;
   const everywhere = at === undefined || !!reach.get(at)?.own && reach.get(at)!.can.has("write");
-  if (everywhere) return { places, listed: among(places, reach) };
+  if (everywhere) {
+    const mine = among(places, reach);
+    if (actor.kind !== "agent" || !narrows(actor)) return { places, listed: mine };
+    // It may not work in all its person's spaces: what those are left out of, it doesn't see either.
+    const theirs = await reachBehind(actor, ctx);
+    return { places, listed: every([mine, among(where(theirs, verb), theirs)]) };
+  }
   const own = places.filter((key) => reach.get(key)!.own);
   const list = await listOf(at, ctx);
+  // Where several spaces see it, or anyone at all, its reach says only that: its person's says too.
+  const theirs = list.length > 1 || reach.get(at)?.open ? await reachBehind(actor, ctx) : undefined;
   const each = await Promise.all(
     list.filter((one) => !one.startsWith(OUT)).map(async (one) => {
       if (one === GUESTS) return [GUESTS];
@@ -153,15 +170,25 @@ async function sight(
       ];
     }),
   );
-  const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
-  // What all spaces see but these, or one of these, isn't what everyone here sees.
-  const hidden = on("in", list.includes(ORG) ? { $ne: OUT } : { $nin: list.map(without) });
-  const there = every([...each.map((keys) => on("in", { $in: keys })), hidden]);
+  const all = (each[0] ?? []).filter((key) =>
+    each.every((keys) => keys.includes(key)) && (theirs?.get(key)?.can.has("read") ?? !theirs)
+  );
+  // What all spaces see but these, or one of these, isn't what everyone here sees: nor, in
+  // someone else's Personal space, what any is left out of, as theirs may be.
+  const hidden = on(
+    "in",
+    list.includes(ORG) || isPersonal(at) ? { $ne: OUT } : { $nin: list.map(without) },
+  );
+  const here = every([...each.map((keys) => on("in", { $in: keys })), hidden]);
+  // What names a space they all draw on is theirs, whatever else it's left out of.
+  const drawn = all.filter((key) => key !== ORG && key !== GUESTS && !list.includes(key));
+  const seen = drawn.length ? { $or: [here, on("in", { $in: drawn })] } : here;
+  const there = theirs ? every([seen, among(where(theirs, verb), theirs)]) : seen;
   if (verb === "write") {
     // It works on what names where it is. What all spaces see shows to more: its person says yes
     // first (`approved`), as they do of anything it would show further.
     const mine = places.filter((key) => key !== ORG && key !== GUESTS);
-    const open = at === ORG || at === GUESTS || approvedAt(actor, ORG);
+    const open = at === ORG || at === GUESTS || approvedToAll(actor);
     if (list.length === 1) {
       const may = [...mine, ...(open && reach.get(at)?.can.has("write") ? [ORG, GUESTS] : [])];
       const named = among(may, reach);
@@ -182,9 +209,10 @@ async function sight(
   };
 }
 
-/** Whether its person said yes to what it does showing at `place`. */
-const approvedAt = (actor: Actor, place: string) =>
-  Array.isArray(actor.approved) && actor.approved.includes(place);
+/** Whether its person said yes to what it does showing to all spaces, or to guests too. */
+const approvedToAll = (actor: Actor) =>
+  Array.isArray(actor.approved) &&
+  [ORG, GUESTS].some((all) => (actor.approved as string[]).includes(all));
 
 /**
  * Whose list an actor may make, take away or change: one naming only spaces where they may, and
@@ -206,14 +234,13 @@ export async function whole(
   const may = where(reach, verb).filter(own);
   const at = narrows(actor) ? whereOf(actor) : undefined;
   if (at !== undefined) {
-    const principal = { ...(principalOf(actor) ?? actor), in: undefined } as Actor;
-    const theirs = await reachOf(principal, ctx);
+    const theirs = await reachBehind(actor, ctx);
     const list = await listOf(at, ctx);
     const named = list.filter((one) => own(one) && !one.startsWith(OUT));
     if (list.length > 1 && named.every((one) => theirs.get(one)?.can.has(verb))) {
       may.push(...named);
     }
-    const all = list.includes(ORG) || approvedAt(actor, ORG);
+    const all = list.includes(ORG) || approvedToAll(actor);
     if (all && theirs.get(ORG)?.can.has("manage")) may.push(ORG, GUESTS);
   }
   return on(field, { $in: may, $not: { $elemMatch: { $nin: may } } });

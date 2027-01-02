@@ -231,7 +231,8 @@ const inSpaces = (reach: Reach): Reached[] =>
 function seeingAll(reach: Reach, kind: string, role?: OrgRole): void {
   const works: Verb[] = kind === "person" ? ["read", "write"] : ["read"];
   if (role === "guest") return void reach.set(GUESTS, { can: new Set<Verb>(["read"]) });
-  if (!role && !inSpaces(reach).length) return;
+  // Anyone who signs in has a Personal space: that alone isn't being among the org's people.
+  if (!role && !inSpaces(reach).some((held) => !held.own)) return;
   reach.set(ORG, { can: new Set(works), ...(role ? {} : { things: true }) });
   reach.set(GUESTS, { can: new Set(works) });
 }
@@ -493,7 +494,10 @@ async function narrowed(
       ? drawn.get(at)?.can
       : undefined;
     const verbs = can ? [...held.can].filter((verb) => can.has(verb)) : [];
-    if (verbs.length) within.set(key, { ...held, can: new Set(verbs) });
+    const open = at !== undefined && at !== space && drawn.get(at)?.open;
+    if (verbs.length) {
+      within.set(key, { ...held, can: new Set(verbs), ...(open ? { open: true } : {}) });
+    }
   }
   if (own && reach.get(own)?.can.has("read") && !within.has(own)) {
     within.set(own, { can: new Set<Verb>(["read"]), own: true });
@@ -555,10 +559,10 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
         }
       }
     }
-    // Members (finance too) see who's in the org; guests only the spaces they're in.
-    if (actor.kind === "person" || actor.kind === "agent") seeingAll(own, actor.kind, role);
     const mine = await ownPersonalOf(actor, ctx);
     if (mine && own.has(mine)) own.set(mine, { ...own.get(mine)!, own: true });
+    // Members (finance too) see who's in the org; guests only the spaces they're in.
+    if (actor.kind === "person" || actor.kind === "agent") seeingAll(own, actor.kind, role);
     return own;
   }
   const own = await mineOf(actor, ctx);
@@ -567,7 +571,7 @@ async function unlimited(actor: Actor, ctx: ReadContext): Promise<Reach> {
   /** `held` (one side's), with only the verbs the other side's `other` allows too. */
   const keep = (key: string, held: Reached, other: Reached | undefined) => {
     const can = new Set([...held.can].filter((verb) => other?.can.has(verb)));
-    if (can.size) both.set(key, { ...held, can });
+    if (can.size) both.set(key, { ...held, can, ...(other?.open ? { open: true } : {}) });
   };
   for (const [key, mine] of own) {
     // The same space or document; else a document it reaches on its own, in a space they reach.
@@ -638,17 +642,17 @@ export function livesAt(on: string, doc: Record<string, unknown>, field = "in") 
 
 /**
  * What whoever reaches `reach` may do with what has this list: read it where a space of theirs
- * sees it, or all do and one of theirs isn't left out; work on it (`write`) the same, where they
- * may write; manage it where they manage every space it names, and what all spaces see, only
- * where they run the org.
+ * sees it, or all do and one of theirs isn't left out; work on it (`write`) where they may write in
+ * one it names, and, of what all spaces see, on what they read; manage it where they manage every
+ * space it names, and what all spaces see, only where they run the org.
  */
 export function verbsOn(list: Seen, reach: Reach): Set<Verb> {
   const has = (key: string, verb: Verb) => !!reach.get(key)?.can.has(verb);
-  const spaces = [...reach.keys()].filter((key) => inASpace(key, reach));
+  const spaces = [...reach.keys()].filter((key) => inASpace(key, reach) && has(key, "read"));
   const all = (verb: Verb) =>
     ((has(ORG, verb) && list.includes(ORG)) || (has(GUESTS, verb) && list.includes(GUESTS))) &&
     (!list.includes(OUT) || has(ORG, "manage") || !spaces.length ||
-      spaces.some((space) => has(space, verb) && !list.includes(without(space))));
+      spaces.some((space) => !list.includes(without(space))));
   const some = (verb: Verb) => spacesOn(list).some((space) => has(space, verb)) || all(verb);
   const manages = has(ORG, "manage") ||
     (!list.includes(ORG) && !!list.length && list.every((space) => has(space, "manage")));
