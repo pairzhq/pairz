@@ -114,7 +114,7 @@ async function standIn(
   };
   const item: Offering = {
     tools: names,
-    thread: { _id: "", in: line.in, agents: [], at: "" },
+    thread: { _id: "", in: [line.in], agents: [], at: "" },
     agent: line.client,
   };
   const seen = runtime.observe<string[]>("mcp:offered", item, {

@@ -9,7 +9,7 @@ import {
   type TransactionScope,
 } from "../../../runtime/mod.ts";
 import { type Completion, type ModelRef, unfunded } from "../../models/contract.ts";
-import { agentsNamed, type Message } from "../../chat/contract.ts";
+import { agentsNamed, type Message, usedAt } from "../../chat/contract.ts";
 import {
   keepMemory as keep,
   type Memory,
@@ -136,7 +136,7 @@ async function read(ctx: Context, extractor: ModelRef, messages: Message[], m: M
   const { text } = await ctx.call<Completion>("llm.generate", {
     model: extractor,
     // The conversation's upkeep: charged to it, in its space.
-    tags: { thread: String(m.thread), purpose: "memory", ...(m.in ? { space: m.in } : {}) },
+    tags: { thread: String(m.thread), purpose: "memory", ...usedAt(m.in) },
     instructions: EXTRACT,
     messages: [{
       role: "user",

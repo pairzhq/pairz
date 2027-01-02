@@ -4,7 +4,6 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.ts";
 import actionMemoryImport from "./actions/memory.import.ts";
-import actionMemoryMove from "./actions/memory.move.ts";
 import collectionMemory from "./collections/memory.ts";
 import collectionMemoryProgress from "./collections/memoryProgress.ts";
 import resourceContext from "./resources/context.ts";
@@ -123,25 +122,6 @@ export const memory: Feature = defineFeature({
         "additionalProperties": false
       },
     },
-    "memory.move": {
-      ...actionMemoryMove,
-      input: {
-        "type": "object",
-        "properties": {
-          "memory": {
-            "type": "string"
-          },
-          "to": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "memory",
-          "to"
-        ],
-        "additionalProperties": false
-      },
-    },
   },
   collections: {
     "memory": {
@@ -165,7 +145,10 @@ export const memory: Feature = defineFeature({
             "type": "string"
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "source": {
             "type": "object",

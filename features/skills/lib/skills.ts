@@ -7,7 +7,7 @@
  * win a name both have, and then the space's.
  */
 import type { Context, Resources, ViewContext } from "../../../runtime/mod.ts";
-import { agentsOf } from "../../chat/contract.ts";
+import { agentsOf, placeIn, type Thread } from "../../chat/contract.ts";
 import { ORG } from "../../spaces/contract.ts";
 import type { SkillDoc } from "../collections/skill.ts";
 
@@ -100,10 +100,10 @@ export const keptFor = (space: string) =>
 export function skillsShown(
   ctx: ViewContext,
   agent: string,
-  thread: { in?: string },
+  thread: Pick<Thread, "_id" | "in">,
 ): Shown[] | undefined {
   if (!thread.in) return merged(ctx, agent, []);
-  const read = ctx.db.collection<SkillDoc>("skill").find(...keptFor(thread.in));
+  const read = ctx.db.collection<SkillDoc>("skill").find(...keptFor(placeIn(thread)!));
   return read.value ? merged(ctx, agent, read.value) : undefined;
 }
 

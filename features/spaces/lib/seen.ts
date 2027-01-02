@@ -11,7 +11,7 @@
  * than one does, the thing itself (`thread:t1`), whose list then says. So
  * changing who sees a long channel doesn't rewrite it.
  */
-import type { Filter, ReadContext } from "../../../runtime/mod.ts";
+import type { Filter, ReadContext, Reshape } from "../../../runtime/mod.ts";
 
 /** Who sees something: spaces, and the marks below. */
 export type Seen = string[];
@@ -78,6 +78,13 @@ export function thingAt(
     : undefined;
 }
 
+/**
+ * What's listed where work is: a space's or the org's (`listedAt`); in a channel several spaces
+ * see, all that the work there sees, as its rule says.
+ */
+export const listedFrom = (place: string, ctx: Pick<ReadContext, "resources">): Filter =>
+  listedAt(thingAt(place, ctx) ? ALL : place);
+
 /** Who sees what's at a place: itself, when it's a space or a mark; a thing's own list. None: it's gone. */
 export async function listOf(
   place: string,
@@ -95,6 +102,15 @@ export async function listOf(
     ? await listOf(list[0], ctx)
     : list;
 }
+
+/**
+ * How a collection that kept the one space each thing was in (up to rc.134) comes to keep who sees
+ * it, and back (`Feature.reshapes`): going back, a list keeps its first.
+ */
+export const listedNow: Pick<Reshape, "doc" | "back"> = {
+  doc: (doc) => typeof doc.in === "string" ? { ...doc, in: [doc.in] } : undefined,
+  back: (doc) => Array.isArray(doc.in) ? { ...doc, in: doc.in[0] } : undefined,
+};
 
 /** A list as it's kept: each once, marks that say nothing gone. Undefined: it isn't one. */
 export function tidy(list: readonly string[]): Seen | undefined {

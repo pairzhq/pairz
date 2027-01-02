@@ -11,6 +11,7 @@
  */
 import type { ViewContext } from "pairz";
 import type { Thread } from "pairz/features/chat/contract";
+import { placeIn } from "pairz/features/chat/contract";
 import { nameOf, namesIn } from "pairz/features/spaces/contract";
 import type { Card, Stage, Workflow } from "../../contract.ts";
 import { cardNamed, named } from "../../lib/said.ts";
@@ -24,7 +25,7 @@ const ACTIVE: readonly Stage[] = ["doing", "blocked"];
 export default (thread: Thread, ctx: ViewContext): string | undefined => {
   if (!thread.in) return undefined;
   const workflows = ctx.db.collection<Workflow>("workflow").find(
-    { in: thread.in, archived: { $exists: false } },
+    { in: placeIn(thread), archived: { $exists: false } },
     { sort: { at: -1 } },
   );
   if (workflows.status !== "ready" || !workflows.value.length) return undefined;
@@ -33,7 +34,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
     columns: workflow.columns.filter((c) => ACTIVE.includes(c.stage)),
   }));
   const cards = ctx.db.collection<Card>("card").find({
-    in: thread.in,
+    in: placeIn(thread),
     // Each column by its own value, not `$in`: PostgreSQL then finds each through the index.
     $or: listed.flatMap(({ workflow, columns }) =>
       columns.map((c) => ({ workflow: workflow._id, column: c.id }))

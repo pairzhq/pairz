@@ -46,7 +46,7 @@ export default tool({
     const here = await scopeFor(ctx);
     // Another space, searched alone (its person's Personal space too, if that's the one asked).
     const scope: Scope = input.in
-      ? { ...here, in: input.in, everywhere: false, personal: undefined }
+      ? { ...here, in: [input.in], everywhere: false, personal: undefined }
       : here;
     if (input.source) return await sourceOf(ctx, scope, String(input.source));
     if (!input.query) return "Give a query to search, or a memory's [id] as source.";

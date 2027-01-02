@@ -17,6 +17,7 @@ import actionChatMove from "./actions/chat.move.ts";
 import actionChatNotes from "./actions/chat.notes.ts";
 import actionChatNotice from "./actions/chat.notice.ts";
 import actionChatOpen from "./actions/chat.open.ts";
+import actionChatPlace from "./actions/chat.place.ts";
 import actionChatPost from "./actions/chat.post.ts";
 import actionChatPrune from "./actions/chat.prune.ts";
 import actionChatQuiet from "./actions/chat.quiet.ts";
@@ -465,20 +466,44 @@ export const chat: Feature = defineFeature({
       input: {
         "type": "object",
         "properties": {
-          "message": {
-            "type": "string"
-          },
           "reply": {
             "type": "string"
           },
-          "subthread": {
-            "type": "string"
+          "thread": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "thread": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message",
+                  "thread"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "_id",
+              "parent"
+            ],
+            "additionalProperties": {}
           }
         },
         "required": [
-          "message",
-          "reply",
-          "subthread"
+          "thread"
         ],
         "additionalProperties": false
       },
@@ -780,6 +805,27 @@ export const chat: Feature = defineFeature({
         },
         "required": [
           "in"
+        ],
+        "additionalProperties": false
+      },
+    },
+    "chat.place": {
+      ...actionChatPlace,
+      input: {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id"
         ],
         "additionalProperties": false
       },
@@ -2386,7 +2432,10 @@ export const chat: Feature = defineFeature({
             ]
           },
           "in": {
-            "type": "string"
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "latest": {
             "type": "string"
@@ -2410,6 +2459,39 @@ export const chat: Feature = defineFeature({
             "required": [
               "message",
               "thread"
+            ]
+          },
+          "showing": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string"
+                  },
+                  "thread": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "thread"
+                ]
+              },
+              "done": {
+                "type": "integer"
+              },
+              "of": {
+                "type": "integer"
+              },
+              "since": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "done",
+              "of",
+              "since"
             ]
           },
           "starter": {

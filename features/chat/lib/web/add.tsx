@@ -7,14 +7,12 @@
  */
 import { go, type PaletteStep } from "../../../../hosts/web/mod.ts";
 import { LONGEST_TITLE } from "../types.ts";
+import { threadPath } from "./here.ts";
+import { ALL } from "../../../spaces/contract.ts";
 import { plain, shortened } from "./plain.ts";
 import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-
-/** Where a thread opens, in its space. */
-export const threadPath = (thread: string, space?: string): string =>
-  `/thread/${encodeURIComponent(thread)}${space ? `?in=${encodeURIComponent(space)}` : ""}`;
 
 /** The same name, as people mean it: any case, any accents, any spacing, a leading `#`. */
 export const sameName = (a: string, b: string): boolean => {
@@ -26,6 +24,7 @@ export const sameName = (a: string, b: string): boolean => {
 
 export function addStep(
   { space, name, personal, existing, call }: {
+    /** The space it's added to, or all of them (`*`). */
     space: string;
     /** The space's name, as it shows. */
     name: string;
@@ -36,9 +35,13 @@ export function addStep(
   },
 ): PaletteStep {
   return {
-    title: say("addNamedTitle", { space: name }),
+    title: space === ALL ? say("addNamedTitleAll") : say("addNamedTitle", { space: name }),
     placeholder: say("addNamedPlaceholder"),
-    note: personal ? say("addNamedNotePersonal") : say("addNamedNote", { space: name }),
+    note: personal
+      ? say("addNamedNotePersonal")
+      : space === ALL
+      ? say("addNamedNoteAll")
+      : say("addNamedNote", { space: name }),
     filter: false,
     items: (search) => {
       const title = search.replace(/^#\s*/, "").replace(/\s+/g, " ").trim();

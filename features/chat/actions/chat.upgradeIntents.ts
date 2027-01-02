@@ -24,6 +24,7 @@ import type { Approval } from "../collections/approval.ts";
 import type { Intent } from "../collections/intent.ts";
 import type { Thread } from "../collections/thread.ts";
 import { SEND } from "../lib/agents.ts";
+import { placeIn } from "../lib/chat-of.ts";
 import { CUT_SHORT, NOT_SENT } from "../lib/delivery.ts";
 import type { Step } from "../lib/types.ts";
 import { isMaintenance } from "../../maintenance/contract.ts";
@@ -88,11 +89,11 @@ async function upgrade(system: Context, dryRun: boolean): Promise<Upgraded> {
         _id: { $in: [...runs.map((run) => `${run}:reply`), ...batch.map(stepId)] },
       })).map((m) => m._id),
     );
-    // Their threads' spaces: a step is written where its conversation is.
+    // Where their threads are: a step is written where its conversation is.
     const spaces = new Map(
       (await system.db.collection<Thread>("thread").find({
         _id: { $in: [...new Set(batch.map((i) => i.thread))] },
-      })).map((t) => [t._id, t.in]),
+      })).map((t) => [t._id, placeIn(t)]),
     );
     for (const open of batch) {
       if (there.has(`${open._id}:reply`) || there.has(stepId(open))) continue;

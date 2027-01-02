@@ -11,7 +11,7 @@
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { personOf } from "../../../../runtime/mod.ts";
-import { agentsShown, type Thread } from "../../../chat/contract.ts";
+import { agentsShown, placeIn, type Thread } from "../../../chat/contract.ts";
 import type { Desk } from "../../collections/desk.ts";
 import type { EnvVar } from "../../collections/envVar.ts";
 import { OS_NAMES } from "../../lib/program/release.ts";
@@ -85,7 +85,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
       : "";
   const person = personOf(ctx.actor);
   if (!person || !thread.in) return undefined;
-  const desks = ctx.db.collection<Desk>("desk").find({ in: thread.in }, {
+  const desks = ctx.db.collection<Desk>("desk").find({ in: placeIn(thread) }, {
     sort: { seen: -1 },
   });
   if (desks.status !== "ready") return undefined;
@@ -178,7 +178,7 @@ export default (thread: Thread, ctx: ViewContext): string | undefined => {
         `returned (or their no). Reading files, listing and searching need no yes.`,
       ]
       : []),
-    ...environment(ctx, thread.in),
+    ...environment(ctx, placeIn(thread)!),
   ].join("\n");
 };
 

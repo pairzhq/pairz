@@ -7,6 +7,7 @@
  * instead of an empty answer.
  */
 import type { Context } from "../../../runtime/mod.ts";
+import { ALL } from "../../spaces/contract.ts";
 
 /** What a tool may do in a space: read it, or write in it (add to it, change what's there). */
 export type WorkVerb = "read" | "write";
@@ -24,6 +25,8 @@ export async function workIn(
   if (typeof named !== "string" || !named.trim() || named === here) {
     return here ? { in: here } : "This conversation isn't in a space.";
   }
+  // What all spaces see is read everywhere, and the rules say who makes and changes it.
+  if (named === ALL) return { in: ALL };
   const can = await ctx.call<{ can: boolean }>("space.can", { space: named, verb })
     .then((answer) => answer.can, () => false);
   if (can) return { in: named };

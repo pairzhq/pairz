@@ -22,7 +22,7 @@ export function movingWords(
     place.owner === me
       ? "your Personal space"
       : `${names[place.owner!] ?? "someone"}'s Personal space`;
-  const { to } = moving;
+  const to = moving.to!;
   const who = to.kind !== "personal"
     ? `Everyone in ${to.name} (${moving.people}) will see this whole conversation.`
     : to.owner === me
