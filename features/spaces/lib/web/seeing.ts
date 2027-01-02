@@ -13,7 +13,18 @@ import { useSharedOutput } from "../../../../hosts/web/mod.ts";
 import type { Reached } from "../../contract.ts";
 import type { Seeing } from "../../collections/space.ts";
 import { namesIn } from "../names.ts";
-import { ALL, GUESTS, only, OUT, type Seen, sees, spacesOn, tidy, without } from "../seen.ts";
+import {
+  ALL,
+  GUESTS,
+  isPersonal,
+  only,
+  outOf,
+  type Seen,
+  sees,
+  spacesOn,
+  tidy,
+  without,
+} from "../seen.ts";
 import { bySpace, listed, ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -70,16 +81,25 @@ export function useSeeing(told: Told = []): Spaces | undefined {
   }, [known, key]);
 }
 
+/**
+ * Whether there's nobody else to show something to, and so nothing to say of who sees it: its org
+ * has one shared space, which does (or all do). In a Personal space, there's that one to show it to.
+ */
+export const alone = (list: Seen, known: Spaces): boolean =>
+  !known.several && !!list.length && !list.some(isPersonal);
+
+/** The same, for what's around a control (its heading, its field): until it's known, so it is. */
+export function useAlone(list: Seen): boolean {
+  const known = useSeeing();
+  return !known || alone(list, known);
+}
+
 /** Spaces of a list by name, in the order they're listed, and how many its reader can't see. */
 function namesOn(ids: string[], known: Spaces): { names: string[]; unseen: number } {
   const on = new Set(ids);
   const names = known.spaces.filter((space) => on.has(space._id)).map((space) => space.called);
   return { names, unseen: on.size - names.length };
 }
-
-/** The spaces a list leaves out of all of them. */
-export const outOf = (list: Seen): string[] =>
-  list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1));
 
 /**
  * Who a list says sees it, in a few words: `short` names two at most, `full` every one. A space

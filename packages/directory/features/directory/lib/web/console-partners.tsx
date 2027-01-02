@@ -17,6 +17,7 @@ import {
   Select,
   Textarea,
   Time,
+  useAct,
 } from "pairz/web";
 import {
   changePartner,
@@ -28,7 +29,7 @@ import {
   partners as askPartners,
   type PartnerTerms,
 } from "./orgs.ts";
-import { ConsoleList, FormDialog, useAct, useAsked } from "./console-parts.tsx";
+import { ConsoleList, FormDialog, useAsked } from "./console-parts.tsx";
 import {
   formOf,
   linkOf,
@@ -175,7 +176,10 @@ export function PartnerDialog(
   const save = () => {
     if ("error" in asked) return;
     const { org, ...said } = asked;
-    void act(() => partner ? changePartner(said) : createPartner({ org, ...said }), onDone);
+    void act(async () => {
+      await (partner ? changePartner(said) : createPartner({ org, ...said }));
+      onDone();
+    });
   };
   return (
     <FormDialog

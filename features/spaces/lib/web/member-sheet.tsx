@@ -13,9 +13,9 @@ import {
   Field,
   Icon,
   IconButton,
-  message,
   Notice,
   Select,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { sayText } from "../../../../hosts/web/words.ts";
 import { ORG_ROLES, orgRoleName } from "../../../web-shell/contract.ts";
@@ -26,24 +26,6 @@ import { ALL, leaving, OUT, type Seen, sees } from "../seen.ts";
 import { SeenBy } from "./seen-by.tsx";
 import { listed, roleName, ROLES, spaceName } from "./who.ts";
 import { say } from "./words.ts";
-
-/** Runs one change at a time, and keeps what went wrong to say it. */
-function useActing() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const act = async (change: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await change();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error, act };
-}
 
 export function MemberSheet(
   { one, all, where, close, removed }: {
@@ -58,7 +40,7 @@ export function MemberSheet(
 ): ReactNode {
   const { me, runs, owns, space, call } = where;
   const [leaving, setLeaving] = useState(false);
-  const { busy, error, act } = useActing();
+  const { busy, error, act } = useAct();
   const person = one.kind === "person";
   const agent = one.kind === "agent";
   const mine = person && one.id === me;
@@ -186,6 +168,7 @@ function Works(
           name={one.name}
           value={seen}
           guests={say("agentGuests")}
+          always
         />
       </section>
       {manages && (leaves || answers)
@@ -308,7 +291,7 @@ function RemoveDialog(
   // Who can take their spaces: anyone who stays, but guests.
   const heirs = all.filter((p) => p.kind === "person" && p.id !== one.id && p.role !== "guest");
   const [to, setTo] = useState(heirs.some((p) => p.id === me) ? me! : "");
-  const { busy, error, act } = useActing();
+  const { busy, error, act } = useAct();
   const { name } = one;
   const remove = () =>
     act(async () => {

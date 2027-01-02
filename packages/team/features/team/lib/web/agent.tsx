@@ -21,8 +21,8 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   DetailList,
-  Dialog,
   EmptyState,
   go,
   Icon,
@@ -37,6 +37,7 @@ import {
   Page,
   Skeleton,
   Title,
+  useAct,
 } from "pairz/web";
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { joining, ORG, placePath, type Seen } from "pairz/features/spaces/contract";
@@ -351,6 +352,7 @@ function AgentPage(
                 name={name}
                 value={list}
                 guests={say("guestsAsk")}
+                always
               />
               {responds.length
                 ? (
@@ -498,8 +500,7 @@ function Edit(
     tools: agent.tools ?? [],
   };
   const [draft, setDraft] = useState(was);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const changed: Record<string, unknown> = {
     ...changes(was, draft),
     ...(kinds?.length && !tierModel && like !== wasLike ? { like } : {}),
@@ -515,15 +516,10 @@ function Edit(
         event.preventDefault();
         if (!ready || busy) return;
         if (!Object.keys(changed).length) return done();
-        setBusy(true);
-        setError(undefined);
-        try {
+        await act(async () => {
           await call("agent.update", { agent: id, ...changed });
           done();
-        } catch (e) {
-          setError(message(e));
-          setBusy(false);
-        }
+        }, true);
       }}
     >
       <Card className="agent-edit-card">
@@ -596,38 +592,19 @@ function Delete(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
   return (
-    <Dialog
+    <ConfirmDialog
       open={open}
       onClose={onClose}
-      size="sm"
       title={app ? say("takeOutTitle", { name }) : say("deleteTitle", { name })}
-      footer={
-        <>
-          <Button onClick={onClose} disabled={busy}>{say("cancel")}</Button>
-          <Button
-            variant="destructive"
-            icon="trash"
-            loading={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
-                await call("agent.delete", { agent: id });
-                onClose();
-                go(after);
-              } catch (e) {
-                setError(message(e));
-                setBusy(false);
-              }
-            }}
-          >
-            {app ? say("takeOutButton") : say("deleteButton", { name })}
-          </Button>
-        </>
-      }
+      confirmLabel={app ? say("takeOutButton") : say("deleteButton", { name })}
+      cancelLabel={say("cancel")}
+      icon="trash"
+      danger
+      onConfirm={async () => {
+        await call("agent.delete", { agent: id });
+        go(after);
+      }}
     >
       {app
         ? (
@@ -651,7 +628,6 @@ function Delete(
             <li>{say.nodes("deleteChats", { bold: <b>{say("deleteChatsBold")}</b> })}</li>
           </ul>
         )}
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-    </Dialog>
+    </ConfirmDialog>
   );
 }

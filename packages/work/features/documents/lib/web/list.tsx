@@ -5,18 +5,18 @@
  * when, how many versions it has, who sees it when that's more than the
  * place shown, and who's in it right now; the latest 50, and older ones as
  * asked, with a search once there are many (kind `document.rows`, when it
- * goes past those shown). A new one in a click (or from a template): a
- * space's, or, in the org's page, every space's, for who may make those.
+ * goes past those shown). A new one in a click (or from a template) in a
+ * space; on the org's page, its title and who sees it first (`?new=1` opens that).
  * Each one's menu (copy its link, rename, delete). With none yet, it says
  * what documents are for here, and how to start one.
  *
  * Beside a chat (`hints.mode === "panel"`), the same, compact; a document
  * opens there to read (kind `document.read`), with Edit opening its page.
  */
-import { type ReactNode, useDeferredValue, useState } from "react";
+import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL, aroundOf, makesAt, placeName, tabOf } from "pairz/features/spaces/contract";
-import { SeenTag } from "pairz/features/spaces/web";
+import { ALL, aroundOf, makesAt, type Seen, tabOf } from "pairz/features/spaces/contract";
+import { placeName, SeenNew, SeenTag } from "pairz/features/spaces/web";
 import {
   Button,
   Chip,
@@ -39,9 +39,10 @@ import {
 import type { Document, Listed, Presence, Rights } from "../../contract.ts";
 import { documentPath, fold, kb, TITLE } from "../text.ts";
 import { DeleteDialog } from "./page.tsx";
-import { type Call, count, Face, said, shownAs, useNow, whoIn } from "./people.tsx";
+import { type Call, Face, said, shownAs, useNow, whoIn } from "./people.tsx";
 import { hereNow, named, Present } from "./presence.tsx";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 const style = <style href="documents-web" precedence="pairz">{STYLE}</style>;
 
@@ -51,47 +52,23 @@ const SEARCHED = 6;
 /** How many show at first, and how many more each time older ones are asked for. */
 const LATEST = 50;
 
-/** Ways to start, each a title and the bones of what goes under it. */
-export const TEMPLATES: { key: string; label: string; title: string; text: string }[] = [
-  {
-    key: "plan",
-    label: "A plan",
-    title: "Plan",
-    text:
-      "## Goal\n\nWhat we're after, and how we'll know we got there.\n\n## Steps\n\n- [ ] \n\n" +
-      "## Risks\n\n- \n\n## Open questions\n\n- ",
-  },
-  {
-    key: "meeting",
-    label: "Meeting notes",
-    title: "Meeting notes",
-    text: "**When:** \n**Who:** \n\n## Agenda\n\n- \n\n## Notes\n\n\n\n## Decisions\n\n- \n\n" +
-      "## Next steps\n\n- [ ] ",
-  },
-  {
-    key: "decision",
-    label: "A decision",
-    title: "Decision: ",
-    text: "## Context\n\nWhat's going on, and why we must choose.\n\n## Options\n\n1. \n2. \n\n" +
-      "## Decision\n\n\n\n## What follows from it\n\n- ",
-  },
-  {
-    key: "brief",
-    label: "A brief",
-    title: "Brief",
-    text: "## The problem\n\n\n\n## Who it's for\n\n\n\n## What good looks like\n\n\n\n" +
-      "## Constraints\n\n- ",
-  },
-];
+/** Ways to start, each with a title and the bones of what goes under it, by their words' keys. */
+export const TEMPLATES = [
+  { key: "plan", label: "plan", title: "planTitle", text: "planText" },
+  { key: "meeting", label: "meeting", title: "meeting", text: "meetingText" },
+  { key: "decision", label: "decision", title: "decisionTitle", text: "decisionText" },
+  { key: "brief", label: "brief", title: "briefTitle", text: "briefText" },
+] as const;
 
-/** Makes a document at `place` (a space, or `"*"`) and opens it, its title ready to type over. */
+/** Makes a document for a space, or for those on a list, and opens it at `place`, its title ready to type over. */
 export async function newDocument(
   call: Call,
   place: string,
+  seen: string | Seen,
   start?: { title?: string; text?: string },
 ): Promise<void> {
   const { document } = await call<{ document: string }>("document.create", {
-    in: place,
+    in: seen,
     ...(start?.title ? { title: start.title } : {}),
     ...(start?.text ? { text: start.text } : {}),
   });
@@ -101,10 +78,10 @@ export async function newDocument(
 /** Renaming a document from the command palette: its title, ready to type over. */
 export function renameStep(doc: Pick<Listed, "_id" | "title">, call: Call): PaletteStep {
   return {
-    title: `Rename “${doc.title}”`,
-    placeholder: "Its new title",
+    title: say("renameAsk", { title: doc.title }),
+    placeholder: say("newTitle"),
     value: doc.title,
-    note: "A new title is a new version: everyone here sees it, and History keeps the old one.",
+    note: say("renameAbout"),
     filter: false,
     items: (search) => {
       const title = search.trim();
@@ -114,10 +91,10 @@ export function renameStep(doc: Pick<Listed, "_id" | "title">, call: Call): Pale
         title: "",
         items: [{
           key: "document:rename",
-          label: `Rename to “${title}”`,
+          label: say("renameTo", { title }),
           icon: "pencil",
           disabled: long,
-          ...(long ? { description: `At most ${TITLE} characters` } : {}),
+          ...(long ? { description: say("atMost", { count: TITLE }) } : {}),
           run: () => call("document.rename", { document: doc._id, title }),
         }],
       }];
@@ -190,7 +167,7 @@ export const documentsView = (item: { _id?: string }, ctx: ViewContext<ReactNode
         ctx={ctx}
         place={place}
         from={from}
-        where={at ? placeName(at) : place === ALL ? "the org" : "this space"}
+        where={at ? placeName(at) : say(place === ALL ? "theOrgHere" : "thisSpace")}
         write={makesAt(around, place)}
         rows={rows}
         compact={compact}
@@ -207,7 +184,7 @@ export const rowsView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => 
   if (!rows) return loading(compact);
   return rows.docs.length
     ? <DocumentRows {...{ ctx, from, rows, compact, read, remove }} />
-    : <p className="docs-none">No documents match “{search}”.</p>;
+    : <p className="docs-none">{say("noMatch", { search: search! })}</p>;
 };
 
 function DocumentRows(
@@ -224,22 +201,22 @@ function DocumentRows(
   const now = useNow(15_000);
   const me = ctx.viewer?.name;
   return (
-    <ul className="docs-list" aria-label="Documents">
+    <ul className="docs-list" aria-label={say("tab")}>
       {docs.map((d) => {
         const who = shown(d.savedBy);
         const here = hereNow(presence.filter((p) => p.document === d._id), now, me, shown);
         const editing = here.filter((h) => h.editing);
         const items: (MenuItem | "separator")[] = [
-          { label: "Open", icon: "external", href: documentPath(d._id, from) },
+          { label: say("open"), icon: "external", href: documentPath(d._id, from) },
           {
-            label: "Copy link",
+            label: say("copyLink"),
             icon: "copy",
             onSelect: () =>
               void navigator.clipboard?.writeText(`${location.origin}/document/${d._id}`),
           },
           ...(d.can.write
             ? [{
-              label: "Rename…",
+              label: say("renameMenu"),
               icon: "pencil" as const,
               onSelect: () => openPalette(renameStep(d, ctx.call)),
             }]
@@ -248,7 +225,7 @@ function DocumentRows(
             ? [
               "separator" as const,
               {
-                label: "Delete…",
+                label: say("deleteMenu"),
                 icon: "trash" as const,
                 tone: "destructive" as const,
                 onSelect: () => remove(d),
@@ -273,7 +250,7 @@ function DocumentRows(
                 {compact ? null : (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>{count(d.version, "version")}</span>
+                    <span>{say("versions", { count: d.version })}</span>
                     <span aria-hidden="true">·</span>
                     <span>{kb(d.size)}</span>
                   </>
@@ -284,7 +261,11 @@ function DocumentRows(
               ? (
                 <span className="docs-row-here">
                   {editing.length && !compact
-                    ? <span className="docs-row-editing">{named(editing)} editing</span>
+                    ? (
+                      <span className="docs-row-editing">
+                        {say("editingNow", { names: named(editing) })}
+                      </span>
+                    )
                     : null}
                   <Present here={here} most={3} size={20} />
                 </span>
@@ -302,7 +283,7 @@ function DocumentRows(
               )
               : <a className="docs-row" href={documentPath(d._id, from)}>{inner}</a>}
             <span className="docs-row-menu">
-              <Menu label={`${d.title}: more`} align="end" size="sm" items={items} />
+              <Menu label={say("more", { title: d.title })} align="end" size="sm" items={items} />
             </span>
           </li>
         );
@@ -333,13 +314,21 @@ function Documents(
   const [error, setError] = useState<string>();
   const [reading, setReading] = useState<string>();
   const [deleting, setDeleting] = useState<Listed>();
+  // In the org, who sees it is said as it's made: what it starts from waits for that.
+  const [making, setMaking] = useState<{ title?: string; text?: string }>();
+  const adding = place === ALL && write &&
+    (ctx.hints.query as Record<string, string> | undefined)?.new === "1";
+  useEffect(() => {
+    if (adding) setMaking({});
+  }, [adding]);
   // What's asked as they type waits for them to pause.
   const asked = useDeferredValue(fold(search));
   const start = async (key: string, with_?: { title?: string; text?: string }) => {
+    if (place === ALL) return setMaking(with_ ?? {});
     setBusy(key);
     setError(undefined);
     try {
-      await newDocument(call, place, with_);
+      await newDocument(call, place, place, with_);
     } catch (e) {
       setError(message(e));
       setBusy(undefined);
@@ -356,7 +345,7 @@ function Documents(
             icon="chevron-left"
             onClick={() => setReading(undefined)}
           >
-            Documents
+            {say("tab")}
           </Button>
         </div>
         <LazyView
@@ -368,6 +357,22 @@ function Documents(
     );
   }
 
+  const asking = making
+    ? (
+      <SeenNew
+        ctx={ctx}
+        on="document"
+        title={say("newDocument")}
+        name={say("title")}
+        value={making.title}
+        placeholder={say("nameLater")}
+        optional
+        longest={TITLE}
+        make={(title, seen) => newDocument(call, place, seen, { ...making, title })}
+        onClose={() => setMaking(undefined)}
+      />
+    )
+    : null;
   const failed = error ? <Notice tone="destructive" role="alert">{error}</Notice> : null;
   if (!docs.length) {
     return (
@@ -375,7 +380,7 @@ function Documents(
         <EmptyState
           icon="file"
           tone="primary"
-          title="Write it down, together"
+          title={say("emptyTitle")}
           className="docs-empty"
           action={write
             ? (
@@ -385,43 +390,40 @@ function Documents(
                 loading={busy === "blank"}
                 onClick={() => void start("blank")}
               >
-                New document
+                {say("newDocument")}
               </Button>
             )
             : null}
         >
-          Documents hold the work itself: the plan, the draft, the decision.{" "}
-          {place === ALL ? "Everyone in the org" : "Everyone here"}, people and agents, reads and
-          improves the same one, and every save is a version you can compare or bring back.
+          {say("emptyAbout")}
         </EmptyState>
         {failed}
+        {asking}
         {write
           ? (
             <div className="docs-start">
-              <p className="docs-start-label">Or start from</p>
+              <p className="docs-start-label">{say("startFrom")}</p>
               <div className="docs-start-chips">
                 {TEMPLATES.map((t) => (
                   <Chip
                     key={t.key}
                     variant="outline"
-                    onClick={() => void start(t.key, t)}
+                    onClick={() => void start(t.key, { title: say(t.title), text: say(t.text) })}
                   >
-                    {busy === t.key ? "Making it…" : t.label}
+                    {say(busy === t.key ? "makingIt" : t.label)}
                   </Chip>
                 ))}
               </div>
               <p className="docs-start-hint">
-                <Icon name="sparkles" size={14} />{" "}
-                Or ask an agent in a chat here: “draft our launch plan as a document”. It shows up
-                here, and you'll see each change it makes.
+                <Icon name="sparkles" size={14} /> {say("askAgent")}
               </p>
             </div>
           )
+          : place === ALL
+          ? null
           : (
             <p className="docs-start-hint">
-              {place === ALL
-                ? "The org's owners and admins make documents all spaces see; yours go in a space."
-                : `Editors of ${where} add documents here, and so do its agents.`}
+              {say("editorsAdd", { space: where })}
             </p>
           )}
       </div>
@@ -441,10 +443,7 @@ function Documents(
       {compact ? null : (
         <div className="docs-head">
           <p className="docs-intro">
-            {place === ALL
-              ? "The org's documents: what all spaces see, and what the spaces you're in do."
-              : "The work itself, written down: people and agents here read and improve the same " +
-                "documents, and every save is a version."}
+            {say(place === ALL ? "introOrg" : "intro")}
           </p>
           {write
             ? (
@@ -454,7 +453,7 @@ function Documents(
                 loading={busy === "blank"}
                 onClick={() => void start("blank")}
               >
-                New document
+                {say("newDocument")}
               </Button>
             )
             : null}
@@ -469,10 +468,10 @@ function Documents(
               type="search"
               size={compact ? "sm" : "md"}
               className="docs-search"
-              aria-label="Search documents"
+              aria-label={say("search")}
               placeholder={rows.older
-                ? "Search every document"
-                : `Search ${count(docs.length, "document")}`}
+                ? say("searchAll")
+                : say("searchCount", { count: docs.length })}
               autoComplete="off"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -481,7 +480,7 @@ function Documents(
               ? (
                 <IconButton
                   icon="plus"
-                  label="New document"
+                  label={say("newDocument")}
                   variant="outline"
                   loading={busy === "blank"}
                   onClick={() => void start("blank")}
@@ -507,16 +506,17 @@ function Documents(
         )
         : found.length
         ? <DocumentRows {...{ ctx, from, compact, ...acts }} rows={{ ...rows, docs: found }} />
-        : <p className="docs-none">No documents match “{search}”.</p>}
+        : <p className="docs-none">{say("noMatch", { search })}</p>}
       {rows.older && !words.length
         ? (
           <p className="docs-older">
             <Button variant="ghost" size="sm" onClick={() => setLatest(latest + LATEST)}>
-              Show older
+              {say("showOlder")}
             </Button>
           </p>
         )
         : null}
+      {asking}
       {deleting
         ? (
           <DeleteDialog
@@ -550,7 +550,7 @@ export const readView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): R
     return (
       <div className="doc-reader">
         {style}
-        <Notice tone="neutral">This document isn't here any more.</Notice>
+        <Notice tone="neutral">{say("gone")}</Notice>
       </div>
     );
   }
@@ -562,7 +562,8 @@ export const readView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): R
         <div>
           <h2 id={`doc-reader-${id}`}>{doc.title}</h2>
           <p>
-            Version {doc.version} · {said(who, ctx.viewer?.name)} · <Time at={doc.savedAt} />
+            {say("version", { version: doc.version })} · {said(who, ctx.viewer?.name)} ·{" "}
+            <Time at={doc.savedAt} />
           </p>
         </div>
         <Button
@@ -571,12 +572,12 @@ export const readView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): R
           icon={can.write ? "pencil" : "external"}
           href={documentPath(doc._id, typeof ctx.hints.in === "string" ? ctx.hints.in : undefined)}
         >
-          {can.write ? "Edit" : "Open"}
+          {say(can.write ? "edit" : "open")}
         </Button>
       </header>
       {doc.text.trim()
         ? <Markdown text={doc.text} className="doc-md doc-md-small" />
-        : <p className="doc-empty-preview">Nothing written yet.</p>}
+        : <p className="doc-empty-preview">{say("nothingYet")}</p>}
     </article>
   );
 };

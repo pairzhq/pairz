@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 import { CodeBlock, type CodePart } from "pairz/web";
 import { counted, diffLines, linesOf } from "../diff.ts";
+import { say } from "./words.ts";
 
 /** The change from `before` to `after`, as a code block's parts, `context` lines around each. */
 export function diffParts(before: string, after: string, context = 3): CodePart[] {
@@ -36,7 +37,7 @@ export function diffParts(before: string, after: string, context = 3): CodePart[
     if (j - i > head + tail + 1) {
       for (let k = i; k < i + head; k++) line(edits[k].text);
       const folded = j - i - head - tail;
-      line(`⋯ ${folded} unchanged line${folded === 1 ? "" : "s"}`, "muted");
+      line(say("unchanged", { count: folded }), "muted");
       for (let k = j - tail; k < j; k++) line(edits[k].text);
     } else {
       for (let k = i; k < j; k++) line(edits[k].text);
@@ -49,7 +50,7 @@ export function diffParts(before: string, after: string, context = 3): CodePart[
 /** "+12 −3", in the tones of what was added and removed. */
 export function Counts({ added, removed }: { added: number; removed: number }): ReactNode {
   return (
-    <span className="doc-counts" aria-label={`${added} lines added, ${removed} removed`}>
+    <span className="doc-counts" aria-label={say("linesChanged", { added, removed })}>
       <span className="doc-added">+{added}</span>
       <span className="doc-removed">−{removed}</span>
     </span>
@@ -58,7 +59,7 @@ export function Counts({ added, removed }: { added: number; removed: number }): 
 
 /** The change from `before` to `after`, in a code block titled `title`. */
 export function Diff(
-  { before, after, title, empty = "No changes to the text.", height }: {
+  { before, after, title, empty = say("noTextChanges"), height }: {
     before: string;
     after: string;
     title?: ReactNode;
@@ -77,7 +78,7 @@ export function Diff(
       actions={before === after || !title ? undefined : <Counts added={added} removed={removed} />}
       code={parts}
       empty={empty}
-      label={typeof title === "string" ? title : "The changes"}
+      label={typeof title === "string" ? title : say("theChanges")}
       {...(height ? { height } : {})}
     />
   );

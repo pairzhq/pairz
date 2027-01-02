@@ -15,6 +15,7 @@ import {
   Skeleton,
   Tabs,
   Time,
+  useAct,
   useItems,
 } from "../../../../hosts/web/mod.ts";
 import { nameOf as personName } from "../../../spaces/contract.ts";
@@ -26,7 +27,6 @@ import type { Kind } from "./kinds.ts";
 import { type Named, nameOf, workOn } from "./names.ts";
 import { portsOf } from "./previews.ts";
 import { Published } from "./publish.tsx";
-import { useAct } from "./serve.tsx";
 import { say } from "./words.ts";
 import { Away } from "./workspace.tsx";
 

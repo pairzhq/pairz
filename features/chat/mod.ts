@@ -787,8 +787,19 @@ export const chat: Feature = defineFeature({
             "type": "boolean"
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "starter": {
             "type": "boolean"

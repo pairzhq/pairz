@@ -490,7 +490,11 @@ export async function postgresStore(options: {
       hash([collection, ...fields, "nulls first", "tenant", ...some ? [some] : []].join("\u0000"))
     }`;
 
-  /** Work in a transaction only this tenant's owner commits: one that lost the store writes nothing. */
+  /**
+   * Work in a transaction only this tenant's owner commits: one that lost the store writes nothing.
+   * Its first statement is unparameterized, so Ominipg sends it together with BEGIN; FOR SHARE
+   * waits for a newer owner's claim to settle, then sees it.
+   */
   const fencedly = (owner: number, work: (tx: Session) => Promise<unknown>) =>
     writer.transaction(async (tx: Session) => {
       const [fence] = await run(
@@ -1672,14 +1676,7 @@ export async function postgresStore(options: {
         const ready = Promise.withResolvers<Session>();
         const done = Promise.withResolvers<void>();
         done.promise.catch(() => {});
-        const settled = writer.transaction(async (tx: Session) => {
-          // Unparameterized, so Ominipg sends it together with BEGIN. FOR SHARE
-          // waits for a newer owner's claim to settle, then sees it.
-          const [fence] = await run(
-            tx,
-            `SELECT value FROM ${t("meta")} WHERE tenant = ${T} AND key = 'epoch' FOR SHARE`,
-          );
-          if (Number(fence?.value) !== owner) throw fenced(which, Number(fence?.value));
+        const settled = fencedly(owner, async (tx) => {
           ready.resolve(tx);
           await done.promise;
         });
@@ -1991,9 +1988,10 @@ export async function postgresStore(options: {
         };
         const first = await look();
         if (!first.done) {
+          // The little a new app starts with (which upgrades it needs none of) is indexed at once.
           const [{ grown }] = await run(
             writer,
-            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")}) AS grown`,
+            `SELECT EXISTS (SELECT 1 FROM ${t("nodes")} OFFSET 1000) AS grown`,
           );
           if (grown) {
             // Over what's there already it may take minutes: every tenant works on meanwhile (but

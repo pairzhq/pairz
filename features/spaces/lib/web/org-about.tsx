@@ -30,6 +30,8 @@ import {
 } from "../../../web-shell/contract.ts";
 import { ORG } from "../reach.ts";
 import { Answers, answersText } from "./answers.tsx";
+import { useAlone } from "./seeing.ts";
+import { ALL } from "../seen.ts";
 import STYLE from "./style.css.ts";
 import { type Roster, worked } from "./who.ts";
 import { say } from "./words.ts";
@@ -58,11 +60,12 @@ function About(
   { org, standing, roster, call }: {
     org: OrgHere;
     standing: Standing;
-    /** Who works in all its spaces, where the app has agents. */
+    /** Who works in all its spaces, where the app has agents: with one, its own Settings say who answers. */
     roster?: Roster;
     call: Call;
   },
 ): ReactNode {
+  const alone = useAlone([ALL]);
   const personal = org.kind === "personal";
   const app = org.kind === "app";
   const owner = standing.staff || standing.role === "owner";
@@ -93,7 +96,7 @@ function About(
             ? <Input value={org.name} disabled aria-label={say("orgNameLabel")} />
             : <Rename org={org} owner={owner} call={call} />}
         </Setting>
-        {roster?.here.length
+        {roster?.here.length && !alone
           ? (
             <Setting title={say("responder")} text={answersText(roster, ORG)}>
               <Answers

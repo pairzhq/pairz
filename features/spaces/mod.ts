@@ -35,6 +35,7 @@ import actionSpaceLeave from "./actions/space.leave.ts";
 import actionSpacePersonal from "./actions/space.personal.ts";
 import actionSpaceRename from "./actions/space.rename.ts";
 import actionSpaceRoster from "./actions/space.roster.ts";
+import actionSpaceSeveral from "./actions/space.several.ts";
 import collectionInvitation from "./collections/invitation.ts";
 import collectionMember from "./collections/member.ts";
 import collectionOrg from "./collections/org.ts";
@@ -693,6 +694,13 @@ export const spaces: Feature = defineFeature({
         "required": [
           "space"
         ],
+        "additionalProperties": false
+      },
+    },
+    "space.several": {
+      ...actionSpaceSeveral,
+      input: {
+        "type": "object",
         "additionalProperties": false
       },
     },

@@ -44,6 +44,7 @@ import { Button } from "./button.tsx";
 import { type Questions, questions } from "./confirm-state.ts";
 import { Dialog } from "./dialog.tsx";
 import { wordsOf } from "./form-submit.ts";
+import type { IconName } from "./icon.tsx";
 import { Notice } from "./notice.tsx";
 import { focused, giveBack, useReturnFocus } from "./return-focus.ts";
 import { Stack } from "./stack.tsx";
@@ -61,6 +62,8 @@ export type ConfirmOptions = {
   children?: ReactNode;
   /** The confirm button's words: "Delete" with `danger`, "Confirm" otherwise. */
   confirmLabel?: ReactNode;
+  /** An icon on the confirm button: `trash`. */
+  icon?: IconName;
   /** The cancel button's words: "Cancel". */
   cancelLabel?: ReactNode;
   /** A destructive action: a destructive button, and Cancel has the focus, so Enter never does it. */
@@ -239,6 +242,7 @@ function Question(
           <Button
             id={`${id}-confirm`}
             variant={question.danger ? "destructive" : "primary"}
+            icon={question.icon}
             loading={state.busy}
             disabled={state.ended}
             onClick={() => void confirmIt()}

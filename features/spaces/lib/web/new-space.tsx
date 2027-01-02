@@ -1,18 +1,17 @@
 /** Making a space, in place: a button that becomes a name field; Enter makes it, Escape doesn't. */
 import { type ReactNode, useId, useState } from "react";
-import { Icon, IconButton, Input, message, NavItem } from "../../../../hosts/web/mod.ts";
+import { Icon, IconButton, Input, NavItem, useAct } from "../../../../hosts/web/mod.ts";
 import { say } from "./words.ts";
 
 export function NewSpace({ create }: { create(name: string): Promise<void> }): ReactNode {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   const id = useId();
   const close = () => {
     setOpen(false);
     setName("");
-    setError(undefined);
+    clear();
   };
   if (!open) {
     return (
@@ -32,19 +31,13 @@ export function NewSpace({ create }: { create(name: string): Promise<void> }): R
   return (
     <form
       className="spaces-form"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim() || busy) return;
-        setBusy(true);
-        setError(undefined);
-        try {
+        void act(async () => {
           await create(name.trim());
           close();
-        } catch (e) {
-          setError(message(e));
-        } finally {
-          setBusy(false);
-        }
+        });
       }}
     >
       <label className="pairz-sr" htmlFor={id}>{say("nameNewSpace")}</label>

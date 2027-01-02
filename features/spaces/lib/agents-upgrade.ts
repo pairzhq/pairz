@@ -17,10 +17,10 @@ import type { Context, Doc, Resources, Store } from "../../../runtime/mod.ts";
 import { undoUpgrade } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import type { Space } from "../collections/space.ts";
-import { AGENT, keepsAgents, listedFor, startingAgents } from "./agents.ts";
+import { AGENT, keepsAgents, listedFor, listsOf, startingAgents, worksIn } from "./agents.ts";
 import { declaredOf } from "./declared.ts";
 import { ORG, rolesOf } from "./reach.ts";
-import { ALL, GUESTS, type Seen, sees, tidy, without } from "./seen.ts";
+import { ALL, GUESTS, type Seen, tidy, without } from "./seen.ts";
 
 /** How many spaces at a time. */
 const PAGE = 500;
@@ -172,11 +172,7 @@ export async function seated(
     ...usesOf(await store.find("pluginInstall", WHOLE) as Install[]),
   ];
   const kept = await store.find(AGENT, {}) as Before[];
-  const lists = new Map<string, Seen>([
-    ...Object.keys(declared).map((id): [string, Seen] => [id, listedFor(ctx, id)]),
-    ...kept.filter((doc) => declared[doc._id] || doc.name)
-      .map((doc): [string, Seen] => [doc._id, listedFor(ctx, doc._id, doc.in)]),
-  ]);
+  const lists = [...listsOf(ctx, kept)];
   const org = await store.findOne("org", { _id: ORG }) as { agent?: string | null } | null;
   let made = 0;
   for (let after = "";;) {
@@ -187,10 +183,9 @@ export async function seated(
     if (!spaces.length) break;
     after = spaces.at(-1)!._id;
     const seats = spaces.flatMap(({ _id: space }) =>
-      [...lists].filter(([, list]) =>
-        list.includes(space) ||
-        !declaredOf(ctx, space) && sees(list, space) &&
-          (list.includes(GUESTS) || !guests.has(space))
+      lists.filter(([, list]) =>
+        worksIn(ctx, { in: list }, space) &&
+        (list.includes(space) || list.includes(GUESTS) || !guests.has(space))
       ).map(([agent]) => ({
         _id: `${space}|${SEAT}${agent}`,
         member: `${SEAT}${agent}`,

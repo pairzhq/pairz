@@ -12,11 +12,12 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
-import { ALL, mayIn, only, placeName } from "pairz/features/spaces/contract";
+import { ALL, aroundOf, makesAt, mayIn, only } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { placeOn, placeSaid, placesOf, rightsOn, rightsTo } from "./load.ts";
+import { placeOn, placeSaid, rightsOn, rightsTo } from "./load.ts";
 import { startsAs, type Whose, whoseOn } from "./whose.tsx";
 import { say } from "./words.ts";
 
@@ -26,7 +27,7 @@ const mark = <Glyph name="board" size={18} />;
 
 /** Whose a new card is, where several spaces' show: chosen first. */
 const whoseStep = (workflow: Workflow, whose: Whose, call: Call): PaletteStep => ({
-  title: `New card in ${workflow.name}: ${say("whoseNone")}`,
+  title: `${say("newCardIn", { workflow: workflow.name })}: ${say("whoseNone")}`,
   placeholder: say("findSpace"),
   items: () => [{
     title: "",
@@ -51,8 +52,8 @@ const whoseStep = (workflow: Workflow, whose: Whose, call: Call): PaletteStep =>
 
 /** A new card in a workflow: its title typed, then the column it goes in. */
 const newCardStep = (workflow: Workflow, own: string[], call: Call): PaletteStep => ({
-  title: `New card in ${workflow.name}`,
-  placeholder: "What's the outcome?",
+  title: say("newCardIn", { workflow: workflow.name }),
+  placeholder: say("outcome"),
   filter: false,
   items: (typed) => {
     const title = typed.trim();
@@ -61,17 +62,20 @@ const newCardStep = (workflow: Workflow, own: string[], call: Call): PaletteStep
         title: "",
         items: [{
           key: "workflow:new-card:hint",
-          label: "Type the card's title, then choose its column",
+          label: say("typeTitle"),
           icon: "compose",
           disabled: true,
         }],
       }];
     }
     return [{
-      title: "Add it to",
+      title: say("addTo"),
       items: workflow.columns.map((c) => ({
         key: `workflow:new-card:${c.id}`,
-        label: `“${title.length > 48 ? `${title.slice(0, 47)}…` : title}” in ${c.name}`,
+        label: say("titleIn", {
+          title: title.length > 48 ? `${title.slice(0, 47)}…` : title,
+          column: c.name,
+        }),
         icon: "plus" as const,
         run: () =>
           call("card.create", {
@@ -87,8 +91,8 @@ const newCardStep = (workflow: Workflow, own: string[], call: Call): PaletteStep
 
 /** A new workflow in a space: its name typed. */
 const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep => ({
-  title: `New workflow in ${where}`,
-  placeholder: "Its name",
+  title: say("newWorkflowIn", { space: where }),
+  placeholder: say("fieldName"),
   filter: false,
   items: (typed) => {
     const name = typed.trim();
@@ -98,7 +102,7 @@ const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep 
         name
           ? {
             key: "workflow:create",
-            label: `Make the workflow “${name.slice(0, 80)}”`,
+            label: say("makeNamed", { name: name.slice(0, 80) }),
             leading: mark,
             run: async () => {
               const { workflow } = await call<{ workflow: string }>("workflow.create", {
@@ -110,7 +114,7 @@ const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep 
           }
           : {
             key: "workflow:create:hint",
-            label: "Type the workflow's name",
+            label: say("typeName"),
             icon: "compose",
             disabled: true,
           },
@@ -123,10 +127,10 @@ const newWorkflowStep = (space: string, where: string, call: Call): PaletteStep 
 const deleteStep = (workflow: Workflow, place: string, call: Call) =>
   confirmStep({
     key: "workflow:delete",
-    title: `Delete ${workflow.name}?`,
-    note: "Its cards go with it, for everyone who sees it. It can't be brought back.",
+    title: say("deleteAsk", { name: workflow.name }),
+    note: say("deleteAbout"),
     yes: {
-      label: `Delete ${workflow.name}`,
+      label: say("deleteNamed", { name: workflow.name }),
       icon: "trash",
       tone: "destructive",
       run: async () => {
@@ -143,14 +147,15 @@ export const workflowsPaletteView = (
   const searching = !!String(ctx.hints.search ?? "").trim();
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const page = (ctx.hints.page ?? {}) as { kind?: string; id?: string };
-  const places = placesOf(ctx);
+  const around = aroundOf(ctx);
   const open = page.kind === "workflow" && page.id
     ? ctx.db.collection<Workflow>("workflow").findOne({ _id: page.id }).value
     : null;
   // Every workflow the person reaches, only while searching.
   const all = searching ? ctx.db.collection<Workflow>("workflow").find({}).value : [];
   const rights = open ? rightsTo(ctx, [open.in]) : {};
-  if (!places || open === undefined || !all || !rights) return null;
+  if (!around || open === undefined || !all || !rights) return null;
+  const { places } = around;
   const groups: PaletteGroup[] = [];
   const space = open ? placeOn(open, here) : here;
   const place = places.find((p) => p._id === space);
@@ -162,7 +167,7 @@ export const workflowsPaletteView = (
     if (own ? space === ALL || can : whose.spaces.length || whose.all) {
       items.push({
         key: "workflow:new-card",
-        label: "New card in this workflow…",
+        label: say("newCardHere"),
         icon: "plus",
         keywords: ["card", "task", "add", open.name],
         step: own ? newCardStep(open, own, ctx.call) : whoseStep(open, whose, ctx.call),
@@ -170,30 +175,32 @@ export const workflowsPaletteView = (
     }
     items.push({
       key: "workflow:space",
-      label: `${space === ALL ? "The org" : placeSaid(place)}'s workflows`,
+      label: space === ALL
+        ? say("orgWorkflows")
+        : say("spaceWorkflows", { space: placeSaid(place) }),
       leading: mark,
       href: workflowsTab(space!),
     });
     if (rightsOn(rights, open.in).whole) {
       items.push({
         key: "workflow:delete-step",
-        label: `Delete ${open.name}…`,
+        label: say("deleteMenu", { name: open.name }),
         icon: "trash",
         tone: "destructive",
         step: deleteStep(open, space!, ctx.call),
       });
     }
     // What's open comes first: before the space it's in.
-    groups.push({ title: "This workflow", order: 8, items });
+    groups.push({ title: say("thisWorkflow"), order: 8, items });
   } else if (here && place) {
     groups.push({
-      title: "This space",
+      title: say("thisSpaceTitle"),
       order: 10,
       items: [{
         key: "workflow:tab",
         label: say("tab"),
         leading: mark,
-        description: "Where the work stands",
+        description: say("tabAbout"),
         keywords: ["workflow", "workflows", "board", "kanban", "cards", "tasks"],
         href: workflowsTab(here),
       }],
@@ -201,7 +208,7 @@ export const workflowsPaletteView = (
   }
   if (searching && all.length) {
     groups.push({
-      title: "Workflows",
+      title: say("tab"),
       order: 32,
       limit: 6,
       items: all.filter((w) => !w.archived).map((w) => ({
@@ -211,24 +218,27 @@ export const workflowsPaletteView = (
         description: only(w.in)
           ? placeSaid(places.find((p) => p._id === only(w.in)))
           : w.in.includes(ALL)
-          ? "All spaces"
+          ? say("allSpaces")
           : places.filter((p) => w.in.includes(p._id)).map((p) => placeName(p)).join(", "),
         keywords: [w.description ?? "", "workflow", "board"],
         href: workflowPath(w._id, placeOn(w, here)),
       })),
     });
   }
-  if (space && place && can) {
+  if (space && makesAt(around, space)) {
     groups.push({
-      title: "Create",
+      title: say("create"),
       order: 40,
       items: [{
         key: "workflow:new",
-        label: "New workflow…",
+        label: say("newWorkflowMenu"),
         leading: mark,
-        description: placeSaid(place),
         keywords: ["workflow", "board", "kanban", "project"],
-        step: newWorkflowStep(space, placeSaid(place), ctx.call),
+        // In the org, who sees it is said as it's made, on its page.
+        ...(space === ALL ? { href: `${workflowsTab(ALL)}&new=1` } : {
+          description: placeSaid(place),
+          step: newWorkflowStep(space, placeSaid(place), ctx.call),
+        }),
       }],
     });
   }

@@ -35,16 +35,8 @@ import { DeleteSkill } from "../../lib/web/delete.tsx";
 import { SkillForm } from "../../lib/web/form.tsx";
 import { markdownish, skillPath, skillsTab, theirs } from "../../lib/web/skills.ts";
 import STYLE from "../../lib/web/style.css.ts";
-import {
-  type Around,
-  aroundOf,
-  nameOf,
-  namesIn,
-  only,
-  ORG,
-  placeName,
-} from "../../../spaces/contract.ts";
-import { SeenBy } from "../../../spaces/contract.web.ts";
+import { type Around, aroundOf, nameOf, namesIn, only, ORG } from "../../../spaces/contract.ts";
+import { placeName, SeenBy } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 type Read = { skill: Shown; file: string; text?: string; missing?: true } | null;
@@ -226,7 +218,7 @@ function SkillPage(
               skill={skill}
               instructions={instructions}
               files={files}
-              call={call}
+              ctx={ctx}
               done={stop}
             />
           </Card>
@@ -336,11 +328,11 @@ function SkillPage(
 
 /** Changing it, in place: the form with what it says now, its files read first (`files`). */
 function EditSkill(
-  { skill, instructions, files, call, done }: {
+  { skill, instructions, files, ctx, done }: {
     skill: Shown;
     instructions: string;
     files?: { path: string; text: string }[];
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     done(): void;
   },
 ): ReactNode {
@@ -349,7 +341,7 @@ function EditSkill(
     <SkillForm
       skill={skill._id}
       was={{ name: skill.name, description: skill.description, instructions, files }}
-      call={call}
+      ctx={ctx}
       done={done}
       cancel={done}
     />

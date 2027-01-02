@@ -1,6 +1,6 @@
 /**
  * A `<dialog>` shown modally while `open` (the page behind it inert, focus
- * kept inside and given back after), for `Dialog` and `Drawer`. Opened, focus
+ * kept inside and given back after, also when it goes off the page still open), for `Dialog` and `Drawer`. Opened, focus
  * goes to the first thing to use in what it holds (past its header's close
  * button), or to that button when there's nothing else; or, with `focus:
  * "dialog"`, to the dialog itself (Tab then goes to its first control).
@@ -14,6 +14,7 @@
  * dialog shown inside it closing closes it too.
  */
 import { type PointerEvent, type SyntheticEvent, useEffect, useRef } from "react";
+import { useReturnFocus } from "./return-focus.ts";
 
 /** What takes focus first: something to use, outside the header. */
 const FIRST = ":is(input, textarea, select, button, a[href], [tabindex]):not(" +
@@ -32,6 +33,7 @@ export function useModal(
 ) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressed = useRef(false);
+  useReturnFocus(open);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;

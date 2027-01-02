@@ -5,8 +5,8 @@
  * done · Stop to send now", where Stop ends their turns (`chat.stop`, one
  * agent at a time) so this one is answered next.
  */
-import { type ReactNode, useState } from "react";
-import { Button, message } from "../../../../hosts/web/mod.ts";
+import type { ReactNode } from "react";
+import { Button, useAct } from "../../../../hosts/web/mod.ts";
 import { names } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -20,8 +20,7 @@ export function Queued(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <p className="msg-queued" role="status">
       {error ?? (
@@ -34,14 +33,9 @@ export function Queued(
             className="msg-queued-stop"
             loading={busy}
             onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 for (const a of agents) await call("chat.stop", { thread, agent: a.id });
-              } catch (e) {
-                setError(message(e));
-                setBusy(false);
-              }
+              }, true);
             }}
           >
             {say("stopToSendNow")}

@@ -11,7 +11,7 @@
  */
 import { type Filter, matches } from "../../../runtime/mod.ts";
 import type { Reach, Verb } from "./reach.ts";
-import { ALL, isAll, OUT, type Seen, spacesOn, without } from "./seen.ts";
+import { ALL, isAll, OUT, outOf, type Seen, spacesOn, without } from "./seen.ts";
 
 /** What of a list names one of these places. */
 export const naming = (places: string[]): Filter => ({ in: { $in: places } });
@@ -45,7 +45,7 @@ export const spacesWhere = (reach: Reach, verb: Verb): string[] =>
  * not their own Personal space, nor one they only read because the public does. Who runs the org is
  * left out of nothing.
  */
-const spacesIn = (reach: Reach, verb: Verb): string[] =>
+export const spacesIn = (reach: Reach, verb: Verb): string[] =>
   runs(reach) ? [] : spacesWhere(reach, verb).filter((key) => {
     const { open, own } = reach.get(key)!;
     return !open && !own;
@@ -59,10 +59,15 @@ export function somewhere(places: string[], spaces: string[]): Filter {
   return { $and: [naming(places), { $or: open }] };
 }
 
-/** What they read, or work on, by its list: where they may write in no space, left out of each they read. */
+/**
+ * What they read, or work on, by its list. Either way, what all spaces see is as they read it:
+ * nobody works on what they don't see. What names a space the public reads is anyone's.
+ */
 export function theirs(reach: Reach, verb: "read" | "write"): Filter {
-  const spaces = spacesIn(reach, verb);
-  return somewhere(where(reach, verb), spaces.length ? spaces : spacesIn(reach, "read"));
+  const places = where(reach, verb);
+  const open = places.filter((key) => reach.get(key)!.open);
+  const rule = somewhere(places, spacesIn(reach, "read"));
+  return open.length ? { $or: [rule, naming(open)] } : rule;
 }
 
 /** What's seen at these places and nowhere else, by the list `field` says. */
@@ -89,11 +94,11 @@ export const verbsOn = (list: Seen, reach: Reach): Set<Verb> =>
 export function onlyTheirs(reach: Reach, before: Seen, after: Seen, joins = false): boolean {
   const marks = (list: Seen) => list.filter(isAll).join();
   if ((!after.length && !joins) || marks(before) !== marks(after)) return false;
-  const out = (list: Seen) =>
-    list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1));
-  const but = (some: string[], others: string[]) => some.filter((one) => !others.includes(one));
-  const come = [...but(spacesOn(after), spacesOn(before)), ...but(out(before), out(after))];
-  const gone = [...but(spacesOn(before), spacesOn(after)), ...but(out(after), out(before))];
+  const named = (list: Seen) => new Set(spacesOn(list));
+  const out = (list: Seen) => new Set(outOf(list));
+  const [was, is, kept, left] = [named(before), named(after), out(before), out(after)];
+  const come = [...is.difference(was), ...kept.difference(left)];
+  const gone = [...was.difference(is), ...left.difference(kept)];
   return (joins || !come.length) && come.length + gone.length > 0 &&
     [...come, ...gone].every((space) => !!reach.get(space)?.can.has("manage"));
 }

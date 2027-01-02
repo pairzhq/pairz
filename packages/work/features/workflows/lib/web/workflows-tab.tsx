@@ -7,10 +7,18 @@
  * archived apart. Beside a chat (`mode: "panel"`), compact: the workflow, or a
  * choice of workflows and the one chosen.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
-import { Button, EmptyState, LazyView, message, Notice, Select, Skeleton, Time } from "pairz/web";
-import { aroundOf, makesAt, type Place, seenIn, tabOf } from "pairz/features/spaces/contract";
+import { Button, EmptyState, LazyView, Notice, Select, Skeleton, Time, useAct } from "pairz/web";
+import {
+  ALL,
+  aroundOf,
+  isPersonal,
+  makesAt,
+  type Place,
+  seenIn,
+  tabOf,
+} from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
 import type { NamedSpace, Workflow } from "../../contract.ts";
 import { workflowPath } from "../../contract.ts";
@@ -21,6 +29,7 @@ import { Glyph, StageMark } from "./glyphs.tsx";
 import { cardsOn, placeSaid, toldOf } from "./load.ts";
 import { counted } from "./shown.ts";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -31,7 +40,7 @@ const byMade = (workflows: Workflow[]) => [...workflows].sort((a, b) => a.at.loc
 /** What the empty tab says about agents: the app's `workflowsText.agentHint`, else this. */
 const hintOf = (ctx: ViewContext<ReactNode>): string =>
   (ctx.resources.workflowsText as { agentHint?: string } | undefined)?.agentHint ??
-    "Agents read workflows too: ask one to set it up, or to move a card for you.";
+    say("agentHint");
 
 export const workflowsTabView = (
   item: { _id?: string },
@@ -39,7 +48,10 @@ export const workflowsTabView = (
 ): ReactNode => {
   const { place: page, from: space } = tabOf(item, ctx);
   const compact = ctx.hints.mode === "panel";
-  const workflows = ctx.db.collection<Workflow>("workflow").find({ in: seenIn(space) }).value;
+  const adding = (ctx.hints.query as Record<string, string> | undefined)?.new === "1";
+  // A Personal space has its own: what all spaces see is for working on with others, in theirs.
+  const workflows = ctx.db.collection<Workflow>("workflow")
+    .find({ in: isPersonal(space) ? space : seenIn(space) }).value;
   const around = aroundOf(ctx);
   if (!workflows || !around) {
     return (
@@ -53,8 +65,6 @@ export const workflowsTabView = (
     );
   }
   const place = around.places.find((p) => p._id === space);
-  // In the org, one is made for all spaces.
-  const can = makesAt(around, page);
   const told = toldOf(ctx, workflows);
   const active = byMade(workflows.filter((w) => !w.archived));
   const archived = byMade(workflows.filter((w) => w.archived));
@@ -62,6 +72,7 @@ export const workflowsTabView = (
     const workflow = ctx.show("workflow.inline", { _id: active[0]._id }, {
       in: space,
       mode: compact ? "panel" : "inline",
+      adding,
     });
     if (!archived.length || compact) return workflow;
     // Its archived workflows stay within reach, folded under it.
@@ -85,7 +96,8 @@ export const workflowsTabView = (
         page={page}
         space={space}
         place={place}
-        can={can}
+        can={makesAt(around, page)}
+        adding={adding}
         active={active}
         archived={archived}
         cards={cards}
@@ -98,15 +110,17 @@ export const workflowsTabView = (
 };
 
 function Workflows(
-  { ctx, page, space, place, can, active, archived, cards, told, compact, hint }: {
+  { ctx, page, space, place, can, adding, active, archived, cards, told, compact, hint }: {
     ctx: ViewContext<ReactNode>;
     hint: string;
-    /** The page it's on: a space's, or the org's (`*`), where one is made for all spaces. */
+    /** The page it's on: a space's, or the org's (`*`), where one is made for whom they say. */
     page: string;
     /** Whose workflows, and cards, these are: a space's, or the org's. */
     space: string;
     place?: Place;
+    /** Whether they may make one on that page, and were sent to (`?new=1`). */
     can: boolean;
+    adding: boolean;
     active: Workflow[];
     archived: Workflow[];
     /** What's read of each one's cards, by its id. */
@@ -118,12 +132,16 @@ function Workflows(
 ): ReactNode {
   const call: Call = ctx.call;
   const [making, setMaking] = useState(false);
+  useEffect(() => {
+    if (adding && can) setMaking(true);
+  }, [adding]);
   const [chosen, setChosen] = useState<string>();
   const where = placeSaid(place, space);
   const old = archived.length ? <Archived workflows={archived} space={space} told={told} /> : null;
   const form = making
     ? (
       <NewWorkflow
+        ctx={ctx}
         space={page}
         where={placeSaid(place, page)}
         onClose={() => setMaking(false)}
@@ -141,6 +159,7 @@ function Workflows(
           can={can}
           compact={compact}
           call={call}
+          onNew={page === ALL ? () => setMaking(true) : undefined}
           hint={hint}
         />
         {old}
@@ -157,7 +176,7 @@ function Workflows(
             <div className="workflows-head">
               <Select
                 size="sm"
-                aria-label="Which workflow"
+                aria-label={say("whichWorkflow")}
                 value={shown._id}
                 onChange={(event) => setChosen(event.target.value)}
               >
@@ -180,14 +199,12 @@ function Workflows(
     <>
       <div className="workflows-head">
         <p className="workflows-intro">
-          Where the work in {where}{" "}
-          stands: one real outcome per card, with its owner and an honest column. Agents here read
-          and keep these too.
+          {say("intro")}
         </p>
         {can
           ? (
             <Button variant="primary" icon="plus" onClick={() => setMaking(true)}>
-              New workflow
+              {say("newWorkflow")}
             </Button>
           )
           : null}
@@ -254,8 +271,10 @@ function WorkflowItem(
           )
           : null}
         <span className="workflows-item-meta">
-          <span>{mine.length ? counted(mine.length, older.length > 0) : "No cards yet"}</span>
-          {mine.length ? <span>· {countSaid(done, older.length > 0)} done</span> : null}
+          <span>{mine.length ? counted(mine.length, older.length > 0) : say("noCardsYet")}</span>
+          {mine.length
+            ? <span>· {say("doneCount", { count: countSaid(done, older.length > 0) })}</span>
+            : null}
           <span>
             · <Time at={latest} />
           </span>
@@ -275,7 +294,7 @@ function Archived(
 ): ReactNode {
   return (
     <details className="workflows-archived">
-      <summary>Archived ({workflows.length})</summary>
+      <summary>{say("archivedCount", { count: workflows.length })}</summary>
       <ul className="workflows-list">
         {workflows.map((w) => (
           <WorkflowItem key={w._id} workflow={w} space={space} told={told[w._id]} />
@@ -287,8 +306,10 @@ function Archived(
 
 /** No workflow yet: what one is for, and one made in a click (renamed in place after). */
 function Empty(
-  { space, where, can, compact, call, hint }: {
+  { space, where, can, compact, call, onNew, hint }: {
     hint: string;
+    /** In the org, where one says which spaces use it first. */
+    onNew?(): void;
     space: string;
     where: string;
     can: boolean;
@@ -296,38 +317,35 @@ function Empty(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const make = async () => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("workflow.create", {
         in: space,
-        name: where === "Personal" ? "My workflow" : `${where} workflow`,
+        name: isPersonal(space) ? say("myWorkflow") : say("spaceWorkflow", { space: where }),
       });
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   return (
     <div className="workflows-empty">
       <EmptyState
         icon="check-circle"
         tone="primary"
-        title="Keep the work in a workflow"
+        title={say("emptyTitle")}
         action={can
           ? (
-            <Button variant="primary" icon="plus" loading={busy} onClick={() => void make()}>
-              Make a workflow
+            <Button
+              variant="primary"
+              icon="plus"
+              loading={busy}
+              onClick={onNew ?? (() => void make())}
+            >
+              {say("makeOne")}
             </Button>
           )
           : null}
       >
-        Columns that cards go through: one real outcome per card, with its owner, an honest column,
-        and any blocker. Agents here read it before they act and move cards as the work moves.{" "}
-        {can ? "" : `Editors of ${where} make workflows here.`}
+        {say("emptyAbout")} {can || space === ALL ? "" : say("editorsMake", { space: where })}
       </EmptyState>
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
       {compact ? null : (
@@ -346,17 +364,17 @@ function Empty(
               </div>
             ))}
           </div>
-          <ol className="workflows-teach" aria-label="How a workflow works">
+          <ol className="workflows-teach" aria-label={say("howItWorks")}>
             <li>
-              <b>One outcome per card</b>
-              <span>Something real that will be done, not a process step.</span>
+              <b>{say("teachOutcome")}</b>
+              <span>{say("teachOutcomeAbout")}</span>
             </li>
             <li>
-              <b>An owner, an honest column</b>
-              <span>A person or an agent; moved when the state changes.</span>
+              <b>{say("teachOwner")}</b>
+              <span>{say("teachOwnerAbout")}</span>
             </li>
             <li>
-              <b>Read by agents too</b>
+              <b>{say("teachAgents")}</b>
               <span>{hint}</span>
             </li>
           </ol>

@@ -21,6 +21,7 @@ import {
   Skeleton,
   Switch,
   Time,
+  useAct,
   useOutputs,
 } from "pairz/web";
 import {
@@ -191,18 +192,11 @@ function Action(
   },
 ): ReactNode {
   const [running, setRunning] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const turn = async (on: boolean) => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call(on ? "routine.resume" : "routine.pause", { routine: r._id });
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   const last = r.last;
   return (

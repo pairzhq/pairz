@@ -220,7 +220,7 @@ export function BoardView(props: BoardProps): ReactNode {
       });
       settle(cardId, { column: done.column, order: done.order });
       timers.current.push(setTimeout(() => settle(cardId), PENDING_MS));
-      setSaid(`Moved “${card.title}” to ${to.name}.`);
+      setSaid(say("moved", { title: card.title, column: to.name }));
     } catch (e) {
       settle(cardId);
       setError(message(e));
@@ -327,7 +327,7 @@ export function BoardView(props: BoardProps): ReactNode {
       const height = (event.currentTarget.parentElement as HTMLElement).offsetHeight;
       setHeld({ card: card._id, column, index: at, height, by: "keyboard" });
       setSaid(
-        `Picked up “${card.title}”. Arrows move it, Space puts it down, Escape puts it back.`,
+        say("pickedUp", { title: card.title }),
       );
       return;
     }
@@ -352,15 +352,17 @@ export function BoardView(props: BoardProps): ReactNode {
 
   /** "Move to…": the workflow's columns, in the command palette. */
   const moveStep = (card: Card): PaletteStep => ({
-    title: `Move “${card.title.length > 40 ? `${card.title.slice(0, 39)}…` : card.title}” to…`,
-    placeholder: "Find a column",
+    title: say("moveTitle", {
+      title: card.title.length > 40 ? `${card.title.slice(0, 39)}…` : card.title,
+    }),
+    placeholder: say("findColumn"),
     items: () => [{
       title: "",
       items: workflow.columns.map((c) => ({
         key: `workflow:move:${c.id}`,
         label: c.name,
         icon: c.id === card.column ? "check" as const : "chevron" as const,
-        description: c.id === card.column ? "Where it is" : undefined,
+        description: c.id === card.column ? say("whereItIs") : undefined,
         disabled: c.id === card.column,
         run: () => move(card._id, c.id),
       })),
@@ -368,23 +370,27 @@ export function BoardView(props: BoardProps): ReactNode {
   });
 
   const menuOf = (card: Card): (MenuItem | "separator")[] => [
-    { label: "Open", icon: "external", onSelect: () => setOpen(card._id) },
+    { label: say("open"), icon: "external", onSelect: () => setOpen(card._id) },
     ...(mayChange(card)
       ? [
-        { label: "Move to…", icon: "move" as const, onSelect: () => openPalette(moveStep(card)) },
         {
-          label: "Move to the top",
+          label: say("moveTo"),
+          icon: "move" as const,
+          onSelect: () => openPalette(moveStep(card)),
+        },
+        {
+          label: say("toTop"),
           icon: "send" as const,
           onSelect: () => void move(card._id, card.column, { at: "top" }),
         },
         {
-          label: "Move to the bottom",
+          label: say("toBottom"),
           icon: "down" as const,
           onSelect: () => void move(card._id, card.column, { at: "bottom" }),
         },
         ...(me && card.assignee !== `person:${me}`
           ? [{
-            label: "Take it",
+            label: say("takeIt"),
             icon: "person" as const,
             onSelect: () =>
               void call("card.update", { card: card._id, assignee: `person:${me}` }).catch((e) =>
@@ -398,7 +404,7 @@ export function BoardView(props: BoardProps): ReactNode {
       ? [
         "separator" as const,
         {
-          label: "Delete",
+          label: say("setupDelete"),
           icon: "trash" as const,
           tone: "destructive" as const,
           onSelect: () =>
@@ -509,9 +515,11 @@ export function BoardView(props: BoardProps): ReactNode {
           <Notice
             tone="destructive"
             role="alert"
-            title="That didn't work"
+            title={say("failed")}
             action={
-              <Button size="sm" variant="ghost" onClick={() => setError(undefined)}>Dismiss</Button>
+              <Button size="sm" variant="ghost" onClick={() => setError(undefined)}>
+                {say("dismiss")}
+              </Button>
             }
           >
             {error}
@@ -550,7 +558,7 @@ export function BoardView(props: BoardProps): ReactNode {
                   column: column.id,
                   ...(mine ? { in: mine } : {}),
                 });
-                setSaid(`Added “${title}” to ${column.name}.`);
+                setSaid(say("added", { title, column: column.name }));
               }}
               {...(place === ALL && !startsAs(place, props.whose)
                 ? {
@@ -582,14 +590,14 @@ export function BoardView(props: BoardProps): ReactNode {
               onOpen={setAddingColumn}
               onAdd={async (name) => {
                 await changeColumns([...workflow.columns, { name }]);
-                setSaid(`Added the column ${name}.`);
+                setSaid(say("addedColumn", { name }));
               }}
             />
           )
           : null}
       </div>
       <p id={help} hidden>
-        Enter opens it. Space picks it up to move it with the arrow keys.
+        {say("keysAbout")}
       </p>
       <p className="board-sr" aria-live="assertive">{said}</p>
       {asking}
@@ -621,7 +629,11 @@ export function BoardView(props: BoardProps): ReactNode {
         : null}
       {making
         ? (
-          <Sheet open onClose={() => setMaking(undefined)} label={`New card in ${workflow.name}`}>
+          <Sheet
+            open
+            onClose={() => setMaking(undefined)}
+            label={say("newCardIn", { workflow: workflow.name })}
+          >
             <CardSheet
               ctx={ctx}
               workflow={workflow}

@@ -2,10 +2,14 @@
  * A workflow's head, as its page and a space's tab show it: its name, renamed
  * in place by who sets it up; its description, written in place; its menu (rename,
  * describe, Setup, add a column, archive or restore, delete, after a question that says its cards go too). And a new workflow, in a
- * small form: its name, what it's for, and any fields of its own.
+ * small form: its name, what it's for, any fields of its own, and, made on the org's page, which
+ * spaces use it.
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
+import type { ViewContext } from "pairz";
+import { Button, go, InlineEdit, Input, Kbd, type MenuItem, Textarea, useAct } from "pairz/web";
+import { ALL, type Seen } from "pairz/features/spaces/contract";
+import { SeenPick } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { MOD, Sheet, SheetHead } from "./card-sheet.tsx";
@@ -28,7 +32,7 @@ export function WorkflowName(
   if (renaming) {
     return (
       <InlineEdit
-        label="The workflow's name"
+        label={say("workflowName")}
         value={workflow.name}
         maxLength={80}
         save={(name) => call("workflow.update", { workflow: workflow._id, name })}
@@ -41,7 +45,7 @@ export function WorkflowName(
     <button
       type="button"
       className="board-name"
-      title="Rename"
+      title={say("rename")}
       onClick={() => onRenaming(true)}
     >
       {workflow.name}
@@ -60,8 +64,7 @@ export function WorkflowAbout(
   },
 ): ReactNode {
   const [text, setText] = useState(workflow.description ?? "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (writing) {
@@ -71,16 +74,10 @@ export function WorkflowAbout(
   }, [writing]);
   if (writing) {
     const save = async () => {
-      setBusy(true);
-      setError(undefined);
-      try {
+      await act(async () => {
         await call("workflow.update", { workflow: workflow._id, description: text.trim() || null });
         onWriting(false);
-      } catch (e) {
-        setError(message(e));
-      } finally {
-        setBusy(false);
-      }
+      });
     };
     return (
       <span className="board-about-edit">
@@ -89,8 +86,8 @@ export function WorkflowAbout(
           autoGrow
           rows={2}
           maxLength={2000}
-          aria-label="What the workflow is for"
-          placeholder="What this workflow is for, and what done looks like"
+          aria-label={say("workflowFor")}
+          placeholder={say("aboutHint")}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -106,12 +103,20 @@ export function WorkflowAbout(
         {error ? <span role="alert" className="board-error">{error}</span> : null}
         <span className="board-about-edit-end">
           <span className="board-quick-hint board-grow">
-            <Kbd>{MOD}</Kbd>
-            <Kbd>Enter</Kbd> saves
+            {say.nodes("saves", {
+              keys: (
+                <>
+                  <Kbd>{MOD}</Kbd>
+                  <Kbd>Enter</Kbd>
+                </>
+              ),
+            })}
           </span>
-          <Button size="sm" variant="ghost" onClick={() => onWriting(false)}>Cancel</Button>
+          <Button size="sm" variant="ghost" onClick={() => onWriting(false)}>
+            {say("cancel")}
+          </Button>
           <Button size="sm" variant="primary" loading={busy} onClick={() => void save()}>
-            Save
+            {say("save")}
           </Button>
         </span>
       </span>
@@ -126,7 +131,7 @@ export function WorkflowAbout(
       data-empty={!workflow.description || undefined}
       onClick={() => onWriting(true)}
     >
-      {workflow.description || "Add a description: what this workflow is for"}
+      {workflow.description || say("addAbout")}
     </button>
   );
 }
@@ -163,40 +168,40 @@ export function workflowMenu(
   return [
     ...(inline
       ? [{
-        label: "Open its page",
+        label: say("openPage"),
         icon: "external" as const,
         href: workflowPath(workflow._id, place),
       }]
       : []),
     { label: say("setup"), icon: "settings" as const, href: setupPath(workflow._id, place) },
     ...(onNewWorkflow
-      ? [{ label: "New workflow…", icon: "plus" as const, onSelect: onNewWorkflow }]
+      ? [{ label: say("newWorkflowMenu"), icon: "plus" as const, onSelect: onNewWorkflow }]
       : []),
     ...(can
       ? [
-        { label: "Rename", icon: "pencil" as const, onSelect: onRename },
+        { label: say("rename"), icon: "pencil" as const, onSelect: onRename },
         {
-          label: workflow.description ? "Edit the description" : "Add a description",
+          label: say(workflow.description ? "editDescription" : "addDescription"),
           icon: "note" as const,
           onSelect: onDescribe,
         },
-        { label: "Add a column", icon: "plus" as const, onSelect: onAddColumn },
+        { label: say("addColumn"), icon: "plus" as const, onSelect: onAddColumn },
         "separator" as const,
         workflow.archived
           ? {
-            label: "Restore",
+            label: say("restore"),
             icon: "restore" as const,
             onSelect: () =>
               void call("workflow.update", { workflow: workflow._id, archived: false }),
           }
           : {
-            label: "Archive",
+            label: say("archive"),
             icon: "archive" as const,
             onSelect: () =>
               void call("workflow.update", { workflow: workflow._id, archived: true }),
           },
         {
-          label: "Delete workflow…",
+          label: say("setupDeleteButton"),
           icon: "trash" as const,
           tone: "destructive" as const,
           onSelect: onDelete,
@@ -220,47 +225,40 @@ export function DeleteWorkflow(
     after?: string;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
-    <Sheet open onClose={onClose} label={`Delete ${workflow.name}`}>
+    <Sheet open onClose={onClose} label={say("deleteAsk", { name: workflow.name })}>
       <div className="card-sheet">
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          Delete “{workflow.name}”?
+          {say("deleteAsk", { name: workflow.name })}
         </SheetHead>
         <div className="card-sheet-body">
           <p className="card-sheet-say">
             {others
-              ? `Every card in it goes with it: the ${cards} you see here, and other spaces'.`
+              ? say("deleteOthers", { count: cards })
               : cards !== "0"
-              ? `Its ${cards} card${cards === "1" ? "" : "s"} go with it, for everyone who sees it.`
-              : "It has no cards."}{" "}
-            It can't be brought back. Conversations that mention it keep what they said.
+              ? say("deleteCards", { count: cards })
+              : say("deleteNone")} {say("deleteGone")}
           </p>
           {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-end">
-            <Button variant="ghost" onClick={onClose}>Keep it</Button>
+            <Button variant="ghost" onClick={onClose}>{say("inUseKeep")}</Button>
             <Button
               variant="destructive"
               icon="trash"
               loading={busy}
               onClick={async () => {
-                setBusy(true);
-                setError(undefined);
-                try {
+                await act(async () => {
                   await call("workflow.delete", { workflow: workflow._id });
                   onClose();
                   if (after) go(after);
-                } catch (e) {
-                  setError(message(e));
-                  setBusy(false);
-                }
+                }, true);
               }}
             >
-              Delete workflow
+              {say("deleteWorkflow")}
             </Button>
           </span>
         </footer>
@@ -271,7 +269,9 @@ export function DeleteWorkflow(
 
 /** A new workflow in a space: its name, what it's for, and its cards' own fields; then it opens. */
 export function NewWorkflow(
-  { space, where, onClose, call, open = true }: {
+  { ctx, space, where, onClose, call, open = true }: {
+    ctx: ViewContext<ReactNode>;
+    /** Where it's made: a space, or the org (`*`), where they say which spaces use it. */
     space: string;
     /** The space's name, as it's shown. */
     where: string;
@@ -284,34 +284,31 @@ export function NewWorkflow(
   const [name, setName] = useState("");
   const [about, setAbout] = useState("");
   const [fields, setFields] = useState<FieldDraft[]>([]);
+  const org = space === ALL;
+  const [seen, setSeen] = useState<Seen | undefined>(org ? undefined : [space]);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const named = useRef<HTMLInputElement>(null);
   // Past the sheet's own first focus (its close button): the name.
   useEffect(() => void requestAnimationFrame(() => named.current?.focus()), []);
   const make = async () => {
     setTried(true);
-    if (!name.trim() || busy || !complete(fields)) return;
-    setBusy(true);
-    setError(undefined);
+    if (!name.trim() || !seen || busy || !complete(fields)) return;
     const own = toCreate(fields);
-    try {
+    await act(async () => {
       const { workflow } = await call<{ workflow: string }>("workflow.create", {
-        in: space,
+        in: org ? seen : space,
         name: name.trim(),
         ...(about.trim() ? { description: about.trim() } : {}),
         ...(own.length ? { fields: own } : {}),
       });
       onClose();
       if (open) go(workflowPath(workflow, space));
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
+  const title = org ? say("newWorkflow") : say("newWorkflowIn", { space: where });
   return (
-    <Sheet open onClose={onClose} label={`New workflow in ${where}`}>
+    <Sheet open onClose={onClose} label={title}>
       <form
         className="card-sheet"
         onSubmit={(event) => {
@@ -321,14 +318,14 @@ export function NewWorkflow(
       >
         <SheetHead close={onClose}>
           <Glyph name="board" size={15} />
-          New workflow in {where}
+          {title}
         </SheetHead>
         <div className="card-sheet-body">
           <Input
             ref={named}
             maxLength={80}
-            placeholder="Launch plan"
-            aria-label="The workflow's name"
+            placeholder={say("workflowExample")}
+            aria-label={say("workflowName")}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -336,8 +333,8 @@ export function NewWorkflow(
             autoGrow
             rows={2}
             maxLength={2000}
-            placeholder="What it's for, and what done looks like (optional)"
-            aria-label="What the workflow is for"
+            placeholder={say("workflowForHint")}
+            aria-label={say("workflowFor")}
             value={about}
             onChange={(event) => setAbout(event.target.value)}
             onKeyDown={(event) => {
@@ -348,20 +345,31 @@ export function NewWorkflow(
             }}
           />
           <p className="board-quick-hint card-sheet-say">
-            It starts with Backlog, To do, Doing, Blocked, In review and Done; change them anytime.
+            {say("startsWith")}
           </p>
           <section className="board-new-fields" aria-labelledby="board-new-fields">
             <h3 id="board-new-fields">{say("fields")}</h3>
             <p className="board-quick-hint card-sheet-say">{say("fieldsAbout")}</p>
             <FieldsEditor fields={fields} onChange={setFields} tried={tried} />
           </section>
+          {org
+            ? (
+              <SeenPick
+                ctx={ctx}
+                on="workflow"
+                {...(seen ? { value: seen } : {})}
+                onChange={setSeen}
+                note={say("newSeenAbout")}
+              />
+            )
+            : null}
           {error ? <p role="alert" className="card-sheet-error">{error}</p> : null}
         </div>
         <footer className="card-sheet-foot">
           <span className="card-sheet-end">
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
-            <Button type="submit" variant="primary" loading={busy} disabled={!name.trim()}>
-              Make the workflow
+            <Button variant="ghost" onClick={onClose}>{say("cancel")}</Button>
+            <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || !seen}>
+              {say("makeWorkflow")}
             </Button>
           </span>
         </footer>

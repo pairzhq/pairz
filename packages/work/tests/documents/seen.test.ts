@@ -112,14 +112,12 @@ async function start() {
   const own = { actor: person("own") };
   const ids: Record<string, string> = {};
   for (const [name, list] of Object.entries(LISTS)) {
-    const at = list[0];
     const { document } = await rt.call<{ document: string }>("document.create", {
-      in: at,
+      in: list,
       title: `The ${name} one`,
       text: "As it was",
     }, own);
     ids[name] = document;
-    if (list.length > 1) await rt.call("seen.set", { on: "document", id: document, in: list }, own);
   }
   const named = Object.fromEntries(Object.entries(ids).map(([name, id]) => [id, name]));
   return { rt, ids, named };
@@ -260,7 +258,7 @@ const GONE = {
 test("who makes one: for a space, who writes there; for all of them, who runs the org", async () => {
   const { rt } = await start();
   try {
-    const make = async (who: string, at: string) => {
+    const make = async (who: string, at: string | string[]) => {
       const made = rt.call<{ document: string }>("document.create", { in: at, title: "New" }, {
         actor: person(who),
       });
@@ -270,6 +268,10 @@ test("who makes one: for a space, who writes there; for all of them, who runs th
     assert.equal(await make("own", "*"), "made");
     assert.match(await make("bob", "*"), /^Only the org's owners and admins make what all spaces/);
     assert.match(await make("gus", "*"), /^Only the org's owners and admins make what all spaces/);
+    // For several at once, in one step, by who may in each.
+    assert.equal(await make("dee", ["alpha", "beta"]), "made");
+    assert.match(await make("bob", ["alpha", "beta"]), /^Only someone who may write in every/);
+    assert.match(await make("bob", []), /^Say who sees it/);
     assert.match(await make("bob", "beta"), /^You can read what's in this space but not add to it/);
     // Put away, a space takes nothing new, whoever asks.
     await rt.call("space.archive", { space: "beta", archived: true }, { actor: person("own") });

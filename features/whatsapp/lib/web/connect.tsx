@@ -17,6 +17,7 @@ import {
   message,
   Notice,
   Skeleton,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { WhatsAppNumber } from "../../contract.ts";
 import { unreachable } from "./words.ts";
@@ -73,13 +74,12 @@ export function ConnectDialog(
   },
 ): ReactNode {
   const [fields, setFields] = useState({ phoneId: "", token: "", secret: "" });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   const [made, setMade] = useState<Hook & { number: string }>();
   useEffect(() => {
     if (!open) return;
     setFields({ phoneId: "", token: "", secret: "" });
-    setError(undefined);
+    clear();
     setMade(undefined);
   }, [open]);
   const set = (name: keyof typeof fields) => (event: { target: { value: string } }) =>
@@ -88,9 +88,7 @@ export function ConnectDialog(
     fields.secret.length >= 16;
   const connect = async () => {
     if (!ready || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       setMade(
         await call<Hook & { number: string }>("whatsapp.connect", {
           in: space,
@@ -98,11 +96,7 @@ export function ConnectDialog(
           url: globalThis.location?.origin,
         }),
       );
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <Dialog
@@ -225,30 +219,23 @@ export function ReplaceDialog(
 ): ReactNode {
   const [token, setToken] = useState("");
   const [secret, setSecret] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   useEffect(() => {
     setToken("");
     setSecret("");
-    setError(undefined);
+    clear();
   }, [number?._id]);
   const ready = token.trim().length >= 20 || secret.trim().length >= 16;
   const save = async () => {
     if (!number || !ready || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("whatsapp.credentials", {
         number: number._id,
         ...(token.trim() ? { token: token.trim() } : {}),
         ...(secret.trim() ? { secret: secret.trim() } : {}),
       });
       onClose();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <Dialog
@@ -307,8 +294,7 @@ export function ReplaceDialog(
 export function DisconnectDialog(
   { number, onClose, call }: { number?: WhatsAppNumber; onClose(): void; call: Call },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Dialog
       open={!!number}
@@ -323,16 +309,10 @@ export function DisconnectDialog(
             loading={busy}
             onClick={async () => {
               if (!number) return;
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await call("whatsapp.disconnect", { number: number._id });
                 onClose();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             Disconnect

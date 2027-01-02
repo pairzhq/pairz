@@ -12,9 +12,9 @@
  *
  * Both are watched reads, so a change shows at once, wherever it was made.
  */
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { Icon, message, Select } from "pairz/web";
+import { Icon, Select, useAct } from "pairz/web";
 import type { AgentNow, Shown } from "../../contract.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./say.ts";
@@ -43,8 +43,7 @@ export const tiersSpaceView = (item: { _id?: string }, ctx: ViewContext<ReactNod
 export function SpaceTier(
   { shown, space, manage, call }: { shown: Shown; space: string; manage: boolean; call: Call },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const title = (name?: string | null) => shown.tiers.find((t) => t.name === name)?.title;
   const above = shown.org.tier ?? shown.plan ?? shown.tiers[0]?.name;
   const fixed = shown.org.fixed;
@@ -53,15 +52,9 @@ export function SpaceTier(
     ? say("spaceChosen", { tier: title(above) ?? "" })
     : say("spaceAsOrg");
   const choose = async (tier: string) => {
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("tiers.choose", { space, tier: tier || null });
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <div className="tiers-space" aria-busy={busy || undefined}>

@@ -40,6 +40,10 @@ const isMark = (one: string) => isAll(one) || one.startsWith(OUT);
 /** The spaces a list names: not its marks. */
 export const spacesOn = (list: Seen): string[] => list.filter((one) => !isMark(one));
 
+/** The spaces a list leaves out of all of them. */
+export const outOf = (list: Seen): string[] =>
+  list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(OUT.length));
+
 /** The one space a list names, when that's all it says. */
 export const only = (list: Seen): string | undefined =>
   list.length === 1 && !isMark(list[0]) ? list[0] : undefined;
@@ -84,9 +88,7 @@ export function usedIn(list: Seen): Filter {
 export const allSee = (list: Seen, its: Seen): boolean =>
   spacesOn(list).every((space) => sees(its, space)) &&
   (!list.includes(ALL) || (its.includes(ALL) &&
-    its.every((one) =>
-      !one.startsWith(OUT) || one === OUT || isPersonal(one) || list.includes(one)
-    )));
+    outOf(its).every((space) => isPersonal(space) || outOf(list).includes(space))));
 
 /** Who sees what has one of these lists, or the other. */
 export function inEither(a: Seen, b: Seen): Seen {

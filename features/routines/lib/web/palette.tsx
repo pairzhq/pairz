@@ -15,9 +15,11 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { confirmStep, go, type PaletteGroup, type PaletteItem } from "../../../../hosts/web/mod.ts";
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import { localZone } from "../schedule.ts";
-import { routinePath, routinesTab, threadPath, whenSaid } from "./routines.ts";
+import { routinePath, routinesTab, whenSaid } from "./routines.ts";
+import { threadPath } from "../../../chat/contract.ts";
 import { say } from "./words.ts";
-import { ALL, aroundOf, backTo, makesAt, placeName } from "../../../spaces/contract.ts";
+import { ALL, aroundOf, backTo, makesAt } from "../../../spaces/contract.ts";
+import { placeName } from "../../../spaces/contract.web.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -150,11 +152,11 @@ export const routinePaletteView = (
         key: "routine:new",
         label: "New routine…",
         icon: "refresh",
-        description: place ? placeName(place) : say("everySpace"),
+        ...(place ? { description: placeName(place) } : {}),
         keywords: ["routine", "schedule", "recurring", "every", "remind", "cron"],
         run: (palette) =>
           palette.dialog({
-            title: place ? say("newFor", { place: placeName(place) }) : say("newForAll"),
+            title: place ? say("newFor", { place: placeName(place) }) : say("newRoutine"),
             description: "It asks an agent here on a schedule, as you.",
             view: "routine.new",
             item: { _id: here },

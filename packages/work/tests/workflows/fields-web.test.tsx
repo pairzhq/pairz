@@ -387,7 +387,7 @@ test("a new workflow is made with its fields", () =>
   page(async (render) => {
     const { made, call } = calls(() => ({ workflow: "b2" }));
     await render(
-      <NewWorkflow space="s1" where="Work" onClose={() => {}} call={call} open={false} />,
+      <NewWorkflow ctx={ctx} space="s1" where="Work" onClose={() => {}} call={call} open={false} />,
     );
     await type(by("The workflow's name"), "Reviews");
     await click(button("Add a field"));

@@ -3,6 +3,7 @@
  * with this one and then gone back from (`goBack`): each document is what it was. And what people
  * made meanwhile goes to one place each, where nobody sees it who didn't, with all that's part of it.
  */
+import { readFileSync } from "node:fs";
 import { assert, assertEquals } from "@std/assert";
 import {
   createRuntime,
@@ -16,13 +17,13 @@ import { computers } from "../../features/computers/mod.ts";
 import { memory } from "../../features/memory/mod.ts";
 import { goBack } from "../../features/spaces/contract.ts";
 import { documents } from "../../packages/work/mod.ts";
-import { postgresPool, postgresStore } from "../../stores/sql/postgres/mod.ts";
+import { postgresStore } from "../../stores/sql/postgres/mod.ts";
 import { tempFile, test } from "../../testing/mod.ts";
 import { app, features } from "./app.ts";
 import { ana, changed, offering, type Open, reading, stores } from "./harness.ts";
 
 const KEPT: Record<string, Doc[]> = JSON.parse(
-  await Deno.readTextFile(new URL("./rc134-all.json", import.meta.url)),
+  readFileSync(new URL("./rc134-all.json", import.meta.url), "utf8"),
 );
 const all = [
   ...features,
@@ -129,7 +130,7 @@ async function since(rt: Runtime): Promise<Record<string, string>> {
 
 const pglite = () => {
   const url = `file://${tempFile()}`;
-  return async () => await postgresStore({ pool: await postgresPool({ url }) });
+  return async () => await postgresStore({ url });
 };
 
 for (const [name, make] of Object.entries({ ...stores, pglite })) {

@@ -146,6 +146,9 @@ export async function fire(
     const runs = tx.db.collection<RoutineRun>("routineRun");
     const found = await runs.findOne({ _id: run.id });
     if (found) return found;
+    await runs.updateMany({ routine: routine._id, in: place, last: true }, {
+      $unset: { last: "" },
+    });
     await runs.insertOne({
       _id: run.id,
       routine: routine._id,
@@ -156,6 +159,7 @@ export async function fire(
       ...(run.about?.ref ? { about: run.about.ref } : {}),
       ...(key !== undefined ? { key } : {}),
       ...(run.by ? { by: run.by } : {}),
+      last: true,
       outcome: "running",
     });
     return undefined;

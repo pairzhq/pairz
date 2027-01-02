@@ -9,6 +9,8 @@
  * One an event started is `<routine>@<event>`, so the same event never runs
  * it twice. Those that didn't start (its own work, the hour's most) are one
  * document an hour, counting them (`times`).
+ *
+ * The latest in each place says it is (`last`), so how many routines went is read in one go.
  */
 import { defineCollection, type Infer } from "../../../runtime/mod.ts";
 import type { Ref } from "../lib/about.ts";
@@ -29,6 +31,8 @@ interface RoutineRunFields {
   // Which chat it posts in, where it has one for each space, or for each document: what its other
   // runs look it up by.
   key?: string;
+  // The routine's latest there.
+  last?: boolean;
   outcome: Infer<typeof OUTCOME>;
   // The chat it posted in, and its message there (a tool's: its call).
   thread?: string;
@@ -51,7 +55,11 @@ interface RoutineRunFields {
 }
 
 export default defineCollection<RoutineRunFields>({
-  indexes: [["routine", "at"], ["routine", "key"]],
+  indexes: [
+    ["routine", "at"],
+    ["routine", "key"],
+    { fields: ["routine"], where: { last: true } },
+  ],
 });
 
 export type RoutineRun = RoutineRunFields & { _id: string };

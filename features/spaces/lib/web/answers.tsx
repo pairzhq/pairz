@@ -10,6 +10,8 @@ import { type ReactNode, useState } from "react";
 import { Button, message, Select } from "../../../../hosts/web/mod.ts";
 import { AddAgent } from "./invite-dialog.tsx";
 import { ORG } from "../reach.ts";
+import { ALL } from "../seen.ts";
+import { useAlone } from "./seeing.ts";
 import type { Roster } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -42,6 +44,8 @@ export function Answers(
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ error?: string; saved?: boolean }>({});
+  // With one space, the org's is that one's: nothing to follow.
+  const org = !useAlone([ALL]) && place !== ORG;
   const here = roster?.here ?? [];
   const current = roster?.default[0];
   const named = (id: string) => roster?.agents[id]?.name || id;
@@ -76,7 +80,7 @@ export function Answers(
       )
       : null;
   }
-  const follows = place !== ORG && chosen === undefined;
+  const follows = org && chosen === undefined;
   return (
     <div className="space-setting-form">
       <Select
@@ -85,11 +89,13 @@ export function Answers(
         aria-label={say(place === ORG ? "answersLabelOrg" : "answersLabel")}
         onChange={(event) => void choose(event.target.value)}
       >
-        {place === ORG ? null : (
-          <option value={AS_ORG}>
-            {follows && current ? say("asOrgNow", { name: named(current) }) : say("asOrg")}
-          </option>
-        )}
+        {org
+          ? (
+            <option value={AS_ORG}>
+              {follows && current ? say("asOrgNow", { name: named(current) }) : say("asOrg")}
+            </option>
+          )
+          : null}
         {here.map((id) => (
           <option key={id} value={id}>
             {roster?.agents[id]?.icon ? `${roster.agents[id].icon}  ` : ""}

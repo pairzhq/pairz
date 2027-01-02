@@ -85,8 +85,19 @@ export const skills: Feature = defineFeature({
             "maxItems": 200
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "instructions": {
             "type": "string",

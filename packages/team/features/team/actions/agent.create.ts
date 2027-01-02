@@ -1,5 +1,5 @@
 /**
- * `agent.create`: makes an agent where they say (`in`), named after what it's
+ * `agent.create`: makes an agent where they say (`in`: a space, several, all), named after what it's
  * shown as (`Maya` is called `maya`; `maya-2` when that's taken), from the
  * app's tools and models, or from one the app declares (`from`, to start from
  * what it is). Who may make one there is the rules' business (with the
@@ -11,7 +11,7 @@
  */
 import { defineAction, inPerson, invalid } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { ALL, GUESTS, listOf } from "pairz/features/spaces/contract";
+import { ALL, GUESTS, listFor } from "pairz/features/spaces/contract";
 import {
   type AgentFields,
   checked,
@@ -22,8 +22,12 @@ import {
   usualModel,
 } from "../lib/agents.ts";
 
+/** @minLength 1 */
+type Space = string;
+
 interface CreateInput extends AgentFields {
-  in?: string;
+  // A space's id, or `*`; or the list of where it works.
+  in?: Space | Space[];
   // One the app declares, to start from what it is.
   from?: string;
   // It comes from outside: held to less than the org's own, for good.
@@ -44,12 +48,15 @@ export default defineAction({
     if (input.from && !base) throw invalid(`No agent "${input.from}" to start from.`);
     const like = likeOf(ctx, input.like);
     // With no spaces, every agent is everyone's.
-    const place = input.in ?? ALL;
-    if (place === ALL && ctx.resources.roster) await runsTeam(ctx);
+    const given = input.in ?? ALL;
+    // In all spaces, it works for their guests too, as the app's own do.
+    const list = given === ALL ? [ALL, GUESTS] : await listFor(ctx, given);
+    const everywhere = list.includes(ALL);
+    if (everywhere && ctx.resources.roster) await runsTeam(ctx);
     // One made like one from outside is from there too.
     const outside = input.outside === true || base?.outside === true;
-    if (outside && place === ALL && ctx.resources.roster) {
-      throw invalid("An agent from outside works in one space, not the whole org.");
+    if (outside && everywhere && ctx.resources.roster) {
+      throw invalid("An agent from outside works in the spaces it's given, not in all of them.");
     }
     const integrations = input.integrations === undefined
       ? base?.integrations
@@ -75,7 +82,7 @@ export default defineAction({
       ...(integrations ? { integrations } : {}),
       ...(outside ? { outside } : {}),
       ...(input.icon ? { icon: input.icon } : {}),
-      in: place === ALL ? [ALL, GUESTS] : await listOf(place, ctx.as()),
+      in: list,
       ...(like ? { like } : {}),
       ...(ctx.actor ? { by: `${ctx.actor.kind}:${ctx.actor.id}` } : {}),
       at: new Date().toISOString(),

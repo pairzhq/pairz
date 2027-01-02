@@ -497,6 +497,38 @@ test("who makes, sees and changes one, and its runs: each space's are its own", 
   }
 });
 
+test("how each last went is read for all at once, its latest in each place", async () => {
+  const store = memoryStore();
+  let asked = 0;
+  const counting = new Proxy(store, {
+    get: (to, key) => {
+      const of = Reflect.get(to, key);
+      if (typeof of !== "function") return of;
+      return (...given: unknown[]) => {
+        if (given[0] === "routineRun") asked++;
+        return Reflect.apply(of, to, given);
+      };
+    },
+  });
+  const { rt, advance, store: kept } = await start(counting);
+  try {
+    for (let n = 0; n < 12; n++) await make(rt, { ...hourly, in: "alpha", name: `R${n}` });
+    await make(rt, { ...hourly, in: ["alpha", "beta"] });
+    await advance(HOUR);
+    await advance(HOUR);
+    await advance(PACE);
+    asked = 0;
+    const all = await list(rt, "*");
+    assertEquals([all.length, asked], [13, 1]);
+    assertEquals(all.filter((r) => r.last?.outcome !== "done"), []);
+    // Two runs each by now, in each place: one of them is the last there.
+    const last = await kept.find("routineRun", { last: true });
+    assertEquals([last.length, (await kept.find("routineRun", {})).length], [14, 28]);
+  } finally {
+    await rt.close();
+  }
+});
+
 /** What rc.134 kept of a routine due every hour, one whose tool waits for a yes, and its timer. */
 const AT = "2026-12-28T10:00:00.000Z";
 const stored = (next: string): [string, Doc][] => {
@@ -576,7 +608,7 @@ test("what rc.134 stored goes on: its timers, and what waited for a yes; and bac
   let { epoch } = await store.open();
   await store.transaction(epoch, async (tx) => {
     for (const [collection, doc] of before) await tx.insert(collection, [doc]);
-    const done = { _id: { $in: ["routine.seen", "thread.seen"] } };
+    const done = { _id: { $in: ["routine.seen", "thread.seen", "routine.upgradeLast"] } };
     await tx.delete("sys.upgrades", done, { many: true });
   });
   const { rt, advance, settle } = await open(store);

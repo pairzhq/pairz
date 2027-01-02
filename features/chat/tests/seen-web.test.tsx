@@ -120,7 +120,7 @@ test("a channel all spaces see: under the org, and what's written there says who
         assertEquals(said(document.querySelector(".chat-seen .seen-tag-who")!), "All spaces");
         assertStringIncludes(
           document.querySelector(".chat-composer")!.textContent!,
-          "everyone there sees what you write here",
+          "Everyone in the org sees what you write here",
         );
       });
       // One several see is under each, and says which; one of Alpha alone says nothing new.

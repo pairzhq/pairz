@@ -8,7 +8,7 @@
  * there, with what was typed kept.
  */
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
-import { Button, Card, Field, Icon, Input, Notice } from "pairz/web";
+import { Button, Card, Field, Icon, Input, Notice, useAct } from "pairz/web";
 import {
   balanceAfter,
   beforeOf,
@@ -18,7 +18,7 @@ import {
   money,
   topUpOf,
 } from "./numbers.ts";
-import { type Call, LEFT, useAct } from "./types.ts";
+import { type Call, LEFT } from "./types.ts";
 
 /** Leaving for a payment page: what's here now is kept, to tell on coming back what's new. */
 export function leavingFor(url: string, state: BillingState): void {
@@ -45,8 +45,8 @@ export function AddCredits(
   const options = pay?.topUps ?? [];
   const [choice, setChoice] = useState<number | "other">(options[1] ?? options[0] ?? "other");
   const [typed, setTyped] = useState("");
-  const { busy, error, run, release } = useAct();
-  useBackFromLeaving(release);
+  const { busy, error, act, clear } = useAct();
+  useBackFromLeaving(clear);
 
   if (!pay) {
     return (
@@ -68,7 +68,7 @@ export function AddCredits(
   const go = (event: FormEvent) => {
     event.preventDefault();
     if (amount === undefined || busy) return;
-    void run(async () => {
+    void act(async () => {
       const { url } = await call<{ url: string }>("billing.checkout", { credits: amount });
       leavingFor(url, state);
     }, true);
@@ -167,12 +167,12 @@ export function Redeem(
 ): ReactNode {
   const [code, setCode] = useState("");
   const [added, setAdded] = useState<{ amount: number; expires?: string }>();
-  const { busy, error, run, clear } = useAct();
+  const { busy, error, act, clear } = useAct();
   const typed = code.trim();
   const go = (event: FormEvent) => {
     event.preventDefault();
     if (!typed || busy) return;
-    void run(async () => {
+    void act(async () => {
       const answer = await call<{ amount: number; expires?: string }>("billing.redeem", {
         code: typed,
       });

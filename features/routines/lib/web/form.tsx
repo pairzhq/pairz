@@ -17,10 +17,10 @@ import {
   Button,
   Checkbox,
   Input,
-  message,
   Select,
   Skeleton,
   Textarea,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Routine, Starts } from "../../collections/routine.ts";
 import { chatTitle, defaultChatName, nameFrom } from "../routines.ts";
@@ -28,6 +28,7 @@ import { oftenPerDay, type Schedule } from "../schedule.ts";
 import { scheduleOf, SchedulePicker } from "./picker.tsx";
 import { type Draft, givenOf, jsonOf, type Picking } from "./routines.ts";
 import { say } from "./words.ts";
+import type { Seen } from "../../../spaces/contract.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -48,8 +49,8 @@ export type Part = { name: string; part: string };
 export function RoutineForm(
   { space, routine, several, was, when, fixed, parts, agents, others, starts, call, done, cancel }:
     {
-      /** Where it's made, or its own place: a space, or `"*"`, all of them. */
-      space: string;
+      /** Where it's made, or its own place: a space; or the list of who sees it. */
+      space: string | Seen;
       /** The routine being changed; none when it's new. */
       routine?: string;
       /** It runs in several spaces. */
@@ -77,8 +78,7 @@ export function RoutineForm(
   const [on, setOn] = useState(true);
   const asking = useRef<HTMLTextAreaElement>(null);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const set = (patch: Partial<Draft>) => setDraft((now) => ({ ...now, ...patch }));
   const fresh = !routine;
   const schedule = scheduleOf(picking);
@@ -89,14 +89,18 @@ export function RoutineForm(
     ...(draft.does === "ask"
       ? {
         ...(!draft.text.trim() ? { text: "Say what it should ask, each time." } : {}),
-        ...(!draft.agent ? { agent: "Pick who it asks." } : {}),
+        ...(!(fresh ? agents.some((a) => a.id === draft.agent) : draft.agent)
+          ? { agent: "Pick who it asks." }
+          : {}),
       }
       : draft.does === "tool"
       ? {
-        ...(!draft.tool ? { tool: say("toolPick") } : {}),
+        ...(!(fresh && tools ? tools.some((t) => t.name === draft.tool) : draft.tool)
+          ? { tool: say("toolPick") }
+          : {}),
         ...("problem" in given ? { input: given.problem } : {}),
       }
-      : !draft.routine
+      : !(fresh ? others.some((r) => r._id === draft.routine) : draft.routine)
       ? { routine: say("routinePick") }
       : {}),
     ...("problem" in schedule ? { schedule: schedule.problem } : {}),
@@ -130,9 +134,7 @@ export function RoutineForm(
     setTried(true);
     if (busy || Object.keys(problems).length) return;
     if (routine && !Object.keys(changed).length) return done(routine);
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       const made = routine
         ? await call<{ routine: string }>("routine.update", { routine, ...changed })
         : await call<{ routine: string }>("routine.create", {
@@ -147,10 +149,7 @@ export function RoutineForm(
           ...(byEvent && !on ? { paused: true } : {}),
         });
       done(made.routine);
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
 
   return (
@@ -486,24 +485,25 @@ function workChanged(draft: Draft, was: Draft, given: ReturnType<typeof inputOf>
  * event starts has fewer: none of the person's own apps.
  */
 function useTools(
-  space: string,
+  space: string | Seen,
   wanted: boolean,
   event: boolean,
   call: Call,
 ): Usable[] | undefined {
-  const [found, setFound] = useState<{ event: boolean; tools: Usable[] }>();
-  const tools = found?.event === event ? found.tools : undefined;
+  const [found, setFound] = useState<{ asked: string; tools: Usable[] }>();
+  const asked = JSON.stringify([space, event]);
+  const tools = found?.asked === asked ? found.tools : undefined;
   useEffect(() => {
     if (!wanted || tools) return;
     let gone = false;
     call<Usable[]>("routine.tools", { in: space, ...(event ? { event } : {}) }).then(
-      (tools) => gone || setFound({ event, tools }),
-      () => gone || setFound({ event, tools: [] }),
+      (tools) => gone || setFound({ asked, tools }),
+      () => gone || setFound({ asked, tools: [] }),
     );
     return () => {
       gone = true;
     };
-  }, [space, wanted, event, tools, call]);
+  }, [asked, wanted, tools, call]);
   return tools;
 }
 

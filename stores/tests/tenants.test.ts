@@ -455,7 +455,15 @@ for (const [name, url] of Object.entries(databases)) {
     });
     await store.index(on("n"));
     assertEquals(made().filter((sql) => sql.includes("CONCURRENTLY")).length, 0);
+    // A few documents, what a new app starts with, hold nobody up.
     await store.transaction(epoch, (tx) => tx.insert("things", [{ _id: "a", n: 1, m: 1 }]));
+    assertEquals(await store.index(on("n", "l")), undefined);
+    assertEquals(made().filter((sql) => sql.includes("CONCURRENTLY")).length, 0);
+    await store.transaction(
+      epoch,
+      (tx) =>
+        tx.insert("things", Array.from({ length: 1_000 }, (_, i) => ({ _id: `old-${i}`, n: 0 }))),
+    );
     // On a server the store works on meanwhile, and says when they're there.
     const left = await store.index(on("n", "m"));
     assertEquals(!!left, name === "postgres");

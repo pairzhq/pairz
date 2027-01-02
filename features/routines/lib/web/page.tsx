@@ -34,6 +34,7 @@ import {
   Title,
 } from "../../../../hosts/web/mod.ts";
 import type { Team, Thread } from "../../../chat/contract.ts";
+import { threadPath } from "../../../chat/contract.ts";
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
 import { chatTitle } from "../routines.ts";
@@ -51,23 +52,14 @@ import {
   routinePath,
   routinesTab,
   standingOf,
-  threadPath,
   typed,
   whenSaid,
   WRONG,
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import {
-  ALL,
-  allSee,
-  backTo,
-  nameOf,
-  namesIn,
-  type Place,
-  placeName,
-} from "../../../spaces/contract.ts";
-import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
+import { ALL, allSee, backTo, nameOf, namesIn, type Place } from "../../../spaces/contract.ts";
+import { placeName, SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import { placeIn } from "../places.ts";
 
 export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
@@ -264,7 +256,8 @@ function RoutinePage(
   const several = r.in.length > 1 || r.in.includes(ALL);
   const shared = runsIn.some((one) => !places.some((p) => p._id === one));
   // A chat opened from here is in the space its run was.
-  const chatIn = (space?: string) => places.some((p) => p._id === space) ? space : undefined;
+  const chatIn = (place?: string) =>
+    place === ALL || places.some((p) => p._id === place) ? place : undefined;
   const standing = standingOf(r);
   const agent = r.agent ? team.agents[r.agent] : undefined;
   const agentName = agent?.name || r.agent;

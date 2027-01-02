@@ -7,9 +7,8 @@
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { Checkbox, Input, message, Radio } from "../../../../hosts/web/mod.ts";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import type { Seen } from "../seen.ts";
-import { ALL } from "../seen.ts";
-import { changesOf, type Draft, openTo, outOf, type Spaces } from "./seeing.ts";
+import { ALL, outOf, type Seen } from "../seen.ts";
+import { changesOf, type Draft, openTo, type Spaces } from "./seeing.ts";
 import { listed } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -24,12 +23,14 @@ const put = (list: string[], one: string, on: boolean) =>
   on ? [...list, one] : list.filter((each) => each !== one);
 
 export function SeenChoices(
-  { on, known, draft, onChange, guests = true, before }: {
+  { on, known, draft, onChange, guests = true, which, before }: {
     on: string;
     known: Spaces;
     draft: Draft;
     onChange(draft: Draft): void;
     guests?: Guests;
+    /** Whether it's only for all spaces, or only for some. */
+    which?: "all" | "some";
     /** What it says now, when it's there already: its spaces' own guests may stay. */
     before?: Seen;
   },
@@ -47,16 +48,21 @@ export function SeenChoices(
         <Radio
           name={name}
           checked={draft.how === "all"}
-          disabled={!known.all}
+          disabled={!known.all || which === "some"}
           onChange={() => choose("all")}
-          label={<Said what={say("seenAllNew")} why={known.all ? "" : say("seenAllWho")} />}
+          label={
+            <Said
+              what={say("seenAllNew")}
+              why={!known.all ? say("seenAllWho") : which === "some" ? say("seenSomeOnly") : ""}
+            />
+          }
         />
         <Radio
           name={name}
           checked={draft.how === "some"}
-          disabled={!open.length}
+          disabled={!open.length || which === "all"}
           onChange={() => choose("some")}
-          label={<Said what={say("seenSome")} />}
+          label={<Said what={say("seenSome")} why={which === "all" ? say("seenAllOnly") : ""} />}
         />
         {personal
           ? (

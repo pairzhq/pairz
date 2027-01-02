@@ -88,7 +88,7 @@
  *
  * | | |
  * | --- | --- |
- * | from a list | `only` (its one space), `spacesOn`, `sees` (a space), `placeOf` (its place) |
+ * | from a list | `only` (its one space), `spacesOn`, `outOf`, `sees` (a space), `placeOf` (its place) |
  * | from a place | `listOf` (who sees it), `spaceAt` (the space it is), `thingAt` (the thing it is) |
  * | a filter | `{ in: seenIn(place) }` (a page's list), `isIn(place)` (what's in one space alone), `usedIn(list)` (what all who see it have) |
  * | two lists | `allSee` (all of one see the other), `inBoth` (the spaces that see both), `inEither` (who sees one or the other) |
@@ -124,9 +124,11 @@ export { type Outside, outsideOf } from "./lib/outside.ts";
 export {
   audience,
   beyond,
+  listFor,
   listGiven,
   may,
   must,
+  mustAsk,
   mustCover,
   mustCoverChange,
   mustMake,
@@ -137,16 +139,7 @@ export {
 } from "./lib/can.ts";
 export { type Beyond, within } from "./lib/audience.ts";
 export { type Clash, clashOf } from "./lib/clash.ts";
-export {
-  type Around,
-  aroundOf,
-  backTo,
-  makesAt,
-  mayIn,
-  type Place,
-  placeName,
-  tabOf,
-} from "./lib/around.ts";
+export { type Around, aroundOf, backTo, makesAt, mayIn, type Place, tabOf } from "./lib/around.ts";
 export {
   ALL,
   allSee,
@@ -161,6 +154,7 @@ export {
   listOf,
   only,
   OUT,
+  outOf,
   placeOf,
   type Seen,
   seenIn,
@@ -226,6 +220,11 @@ export type PageTab = {
    * its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `{ in: seenIn("*") }`).
    */
   bySpace?: boolean;
+  /**
+   * It lists what the org's spaces have: on the org's page, it's there once there are several. In an
+   * org of one, that space's page has it (an address that names it opens it all the same).
+   */
+  several?: boolean;
   /** A section of this tab (its key), listed in its menu rather than among the tabs. */
   under?: string;
   /** Among its tab's sections, the heading it's listed under ("Channels"). */

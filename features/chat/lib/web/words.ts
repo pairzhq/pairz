@@ -183,8 +183,7 @@ export const say = defineWords("chat", {
   filesAbout:
     "Files sent in this space's conversations, by people or agents. Each opens the message it came with.",
   filesNone: "No files yet",
-  filesNoneAbout:
-    "Files sent in this space's conversations show up here, each with the message it came with.",
+  filesNoneAbout: "Files sent in conversations show up here, each with the message it came with.",
   filesFilters: "Filter files",
   filesSearch: "Search files",
   filesSentBy: "Sent by",
@@ -359,11 +358,10 @@ export const say = defineWords("chat", {
   seenAsChat: "Seen by your team, wherever the chat they're about is.",
   seenAsAbove: "Seen by whoever sees the conversation it's in.",
   writesTo: "{who}: everyone there sees what you write here",
+  writesToAll: "Everyone in the org sees what you write here",
   onlyRead: "You can read here, and not write.",
   openDetails: "Who sees it, and more",
   allSpaces: "All spaces",
-  addNamedTitleAll: "A new chat for all spaces",
-  addNamedNoteAll: "Everyone in the org sees it, but its guests, and the org's agents work there.",
   yourPersonalSpace: "your Personal space",
   theirPersonalSpace: "{name}'s Personal space",
   anotherSpace: "another space",

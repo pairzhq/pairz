@@ -12,7 +12,7 @@
  * someone searches or filters, so what they look for is found however old.
  * Live: what others and agents change shows at once.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { ViewContext } from "pairz";
 import {
   Badge,
@@ -28,7 +28,8 @@ import {
   Title,
   useOutputs,
 } from "pairz/web";
-import { ALL, mayIn, only, type Place, placeName } from "pairz/features/spaces/contract";
+import { ALL, aroundOf, makesAt, mayIn, only, type Place } from "pairz/features/spaces/contract";
+import { placeName } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
 import { setupPath, workflowPath, workflowsTab } from "../../contract.ts";
 import { countSaid, LATEST } from "../cards.ts";
@@ -87,14 +88,14 @@ export const workflowPageView = (
     return (
       <div className="board-missing">
         {style}
-        <Title text="No such workflow" />
+        <Title text={say("noSuch")} />
         <EmptyState
           icon="search"
           heading="h1"
-          title="No workflow here"
-          action={<Button variant="primary" icon="home" href="/">Go home</Button>}
+          title={say("notHere")}
+          action={<Button variant="primary" icon="home" href="/">{say("goHome")}</Button>}
         >
-          It may have been deleted, or it's in a space you're not in.
+          {say("notHereAbout")}
         </EmptyState>
       </div>
     );
@@ -112,6 +113,7 @@ export const workflowInlineView = (
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
   const seen = seenAt(item, ctx);
+  const around = aroundOf(ctx);
   if (seen === undefined) return <Loading />;
   return seen && (
     <>
@@ -120,6 +122,8 @@ export const workflowInlineView = (
         key={keyOf(seen)}
         {...seen}
         mode={ctx.hints.mode === "panel" ? "panel" : "inline"}
+        adds={!!around && makesAt(around, seen.place)}
+        adding={ctx.hints.adding === true}
       />
     </>
   );
@@ -156,7 +160,20 @@ function Loading({ page }: { page?: boolean }): ReactNode {
 }
 
 function WorkflowScreen(
-  { ctx, workflow, data: first, place, places, mode, opened, setup, others = [], columnItems }: {
+  {
+    ctx,
+    workflow,
+    data: first,
+    place,
+    places,
+    mode,
+    opened,
+    adds,
+    adding,
+    setup,
+    others = [],
+    columnItems,
+  }: {
     ctx: ViewContext<ReactNode>;
     workflow: Workflow;
     data: Loaded;
@@ -165,6 +182,9 @@ function WorkflowScreen(
     places: Place[];
     mode: "page" | "inline" | "panel";
     opened?: string;
+    /** Inline: whether they may make another workflow beside it, and were sent to (`?new=1`). */
+    adds?: boolean;
+    adding?: boolean;
     /** Its Setup shows, at this column when it says one. */
     setup?: string;
     /** The workflows a card field may be kept to. */
@@ -179,6 +199,9 @@ function WorkflowScreen(
   const [deleting, setDeleting] = useState(false);
   const [addingColumn, setAddingColumn] = useState(false);
   const [making, setMaking] = useState(false);
+  useEffect(() => {
+    if (adding && adds) setMaking(true);
+  }, [adding]);
   const [error, setError] = useState<string>();
   // How many of a finished column's latest cards are shown: all (none said), to search or filter.
   const [many, setMany] = useState(LATEST);
@@ -205,9 +228,7 @@ function WorkflowScreen(
     onDescribe: () => setDescribing(true),
     onAddColumn: () => setAddingColumn(true),
     onDelete: () => setDeleting(true),
-    ...(mode !== "page" && place !== ALL && mayIn(at, "write")
-      ? { onNewWorkflow: () => setMaking(true) }
-      : {}),
+    ...(mode !== "page" && adds ? { onNewWorkflow: () => setMaking(true) } : {}),
     call: <R,>(action: string, input?: unknown) =>
       call<R>(action, input).catch((e): never => {
         setError(message(e));
@@ -219,7 +240,7 @@ function WorkflowScreen(
       <Notice
         tone="neutral"
         icon="archive"
-        title="This workflow is archived"
+        title={say("isArchived")}
         action={setUp
           ? (
             <Button
@@ -230,12 +251,12 @@ function WorkflowScreen(
                   e,
                 ) => setError(message(e)))}
             >
-              Restore
+              {say("restore")}
             </Button>
           )
           : undefined}
       >
-        It's kept apart from the workflows in use; its cards still change.
+        {say("archivedAbout")}
       </Notice>
     )
     : null;
@@ -286,10 +307,15 @@ function WorkflowScreen(
                     />
                   )
                   : <a href={workflowPath(workflow._id, place)}>{workflow.name}</a>}
-                {workflow.archived ? <Badge>Archived</Badge> : null}
+                {workflow.archived ? <Badge>{say("archived")}</Badge> : null}
               </h2>
               <div className="board-head-actions">
-                <Menu label={`${workflow.name}: more`} align="end" size="sm" items={menu} />
+                <Menu
+                  label={say("more", { name: workflow.name })}
+                  align="end"
+                  size="sm"
+                  items={menu}
+                />
               </div>
             </div>
             {mode === "inline" || describing
@@ -333,6 +359,7 @@ function WorkflowScreen(
       {making
         ? (
           <NewWorkflow
+            ctx={ctx}
             space={place}
             where={where}
             onClose={() => setMaking(false)}
@@ -368,9 +395,9 @@ function WorkflowScreen(
       }
       back={{
         href: workflowsTab(place),
-        label: `${place === ALL ? "Org" : where} · ${say("tab")}`,
+        label: `${place === ALL ? say("org") : where} · ${say("tab")}`,
       }}
-      badges={workflow.archived ? <Badge>Archived</Badge> : null}
+      badges={workflow.archived ? <Badge>{say("archived")}</Badge> : null}
       description={
         <WorkflowAbout
           workflow={workflow}
@@ -381,7 +408,7 @@ function WorkflowScreen(
         />
       }
       actions={menu.length
-        ? <Menu label={`${workflow.name}: more`} align="end" items={menu} />
+        ? <Menu label={say("more", { name: workflow.name })} align="end" items={menu} />
         : null}
       width="full"
       className="board-page"

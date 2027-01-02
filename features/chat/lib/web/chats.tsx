@@ -24,9 +24,8 @@ import {
   Skeleton,
 } from "../../../../hosts/web/mod.ts";
 import { channels, starterOf, threadsOf, type ThreadsSettings } from "../threads.ts";
-import { ALL } from "../../../spaces/contract.ts";
-import { addStep, byName } from "./add.tsx";
-import { mayAdd } from "./here.ts";
+import { ALL, aroundOf, makesAt } from "../../../spaces/contract.ts";
+import { AddForSpaces, addStep, byName } from "./add.tsx";
 import { ChatRow, rowLatest } from "./chat-row.tsx";
 import { byDay, type Listed, matches } from "./listed.ts";
 import { Shelf } from "./shelf.tsx";
@@ -39,7 +38,10 @@ const LIMIT = 100;
 type Space = { _id: string; name: string; kind: string };
 
 export const chatsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const space = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
+  // On the org's page, the space it's shown by, when one's chosen.
+  const space = typeof ctx.hints.space === "string"
+    ? ctx.hints.space
+    : item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : undefined);
   const settings = threadsOf(ctx);
   if (space && channels(settings)) return namedView(space, settings, ctx);
   const threads = ctx.db.collection("thread").query<Listed[]>("recent", {
@@ -169,6 +171,7 @@ function namedView(
     channel: true,
   }).value;
   const found = ctx.db.collection<Space>("space").findOne({ _id: space }).value;
+  const around = space === ALL ? aroundOf(ctx) : undefined;
   const compact = ctx.hints.mode === "panel";
   const query = (ctx.hints.query ?? {}) as Record<string, unknown>;
   const style = <style href="chat-web" precedence="pairz">{STYLE}</style>;
@@ -195,7 +198,8 @@ function namedView(
         settings={settings}
         compact={compact}
         adding={query.add === "1"}
-        may={mayAdd(ctx, space)}
+        // In the org, whoever may add one in some space: who sees it is said as it's added.
+        may={space !== ALL || (!!around && makesAt(around, ALL))}
         ctx={ctx}
       />
     </>
@@ -222,8 +226,12 @@ function Named(
   const [open, setOpen] = useState(false);
   const searched = useDeferredValue(search);
   const { call } = ctx;
+  const [asking, setAsking] = useState(false);
   const add = settings.create === "list" && may
-    ? () => openPalette(addStep({ space, name, personal, existing: named, call }))
+    ? () =>
+      space === ALL
+        ? setAsking(true)
+        : openPalette(addStep({ space, name, personal, existing: named, call }))
     : undefined;
   // The space's starter, made the first time its list opens without it.
   const starter = settings.starter;
@@ -240,6 +248,7 @@ function Named(
   const shown = named.filter((t) => matches(t, search));
   return (
     <div className={`chats${compact ? " chats-compact" : ""}`}>
+      {asking ? <AddForSpaces ctx={ctx} existing={named} onClose={() => setAsking(false)} /> : null}
       <div className="chats-tools">
         <Input
           icon="search"
