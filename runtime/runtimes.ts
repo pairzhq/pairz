@@ -40,15 +40,27 @@
  * caller found itself (a directory, after its own checks). A way that throws
  * a `failure` is answered by its code (a suspended org's 403).
  *
+ * Nobody looks at a blank tab while one opens: a page a browser navigates to
+ * waits 2 seconds, then says it's opening and asks again by itself
+ * (`opening`, a 503). It says why when it's the new release making what an
+ * older one stored its own, which `open` passes on (`upgrading`). Anything
+ * else, a call or a socket, waits for it.
+ *
  * ```ts
  * const units = runtimes(
- *   async (id) => await createRuntime({ store: await sqliteStore({ path: `.data/${id}.sqlite` }), features }),
+ *   async (id, upgrading) =>
+ *     await createRuntime({
+ *       store: await sqliteStore({ path: `.data/${id}.sqlite` }),
+ *       features,
+ *       upgrading,
+ *     }),
  *   { unitOf: atPath("/s") },
  * );
  * Deno.serve(units.fetch);
  * ```
  */
 import { refused } from "./fetch.ts";
+import { navigating, openingPage } from "./opening.ts";
 import type { Runtime } from "./runtime.ts";
 import type { Actor } from "./store.ts";
 import { findUnit, pooled, setUnit, type Unit, unitFrom, type UnitOf } from "./units.ts";
@@ -59,6 +71,16 @@ export type Runtimes = {
   get(id: string): Promise<Runtime | undefined>;
   /** The runtime of `id` if it's open now: never opens it (or counts as its use). */
   peek(id: string): Runtime | undefined;
+  /**
+   * Opens `id`, for a request about to ask it something. To a browser navigating, answers the page
+   * that says it's opening (and asks again by itself) when that takes over 2 seconds; `name` says
+   * what its reader may know it as. Nothing for anyone else, who waits, and once it's open.
+   */
+  opening(
+    request: Request,
+    id: string,
+    name?: () => string | undefined | Promise<string | undefined>,
+  ): Promise<Response | undefined>;
   /** Every runtime open now, by id. */
   entries(): [string, Runtime][];
   /**
@@ -80,9 +102,11 @@ export type Runtimes = {
 
 /** How long a runtime nobody uses stays open, unless said: 30 minutes. */
 const IDLE_MS = 30 * 60_000;
+/** How long a page waits for one to open before it says so. */
+const PAGE_MS = 2_000;
 
 export function runtimes(
-  open: (id: string) => Promise<Runtime | undefined>,
+  open: (id: string, upgrading: () => void) => Promise<Runtime | undefined>,
   options: {
     idleMs?: number;
     /** Which unit a request is for: one way, or several tried in order (see units.ts). */
@@ -98,6 +122,8 @@ export function runtimes(
   const cells = new Map<string, Promise<Runtime | undefined>>();
   /** Each one open now, and when it was last used (lost: when it was lost). */
   const live = new Map<string, { runtime: Runtime; last: number; lost?: true }>();
+  /** Each one opening now that's being made what this release reads (`upgrading`). */
+  const upgrading = new Set<string>();
   /** Each one closing, by id: a `get` waits for it before opening another. */
   const closing = new Map<string, Promise<void>>();
   let stopped = false;
@@ -138,7 +164,8 @@ export function runtimes(
       let cell = cells.get(id);
       if (!cell) {
         const made: Promise<Runtime | undefined> = (closing.get(id) ?? Promise.resolve())
-          .then(() => open(id))
+          .then(() => open(id, () => void upgrading.add(id)))
+          .finally(() => upgrading.delete(id))
           .then((runtime) => {
             // Closed while it opened: `close` closes it once it's here.
             if (cells.get(id) !== made) return runtime;
@@ -163,6 +190,18 @@ export function runtimes(
       }
       return cell;
     },
+    async opening(request, id, name) {
+      if (!navigating(request) || live.has(id)) return undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<true>((resolve) => {
+        timer = setTimeout(() => resolve(true), PAGE_MS);
+      });
+      // One that fails to open says so to what asks for it next.
+      const waited = await Promise.race([pool.get(id).then(() => {}, () => {}), late]);
+      clearTimeout(timer);
+      if (!waited) return undefined;
+      return openingPage(request, { name: await name?.(), upgrading: upgrading.has(id) });
+    },
     peek: (id) => live.get(id)?.runtime,
     entries: () => [...live].map(([id, { runtime }]) => [id, runtime]),
     async close(id, drain) {
@@ -177,6 +216,8 @@ export function runtimes(
     },
     fetch: (request, given) =>
       toUnit(request, given ?? ways, async (unit) => {
+        const wait = await pool.opening(request, unit.id);
+        if (wait) return wait;
         const runtime = await pool.get(unit.id);
         return runtime ? await runtime.fetch(setUnit(request, unit)) : undefined;
       }),

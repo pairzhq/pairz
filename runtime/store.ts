@@ -355,9 +355,13 @@ export type Store = Reader & {
   /**
    * Makes the declared indexes (and drops ones no longer declared). A field's
    * type is what its schema guarantees, so a filter on it may compare it as
-   * that type alone.
+   * that type alone. Answers once the store serves with them, but for those it
+   * goes on making over much that's there already, which reads do without
+   * until then: `made` is when they are.
    */
-  index?(collections: Record<string, IndexSpec[]>): void | Promise<void>;
+  index?(
+    collections: Record<string, IndexSpec[]>,
+  ): void | Promise<void | { made: Promise<void> }>;
   /**
    * Optional, for the owner's retention sweep (retain.ts): makes what
    * `Transaction.dropPayloads` finds calls by (a SQL store's index on them),

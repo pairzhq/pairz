@@ -272,7 +272,9 @@ export async function postgresStore(options: {
   Store & {
     /** Exposes each collection as a SQL view of its schema's top-level fields. */
     describe(collections: Record<string, JSONSchema>): Promise<void>;
-    index(collections: Record<string, IndexSpec[]>): Promise<void>;
+    index(
+      collections: Record<string, IndexSpec[]>,
+    ): Promise<void | { made: Promise<void> }>;
     /**
      * Runs one read-only statement, for inspection and maintenance tools; in
      * a schema of its own only.
@@ -1914,7 +1916,7 @@ export async function postgresStore(options: {
       await lists.declare(holding, scalars);
       if (epoch !== undefined) await gate(true, () => lists.settle(epoch!));
       // A schema's indexes serve all its tenants: this process makes them once, and stores of
-      // it starting together (a runtime per tenant) wait on the one making them.
+      // it starting together (a runtime per tenant) go by the one making them.
       const known = remembered(pool);
       const key = `${schema}\u0000indexes`;
       const signature = [...wanted.keys(), ...pinned.keys()].sort().join(",");
@@ -1933,7 +1935,7 @@ export async function postgresStore(options: {
             `c.relname LIKE 'ix\\_%'`,
           [schema],
         );
-      const work = (async () => {
+      const work = (async (): Promise<void | { made: Promise<void> }> => {
         /** What there is, and what's to make: what's missing, and what a build cut short left invalid. */
         const look = async () => {
           const found = await indexesOf();
@@ -1964,16 +1966,38 @@ export async function postgresStore(options: {
           await countFields(db, schema, "events", used);
         };
         type Looked = Awaited<ReturnType<typeof look>>;
+        /** What's no longer declared goes, and the schema is known to have these. */
+        const tidied = async (first: Looked) => {
+          // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
+          // other versions of the app, which still declare them.
+          const stale = [...first.existing].filter((name) => !wanted.has(name));
+          const uncounted = first.had.filter((name) => !pinned.has(name) && !used.has(name));
+          const dropped = (await entryTables(counted(writer), schema))
+            .filter((name) => !lists.named(name));
+          if (
+            stale.length + uncounted.length + dropped.length &&
+            !(await others(counted(writer), schema, tenant))
+          ) {
+            for (const name of dropped) await run(writer, `DROP TABLE IF EXISTS ${t(name)}`);
+            for (const name of stale) {
+              await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
+            }
+            for (const name of uncounted) {
+              await run(writer, `DROP STATISTICS IF EXISTS ${ident(schema)}.${ident(name)}`);
+            }
+          }
+          known.set(key, signature);
+        };
         const first = await look();
         if (!first.done) {
           const [{ grown }] = await run(
             writer,
             `SELECT EXISTS (SELECT 1 FROM ${t("nodes")}) AS grown`,
           );
-          if (!grown) await make(writer, first);
-          // Over what's there already it may take minutes, and other tenants' stores write on.
-          else {
-            await pool.slowly(async (db) => {
+          if (grown) {
+            // Over what's there already it may take minutes: every tenant works on meanwhile (but
+            // on PGlite, one engine).
+            const made = pool.slowly(async (db) => {
               // One process at a time, the others then finding it done. Each tries: one that waits
               // on a lock holds up the index being made, which waits for it.
               const lock = [`indexes:${schema}`];
@@ -1987,35 +2011,18 @@ export async function postgresStore(options: {
               } finally {
                 await run(db, "SELECT pg_advisory_unlock(hashtext($1))", lock);
               }
-            });
+            }).then(() => tidied(first));
+            return pool.server ? { made } : await made;
           }
+          await make(writer, first);
         }
-        // Indexes no longer declared go, from a schema of its own: tenants sharing one may run
-        // other versions of the app, which still declare them.
-        const stale = [...first.existing].filter((name) => !wanted.has(name));
-        const uncounted = first.had.filter((name) => !pinned.has(name) && !used.has(name));
-        const dropped = (await entryTables(counted(writer), schema))
-          .filter((name) => !lists.named(name));
-        if (
-          stale.length + uncounted.length + dropped.length &&
-          !(await others(counted(writer), schema, tenant))
-        ) {
-          for (const name of dropped) await run(writer, `DROP TABLE IF EXISTS ${t(name)}`);
-          for (const name of stale) {
-            await run(writer, `DROP INDEX IF EXISTS ${ident(schema)}.${ident(name)}`);
-          }
-          for (const name of uncounted) {
-            await run(writer, `DROP STATISTICS IF EXISTS ${ident(schema)}.${ident(name)}`);
-          }
-        }
-        known.set(key, signature);
+        await tidied(first);
       })();
       flights.set(flight, work);
-      try {
-        await work;
-      } finally {
-        flights.delete(flight);
-      }
+      const over = () => void flights.delete(flight);
+      // While some are still being made, each store that asks is told of them.
+      work.then((left) => left ? left.made.then(over, over) : over(), over);
+      return await work;
     },
     /**
      * One view per collection for the schema, showing the rows of one tenant:
