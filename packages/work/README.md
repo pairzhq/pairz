@@ -60,12 +60,13 @@ await web({
 | Import                 | What it has                                                                                                                            |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `@pairz/work`          | `workflows` (kanban), `columnActions` (a card entering a column starts work), `documents` (shared Markdown with versions and merges)   |
-| `@pairz/work/web`      | `workflowsWeb`, `columnActionsWeb`, `documentsWeb`: a space's Workflows and Documents tabs, their pages, and what a column does        |
+| `@pairz/work/web`      | `workflowsWeb`, `columnActionsWeb`, `documentsWeb`: a space's Workflows and Documents tabs (the org's too), and their pages            |
 | `@pairz/work/contract` | their shapes (`Workflow`, `Card`, `Document`…) and addresses, and when a card enters a column (`entering`), for features built on them |
 
 Each works without the others, except that `columnActions` needs `workflows` and Pairz's `routines`.
-Workflows and documents live in spaces (read where the space is read, changed where it's written),
-change only through their Actions, and give agents tools wherever a conversation is in a space.
+Workflows and documents say who sees them, one space, several or all (the spaces feature's list,
+changed with `seen.set`), change only through their Actions, and give agents tools wherever a
+conversation is in a space.
 
 - **Workflows** are columns that cards go through (a new one starts with Backlog, To do, Doing,
   Blocked, In review and Done), with owners, labels and due dates, and fields of the workflow's own.
@@ -77,7 +78,7 @@ change only through their Actions, and give agents tools wherever a conversation
   - **A column's name is the workflow's own; its stage is one of six** (`STAGES`: `backlog`, `todo`,
     `doing`, `blocked`, `review`, `done`), so code and agents know what "Lab work" stands for. Say
     it (`columns: [{ name: "Lab work", stage: "doing" }]`), or a new column takes the one its name
-    suggests. Renaming a column keeps its stage; its menu changes it.
+    suggests. Renaming a column keeps its stage; the workflow's Setup changes it.
   - **A column whose stage is `done` has its latest on top,** as a card goes there unless someone
     puts it elsewhere; in the others it goes to the bottom. It only grows, so it shows its first 50
     cards: "Show older" shows 50 more, and the filters go through every card. Agents'
@@ -85,11 +86,57 @@ change only through their Actions, and give agents tools wherever a conversation
   - **Agents know their space's workflows each turn** (the `workflows` context): each one's name and
     description, and its cards in `doing` or `blocked`. So write a workflow's goal in its
     description. Turn it off with `context: { workflows: null }`, a resource.
+  - **Setup** is where a workflow is set up, on its page: its columns, each with its stage and what
+    it starts, its fields, who sees it, who sees every card, and deleting it. `update_workflow` does
+    the same for agents.
 - **Documents** are Markdown where every save is a version (who, what, when), a save that started
   from an old version is merged line by line or refused as a `conflict` for the person to settle, an
   old version comes back as a new one, and who has one open is live. Its collections are `document`,
   `documentVersion` and `documentPresence`; its tools, `list_documents`, `read_document`,
   `write_document`, `append_document` and `edit_document`.
+
+## A workflow several spaces see
+
+A workflow that several spaces see (`seen.set` with `on: "workflow"`) is one process, with each
+space's own cards:
+
+```ts
+await ctx.call("seen.set", { on: "workflow", id: workflow, in: ["design", "sales", "leads"] });
+await ctx.call("card.create", { workflow, title: "The shop", in: ["design"] });
+await ctx.call("workflow.update", { workflow, watch: ["leads"] });
+```
+
+- **Each card says whose it is** (`own`: a space, several, or all of them), and a space sees its
+  own. Where more than one could be meant, `card.create` asks for `in`; `seen.set` with `on: "card"`
+  changes it. An owner who's in none of its spaces any more is taken off it, and the answer says who
+  (`left`).
+- **Who sees every card** (`watch`) is the workflow's: those spaces see every card, and work on
+  them, but a card stays its own spaces'. It's in each card's list (`in`), so changing it rewrites
+  them, a page at a time: `watching` counts them until it's done. Taking it back leaves each card as
+  it was.
+- **Setting it up takes who may write in every space on its list**, since it's the same for all: its
+  columns, fields and name, who sees it and every card, deleting it.
+- **A space that comes off the list** no longer sees the workflow, nor its cards there. They stay as
+  they are, and show again once it's back.
+- **A column has one order** for every space that sees it.
+- **What a column starts** goes once for a card, in the first space it's for, never in one that only
+  watches. Its routines are for the spaces that see the workflow, and follow its list.
+
+The page is the same for all: `/workflow/<id>?in=<space>` is a space's own, and without `in`, all
+that its reader sees, each card saying whose it is.
+
+## Cards that point to others
+
+A field of type `card` holds other cards, of any workflow or only one (`workflow`), one or several
+(`many`): `{ name: "Epic", type: "card" }`. Actions take ids
+(`fields: { epic: "c1", needs: ["c2", "c3"] }`, the whole list); agents' tools, titles too.
+
+- **Each link is a document of its own** (`cardLink`), which goes with the card that points. The
+  query `card.links` says what a card points to, and what points to it; `card.pointing`, what
+  several do; `card.find`, those to choose from.
+- **Someone who can't see the other card** reads that there's one, and nothing of it: on the web, in
+  tools, in a refusal. Links aren't in a card's events either.
+- **`required`** is filled in once it points to a card.
 
 ## A workflow's own fields
 
@@ -114,7 +161,8 @@ await ctx.call("card.create", {
 ```
 
 - **Types:** `text`, `number`, `date` (`YYYY-MM-DD`), `choice` (its option's id), `checkbox` (true
-  or false) and `link` (http or https). A value that doesn't fit is refused, naming the field.
+  or false), `link` (http or https) and `card` (above). A value that doesn't fit is refused, naming
+  the field.
 - **Ids** are made from the names, as columns' are (`Page count` is `page-count`), and kept when a
   field or an option is renamed. `workflow.create` answers with them. Actions take values by id;
   agents' tools, by name.
@@ -147,19 +195,18 @@ resources: {
 An entry with `starts: true` is one that a card entering its `column` sets off: `read_workflow` says
 so to agents.
 
-On the web, `workflowColumnItems` adds an entry to every column's menu, which opens a View in a
-sheet (item `{ workflow, column }`):
-`{ digest: { title: "Send a digest", view: "digest.column", order: 10 } }`. With `marks`, the
-columns that have something of it show its icon:
-`marks: (workflow, ctx) => ({ [column]: "2 digests" })`.
+On the web, `workflowColumnItems` adds a View under every column in the workflow's Setup (item
+`{ workflow, column }`): `{ digest: { title: "Send a digest", view: "digest.column", order: 10 } }`.
+With `marks`, the columns that have something of it show its icon on the board, which leads there:
+`marks: (workflow, ctx, place) => ({ [column]: "2 digests" })`.
 
 ## When a card enters a column
 
 With `columnActions`, a column does something when a card is made in it or moved into it: sends a
-message to an agent, calls a tool, or runs another routine. Those who may write in the space set it
-up from the column's menu, "When a card enters", and may add several. Each is a
-[routine](https://github.com/pairzhq/pairz/blob/main/docs/guides/agents.md) of the space, so code
-makes one with the same Action:
+message to an agent, calls a tool, or runs another routine. Those who set the workflow up set it in
+its Setup, under each column, "When a card enters", and may add several. Each is a
+[routine](https://github.com/pairzhq/pairz/blob/main/docs/guides/agents.md) for the spaces that see
+the workflow (`in: "workflow:<id>"`, or one space), so code makes one with the same Action:
 
 ```ts
 import { entering } from "@pairz/work/contract";
@@ -178,7 +225,7 @@ await ctx.call("routine.create", {
   column or changing it there starts nothing, and nor does the routine's own work moving it back.
   Fifty cards moved at once start fifty runs. Taking off a column sends its cards into another one,
   which starts that one's actions. The runs of one routine stop at 200 an hour, routines' limit.
-- **Who it runs as:** whoever set it up, only in the workflow's space. It reads nothing of their
+- **Who it runs as:** whoever set it up, only in the card's space. It reads nothing of their
   Personal space, and uses none of the apps they signed in to for themselves, since anyone who can
   move a card starts it. It uses the integrations shared with the space.
 - **What it fills in:** `{card.title}`, and a field by its id, `{card.fields.site}`. A choice is its
@@ -187,7 +234,8 @@ await ctx.call("routine.create", {
   Taken off anyway, or with its workflow archived or deleted, the routine pauses and says why. It
   turns on again once the column is back, by the same name, or once it starts at another. A field
   taken off stays on the cards, so its routine goes on.
-- **Agents** don't set these up on a workflow. `read_workflow` tells them which columns start work.
+- **Agents** set one up as any routine an event starts (`schedule_routine`), once their person says
+  yes. `read_workflow` tells them which columns start work.
 
 Through 1.0.0-rc.32 these were `pairz/plugins/work` and `pairz/plugins/work/web`. Their names
 (collections, Actions, events, Views, resources) are the same, so an app's data stays as it is: only

@@ -1,7 +1,7 @@
 /**
- * Work's front ends, for the browser (`@pairz/work/web`): workflows' (a space's Workflows tab, a
+ * Work's front ends, for the browser (`@pairz/work/web`): workflows' (the Workflows tab, a
  * workflow's page, cards), documents' (a space's Documents tab, the editor, history) and column
- * actions' ("When a card enters", in a column's menu; it needs Pairz's `routinesWeb`). Add them
+ * actions' ("When a card enters", in a workflow's Setup; it needs Pairz's `routinesWeb`). Add them
  * beside the web shell's:
  *
  * ```ts

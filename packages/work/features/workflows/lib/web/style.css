@@ -368,6 +368,10 @@ button.board-column-name:hover { background: color-mix(in oklab, var(--foregroun
 .board-setup-column-head .board-column-name { font-size: 14px; }
 .board-setup-column-tools { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
 .board-setup-column-tools .pairz-select { width: 124px; margin-right: 4px; }
+@media (max-width: 640px) {
+  .board-setup-column-tools { flex: 1 1 100%; margin-left: 22px; }
+  .board-setup-column-tools .pairz-select { flex: 1; width: auto; min-width: 0; }
+}
 .board-setup-item { display: grid; gap: 4px; min-width: 0; padding-left: 22px; }
 .board-setup-item > h3 { margin: 0; color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
 .board-setup-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13.5px; }
