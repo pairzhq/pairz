@@ -10,6 +10,7 @@ import { type Actor, defineFeature, type Feature, type Runtime } from "../../run
 import { test } from "../../testing/mod.ts";
 import type { Install, Listed, Plugin } from "../../packages/plugins/mod.ts";
 import { usage } from "../../features/usage/mod.ts";
+import { join } from "../../features/spaces/tests/join.ts";
 import { features } from "./app.ts";
 import {
   ana,
@@ -369,6 +370,70 @@ test("in a Personal space it's its person's, like any other of theirs", async ()
       })).plugins.map((one) => one.in),
       [undefined],
     );
+  } finally {
+    await rt.close();
+  }
+});
+
+test("who reads an install: whoever is in a space that has it, and whose work is there", async () => {
+  const rt = await at(stores.memory(), one1, "last", all);
+  try {
+    const { launch, shop } = await org(rt);
+    const attic = await spaceOf(rt, ana, "Attic");
+    for (const person of ["eve", "gus"]) {
+      await rt.call("org.join", { person, role: person === "gus" ? "guest" : "member" });
+    }
+    const gus: Actor = { kind: "person", id: "gus" };
+    const eve: Actor = { kind: "person", id: "eve" };
+    await join(rt, launch, gus, "editor", ana);
+    await join(rt, launch, eve, "viewer", ana);
+    const { install: some } = await install(rt, [launch, shop] as never);
+    const { install: own } = await install(rt, attic);
+    const reads = async (actor: Actor) =>
+      (await mine(rt, "pluginInstall", actor))
+        .map(({ _id }) => _id === own ? "attic" : "some").sort().join();
+    const north = (who: Actor, space: string): Actor => ({
+      kind: "agent",
+      id: "assistant",
+      for: who,
+      in: space,
+    });
+    // One from outside reads what its space has of its own, and nothing all spaces have.
+    const outside = { ...north(ana, launch), outside: { integrations: [] } };
+    for (
+      const [actor, seen] of [
+        [ana, "attic,some"],
+        [bob, "some"],
+        [eve, "some"],
+        [gus, "some"],
+        [cy, ""],
+        [{ kind: "contact", id: "c1" }, ""],
+        [north(ana, launch), "some"],
+        [north(ana, attic), "attic"],
+        [north(bob, shop), "some"],
+        [north(gus, launch), "some"],
+        [north({ kind: "contact", id: "c1" }, launch), ""],
+        [outside, "some"],
+      ] as [Actor, string][]
+    ) assertEquals(await reads(actor), seen, JSON.stringify(actor));
+    // For all spaces: everyone in the org, and its guests once it's for them.
+    await remove(rt, attic);
+    await see(rt, some, [ORG]);
+    for (
+      const [actor, seen] of [[cy, ""], [eve, "some"], [gus, ""], [outside, ""]] as [
+        Actor,
+        string,
+      ][]
+    ) {
+      assertEquals(await reads(actor), seen, actor.id);
+    }
+    await see(rt, some, [ORG, "*guests"]);
+    assertEquals(await reads(gus), "some");
+    for (
+      const [by, code] of [[bob, "forbidden"], [eve, "forbidden"], [gus, "forbidden"]] as const
+    ) {
+      assertEquals((await failed(see(rt, some, [launch], by))).code, code);
+    }
   } finally {
     await rt.close();
   }
