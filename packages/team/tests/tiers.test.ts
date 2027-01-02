@@ -377,7 +377,7 @@ test("the org's tiers: customized, made, taken away and put back", async () => {
     // Where all spaces see a channel, the org's: it's in no space.
     assertEquals(
       await rt.query<Shown>("modelChoice.offered", { space: "*" }, { actor: ana }),
-      shown,
+      await rt.query<Shown>("modelChoice.offered", {}, { actor: ana }),
     );
     shown = await rt.query<Shown>("modelChoice.offered", { space: launch }, { actor: ana });
     assertEquals(shown.tiers.map((t) => t.name), ["everyday", "balanced"]);

@@ -80,6 +80,8 @@
   longer turns a space's id into its name.
 - **Two arrivals at once no longer fail** as someone joins or makes an org.
 - **Closing a dialog gives the focus back to what opened it.**
+- **`where.query` and `hints.query` hold all of an address's parameters, `in` among them,** so a
+  page knows what its address says from where someone last worked.
 
 ### Upgrading
 

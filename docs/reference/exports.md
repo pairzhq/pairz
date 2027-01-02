@@ -16990,8 +16990,9 @@ type Where = {
 }
 ```
 
-What the shell is shown: the address, where the person works, and the
-address's other parameters (`?tab=files`: `{ tab: "files" }`).
+What the shell is shown: the address, where the person works (what the
+address says, `?in=`, else where they last were), and the address's
+parameters (`?tab=files`: `{ tab: "files" }`), `in` among them.
 
 ### Who
 
