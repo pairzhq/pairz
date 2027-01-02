@@ -3,10 +3,7 @@
  * system calls it: a sign-in feature's Action, never a person).
  */
 import { defineAction } from "../../../runtime/mod.ts";
-import { hash, secret } from "../lib/secret.ts";
-
-/** How long a session lasts unless its sign-in says (30 days). */
-const LASTS = 30 * 86_400_000;
+import { hash, LASTS, secret } from "../lib/secret.ts";
 
 export default defineAction({
   description: "Starts a session for a verified person; its secret is returned once",

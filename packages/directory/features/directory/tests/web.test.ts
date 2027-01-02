@@ -191,6 +191,47 @@ test("an org changed in the page (renamed): the browser's orgs are asked again",
   }
 });
 
+test("the browser's orgs: a server that can't answer is asked again, and nothing is forgotten", async () => {
+  const orgs: Orgs = {
+    person: "ana",
+    email: "ana@example.com",
+    current: "o-1",
+    orgs: [{ id: "o-1", name: "Acme", kind: "team" }],
+    invites: [],
+    staff: false,
+    asStaff: false,
+  };
+  const fetched = globalThis.fetch;
+  const here = Object.getOwnPropertyDescriptor(globalThis, "location");
+  let reloads = 0;
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: { reload: () => reloads++ },
+  });
+  try {
+    const answers: (() => Promise<Response>)[] = [
+      () => Promise.reject(new TypeError("Failed to fetch")),
+      () => Promise.resolve(new Response("", { status: 503 })),
+      () => Promise.resolve(Response.json(orgs)),
+    ];
+    globalThis.fetch = (() => answers.shift()!()) as typeof fetch;
+    assertEquals((await refreshOrgs()).status, "ready");
+    assertEquals(answers.length, 0);
+    // Their sign-in over since: the page starts over, showing what it did until then.
+    globalThis.fetch = (() => Promise.resolve(new Response("{}", { status: 401 }))) as typeof fetch;
+    assertEquals([(await refreshOrgs()).status, reloads], ["ready", 1]);
+    // Nobody signed in as the page opens (a site's visitor): no orgs, and it stays.
+    globalThis.fetch = (() => Promise.resolve(new Response("", { status: 404 }))) as typeof fetch;
+    await refreshOrgs();
+    globalThis.fetch = (() => Promise.resolve(new Response("{}", { status: 401 }))) as typeof fetch;
+    assertEquals([(await refreshOrgs()).status, reloads], ["none", 1]);
+  } finally {
+    globalThis.fetch = fetched;
+    if (here) Object.defineProperty(globalThis, "location", here);
+    else delete (globalThis as { location?: unknown }).location;
+  }
+});
+
 test("gift codes in the console: where each stands, and what's asked for", () => {
   const code = {
     id: "x",

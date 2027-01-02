@@ -3055,6 +3055,20 @@ there's no unit, or `send` says there's none (undefined); what a way or
 `runtimes(…).fetch` is it, with the pool's runtimes; `unitWorker` from
 `pairz/workers`, with Durable Objects.
 
+### untilAnswered
+
+```ts
+import { untilAnswered } from "pairz";
+function untilAnswered(send: () => Promise<Response>, most?): Promise<Response>
+```
+
+What a page's request is answered, once it is: what keeps it from an answer
+for now it waits out, asking again soon, then up to 5 s apart, and at once
+when the browser is back online or its page is shown again: the network
+gone (a fetch that fails), or the server busy or restarting (5xx, 429,
+408). After `most` tries (none: until it's answered), it gives what the
+last one did.
+
 ### validator
 
 ```ts
@@ -7379,6 +7393,8 @@ A browser keeps its session in an httpOnly, Secure cookie (`session`,
 `__Host-session` wherever it's Secure): a sign-in route sets it from a
 sign-in's session (`signedIn`), this feature's `who` says who it is
 (`credential.actor`), and `POST /signout` ends it (see routes/signout.ts).
+It lasts 30 days, and again from each `session.renew`, for an app that
+renews a session in use (the directory does).
 Secrets are kept only as hashes; deleting a credential revokes it. People
 and credentials change only through these Actions, never directly from
 outside (`direct`): a session proves someone, and an email is what

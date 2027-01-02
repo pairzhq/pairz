@@ -11,10 +11,12 @@
  * - **By the browser's cookie** (`/*`, matched last): the org the browser is
  *   in (`org`), with its session there (`s_<org>`). A page asked for without
  *   one (signed in at the directory, but in no org yet, or its session there
- *   gone, or the org no longer theirs) goes in first: the one they were in,
- *   else their last, else their own, made now; then the same page again
- *   (302). Anything else with no org is the lobby's (the sign-in page, the
- *   app's settings), as is everything for someone signed in nowhere.
+ *   gone or someone else's, or the org no longer theirs) goes in first: the
+ *   one they were in, else their last, else their own, made now; then the
+ *   same page again (302). Anything else with no org is the lobby's (the sign-in page, the
+ *   app's settings), as is every page for someone not signed in at the
+ *   directory: an org's session alone opens none, so the page always knows
+ *   their orgs.
  * - **Hosts orgs claimed** (`*` for every host but the app's own, which the
  *   app names: `resources.hosts`): the org that claimed it, for its
  *   routes by host alone (its runtime has the app's hosts too); a host
@@ -32,6 +34,7 @@
  * between: an org that's no longer, a suspended one, a session to enter.
  */
 import {
+  type Actor,
   atPath,
   byHost,
   failure,
@@ -96,11 +99,11 @@ export const currentRoute: Route = async (request, ctx) => {
   const held = name ? cookies.get(name) : undefined;
   const info = unit && held ? await infoOf(runtime, resources, unit.id) : null;
   if (unit && info && !info.suspended) {
-    // A page goes on only with a session that's still someone there.
+    // A page goes on only with a session there that's still whoever is signed in here.
     const open = page ? await orgsOf(runtime).get(info.id) : undefined;
-    const good = !page ||
-      !!await open?.query("credential.actor", { secret: held }).catch(() => null);
-    if (good) return await into(runtime, unit, request);
+    const there = await open?.query<Actor | null>("credential.actor", { secret: held })
+      .catch(() => null);
+    if (!page || there?.id === ctx.actor.id) return await into(runtime, unit, request);
   } else if (info && !page) {
     return json({ error: "This org is suspended." }, 403);
   }

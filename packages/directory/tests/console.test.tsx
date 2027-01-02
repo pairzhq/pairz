@@ -27,6 +27,7 @@ type Answer = (action: string, input: Record<string, unknown>) => unknown;
 let asked: string[] = [];
 let answer: Answer = () => ({});
 const fetch = async (url: string | URL | Request, init?: RequestInit) => {
+  if (url === "/orgs") return new Response(null, { status: 404 });
   const action = new URL(String(url)).pathname.split("/").at(-1)!;
   asked.push(action);
   try {

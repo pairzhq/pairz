@@ -33,6 +33,11 @@ ways, the units' ways:
 Between finding the org and forwarding, the directory checks that the org is still there and isn't
 suspended, and that the browser's session there is good (else it enters the org first).
 
+People sign in once, at the directory. That sign-in renews as they use the app and ends after 30
+days unused; their next page is then the sign-in page, whatever sessions the browser still holds in
+orgs. An org's own session isn't renewed: 30 days after they went in, the directory lets them in
+again, if they still may.
+
 URLs and cookie names are the same as with one runtime. `directoryMember` keeps them apart per org.
 
 ## The code
