@@ -153,35 +153,96 @@ The course's earlier edition, where you rebuilt Pairz's features yourself on rc.
 
 **Part 1: one app for people and for AI**
 
-1. [Start Compass](build-compass/part-1-one-app-for-people-and-for-ai/01-start-compass.md): start Compass from Pairz's template, with North, its first agent, in a feature of Compass's own. One list of features runs on the web, in the terminal and in the tests, and the record says North answered Ana, for her.
-2. [The board's data, and who sees it](build-compass/part-1-one-app-for-people-and-for-ai/02-the-boards-data-and-who-sees-it.md): the board's data: boards and cards typed in TypeScript, saved directly, and one rule at the data that filters every read and checks every write, whoever calls. Ana adds a card; Bruno, outside the space, doesn't see it.
-3. [Moving a card: an Action, a rule, a Processor](build-compass/part-1-one-app-for-people-and-for-ai/03-moving-a-card.md): moving a card is more than a save: an Action that places it among its neighbours in one transaction, a rule at the data that lets only that Action move a card and keeps every card in one of its board's columns, and a Processor that counts what's done, however a card moved.
-4. [The board on the web](build-compass/part-1-one-app-for-people-and-for-ai/04-the-board-on-the-web.md): a Board tab on every space's page: a live View that reads the board as the person sees it, a card form whose refusals land under their fields, a Move menu that calls card.move, and a delete that asks first. No CSS: the toolkit's pieces and Compass's theme.
-5. [The board for North](build-compass/part-1-one-app-for-people-and-for-ai/05-the-board-for-north.md): North gets the board's six tools, by @pairz/work's names: reads that show the model a board as text, plain saves as North for Ana, and move_card as the card.move Action. Every refusal reaches the model in words, and North can't work where Ana doesn't reach.
-6. [Every way in, one record](build-compass/part-1-one-app-for-people-and-for-ai/06-every-way-in-one-record.md): developer keys and a public MCP server. A script with Ana's key finishes the card North added and Ana started, through the same card.move; another script watches it live; an assistant outside reads the board over MCP and can't write. The record names North for Ana, Ana, and her key.
+1. [Start Compass](build-compass/part-1-one-app-for-people-and-for-ai/01-start-compass.md): start
+   Compass from Pairz's template, with North, its first agent, in a feature of Compass's own. One
+   list of features runs on the web, in the terminal and in the tests, and the record says North
+   answered Ana, for her.
+2. [The board's data, and who sees it](build-compass/part-1-one-app-for-people-and-for-ai/02-the-boards-data-and-who-sees-it.md):
+   the board's data: boards and cards typed in TypeScript, saved directly, and one rule at the data
+   that filters every read and checks every write, whoever calls. Ana adds a card; Bruno, outside
+   the space, doesn't see it.
+3. [Moving a card: an Action, a rule, a Processor](build-compass/part-1-one-app-for-people-and-for-ai/03-moving-a-card.md):
+   moving a card is more than a save: an Action that places it among its neighbours in one
+   transaction, a rule at the data that lets only that Action move a card and keeps every card in
+   one of its board's columns, and a Processor that counts what's done, however a card moved.
+4. [The board on the web](build-compass/part-1-one-app-for-people-and-for-ai/04-the-board-on-the-web.md):
+   a Board tab on every space's page: a live View that reads the board as the person sees it, a card
+   form whose refusals land under their fields, a Move menu that calls card.move, and a delete that
+   asks first. No CSS: the toolkit's pieces and Compass's theme.
+5. [The board for North](build-compass/part-1-one-app-for-people-and-for-ai/05-the-board-for-north.md):
+   North gets the board's six tools, by @pairz/work's names: reads that show the model a board as
+   text, plain saves as North for Ana, and move_card as the card.move Action. Every refusal reaches
+   the model in words, and North can't work where Ana doesn't reach.
+6. [Every way in, one record](build-compass/part-1-one-app-for-people-and-for-ai/06-every-way-in-one-record.md):
+   developer keys and a public MCP server. A script with Ana's key finishes the card North added and
+   Ana started, through the same card.move; another script watches it live; an assistant outside
+   reads the board over MCP and can't write. The record names North for Ana, Ana, and her key.
 
 **Part 2: a team of agents**
 
-7. [North's charter, and today](build-compass/part-2-a-team-of-agents/07-norths-charter-and-today.md): the team's charter in every agent's prompt, in the part that stays the same and stays cached, and today's date after the conversation, new each turn. Two context Views, and /prompt to see exactly what an agent is sent.
-8. [East, South and West](build-compass/part-2-a-team-of-agents/08-east-south-and-west.md): North gets a team: production Compass's East, South and West, each with its own job and model alias. North asks two of them in one step and resumes once, in the open, and an agent reads only the conversations everyone where it works could read.
-9. [What the org tells its agents](build-compass/part-2-a-team-of-agents/09-what-the-org-tells-its-agents.md): the org's owners and admins write a brief that every agent reads, in the cached part of its prompt. Setting it is an Action, in person, owners and admins only: a member, a key, or an agent working for an owner can't. Then a form, a page of its own, and a welcome.
+7. [North's charter, and today](build-compass/part-2-a-team-of-agents/07-norths-charter-and-today.md):
+   the team's charter in every agent's prompt, in the part that stays the same and stays cached, and
+   today's date after the conversation, new each turn. Two context Views, and /prompt to see exactly
+   what an agent is sent.
+8. [East, South and West](build-compass/part-2-a-team-of-agents/08-east-south-and-west.md): North
+   gets a team: production Compass's East, South and West, each with its own job and model alias.
+   North asks two of them in one step and resumes once, in the open, and an agent reads only the
+   conversations everyone where it works could read.
+9. [What the org tells its agents](build-compass/part-2-a-team-of-agents/09-what-the-org-tells-its-agents.md):
+   the org's owners and admins write a brief that every agent reads, in the cached part of its
+   prompt. Setting it is an Action, in person, owners and admins only: a member, a key, or an agent
+   working for an owner can't. Then a form, a page of its own, and a welcome.
 
 **Part 3: work that lasts**
 
-10. [Documents](build-compass/part-3-work-that-lasts/10-documents.md): Pairz's documents, composed rather than written: Markdown in a space, every save a version that says who and for whom, saves from one version merged line by line or refused, and five tools for the agents. North's edit is a version like anyone's, by North, for Ana.
-11. [Long conversations](build-compass/part-3-work-that-lasts/11-long-conversations.md): Pairz's history, configured as production Compass has it: a channel's older messages become an outline written by the cheap model, its recent tail goes whole, and zoom opens any line again, down to the message. The prompt stays bounded, and nothing is lost.
-12. [Memory](build-compass/part-3-work-that-lasts/12-memory.md): Pairz's memory, configured as production Compass has it: what the team remembers lives in a space, under the same rule, on the record. Recall by words offline and by meaning with a key, memories that arrive on their own from the cheap model, and screens where people see them.
-13. [Skills and routines](build-compass/part-3-work-that-lasts/13-skills-and-routines.md): know-how an agent reads only when a task needs it, and standing instructions that run on a schedule. A skill is listed in the prompt by name and read on demand; a routine North schedules is Ana's, and runs as her, on time, on the record. Tested with a manual clock.
+10. [Documents](build-compass/part-3-work-that-lasts/10-documents.md): Pairz's documents, composed
+    rather than written: Markdown in a space, every save a version that says who and for whom, saves
+    from one version merged line by line or refused, and five tools for the agents. North's edit is
+    a version like anyone's, by North, for Ana.
+11. [Long conversations](build-compass/part-3-work-that-lasts/11-long-conversations.md): Pairz's
+    history, configured as production Compass has it: a channel's older messages become an outline
+    written by the cheap model, its recent tail goes whole, and zoom opens any line again, down to
+    the message. The prompt stays bounded, and nothing is lost.
+12. [Memory](build-compass/part-3-work-that-lasts/12-memory.md): Pairz's memory, configured as
+    production Compass has it: what the team remembers lives in a space, under the same rule, on the
+    record. Recall by words offline and by meaning with a key, memories that arrive on their own
+    from the cheap model, and screens where people see them.
+13. [Skills and routines](build-compass/part-3-work-that-lasts/13-skills-and-routines.md): know-how
+    an agent reads only when a task needs it, and standing instructions that run on a schedule. A
+    skill is listed in the prompt by name and read on demand; a routine North schedules is Ana's,
+    and runs as her, on time, on the record. Tested with a manual clock.
 
 **Part 4: agents in the world**
 
-14. [The web, safely](build-compass/part-4-agents-in-the-world/14-the-web-safely.md): the agents search the web and read pages: Pairz's webTools, with Serper's key, else a Brave Search adapter of Compass's own, else DuckDuckGo. A page is data, never instructions; a link into the server's network is refused on every redirect; an engine's key never reaches the model.
-15. [A computer for your agents](build-compass/part-4-agents-in-the-world/15-a-computer-for-your-agents.md): people connect a machine to a space, and its agents run commands, jobs, files and a browser there, asking first. Pairz's computers, composed: North's command waits for Ana's yes, North can't give it for her, and her yes resumes the same turn.
-16. [Tiers, and people's plans](build-compass/part-4-agents-in-the-world/16-tiers-and-peoples-plans.md): agents stop naming models: a tier gives each kind of work its model, chosen by the org, a space, a conversation or a person, and people's own AI plans run it before the app's key. Pairz's team, tiers and accounts, with production Compass's four tiers on OpenAI's models.
+14. [The web, safely](build-compass/part-4-agents-in-the-world/14-the-web-safely.md): the agents
+    search the web and read pages: Pairz's webTools, with Serper's key, else a Brave Search adapter
+    of Compass's own, else DuckDuckGo. A page is data, never instructions; a link into the server's
+    network is refused on every redirect; an engine's key never reaches the model.
+15. [A computer for your agents](build-compass/part-4-agents-in-the-world/15-a-computer-for-your-agents.md):
+    people connect a machine to a space, and its agents run commands, jobs, files and a browser
+    there, asking first. Pairz's computers, composed: North's command waits for Ana's yes, North
+    can't give it for her, and her yes resumes the same turn.
+16. [Tiers, and people's plans](build-compass/part-4-agents-in-the-world/16-tiers-and-peoples-plans.md):
+    agents stop naming models: a tier gives each kind of work its model, chosen by the org, a space,
+    a conversation or a person, and people's own AI plans run it before the app's key. Pairz's team,
+    tiers and accounts, with production Compass's four tiers on OpenAI's models.
 
 **Part 5: many people shipped**
 
-17. [Sign-in and people](build-compass/part-5-many-people-shipped/17-sign-in-and-people.md): people sign in with a code mailed to them, their first sign-in making their account, with Google where the app has a client, and by name on this machine only. Ana signs up, invites Bruno to Launch by his address, and he reads its board only once he accepts.
-18. [Many orgs, and who pays](build-compass/part-5-many-people-shipped/18-many-orgs-and-who-pays.md): many orgs behind one address, production Compass's way: a directory that signs people in, in front of a runtime and a store per org. Every org pays for its models with credits and plans; usage lands in the org that used it; a turn with no credits is refused before any model is asked.
-19. [Shipping it](build-compass/part-5-many-people-shipped/19-shipping-it.md): Compass kept and served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one for every org, one process writing at a time, measurements over OpenTelemetry, and the check in CI. The app's features don't change: the host chooses.
-20. [Your board, or Pairz's](build-compass/part-5-many-people-shipped/20-your-board-or-pairzs.md): one setting swaps Compass's own board for Pairz's. The same scenario leaves the same record on both, because the board kept @pairz/work's names. The one difference is the point: Pairz's boards make every write an Action, so a script's plain save is refused.
+17. [Sign-in and people](build-compass/part-5-many-people-shipped/17-sign-in-and-people.md): people
+    sign in with a code mailed to them, their first sign-in making their account, with Google where
+    the app has a client, and by name on this machine only. Ana signs up, invites Bruno to Launch by
+    his address, and he reads its board only once he accepts.
+18. [Many orgs, and who pays](build-compass/part-5-many-people-shipped/18-many-orgs-and-who-pays.md):
+    many orgs behind one address, production Compass's way: a directory that signs people in, in
+    front of a runtime and a store per org. Every org pays for its models with credits and plans;
+    usage lands in the org that used it; a turn with no credits is refused before any model is
+    asked.
+19. [Shipping it](build-compass/part-5-many-people-shipped/19-shipping-it.md): Compass kept and
+    served: SQLite and files on this machine, PostgreSQL with one schema for the directory and one
+    for every org, one process writing at a time, measurements over OpenTelemetry, and the check in
+    CI. The app's features don't change: the host chooses.
+20. [Your board, or Pairz's](build-compass/part-5-many-people-shipped/20-your-board-or-pairzs.md):
+    one setting swaps Compass's own board for Pairz's. The same scenario leaves the same record on
+    both, because the board kept @pairz/work's names. The one difference is the point: Pairz's
+    boards make every write an Action, so a script's plain save is refused.
