@@ -9,8 +9,6 @@ export const mcpClient: Words = {
   "mcpClient.integrations": "Integrações",
   "mcpClient.integrationsNote":
     "Apps que seus agentes usam: instalados para todos, para um espaço ou conectados com a sua própria conta.",
-  "mcpClient.personal": "Pessoal",
-  "mcpClient.everyone": "Todos na sua organização",
 
   "mcpClient.stateReady": "Pronto",
   "mcpClient.stateReadyAs": "Pronto · como {name}",
@@ -62,7 +60,7 @@ export const mcpClient: Words = {
   "mcpClient.emptySpaceManager":
     "Instale os apps com que este espaço trabalha. Escolha se cada pessoa entra, se o espaço compartilha uma conta ou se ninguém entra.",
   "mcpClient.emptySpaceMember":
-    "Um gestor deste espaço instala as integrações. Os seus próprios apps, do Perfil, também funcionam aqui.",
+    "Um gestor deste espaço instala as integrações. As suas, do seu espaço Pessoal, também funcionam aqui.",
   "mcpClient.emptyMineTitle": "Conecte os apps em que você trabalha",
   "mcpClient.emptyMine":
     "Linear, Notion, as ferramentas da sua empresa: conecte um app e seus agentes podem consultar e fazer o trabalho nele, como você.",
@@ -72,17 +70,12 @@ export const mcpClient: Words = {
   "mcpClient.emptyOrgMember":
     "Os administradores da sua organização instalam integrações para todos.",
   "mcpClient.orgIntro":
-    "Integrações para todos na sua organização, em todos os espaços. Só os donos e administradores mudam estas.",
+    "As integrações dos espaços da sua organização, e quem vê cada uma. Só os donos e administradores mudam o que todos os espaços veem.",
   "mcpClient.spaceIntro": "O que os agentes daqui podem usar, e como quem.",
-  "mcpClient.personalTitle": "O Pessoal usa as suas próprias contas",
-  "mcpClient.personalNote":
-    "Não há nada para instalar aqui: é só você. Suas contas ficam em Configurações → Integrações e funcionam aqui e em qualquer espaço que instale a integração.",
-  "mcpClient.openAccounts": "Abrir as suas contas",
   "mcpClient.mineIntro":
-    "As suas contas, e o que está instalado para todos. Só as suas conversas usam o seu login.",
+    "As suas contas, que funcionam onde você estiver, e o que está instalado para todos. Só as suas conversas usam o seu login.",
   "mcpClient.loadFailed": "Não foi possível carregar as integrações. Tente de novo daqui a pouco.",
   "mcpClient.couldntLoad": "Não carregou",
-  "mcpClient.inSpace": "Em {space}",
   "mcpClient.toolsOn": "{on} de {count} ferramentas ativas",
   "mcpClient.noTools": "Nenhuma ferramenta listada",
 
@@ -190,7 +183,9 @@ export const mcpClient: Words = {
   "mcpClient.policyAllowed": "Os gestores dos espaços instalam livremente",
   "mcpClient.policyOff": "Desligado: só o que está instalado para todos",
   "mcpClient.waitingYes": "Aguardando a sua aprovação",
-  "mcpClient.askedBy": "{name} pediu, para {space}",
+  "mcpClient.seenGuests":
+    "Os agentes também a usam para convidados em qualquer um dos seus espaços. Onde cada pessoa entra, é com a conta dela.",
+  "mcpClient.askedBy": "{name} pediu",
   "mcpClient.existingNote":
     "Conectada antes das integrações instaladas: funciona até você aprovar ou recusar.",
   "mcpClient.approve": "Aprovar",

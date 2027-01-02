@@ -130,9 +130,11 @@ export {
   type Seen,
   seenIn,
   sees,
+  shared,
   spacesOn,
   thingAt,
   tidy,
+  usedIn,
   without,
 } from "./lib/seen.ts";
 export {
@@ -147,6 +149,7 @@ export {
   ROLES,
   runsOrg,
   seesOrgUsage,
+  verbsOn,
 } from "./lib/reach.ts";
 export { type Brought, broughtTo, type OrgTeam } from "./lib/agents.ts";
 export { joinEverywhere, joinSpace, leaveEverywhere, seatsOf } from "./lib/everywhere.ts";

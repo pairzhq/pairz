@@ -1,8 +1,8 @@
 /**
  * `mcp.remove`: a server out of the catalog, its client secret with it,
  * every connection to it (and sign-in under way), and what people let agents
- * do with it: by whoever may change it
- * (lib/catalog.ts `mayChange`): a personal one, only its person.
+ * do with it: by who manages every space that sees it
+ * (lib/catalog.ts `mayChange`).
  */
 import { defineAction, inPerson } from "../../../runtime/mod.ts";
 import { forget } from "../lib/ask.ts";

@@ -1,5 +1,5 @@
 /** Connections' tools and notes for chat, taken from snapshots, not the network. */
-import { byEvent, failure, personOf } from "../../../runtime/mod.ts";
+import { byEvent, failure, matches, personOf } from "../../../runtime/mod.ts";
 import type { Context } from "../../../runtime/mod.ts";
 import type { Tool, ToolContext, ToolSource } from "../../chat/contract.ts";
 import type { McpNotLoaded, McpTool } from "../contract.ts";
@@ -9,10 +9,17 @@ import { allowed } from "../lib/ask.ts";
 import { appOf, usable, usableServer } from "../lib/usable.ts";
 import { connections } from "../lib/session.ts";
 import type { Server } from "../collections/mcpServer.ts";
-import { modeOf, offers, open, servers, visible } from "../lib/catalog.ts";
-import { ORG, SELF } from "../lib/policy.ts";
+import { modeOf, offers, open, servers, usedAt, visible } from "../lib/catalog.ts";
 import { settingsOf } from "../lib/settings.ts";
-import { nameOf, namesFor, PERSONAL } from "../../spaces/contract.ts";
+import {
+  listOf,
+  nameOf,
+  namesFor,
+  ORG,
+  PERSONAL,
+  personalOf,
+  usedIn,
+} from "../../spaces/contract.ts";
 
 const toolOf = (doc: Connection, tool: McpTool): Tool => ({
   description: tool.description,
@@ -118,24 +125,28 @@ const noteOf = (doc: { name: string; notLoaded?: McpNotLoaded }) => {
 /** A person's connections here that their agent may use, theirs first; and the catalog's entries. */
 async function usableHere(ctx: Context, agent: string) {
   const mine = personOf(ctx.actor);
-  if (!ctx.in || ctx.in === SELF || !mine || settingsOf(ctx).settingsOnly) return undefined;
+  if (!ctx.in || !mine || settingsOf(ctx).settingsOnly) return undefined;
   const may = await appsFor(ctx);
-  const theirs = await connections(ctx).find({ person: mine, in: { $in: [ctx.in, SELF, ORG] } });
-  const lent = (await connections(ctx).find({ in: ctx.in, shared: true }))
-    .filter((doc) => doc.person !== mine);
-  const found = [...theirs, ...lent].filter((doc) => may(appOf(doc)));
-  // Their own first (here, then personal), then the space's shared ones, then the
-  // org's: a wider one doesn't take their names.
-  const rank = (doc: Connection) =>
-    doc.person !== mine ? 2 : doc.in === ORG ? 3 : doc.in === SELF ? 1 : 0;
-  found.sort((a, b) => rank(a) - rank(b) || (a._id < b._id ? -1 : 1));
-  const ids = [...new Set(found.flatMap((doc) => doc.server ? [doc.server] : []))];
+  const here = await usedAt(ctx, ctx.in);
   const entries = new Map(
-    (await servers(ctx).find({
-      $or: [{ in: { $in: [ctx.in, ORG] } }, { in: SELF, by: mine }, { _id: { $in: ids } }],
-    }))
-      .filter((e) => may(e._id)).map((e) => [e._id, e]),
+    (await servers(ctx).find(here)).filter((e) => may(e._id)).map((e) => [e._id, e]),
   );
+  const own = personalOf(mine);
+  const theirs = await connections(ctx).find({ person: mine });
+  const lent = (await connections(ctx).find({
+    $and: [{ shared: true }, usedIn(await listOf(ctx.in, ctx.as()))],
+  })).filter((doc) => doc.person !== mine);
+  // One from before the catalog says itself where it's used.
+  const found = [...theirs, ...lent].filter((doc) =>
+    doc.server ? entries.has(doc.server) : may(doc._id) && matches(doc, here)
+  );
+  // Their own first (here, then personal), then those lent here, then what all spaces see: a
+  // wider one doesn't take their names.
+  const rank = (doc: Connection) => {
+    const list = entries.get(doc.server ?? "")?.in ?? doc.in;
+    return doc.person !== mine ? 2 : list.includes(ORG) ? 3 : list.includes(own) ? 1 : 0;
+  };
+  found.sort((a, b) => rank(a) - rank(b) || (a._id < b._id ? -1 : 1));
   // Nobody signs in to these: their entries are used as they are (lib/usable.ts).
   const direct: Server[] = [];
   for (const entry of entries.values()) {

@@ -1,6 +1,6 @@
-// With the access feature: a space's skills are its managers' to change, everyone's there to use;
-// the org's own (`in: "*"`), its owners' and admins', and used in every space.
+// With the access feature: who manages the spaces that see a skill changes it, and everyone there
+// uses it; its files go with it. A name is used once in a space, so changing who sees one looks first.
 export default {
-  skill: { write: "manage", org: true },
-  skillFile: { write: "manage", org: true },
+  skill: { write: "manage", list: true, seen: "skill.seen" },
+  skillFile: { write: "manage", part: "skill" },
 };

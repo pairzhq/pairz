@@ -11,8 +11,6 @@ export const say = defineWords("mcpClient", {
   integrations: "Integrations",
   integrationsNote:
     "Apps your agents use: installed for everyone, for a space, or connected with your own account.",
-  personal: "Personal",
-  everyone: "Everyone in your organization",
 
   // Where one stands (lib/status.ts)
   stateReady: "Ready",
@@ -65,7 +63,7 @@ export const say = defineWords("mcpClient", {
   emptySpaceManager:
     "Install the apps this space works in. Choose whether each person signs in, the space shares one account, or nobody signs in.",
   emptySpaceMember:
-    "A manager of this space installs integrations. Your own apps, from Profile, work here too.",
+    "A manager of this space installs integrations. Your own, from your Personal space, work here too.",
   emptyMineTitle: "Connect the apps you work in",
   emptyMine:
     "Linear, Notion, your company's tools: connect an app and your agents can look things up and get work done in it, as you.",
@@ -74,18 +72,18 @@ export const say = defineWords("mcpClient", {
     "Install the apps every space should have. Each person still signs in with their own account, unless nobody needs to.",
   emptyOrgMember: "Your organization's admins install integrations for everyone.",
   orgIntro:
-    "Integrations for everyone in your organization, in every space. Only its owners and admins change these.",
+    "The integrations of your organization's spaces, and who sees each. Only its owners and admins change what all spaces see.",
   spaceIntro: "What agents here can use, and as whom.",
-  personalTitle: "Personal uses your own accounts",
-  personalNote:
-    "There's nothing to install here: it's just you. Your accounts live in Settings → Integrations, and work here and in any space that installs the integration.",
-  openAccounts: "Open your accounts",
-  mineIntro: "Your accounts, and what's installed for everyone. Only your turns use your sign-in.",
+  mineIntro:
+    "Your accounts, which work wherever you do, and what's installed for everyone. Only your turns use your sign-in.",
   loadFailed: "Integrations couldn't load. Try again in a moment.",
   couldntLoad: "Couldn't load",
-  inSpace: "In {space}",
   toolsOn: "{on} of {count} tools on",
   noTools: "No tools listed",
+
+  // Who sees one: what opening it to guests means
+  seenGuests:
+    "Agents use it for guests in any of your spaces too. Where each person signs in, they do so with an account of their own.",
 
   // One integration's screen
   tools: "Tools",
@@ -190,7 +188,7 @@ export const say = defineWords("mcpClient", {
   policyAllowed: "Space managers install them freely",
   policyOff: "Off: only what's installed for everyone",
   waitingYes: "Waiting for your yes",
-  askedBy: "{name} asked, for {space}",
+  askedBy: "{name} asked",
   existingNote:
     "Connected before integrations were installed: it works until you approve or decline it.",
   approve: "Approve",

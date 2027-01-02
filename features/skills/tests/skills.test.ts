@@ -376,6 +376,11 @@ each(
       await making("local", launch, ana);
       const { skill } = await making("house", "*", ana);
 
+      // A guest's agent hasn't it until it's theirs too.
+      await say(rt, gil, launch, "read house");
+      assertEquals(outputs.at(-1), 'No skill "house" here. Yours: local.');
+      await rt.call("seen.set", { on: "skill", id: skill, in: ["*", "*guests"] }, { actor: ana });
+
       // One document, that the agents of both spaces read, whoever in them they work for.
       for (const [actor, space] of [[ana, launch], [ana, other], [bob, launch], [gil, launch]]) {
         const thread = await say(rt, actor as Actor, space as string, "read house");

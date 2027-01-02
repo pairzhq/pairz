@@ -2,6 +2,8 @@
  * The MCP client feature's contract: its settings, what a connection looks like, and why a key
  * can't go in a header (`headerProblem`), for a feature that says one.
  */
+import type { Seen } from "../spaces/contract.ts";
+
 export { headerProblem } from "./lib/header.ts";
 
 export type PreregisteredClient = {
@@ -118,8 +120,8 @@ export type McpIntegration = {
   server?: string;
   name: string;
   url: string;
-  /** Where it's installed: a space's id, `@` (personal), or `*` (the whole org). */
-  in: string;
+  /** Who sees it: spaces (one's own, their Personal space), or all of them (`*`). */
+  in: Seen;
   mode: McpInstallMode;
   state: McpIntegrationState;
   waitingOn?: McpWaitingOn;
@@ -178,8 +180,7 @@ export type McpServerStatus = "pending" | "approved";
 /**
  * Whether a space's managers install its own servers: freely (`allowed`),
  * once an org owner or admin says yes (`approval`, the default), or not at
- * all (`off`: only the org's own servers).
- * Personal spaces and personal custom servers included.
+ * all (`off`: only the org's own servers). Personal spaces included.
  */
 export type McpSpacesPolicy = "allowed" | "approval" | "off";
 

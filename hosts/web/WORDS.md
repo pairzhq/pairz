@@ -695,7 +695,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.apiKey` | It uses an API key instead of a sign-in |
 | `mcpClient.apiKeyField` | API key |
 | `mcpClient.approve` | Approve |
-| `mcpClient.askedBy` | {name} asked, for {space} |
+| `mcpClient.askedBy` | {name} asked |
 | `mcpClient.cancel` | Cancel |
 | `mcpClient.canUse` | one: Can use {count} / other: Can use {count} |
 | `mcpClient.canUseNote` | For this message: the integrations and skills here, and as whom each acts. |
@@ -734,15 +734,13 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.emptyOrgMember` | Your organization's admins install integrations for everyone. |
 | `mcpClient.emptyOrgTitle` | Nothing installed for everyone yet |
 | `mcpClient.emptySpaceManager` | Install the apps this space works in. Choose whether each person signs in, the space shares one account, or nobody signs in. |
-| `mcpClient.emptySpaceMember` | A manager of this space installs integrations. Your own apps, from Profile, work here too. |
+| `mcpClient.emptySpaceMember` | A manager of this space installs integrations. Your own, from your Personal space, work here too. |
 | `mcpClient.emptySpaceTitle` | No integrations in this space yet |
-| `mcpClient.everyone` | Everyone in your organization |
 | `mcpClient.existingNote` | Connected before integrations were installed: it works until you approve or decline it. |
 | `mcpClient.failedAction` | That didn't work. Try again. |
 | `mcpClient.finishSignIn` | Finish sign-in |
 | `mcpClient.howUsed` | How it's used |
 | `mcpClient.inSideThread` | in a side thread |
-| `mcpClient.inSpace` | In {space} |
 | `mcpClient.install` | Install |
 | `mcpClient.installedNote` | {name} is installed. Everyone it's for can connect their own account now. |
 | `mcpClient.installFailed` | Couldn't install it. Check the address, and that it's an MCP server. |
@@ -755,7 +753,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.keyNote` | It takes an API key. Make one in the app, and paste it here. |
 | `mcpClient.keyTitle` | Connect {name} with your key |
 | `mcpClient.loadFailed` | Integrations couldn't load. Try again in a moment. |
-| `mcpClient.mineIntro` | Your accounts, and what's installed for everyone. Only your turns use your sign-in. |
+| `mcpClient.mineIntro` | Your accounts, which work wherever you do, and what's installed for everyone. Only your turns use your sign-in. |
 | `mcpClient.modeEach` | Each person signs in |
 | `mcpClient.modeEachLets` | Everyone connects their own account. Agents act as whoever asked. |
 | `mcpClient.modeNone` | No sign-in |
@@ -772,12 +770,8 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.notFound` | That integration isn't here anymore. |
 | `mcpClient.noTools` | No tools listed |
 | `mcpClient.open` | Open {name} |
-| `mcpClient.openAccounts` | Open your accounts |
-| `mcpClient.orgIntro` | Integrations for everyone in your organization, in every space. Only its owners and admins change these. |
+| `mcpClient.orgIntro` | The integrations of your organization's spaces, and who sees each. Only its owners and admins change what all spaces see. |
 | `mcpClient.pendingNote` | Your organization approves new integrations first. It's waiting for an admin; it can be connected once they say yes. |
-| `mcpClient.personal` | Personal |
-| `mcpClient.personalNote` | There's nothing to install here: it's just you. Your accounts live in Settings → Integrations, and work here and in any space that installs the integration. |
-| `mcpClient.personalTitle` | Personal uses your own accounts |
 | `mcpClient.policyAllowed` | Space managers install them freely |
 | `mcpClient.policyApproval` | An admin approves each one first |
 | `mcpClient.policyHint` | Whether a space's managers install integrations for their space. |
@@ -792,6 +786,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `mcpClient.saved` | Saved |
 | `mcpClient.sealedHint` | Kept sealed; nobody sees it again, agents included. |
 | `mcpClient.search` | Search integrations |
+| `mcpClient.seenGuests` | Agents use it for guests in any of your spaces too. Where each person signs in, they do so with an account of their own. |
 | `mcpClient.serverAddress` | Server address |
 | `mcpClient.serverAddressHint` | The app's MCP address, like https://mcp.linear.app/mcp |
 | `mcpClient.setUp` | Set up |

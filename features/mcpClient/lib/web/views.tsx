@@ -10,7 +10,7 @@ import { ORG, PERSONAL, personalOf, placePath } from "../../../spaces/contract.t
 import { Glance } from "../../../spaces/contract.web.ts";
 import { CanUse, type SkillShown } from "./can-use.tsx";
 import { type Call, idOf, useHere } from "./here.ts";
-import { Integrations, type Place } from "./integrations.tsx";
+import { Integrations } from "./integrations.tsx";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
 
@@ -21,41 +21,36 @@ const itemOf = (ctx: ViewContext<ReactNode>) =>
   typeof ctx.hints.item === "string" ? ctx.hints.item : undefined;
 
 /**
- * Plugins → Integrations, on a place's page (`mcp.place`, item `{ _id }`): a space's, or, on the
- * org's (`*`), what's installed for everyone.
+ * Plugins → Integrations, on a place's page (`mcp.place`, item `{ _id }`): a space's, or the
+ * org's (`*`), which lists those of every space its reader sees, or of one that's picked.
  */
 export const placeView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const at = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
   if (!at) return null;
-  const list = (place: Place) => (
+  return (
     <>
       {style}
       <Integrations
-        call={ctx.call}
-        place={place}
+        ctx={ctx}
+        place={{ in: at, ...(at.startsWith(`${PERSONAL}:`) ? { personal: true } : {}) }}
+        {...(typeof ctx.hints.space === "string" ? { picked: ctx.hints.space } : {})}
         item={itemOf(ctx)}
         compact={ctx.hints.mode === "panel"}
       />
     </>
   );
-  if (at === ORG) return list({ org: true });
-  if (at === personalOf(ctx.viewer?.name ?? "")) return list({ mine: true });
-  // Someone else's Personal space: their accounts are theirs, nothing to install.
-  const found = ctx.db.collection<{ kind?: string }>("space").findOne({ _id: at });
-  if (found.status === "loading") return null;
-  return list(found.value?.kind === PERSONAL ? { space: at, personal: true } : { space: at });
 };
 
 /** How many integrations a glance names. */
 const NAMED = 5;
 
-/** Those installed for everyone, at a glance on the org's Overview (`mcp.glance`); nothing with none. */
+/** Those all spaces see, at a glance on the org's Overview (`mcp.glance`); nothing with none. */
 export const glanceView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => (
   <Everyones call={ctx.call} />
 );
 
 function Everyones({ call }: { call: Call }): ReactNode {
-  const rows = useHere(call).here?.integrations.filter((row) => row.in === ORG) ?? [];
+  const rows = useHere(call, ORG).here?.integrations.filter((row) => row.in.includes(ORG)) ?? [];
   const page = placePath(ORG, "tools");
   return rows.length
     ? (
@@ -78,7 +73,7 @@ function Everyones({ call }: { call: Call }): ReactNode {
 export const composerView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode => {
   const space = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const skills = space ? skillsIn(ctx, space) : [];
-  if (skills === undefined) return null;
+  if (!space || skills === undefined) return null;
   const where = typeof ctx.hints.where === "string" ? ctx.hints.where : undefined;
   return (
     <>

@@ -39,6 +39,12 @@ export const only = (list: Seen): string | undefined =>
 export const sees = (list: Seen, space: string): boolean =>
   list.includes(space) || (list.includes(ALL) && !list.includes(without(space)));
 
+/** The spaces of `a` that see `b` too; `*`, when all see both. None: no space sees both. */
+export const shared = (a: Seen, b: Seen): string[] => [
+  ...(a.includes(ALL) && b.includes(ALL) ? [ALL] : []),
+  ...new Set([...a, ...b].filter((one) => !isMark(one) && sees(a, one) && sees(b, one))),
+];
+
 /** What `space` sees, as a condition on `in`: its own, and what all spaces see unless it's left out. */
 export const seenIn = (space: string): Filter => ({ $in: [space, ALL], $ne: without(space) });
 
@@ -50,6 +56,16 @@ export const listedAt = (place: string): Filter =>
   place === ALL
     ? { in: { $not: { $elemMatch: { $regex: "^personal:" } } } }
     : { in: seenIn(place) };
+
+/**
+ * What's used where something with this list is (its skills, its apps), as a filter: what every
+ * space on it sees, whoever is asking there. Guests aside: what's used isn't told.
+ */
+export function usedIn(list: Seen): Filter {
+  const each = list.filter((one) => one === ALL || !isMark(one))
+    .map((one): Filter => ({ in: one === ALL ? { $in: [ALL], $ne: OUT } : seenIn(one) }));
+  return each.length > 1 ? { $and: each } : each[0] ?? { in: { $in: [] } };
+}
 
 /** The name a thing goes by where it's its own place: `thread:t1`. */
 export const placeKey = (on: string, id: string): string => `${on}:${id}`;
