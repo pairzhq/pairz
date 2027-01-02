@@ -16,9 +16,9 @@ import {
   Checkbox,
   Dialog,
   Icon,
-  message,
   Notice,
   Skeleton,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { ALL, leaving, only, type Seen, sees } from "../seen.ts";
 import {
@@ -146,22 +146,14 @@ function SeenDialog(
 ): ReactNode {
   const [draft, setDraft] = useState<Draft>(() => draftOf(value, known));
   const [gone, setGone] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const after = whole ? listOfDraft(draft) : gone ? leaving(value, gone) : value;
   const changed = !!after && after.join() !== value.join();
-  const save = async () => {
-    if (!after) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+  const save = () =>
+    act(async () => {
       await ctx.call("seen.set", { on, id, in: after });
       close();
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
-  };
+    });
   return (
     <Dialog
       open

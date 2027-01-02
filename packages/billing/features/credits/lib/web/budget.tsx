@@ -7,9 +7,20 @@
  * words as well as colour; at it, plainly.
  */
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Badge, Button, Card, Checkbox, Dialog, Field, Icon, Input, Notice } from "pairz/web";
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Dialog,
+  Field,
+  Icon,
+  Input,
+  Notice,
+  useAct,
+} from "pairz/web";
 import { amountOf, type BillingState, budgetStand, dayShown, money } from "./numbers.ts";
-import { type Call, useAct } from "./types.ts";
+import type { Call } from "./types.ts";
 
 export function BudgetCard(
   { state, call, onChanged }: { state: BillingState; call: Call; onChanged(): Promise<void> },
@@ -104,7 +115,7 @@ function BudgetDialog(
 ): ReactNode {
   const [none, setNone] = useState(false);
   const [typed, setTyped] = useState("");
-  const { busy, error, run, clear } = useAct();
+  const { busy, error, act, clear } = useAct();
   useEffect(() => {
     if (!open) return;
     setNone(false);
@@ -118,7 +129,7 @@ function BudgetDialog(
   const save = (event?: FormEvent) => {
     event?.preventDefault();
     if (!valid || busy) return;
-    void run(async () => {
+    void act(async () => {
       await call("billing.budget", { usd: none ? null : amount });
       await onChanged();
       close();

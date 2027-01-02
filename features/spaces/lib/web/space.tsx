@@ -7,9 +7,9 @@
  * just made (`?new=1`) asks over its page what it starts with (`spaceStarts`),
  * and what closes that leaves its address as any space's. A space the person doesn't reach says so.
  */
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
-import { Button, go, message, Notice, Title } from "../../../../hosts/web/mod.ts";
+import { Button, go, Notice, Title, useAct } from "../../../../hosts/web/mod.ts";
 import type { Counted, Member, Reached, Request } from "../../contract.ts";
 import { namesIn } from "../names.ts";
 import { placePath } from "../places.ts";
@@ -88,8 +88,7 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 function Archived(
   { space, manage, call }: { space: Reached; manage: boolean; call: Call },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Notice
       tone="neutral"
@@ -102,17 +101,8 @@ function Archived(
             size="sm"
             icon="restore"
             loading={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
-                await call("space.archive", { space: space._id, archived: false });
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
+            onClick={() =>
+              void act(() => call("space.archive", { space: space._id, archived: false }))}
           >
             {say("restore")}
           </Button>
