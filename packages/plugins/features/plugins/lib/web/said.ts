@@ -4,7 +4,7 @@
  * (`$5.00 + Pages × $0.40`). Pure, so tested.
  */
 import { formatList, formatNumber } from "pairz/web/words";
-import { ORG } from "pairz/features/spaces/contract";
+import { only, ORG } from "pairz/features/spaces/contract";
 import type { Charge, Formula, Listed, PluginPart, Shown } from "../../contract.ts";
 import { say } from "./words.ts";
 
@@ -55,43 +55,17 @@ export function chargeSaid(
   return max === undefined ? amount : `${amount}, ${say("atMost", { max: money(max) })}`;
 }
 
-/**
- * Where a plugin's screen is about: a space with an install of its own, the
- * whole org, or a space's part of what the whole org has.
- */
-export type Where = "space" | "org" | "part";
+/** Who a plugin is for, or would be: one space, or more than one (the org's page asks which). */
+export type For = "space" | "more";
 
-export const whereOf = (space: string, { everywhere }: Pick<Listed, "everywhere">): Where =>
-  space === ORG ? "org" : everywhere ? "part" : "space";
+export const forOf = (space: string, { in: list }: Pick<Listed, "in">): For =>
+  (list ? only(list) !== undefined : space !== ORG) ? "space" : "more";
 
-/** What installing it and taking it away are called there, and who does. */
-export const actsSaid = (where: Where, name: string) =>
-  ({
-    space: () => ({
-      install: say("install"),
-      installTitle: say("confirmTitle", { name }),
-      managers: say("managersInstall"),
-      remove: say("remove"),
-      removeTitle: say("removeTitle", { name }),
-      removeNote: say("removeNote"),
-    }),
-    org: () => ({
-      install: say("install"),
-      installTitle: say("confirmTitleOrg", { name }),
-      managers: say("managersOrg"),
-      remove: say("remove"),
-      removeTitle: say("removeTitleOrg", { name }),
-      removeNote: say("removeNoteOrg"),
-    }),
-    part: () => ({
-      install: say("turnOnHere"),
-      installTitle: say("confirmTitleOn", { name }),
-      managers: say("managersTurnOn"),
-      remove: say("turnOff"),
-      removeTitle: say("removeTitleOn", { name }),
-      removeNote: say("removeNoteOn"),
-    }),
-  })[where]();
+/** What taking it away says there. */
+export const removingSaid = (whom: For, name: string) =>
+  whom === "space"
+    ? { title: say("removeTitle", { name }), note: say("removeNote") }
+    : { title: say("removeTitleMore", { name }), note: say("removeNoteMore") };
 
 /** What one of a kind is called. */
 export const kindSaid = (kind: PluginPart): string =>

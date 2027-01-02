@@ -31,6 +31,7 @@ const shown = (more: Partial<Shown> = {}): Shown => ({
   state: "offered",
   manage: true,
   offered: true,
+  where: ["space"],
   adds: {
     skills: [],
     agents: [{ name: "Reader", tools: [] }, { name: "Checker", tools: [] }],
@@ -90,7 +91,7 @@ const press = async (words: string) => {
 };
 
 /** The space's plugins as its page shows them, on answers of the test's own. */
-function served(now: { shown: Shown; stays?: boolean }, org = false) {
+function served(now: { shown: Shown; stays?: boolean }) {
   const calls: [string, unknown][] = [];
   const at: { item?: string } = {};
   const call = <R,>(action: string, input?: unknown): Promise<R> => {
@@ -116,7 +117,7 @@ function served(now: { shown: Shown; stays?: boolean }, org = false) {
       hints: { in: "s1", ...(at.item ? { item: at.item } : {}) },
       db: { collection: () => ({ find: () => ({ value: records }) }) },
     } as unknown as ViewContext<ReactNode>;
-    const drawing = view({ _id: org ? "*" : "s1" }, ctx);
+    const drawing = view({ _id: "s1" }, ctx);
     return <ItemsOf value={items}>{drawing as ReactNode}</ItemsOf>;
   };
   return { calls, at, drawn };
@@ -260,49 +261,6 @@ test("with no price, nothing reached and no routine, the dialog says only what t
     });
   }));
 
-test("the whole org's: installed from its page, and turned on and off by a space, each in its words", () =>
-  page(async (render) => {
-    const org = served({ shown: shown(), stays: true }, true);
-    org.at.item = "reviews";
-    await render(org.drawn());
-    await press("Install");
-    assertStringIncludes(reads(), "Install Reviews for the whole org?");
-    assertStringIncludes(reads(), "It adds 2 agents and 1 integration, for every space");
-    assertStringIncludes(reads(), "also gets 1 workflow and 1 routine of its own");
-    assertFalse(reads().includes("Turn its routines on"), "they're made in each space");
-    await press("Install");
-    assertEquals(org.calls.find(([action]) => action === "plugin.install")?.[1], {
-      plugin: "reviews",
-      space: "*",
-      running: false,
-    });
-    await render(null);
-
-    const now = { shown: shown({ everywhere: true }), stays: true };
-    const { calls, at, drawn } = served(now);
-    at.item = "reviews";
-    await render(drawn());
-    await press("Turn on here");
-    assertStringIncludes(reads(), "Turn Reviews on in this space?");
-    assertStringIncludes(reads(), "It adds 1 workflow and 1 routine to this space.");
-    assertStringIncludes(reads(), "A finished review$5.00 for each one");
-    now.shown = shown({ everywhere: true, state: "installed" });
-    await press("Turn on here");
-    assertEquals(calls.find(([action]) => action === "plugin.install")?.[1], {
-      plugin: "reviews",
-      space: "s1",
-      running: false,
-    });
-    await press("Turn off here");
-    assertStringIncludes(reads(), "Turn Reviews off in this space?");
-    await press("Turn off here");
-    assertEquals(calls.find(([action]) => action === "plugin.remove")?.[1], {
-      plugin: "reviews",
-      space: "s1",
-      discard: [],
-    });
-  }));
-
 /** A space just made, asking what it starts with. */
 function starting(plugins: Listed[], one: Shown, manage = true) {
   const calls: [string, unknown][] = [];
@@ -324,7 +282,7 @@ test("a new space: started with a plugin, whose agent answers there, or with non
   page(async (render) => {
     const { calls, times, node } = starting([
       listed,
-      { ...listed, plugin: "crew", title: "Crew", state: "installed", everywhere: true },
+      { ...listed, plugin: "crew", title: "Crew", state: "installed", in: ["*"] },
     ], shown());
     await render(node);
     assertStringIncludes(reads(), "Start with a plugin");
