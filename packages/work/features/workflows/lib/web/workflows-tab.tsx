@@ -120,6 +120,7 @@ function Workflows(
   const [making, setMaking] = useState(false);
   const [chosen, setChosen] = useState<string>();
   const where = placeSaid(place, space);
+  const old = archived.length ? <Archived workflows={archived} space={space} told={told} /> : null;
   const form = making
     ? (
       <NewWorkflow
@@ -142,7 +143,7 @@ function Workflows(
           call={call}
           hint={hint}
         />
-        {archived.length ? <Archived workflows={archived} space={space} told={told} /> : null}
+        {old}
         {form}
       </>
     );
@@ -202,7 +203,7 @@ function Workflows(
           />
         ))}
       </ul>
-      {archived.length ? <Archived workflows={archived} space={space} told={told} /> : null}
+      {old}
       {form}
     </>
   );
