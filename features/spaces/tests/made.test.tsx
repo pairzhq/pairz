@@ -125,6 +125,15 @@ test("a channel for some spaces, or for all, in one step", async () => {
       await click("Beta", "input");
       await click("Create");
     });
+    // Cancelled, the focus is back on what opened it.
+    await at(rt, "ana", "/channels/*", async () => {
+      const opener = control("Add a chat", "button")!;
+      opener.focus();
+      await click("Add a chat", "button");
+      assert(document.activeElement !== opener);
+      await click("Cancel");
+      assertEquals(document.activeElement, opener);
+    });
     // The same name again opens that one.
     await at(rt, "ana", "/channels/*?add=1", async () => {
       await type("Name", "Launch");
