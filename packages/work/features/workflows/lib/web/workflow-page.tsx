@@ -54,10 +54,15 @@ type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 const style = <style href="workflows-web" precedence="pairz">{STYLE}</style>;
 
 /** A workflow as it's seen from where it's looked at: `undefined` as it loads; `null`, it isn't there. */
-function seenAt(item: { _id?: string }, ctx: ViewContext<ReactNode>, opened?: string) {
+function seenAt(
+  item: { _id?: string },
+  ctx: ViewContext<ReactNode>,
+  from: unknown,
+  opened?: string,
+) {
   const workflow = ctx.db.collection<Workflow>("workflow").findOne({ _id: item._id ?? "" }).value;
   const places = placesOf(ctx);
-  const place = workflow ? placeOn(workflow, ctx.hints.in) : ALL;
+  const place = workflow ? placeOn(workflow, from) : ALL;
   const data = workflowData(ctx, workflow, place, { opened });
   if (workflow === undefined || !places) return undefined;
   return workflow && {
@@ -75,7 +80,8 @@ export const workflowPageView = (
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
   const query = (ctx.hints.query ?? {}) as Record<string, string>;
-  const seen = seenAt(item, ctx, query.card);
+  // Where its address says, never where they last worked: a card made here is for those who see it.
+  const seen = seenAt(item, ctx, query.in, query.card);
   // Those a card field may be kept to, where that's set.
   const others = query.setup === undefined
     ? []
@@ -112,7 +118,7 @@ export const workflowInlineView = (
   item: { _id?: string },
   ctx: ViewContext<ReactNode>,
 ): ReactNode => {
-  const seen = seenAt(item, ctx);
+  const seen = seenAt(item, ctx, ctx.hints.in);
   const around = aroundOf(ctx);
   if (seen === undefined) return <Loading />;
   return seen && (

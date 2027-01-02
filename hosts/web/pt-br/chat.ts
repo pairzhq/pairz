@@ -18,7 +18,7 @@ export const chat: Words = {
   "chat.fileCount": { one: "{count} arquivo enviado", other: "{count} arquivos enviados" },
   "chat.files": "Arquivos",
   "chat.filesAbout":
-    "Arquivos enviados nas conversas deste espaço, por pessoas ou agentes. Cada um abre a mensagem em que veio.",
+    "Arquivos enviados nas conversas daqui, por pessoas ou agentes. Cada um abre a mensagem em que veio.",
   "chat.filesAnyone": "Qualquer pessoa",
   "chat.filesEverywhere": "Todas as conversas",
   "chat.filesFilters": "Filtrar arquivos",

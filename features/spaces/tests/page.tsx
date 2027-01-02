@@ -28,6 +28,7 @@ export async function at(
   address: string,
   run: () => void | Promise<void>,
   [kind, hints]: [string, Record<string, unknown>] = ["web.shell", {}],
+  worked?: string,
 ) {
   const url = new URL(address, "https://app.test");
   const window = new Window({ url: url.href });
@@ -63,7 +64,8 @@ export async function at(
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(document.body.appendChild(document.createElement("main")));
   const query = Object.fromEntries(url.searchParams);
-  const where = { path: url.pathname, query, ...(query.in ? { space: query.in } : {}) };
+  // As the page says it: where they work is what the address says, else where they last were.
+  const where = { path: url.pathname, query, space: query.in ?? worked ?? `personal:${who}` };
   try {
     await act(() => root.render(<LazyView kind={kind} item={where} hints={hints} />));
     await settled();

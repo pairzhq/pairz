@@ -138,7 +138,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.everyoneIn` | Agents and people in {space} |
 | `chat.fileCount` | one: {count} file sent / other: {count} files sent |
 | `chat.files` | Files |
-| `chat.filesAbout` | Files sent in this space's conversations, by people or agents. Each opens the message it came with. |
+| `chat.filesAbout` | Files sent in conversations here, by people or agents. Each opens the message it came with. |
 | `chat.filesAnyone` | Anyone |
 | `chat.filesEverywhere` | Every conversation |
 | `chat.filesFilters` | Filter files |

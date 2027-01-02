@@ -181,7 +181,7 @@ export const say = defineWords("chat", {
   // A space's Files: every file sent in its conversations
   files: "Files",
   filesAbout:
-    "Files sent in this space's conversations, by people or agents. Each opens the message it came with.",
+    "Files sent in conversations here, by people or agents. Each opens the message it came with.",
   filesNone: "No files yet",
   filesNoneAbout: "Files sent in conversations show up here, each with the message it came with.",
   filesFilters: "Filter files",
