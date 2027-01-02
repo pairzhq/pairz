@@ -16,7 +16,7 @@
  * One undone, for going back to the release before (`undoUpgrade`, by what puts its documents
  * back), runs again, as another call, when this release comes back.
  */
-import type { Store } from "./store.ts";
+import type { Store, Transaction } from "./store.ts";
 
 /** Upgrades done, by Action: `{ _id, at }`; `{ _id, undone }`, one undone since. */
 export const UPGRADES = "sys.upgrades";
@@ -51,13 +51,14 @@ export async function pendingUpgrades(
   return [];
 }
 
-/** Says an upgrade is undone: its documents are as the release before kept them. */
-export async function undoUpgrade(store: Store, epoch: number, action: string): Promise<void> {
-  await store.transaction(epoch, async (tx) => {
-    const undone = new Date().toISOString();
-    await tx.replace(UPGRADES, { _id: action }, { undone }, { upsert: true });
-  });
-}
+/** Says an upgrade is undone, with what puts its documents back as the release before kept them. */
+export const undoUpgrade = async (tx: Transaction, action: string): Promise<void> =>
+  void await tx.replace(
+    UPGRADES,
+    { _id: action },
+    { undone: new Date().toISOString() },
+    { upsert: true },
+  );
 
 /** Why an owner didn't open: the upgrade that failed, and its error (its `cause`). */
 export function upgradeFailed(action: string, error: unknown): Error {
