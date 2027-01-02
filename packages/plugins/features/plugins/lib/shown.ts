@@ -6,7 +6,7 @@
  */
 import type { Context } from "pairz";
 import { agentsOf } from "pairz/features/chat/contract";
-import { ALL, listedAt, ORG } from "pairz/features/spaces/contract";
+import { ALL, listedAt, ORG, spacesOn } from "pairz/features/spaces/contract";
 import type { Install, Listed, Shown } from "../contract.ts";
 import { idsOf } from "./ids.ts";
 import { problemsOf, startOf } from "./install.ts";
@@ -106,7 +106,11 @@ export async function shown(ctx: Context, name: string, space: string): Promise<
     : (await offeredIn(ctx, space)).find(({ manifest }) => manifest.name === name);
   const manage = await changes(ctx, record?.in ?? [space]);
   const edited = manage && record ? await editedOf(ctx, record) : [];
+  const taken = space === ORG && !record
+    ? (await installsIn(ctx, { plugin: name })).flatMap((one) => spacesOn(one.in))
+    : [];
   const its = {
+    ...(taken.length ? { taken } : {}),
     ...(record ? { install: record._id } : {}),
     manage,
     edited,

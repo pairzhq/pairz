@@ -16,7 +16,15 @@
  * plugin the app offers says still, but for the names, stays agreed.
  */
 import type { Context, Doc, Reshape } from "pairz";
-import { ALL, GUESTS, OUT, placesOf, type Seen, spacesOn, tidy } from "pairz/features/spaces/contract";
+import {
+  ALL,
+  GUESTS,
+  OUT,
+  placesOf,
+  type Seen,
+  spacesOn,
+  tidy,
+} from "pairz/features/spaces/contract";
 import type { ByPart, Import, Install } from "../contract.ts";
 import { KINDS } from "./kinds.ts";
 import { offeredTo } from "./offered.ts";

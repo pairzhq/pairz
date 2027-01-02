@@ -272,6 +272,8 @@ export type Shown = Omit<Listed, "adds" | "charges" | "newer"> & {
   manage: boolean;
   /** Whether the app still offers it. */
   offered: boolean;
+  /** In the org's page, not for all spaces yet: those that have one of their own. */
+  taken?: string[];
   /** What it may be for, as its maker says: some spaces, or the whole org. */
   where: ("space" | "org")[];
   adds: {

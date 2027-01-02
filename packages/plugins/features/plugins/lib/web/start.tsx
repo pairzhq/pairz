@@ -11,7 +11,7 @@ import { sayText } from "pairz/web/words";
 import type { Listed, Shown } from "../../contract.ts";
 import { type Call, useList, wordsOf } from "./load.ts";
 import { InstallDialog, Mark } from "./plugins.tsx";
-import { counted, whereOf } from "./said.ts";
+import { counted } from "./said.ts";
 import { say } from "./words.ts";
 
 /** A plugin's own screen, in a space's Plugins. */
@@ -34,8 +34,7 @@ export function StartWith(
     return (
       <InstallDialog
         shown={asked}
-        where={whereOf(space, asked)}
-        onInstall={async (running) => {
+        onInstall={async ({ running }) => {
           await call("plugin.install", { plugin: asked.plugin, space, running, answers: true });
           go(screenOf(space, asked.plugin));
         }}

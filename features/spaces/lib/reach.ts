@@ -51,14 +51,7 @@
  * so they're worked out once for every place it works. What's kept is
  * shared: callers never change a `Reach` they're given.
  */
-import {
-  type Actor,
-  byEvent,
-  onBehalf,
-  principalOf,
-  type ReadContext,
-  whereOf,
-} from "../../../runtime/mod.ts";
+import { type Actor, byEvent, onBehalf, type ReadContext, whereOf } from "../../../runtime/mod.ts";
 import type { Member } from "../collections/member.ts";
 import { placesOf, worksIn } from "./agents.ts";
 import { outsideOf } from "./outside.ts";
@@ -361,18 +354,6 @@ const threadOf = (actor: Actor): string | undefined =>
 export const sharedWith = async (key: string, ctx: ReadContext): Promise<string[]> =>
   (await ctx.db.collection<Member>("member").find({ space: key })).filter((m) => live(m))
     .map((m) => m.member);
-
-/**
- * Whether an actor's work stays among the org's people: a person, or work for
- * one (or an agent's own), where only they are. Not a contact, the public,
- * work in a conversation shared with someone outside, nor an outside agent's.
- */
-export async function amongUs(actor: Actor, ctx: ReadContext): Promise<boolean> {
-  if (!["person", "agent"].includes(principalOf(actor)?.kind ?? actor.kind)) return false;
-  if (outsideOf(actor)) return false;
-  const thread = narrows(actor) ? threadOf(actor) : undefined;
-  return thread === undefined || !(await sharedWith(docKey(CHAT, thread), ctx)).length;
-}
 
 /** The actor a member key names (`contact:c1`, `person:ana`). */
 const actorOf = (member: string): Actor => {

@@ -51,7 +51,7 @@ const app: App = {
         like: text,
       }, ["name"]),
     },
-    "member.set": {},
+    "seen.set": {},
     "workflow.create": {
       input: closed({
         in: text,
