@@ -9,11 +9,15 @@ import { LazyView } from "../../../hosts/web/mod.ts";
 import { session } from "../../../hosts/web/session.ts";
 import { restand } from "../../web-shell/contract.ts";
 
-/** Waits until nothing is loading. */
+/** Waits until nothing is loading, and the page says the same a few times over. */
 export async function settled(): Promise<void> {
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-  for (let i = 0; i < 100 && document.querySelector("[aria-busy=true], .pairz-loading"); i++) {
+  for (let i = 0, same = 0, was = ""; i < 100 && same < 3; i++) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    const now = document.body.innerHTML;
+    same = now === was && !document.querySelector("[aria-busy=true], .pairz-loading")
+      ? same + 1
+      : 0;
+    was = now;
   }
 }
 
