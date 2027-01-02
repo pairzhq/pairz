@@ -7,8 +7,7 @@
  */
 import type { Listed, Routine, Starts } from "../../collections/routine.ts";
 import type { RoutineRun } from "../../collections/routineRun.ts";
-import { ALL, type Place, placePath } from "../../../spaces/contract.ts";
-import { placeName } from "../../../spaces/contract.web.ts";
+import { placePath } from "../../../spaces/contract.ts";
 import { describe, type Given, type Kind, localOf, type Schedule } from "../schedule.ts";
 import { sayText } from "../../../../hosts/web/words.ts";
 import { say } from "./words.ts";
@@ -18,12 +17,6 @@ export { routinePath } from "../routines.ts";
 
 /** The Routines tab of a space, or of the org (`"*"`). */
 export const routinesTab = (place: string) => placePath(place, "routines");
-
-/** Where a run was, as its row says it: the space's name; nothing for a chat they share. */
-export const ranIn = (place: string, places: Place[]): string | undefined => {
-  const found = places.find((p) => p._id === place);
-  return found ? placeName(found) : place === ALL ? say("everySpace") : undefined;
-};
 
 /** How a routine stands, said in a word, with a tone. */
 export type Standing = {

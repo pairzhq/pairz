@@ -1,14 +1,11 @@
 /**
- * Computers and previews on the web, their logic: the kinds of computer
- * other front ends add, and which of the person's computers are of one; what
- * a job serves and its preview's address; a job to start from the form; and
- * an agent's ask to publish, in words.
+ * Computers and previews on the web, their logic: what a job serves and its
+ * preview's address; a job to start from the form; and an agent's ask to
+ * publish, in words.
  */
 import { assert, assertEquals } from "@std/assert";
-import { addedOf } from "../../../hosts/web/mod.ts";
 import type { Preview } from "../collections/preview.ts";
 import { addressOf, asked, publishOf, sentence } from "../lib/web/asked.ts";
-import { blockedBy, kindByComputer, kindsOf, queryOf, titled } from "../lib/web/kinds.ts";
 import {
   jobToStart,
   portsOf,
@@ -18,59 +15,6 @@ import {
   shown,
 } from "../lib/web/previews.ts";
 import { test } from "../../../testing/mod.ts";
-
-test("a kind that can't be made now says why, from its available query; otherwise it can", () => {
-  const kind = {
-    title: "Cloud computer",
-    mine: "cloudComputer.mine",
-    view: "cloud.computer",
-    add: {
-      view: "cloud.new",
-      title: "Use a cloud computer",
-      description: "…",
-      available: "cloudComputer.sizes",
-      unavailable: { admins: "Only admins.", default: "Not now." },
-    },
-  };
-  assertEquals(blockedBy(kind, { create: false, why: "admins" }), "Only admins.");
-  assertEquals(blockedBy(kind, { create: false, why: "budget" }), "Not now.");
-  assertEquals(blockedBy(kind, { create: true }), undefined);
-  // Still loading, or an app that doesn't say: it can be picked.
-  assertEquals(blockedBy(kind, undefined), undefined);
-  assertEquals(
-    blockedBy({ ...kind, add: { ...kind.add, available: undefined } }, { create: false }),
-    undefined,
-  );
-});
-
-test("kinds of computer: in their order, complete ones only, and which computers are of one", () => {
-  const kinds = kindsOf({
-    later: { title: "Later", mine: "later.mine", view: "later.computer", order: 20 },
-    cloud: {
-      title: "Cloud computer",
-      mine: "cloudComputer.mine",
-      view: "cloud.computer",
-      order: 10,
-    },
-    gone: null,
-    broken: { title: "No query", mine: "nodot", view: "x" },
-  });
-  assertEquals(kinds.map((k) => k.key), ["cloud", "later"]);
-  assertEquals(queryOf("cloudComputer.mine"), ["cloudComputer", "mine"]);
-  assertEquals([queryOf("a.b.c"), queryOf("nodot"), queryOf("x.")], [
-    ["a.b", "c"],
-    undefined,
-    undefined,
-  ]);
-  const of = kindByComputer(kinds, [[{ _id: "c1" }, { _id: "c2" }], undefined]);
-  assertEquals(Object.keys(of), ["c1", "c2"]);
-  assertEquals(of.c1.key, "cloud");
-  assertEquals(titled("Delete {name}?", "Build box"), "Delete Build box?");
-  assertEquals(
-    addedOf({ b: { view: "b", order: 2 }, a: { view: "a", order: 2 }, z: null }).map((a) => a.key),
-    ["a", "b"],
-  );
-});
 
 test("what a job serves, and its preview's address", () => {
   assertEquals(portsOf({ port: 3000, ports: [3000, 24678] }), [3000, 24678]);

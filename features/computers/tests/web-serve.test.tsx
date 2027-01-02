@@ -18,7 +18,7 @@ import type { Job } from "../lib/workloads.ts";
 import type { Reached } from "../../spaces/contract.ts";
 import { AddChoices, AddDialog } from "../lib/web/add.tsx";
 import { Desks } from "../lib/web/desks.tsx";
-import { kindsOf } from "../lib/web/kinds.ts";
+import { blockedBy, kindByComputer, kindsOf, queryOf, titled } from "../lib/web/kinds.ts";
 import { JobServe, PreviewsTab, type Served } from "../lib/web/serve.tsx";
 import { PublishDialog, Published, typedName } from "../lib/web/publish.tsx";
 import { publishedUrls } from "../lib/hosts.ts";
@@ -84,6 +84,59 @@ const kinds = kindsOf({
     },
     order: 10,
   },
+});
+
+test("a kind that can't be made now says why, from its available query; otherwise it can", () => {
+  const kind = {
+    title: "Cloud computer",
+    mine: "cloudComputer.mine",
+    view: "cloud.computer",
+    add: {
+      view: "cloud.new",
+      title: "Use a cloud computer",
+      description: "…",
+      available: "cloudComputer.sizes",
+      unavailable: { admins: "Only admins.", default: "Not now." },
+    },
+  };
+  assertEquals(blockedBy(kind, { create: false, why: "admins" }), "Only admins.");
+  assertEquals(blockedBy(kind, { create: false, why: "budget" }), "Not now.");
+  assertEquals(blockedBy(kind, { create: true }), undefined);
+  // Still loading, or an app that doesn't say: it can be picked.
+  assertEquals(blockedBy(kind, undefined), undefined);
+  assertEquals(
+    blockedBy({ ...kind, add: { ...kind.add, available: undefined } }, { create: false }),
+    undefined,
+  );
+});
+
+test("kinds of computer: in their order, complete ones only, and which computers are of one", () => {
+  const kinds = kindsOf({
+    later: { title: "Later", mine: "later.mine", view: "later.computer", order: 20 },
+    cloud: {
+      title: "Cloud computer",
+      mine: "cloudComputer.mine",
+      view: "cloud.computer",
+      order: 10,
+    },
+    gone: null,
+    broken: { title: "No query", mine: "nodot", view: "x" },
+  });
+  assertEquals(kinds.map((k) => k.key), ["cloud", "later"]);
+  assertEquals(queryOf("cloudComputer.mine"), ["cloudComputer", "mine"]);
+  assertEquals([queryOf("a.b.c"), queryOf("nodot"), queryOf("x.")], [
+    ["a.b", "c"],
+    undefined,
+    undefined,
+  ]);
+  const of = kindByComputer(kinds, [[{ _id: "c1" }, { _id: "c2" }], undefined]);
+  assertEquals(Object.keys(of), ["c1", "c2"]);
+  assertEquals(of.c1.key, "cloud");
+  assertEquals(titled("Delete {name}?", "Build box"), "Delete Build box?");
+  assertEquals(
+    addedOf({ b: { view: "b", order: 2 }, a: { view: "a", order: 2 }, z: null }).map((a) => a.key),
+    ["a", "b"],
+  );
 });
 
 test("adding a computer: a kind the app adds or your own machine, as a choice", () => {

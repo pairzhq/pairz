@@ -48,7 +48,6 @@ import {
   draftOf,
   eventSaid,
   picking,
-  ranIn,
   routinePath,
   routinesTab,
   standingOf,
@@ -61,6 +60,12 @@ import STYLE from "./style.css.ts";
 import { ALL, allSee, backTo, nameOf, namesIn, type Place } from "../../../spaces/contract.ts";
 import { placeName, SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
 import { placeIn } from "../places.ts";
+
+/** Where a run was, as its row says it: the space's name; nothing for a chat they share. */
+const ranIn = (place: string, places: Place[]): string | undefined => {
+  const found = places.find((p) => p._id === place);
+  return found ? placeName(found) : place === ALL ? say("everySpace") : undefined;
+};
 
 export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = item._id ?? "";

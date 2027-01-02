@@ -276,20 +276,23 @@ for (const [name, make] of Object.entries(adapters)) {
 }
 
 /** Stores opened one after another on the same database, as an app's starts are. */
-const reopened: Record<string, () => () => Promise<Store>> = {
+const reopened: Record<string, () => { open: () => Promise<Store>; done?: () => Promise<void> }> = {
   sqlite: () => {
     const path = temp();
-    return () => sqliteStore({ path });
+    return { open: () => sqliteStore({ path }) };
   },
   pglite: () => {
     const pool = postgresPool({ url: ":memory:" });
-    return async () => await postgresStore({ pool: await pool });
+    return {
+      open: async () => await postgresStore({ pool: await pool }),
+      done: async () => await (await pool).close(),
+    };
   },
 };
 
 for (const [name, database] of Object.entries(reopened)) {
   test(`${name}: entries are kept from one start to the next, and made again if they weren't`, async () => {
-    const open = database();
+    const { open, done } = database();
     const things = { things: INDEXES.slice(0, 1) };
     const latest = async (store: Store) =>
       ids(await store.find("things", { in: "alpha" }, { sort: { at: -1 }, limit: 3 }));
@@ -315,6 +318,7 @@ for (const [name, database] of Object.entries(reopened)) {
     await back.index!(things);
     assertEquals(await latest(back), ["c", "b"]);
     await back.close();
+    await done?.();
   });
 
   test(`${name}: what maintenance SQL writes is found through an index that holds a list`, async () => {
