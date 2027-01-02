@@ -60,9 +60,9 @@ import {
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { ALL, nameOf, namesIn } from "../../../spaces/contract.ts";
+import { ALL, allSee, nameOf, namesIn } from "../../../spaces/contract.ts";
 import { SeenBy, SeenTag } from "../../../spaces/contract.web.ts";
-import { covers, placeIn } from "../places.ts";
+import { placeIn } from "../places.ts";
 
 export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const id = item._id ?? "";
@@ -79,7 +79,7 @@ export const routineView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
   // The others it may run, wherever it does; and the one it runs.
   const others = at && editing
     ? ctx.db.collection("routine").query<Listed[]>("list", { in: at }).value
-      ?.filter((r) => r._id !== id && covers(found!.in, r.in))
+      ?.filter((r) => r._id !== id && allSee(found!.in, r.in))
     : [];
   const other = found?.routine
     ? ctx.db.collection<Routine>("routine").findOne({ _id: found.routine }).value

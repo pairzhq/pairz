@@ -4,7 +4,6 @@ import {
   ALL,
   may,
   must,
-  mustSee,
   only,
   ORG,
   type Seen,
@@ -66,7 +65,7 @@ export async function mayChange(ctx: Context, list: Seen): Promise<void> {
   }
   const space = only(list);
   if (!space) {
-    return await mustSee(
+    return await must(
       ctx,
       "manage",
       list,

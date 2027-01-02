@@ -1,22 +1,25 @@
 /**
- * The rules, as filters (the runtime's `guard`). A shared collection's
- * documents live `in` a space (the `shared` resource names them and their
- * field): an actor reads those in spaces they may read, and writes those in
- * spaces they may write (or manage, for some), plus documents shared with
- * them on their own and those documents' parts (a chat's messages come with
- * it), a contact only what its collection lets one read (a chat's messages,
- * not its agents' private steps). What keeps a list of who sees it goes by
- * that. A query that names a space, or a document it reaches, needs nothing more:
- * it goes to the store as it is. Spaces and memberships are readable where reached and
- * changed only by those who manage them (and a contact's own memberships read by
- * its own key: where its chats are); invitations are their
- * managers', and read by whom they're to (by the email they signed in with).
- * A contact's own read from its browser (`direct`) names what of its own it
- * reads, 32 ids at most: its chats or documents, or its memberships by its key.
- * Spaces, memberships, invitations and requests are never written directly
- * from outside (`direct`): who's where changes only through their Actions.
- * Nor does a contact add anything directly: it adds through Actions, where
- * the app says what a stranger may do.
+ * The rules, as filters (the runtime's `guard`): what an actor reads, and what each of its writes
+ * may touch and leave behind, asked at every operation of what it reaches (reach.ts).
+ *
+ * **What the org has** says who sees it: one space (`in`, a string), or a list of them (`in`,
+ * seen.ts). What's part of it (a chat's messages) says where it is, and goes with it.
+ * - It's **read** where a space of theirs sees it, and **worked on** where they may write in one
+ *   (standing.ts, `somewhere`).
+ * - It's **made**, **taken away** and **shown to others** by who may in every space that sees it,
+ *   and so is changed what only managers change (`everywhere`).
+ * - An **agent at work** reads what everyone where it works sees, and its person's own Personal
+ *   space; it works on what names that place (`sight`).
+ * - **Shared on its own** with someone (a chat with a contact), it's theirs too, and its parts.
+ *
+ * **Who's where** (spaces, members, invitations, requests, the org) is read where reached, and
+ * changed only by who manages it, through Actions: never written directly from outside.
+ *
+ * **A contact** acting itself reads only what its collection lets one (not its agents' private
+ * steps), and its browser names what of its own it reads, 32 ids at most: its chats or documents,
+ * or its memberships by its key. It adds through Actions, where the app says what a stranger may do.
+ *
+ * A query that names a space it reaches, or a document, goes to the store as it is.
  */
 import {
   type Actor,
@@ -33,7 +36,6 @@ import { outsideOf } from "./outside.ts";
 import {
   CHAT,
   homeOf,
-  inASpace,
   keyOf,
   memberKey,
   narrows,
@@ -41,155 +43,143 @@ import {
   type Reach,
   reachOf,
   type Verb,
-  where,
 } from "./reach.ts";
-import { GUESTS, listOf, OUT, placeKey, placeOf, thingAt, without } from "./seen.ts";
+import {
+  GUESTS,
+  isAll,
+  listOf,
+  OUT,
+  placeKey,
+  placeOf,
+  type Seen,
+  spaceAt,
+  thingAt,
+  without,
+} from "./seen.ts";
+import { everywhere, naming, runs, somewhere, spacesWhere, theirs, where } from "./standing.ts";
 
-/**
- * The `shared` resource: collections whose documents live in spaces, the
- * field saying where (`in`), whether they keep what their writers' work drew
- * on (`drew`, see labels.ts), what
- * changing one needs where it lives (`write`: "write" by default, "manage"
- * for those only its managers change), whether each works in the spaces on its list (`works`:
- * agents; the app declares some in code, each there with no document until
- * someone says more of it, and who manages a space brings one in and takes it
- * out, showing.ts), and whether each is part of a document
- * of another shared collection (`part`: that collection, which its field of
- * the same name names: a message's `thread`), reached with it when that
- * document is shared on its own, and what of it a contact reads (`contact`:
- * a filter its documents must match too, for a contact acting itself, never
- * the agent working for it: a chat's messages without its agents' private
- * steps), and whether each keeps a list of who sees it (`list`, its `in`;
- * seen.ts) rather than the one space it's in, and the Action that changes it
- * when more than the list does (`seen`: a chat's messages say where it is);
- * whether changing one in any way takes who may in every space on its list,
- * as making one does (`whole`: a workflow's setup is the same for all who
- * see it), rather than in one of them; and the field that says which of the
- * spaces that see it are its own (`own`), when others only watch: those it
- * takes to make, take away or show it (a card, whose workflow says who sees
- * every one of its cards).
- */
+/** The `shared` resource: what lives in spaces, by collection, and what its rules go by. */
 export type Shared = Record<
   string,
   {
-    field?: string;
-    drew?: boolean;
-    write?: Verb;
-    works?: boolean;
-    part?: string;
-    contact?: Filter;
+    /** It keeps a list of who sees it, in `in` (seen.ts), rather than the one space it's in. */
     list?: boolean;
-    seen?: string;
+    /** The field that says its one space: `in`, unless said. */
+    field?: string;
+    /**
+     * It's part of a document of this collection, which its field of that name names (a
+     * message's `thread`): reached with it, and, where that keeps a list, `in` says its place.
+     */
+    part?: string;
+    /** What changing one takes where it is: `write`, unless only its managers do (`manage`). */
+    write?: Verb;
+    /** Changing one in any way takes who may in every space on its list: a workflow's setup. */
     whole?: boolean;
+    /**
+     * The field with those of the spaces on its list whose it is, when others only watch (a card,
+     * whose workflow says who sees every one): those it takes to make, take away or show it.
+     */
     own?: string;
+    /** The Action that changes who sees it, when more than its list changes (see seen.set.ts). */
+    seen?: string;
+    /** It works in the spaces on its list: agents, those the app declares in code too. */
+    works?: boolean;
+    /** It keeps what its writer's work drew on (labels.ts). */
+    drew?: boolean;
+    /** What of it a contact reads, acting itself: a chat's messages without its private steps. */
+    contact?: Filter;
   }
 >;
 
-/** A field's condition, as a filter. */
-const on = (field: string, condition: unknown): Filter => ({ [field]: condition });
-/** Every one of these, as one filter. */
-const every = (filters: Filter[]): Filter =>
-  filters.length > 1 ? { $and: filters } : filters[0] ?? {};
-const NOTHING: Filter = { $in: [] };
+const NOTHING = naming([]);
+
+/** Every one of these rules, or any of these filters, as one. */
+function every(rules: (Filter | true)[]): Filter | true {
+  const filters = rules.filter((rule) => rule !== true);
+  return filters.length > 1 ? { $and: filters } : filters[0] ?? true;
+}
+const any = (filters: Filter[]): Filter =>
+  filters.length > 1 ? { $or: filters } : filters[0] ?? NOTHING;
+
+/** Whether its person said yes to what it does showing in all spaces. */
+const approvedForAll = (actor: Actor) =>
+  Array.isArray(actor.approved) && actor.approved.includes(ORG);
 
 /**
- * What of a shared collection with a list (`list`) an actor reads, or works on (`write`): where
- * one of its places is named (`places`: what's part of a thing says it), as its list says it
- * (`listed`).
+ * What everyone at `one`, an entry of the list `of` where work is, reads: a space's own, what it
+ * draws on, and what all spaces see, unless someone there doesn't.
  */
-type Sight = { places: string[]; listed: Filter };
-
-/** The spaces among `places` that being left out of "all spaces" is said of. */
-const shownTo = (places: string[], reach: Reach) => places.filter((key) => inASpace(key, reach));
-
-/** What those at `places` see, by its list: it names one, and if all spaces see it (guests too), one isn't left out. */
-function among(places: string[], reach: Reach): Filter {
-  const named = on("in", { $in: places });
-  const all = places.includes(ORG) || places.includes(GUESTS);
-  if (!all || reach.get(ORG)?.can.has("manage")) return named;
-  const spaces = shownTo(places, reach);
-  if (spaces.length === 1) return on("in", { $in: places, $ne: without(spaces[0]) });
-  return spaces.length
-    ? {
-      $and: [named, {
-        $or: [OUT, ...spaces.map(without)].map((mark) => on("in", { $ne: mark })),
-      }],
-    }
-    : named;
+async function readAt(one: string, of: Seen, used: boolean, ctx: ReadContext): Promise<string[]> {
+  if (one === GUESTS) return [GUESTS];
+  if (one === ORG) return of.includes(GUESTS) ? [GUESTS] : [ORG, GUESTS];
+  const drawn = (await reachOf({ kind: "space", id: one }, ctx)).keys();
+  const others = used ? "none" : await othersAt(one, ctx);
+  return [
+    one,
+    ...drawn,
+    ...(others === "none" ? [ORG] : []),
+    ...(others === "public" ? [] : [GUESTS]),
+  ];
 }
 
+/** What an actor reads, or works on: things, by their list, and the places of what's part of them. */
+type Sight = { things: Filter; places: string[] };
+
 /**
- * What `actor` sees of a collection's documents that keep a list, and works on. Their own: what
- * names a space of theirs, and what all spaces see. Work for them: what everyone where it is
- * sees, so what it says there is never news to them, and what's their person's own.
+ * What `actor` sees of what keeps a list, and works on. Themselves, or at work in their person's own
+ * Personal space: all that's theirs. At work elsewhere: what everyone there sees, so what it says
+ * there is never news to them, and what's their person's own.
  */
 async function sight(
   actor: Actor,
   reach: Reach,
   verb: "read" | "write",
-  /** What agents work with (skills, apps), not what's said or written: its words aren't told. */
+  /** What agents work with (skills, apps), not what's said or written: guests aren't told it. */
   used: boolean,
   ctx: ReadContext,
 ): Promise<Sight> {
-  const places = where(reach, verb);
   const at = narrows(actor) ? whereOf(actor) : undefined;
-  const everywhere = at === undefined || !!reach.get(at)?.own && reach.get(at)!.can.has("write");
-  if (everywhere) return { places, listed: among(places, reach) };
-  const own = places.filter((key) => reach.get(key)!.own);
-  const list = await listOf(at, ctx);
-  const each = await Promise.all(
-    list.filter((one) => !one.startsWith(OUT)).map(async (one) => {
-      if (one === GUESTS) return [GUESTS];
-      if (one === ORG) return list.includes(GUESTS) ? [GUESTS] : [ORG, GUESTS];
-      const drawn = list.length === 1
-        ? places.filter((key) => !reach.get(key)!.own && key !== ORG && key !== GUESTS)
-        : [one, ...(await reachOf({ kind: "space", id: one }, ctx)).keys()];
-      if (!reach.has(GUESTS) && list.length === 1) return drawn;
-      const others = used ? "none" : await othersAt(one, ctx);
-      return [
-        ...drawn,
-        ...(others === "none" && (reach.has(ORG) || list.length > 1) ? [ORG] : []),
-        ...(others === "public" ? [] : [GUESTS]),
-      ];
-    }),
-  );
-  const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
-  // What all spaces see but these, or one of these, isn't what everyone here sees.
-  const hidden = on("in", list.includes(ORG) ? { $ne: OUT } : { $nin: list.map(without) });
-  const there = every([...each.map((keys) => on("in", { $in: keys })), hidden]);
-  if (verb === "write") {
-    // It works on what names where it is. What all spaces see shows to more: its person says yes
-    // first (`approved`), as they do of anything it would show further.
-    const mine = places.filter((key) => key !== ORG && key !== GUESTS);
-    const open = at === ORG || at === GUESTS || approvedAt(actor, ORG);
-    if (list.length === 1) {
-      const may = [...mine, ...(open && reach.get(at)?.can.has("write") ? [ORG, GUESTS] : [])];
-      const named = among(may, reach);
-      const all = at === ORG || at === GUESTS;
-      return { places: may, listed: all ? every([named, on("in", { $ne: OUT })]) : named };
-    }
-    const may = reach.get(at)?.can.has("write") ? [at] : [];
-    return {
-      places: may,
-      listed: may.length ? there : on("in", NOTHING),
-    };
+  const here = at === undefined ? undefined : reach.get(at);
+  if (at === undefined || (here?.own && here.can.has("write"))) {
+    return { things: theirs(reach, verb), places: where(reach, verb) };
   }
+  if (verb === "write" && spaceAt(at)) {
+    // What names where it is. What all spaces see shows to more, so its person says yes first.
+    const places = spacesWhere(reach, "write");
+    if (here?.can.has("write") && approvedForAll(actor)) places.push(ORG, GUESTS);
+    return { things: somewhere(places, places.filter((key) => !isAll(key))), places };
+  }
+  const list = await listOf(at, ctx);
+  const outside = !!outsideOf(actor);
+  const each = await Promise.all(
+    list.filter((one) => !one.startsWith(OUT)).map(async (one) =>
+      (await readAt(one, list, used, ctx)).filter((key) =>
+        // In one space, no more than its person and it both reach there. Where several see it,
+        // one from outside has nothing of the org's, as anywhere (reach.ts).
+        list.length === 1 && !isAll(one) ? reach.has(key) : !outside || !isAll(key)
+      )
+    ),
+  );
+  // What all spaces see but these, or one of these, isn't what everyone here sees.
+  const hidden = { in: list.includes(ORG) ? { $ne: OUT } : { $nin: list.map(without) } };
+  const there = { $and: [...each.map(naming), hidden] };
+  if (verb === "write") {
+    return here?.can.has("write")
+      ? { things: there, places: at === ORG ? [ORG, GUESTS] : [at] }
+      : { things: NOTHING, places: [] };
+  }
+  const all = (each[0] ?? []).filter((key) => each.every((keys) => keys.includes(key)));
+  const own = [...reach.keys()].filter((key) => reach.get(key)!.own);
   return {
-    // What's part of what several see says so; in one space, only where its work reaches it (not
-    // from a contact's chat).
+    things: own.length ? any([there, naming(own)]) : there,
     places: [...new Set([...all, ...own, ...(list.length > 1 ? [at] : [])])],
-    listed: own.length ? { $or: [there, on("in", { $in: own })] } : there,
   };
 }
 
-/** Whether its person said yes to what it does showing at `place`. */
-const approvedAt = (actor: Actor, place: string) =>
-  Array.isArray(actor.approved) && actor.approved.includes(place);
-
 /**
- * Whose list an actor may make, take away or change: one naming only spaces where they may, and
- * what all spaces see, only who runs the org (true: anything). Work where several spaces see it:
- * as the person it's for may in each of them. An agent never manages.
+ * What an actor may make, take away, or say who sees: what's seen only in spaces where they may
+ * (true: anything; who runs the org). Work where several spaces see it: as the person it's for
+ * may in each of them. An agent never manages.
  */
 export async function whole(
   actor: Actor,
@@ -199,70 +189,60 @@ export async function whole(
   /** The field that says whose it is: its list, or those on it that don't only watch (`own`). */
   field = "in",
 ): Promise<Filter | true> {
-  if (!narrows(actor)) {
-    if (reach.get(ORG)?.can.has("manage")) return true;
-  } else if (verb === "manage" && actor.kind === "agent") return on(field, NOTHING);
-  const own = (key: string) => key !== ORG && key !== GUESTS;
-  const may = where(reach, verb).filter(own);
+  if (!narrows(actor) && runs(reach)) return inUse(reach, verb);
+  if (verb === "manage" && actor.kind === "agent" && narrows(actor)) return NOTHING;
+  const may = spacesWhere(reach, verb);
   const at = narrows(actor) ? whereOf(actor) : undefined;
   if (at !== undefined) {
     const principal = { ...(principalOf(actor) ?? actor), in: undefined } as Actor;
-    const theirs = await reachOf(principal, ctx);
+    const person = await reachOf(principal, ctx);
     const list = await listOf(at, ctx);
-    const named = list.filter((one) => own(one) && !one.startsWith(OUT));
-    if (list.length > 1 && named.every((one) => theirs.get(one)?.can.has(verb))) {
-      may.push(...named);
-    }
-    const all = list.includes(ORG) || approvedAt(actor, ORG);
-    if (all && theirs.get(ORG)?.can.has("manage")) may.push(ORG, GUESTS);
+    const named = list.filter((one) => !isAll(one) && !one.startsWith(OUT));
+    if (list.length > 1 && named.every((one) => person.get(one)?.can.has(verb))) may.push(...named);
+    if ((list.includes(ORG) || approvedForAll(actor)) && runs(person)) may.push(ORG, GUESTS);
   }
-  return on(field, { $in: may, $not: { $elemMatch: { $nin: may } } });
+  return everywhere(may, field);
+}
+
+/** All there is (true), for who runs the org; but to write, not what's only in spaces put away. */
+function inUse(reach: Reach, verb: Verb, part = false): Filter | true {
+  const away = verb === "write"
+    ? where(reach, "read").filter((key) => !reach.get(key)!.can.has("write"))
+    : [];
+  return !away.length || { in: part ? { $nin: away } : { $elemMatch: { $nin: away } } };
 }
 
 /**
- * The places of things several spaces see (a channel's messages say the channel), of those
- * `named`, or else all, that `sees` answers for; asked for its `parts`, what they may still say.
+ * The places that are things several spaces see (a channel: `thread:t1`), of those an actor `sees`:
+ * where its `parts` are, or a thread in it says it is. Of the things `ids` name, or all there are.
  */
 async function severalOf(
   of: string,
-  named: string[] | undefined,
-  sees: Filter | true,
+  ids: string[] | undefined,
+  sees: Filter,
+  parts: boolean,
   ctx: ReadContext,
-  parts = false,
 ): Promise<string[]> {
   type Thing = { _id: string; in: string[] };
   const things = ctx.db.collection<Thing>(of);
-  if (!named) {
-    // Few, in the whole org, and the same for whoever asks: read once, then told apart here.
-    const found = await things.find({ "in.1": { $exists: true } }, { projection: { in: 1 } });
-    return found.filter((doc) => sees === true || matches(doc, sees))
-      .map((doc) => placeOf(of, doc)).filter((place) => place !== GUESTS);
-  }
-  const found = await things.find({ _id: { $in: named } }, { projection: { in: 1 } });
+  // All: few, in the whole org, and the same for whoever asks, so read once, then told apart here.
+  const found = await things.find(
+    ids ? { _id: { $in: ids } } : { "in.1": { $exists: true } },
+    { projection: { in: 1 } },
+  );
   const places = new Set<string>();
   for (const doc of found) {
-    const place = placeOf(of, doc);
-    const thing = thingAt(place);
-    if (!thing) {
-      // One space sees it, or all: what's part of it says so, and what it hasn't come to yet,
-      // while who sees it changes, still says the thing itself.
-      if (parts && (sees === true || matches(doc, sees))) places.add(placeKey(of, doc._id));
-      continue;
-    }
-    // A thread of a channel several spaces see: the channel says.
-    const says = thing.id === doc._id ? doc : await things.findOne({ _id: thing.id });
-    if (says && (sees === true || matches(says, sees))) places.add(place);
+    const channel = thingAt(placeOf(of, doc));
+    const itself = channel?.id === doc._id;
+    // What one space sees has parts that say the thing itself only while who sees it changes.
+    if (!channel && !(ids && parts)) continue;
+    // A channel's own list says enough of it: it's a thread in it that says it.
+    if (itself && ids && !parts) continue;
+    const says = !channel || itself ? doc : await things.findOne({ _id: channel.id });
+    if (says && matches(says, sees)) places.add(placeKey(of, says._id));
   }
   return [...places];
 }
-
-/** The documents of `on` reached on their own with `verb`: each id, and the space it lives in. */
-const held = (reach: Reach, verb: Verb, on: string): [string, string][] =>
-  [...reach].flatMap(([key, r]) =>
-    r.on === on && r.home && r.can.has(verb)
-      ? [[key.slice(on.length + 1), r.home] as [string, string]]
-      : []
-  );
 
 /** The ids a filter's condition names by equality (a string, `$eq`, `$in` of strings); else none. */
 const idsIn = (condition: unknown): string[] | undefined => {
@@ -286,16 +266,15 @@ const unnamed = (collection: string, what: string) =>
     public: true,
   });
 
-export const rules: Guard = async (
-  actor,
-  operation,
-  ctx,
-) => {
+/** What says who's where, rather than what the org has. */
+const WHO = ["space", "member", "request", "invitation", "org"];
+
+export const rules: Guard = async (actor, operation, ctx) => {
   const { collection, access, write: kind, filter, direct } = operation;
   const shared = (ctx.resources.shared ?? {}) as Shared;
-  const own = ["space", "member", "request", "invitation", "org"];
-  if (!Object.hasOwn(shared, collection) && !own.includes(collection)) return undefined;
-  if (direct && access === "write" && own.includes(collection)) {
+  const who = WHO.includes(collection);
+  if (!who && !Object.hasOwn(shared, collection)) return undefined;
+  if (direct && access === "write" && who) {
     throw failure(
       "forbidden",
       "Spaces, the org, members, invitations and requests change through their Actions.",
@@ -307,15 +286,26 @@ export const rules: Guard = async (
       public: true,
     });
   }
-  // A contact's own read from its browser names what of its own it reads (anything wider would
-  // run again on every change to the collection): of these, only its memberships, by its key.
-  const mineOnly = direct && actor.kind === "contact";
-  if (mineOnly && own.includes(collection)) {
-    if (collection !== "member" || filter?.member !== memberKey(actor)) {
-      throw unnamed(collection, "its memberships, by its own key (member)");
-    }
+  // Of these, a contact's browser names its memberships, by its key.
+  if (
+    direct && who && actor.kind === "contact" &&
+    (collection !== "member" || filter?.member !== memberKey(actor))
+  ) {
+    throw unnamed(collection, "its memberships, by its own key (member)");
   }
   const reach = await reachOf(actor, ctx);
+  return who
+    ? await whosWhere(actor, operation, reach, ctx)
+    : await content(actor, operation, shared, reach, ctx);
+};
+
+/** The rule of who's where: read where they reach, and changed by who manages it. */
+async function whosWhere(
+  actor: Actor,
+  { collection, access, filter }: Parameters<Guard>[1],
+  reach: Reach,
+  ctx: ReadContext,
+): Promise<Filter | true> {
   if (collection === "invitation") {
     const managed = { space: { $in: where(reach, "manage") } };
     // A key isn't who an invitation to its person's email is for.
@@ -329,83 +319,74 @@ export const rules: Guard = async (
   if (collection === "org") {
     return reach.get(ORG)?.can.has(access === "read" ? "read" : "manage")
       ? true
-      : on("_id", NOTHING);
+      : { _id: { $in: [] } };
   }
   // Requests: seen by the managers of their space, and by whom they're for.
   if (collection === "request") {
     return { $or: [{ space: { $in: where(reach, "manage") } }, { member: memberKey(actor) }] };
   }
-  if (collection === "space" || collection === "member") {
-    // Who's where isn't content: an agent reads it as far as the person it works for reaches, and
-    // anyone reads it wherever their work is (`in` narrows what's in spaces, not who's in them);
-    // work an agent from outside is behind, only where it works.
-    const by = access !== "read" || outsideOf(actor)
-      ? reach
-      : await reachOf(actor.for ? actor.for as Actor : { ...actor, in: undefined }, ctx);
-    // What all spaces see says nothing of who's in the org: that's for those who have a role there.
-    const org = by.get(ORG)?.things;
-    const spaces = where(by, access === "read" ? "read" : "manage")
-      .filter((key) => key !== ORG || !org);
-    if (collection === "space") return { _id: { $in: spaces } };
-    // Where someone is a member, asked by their own key, or their role in the org: a contact finds
-    // its chats so, and a page what a guest may do. (Anyone else reads memberships as far as they
-    // reach, as below: a developer key, its space's.)
-    const self = actor.kind === "contact" || (actor.kind === "person" && !narrows(actor));
-    const own = memberKey(actor);
-    if (
-      access === "read" && self &&
-      (filter?.member === own || filter?._id === `${ORG}|${own}`)
-    ) return { member: own };
-    // Who a document of a space is shared with on its own (a contact, in a chat), asked by its key.
-    const named = filter?.space;
-    if (access === "read" && typeof named === "string" && !spaces.includes(named)) {
-      const home = await homeOf(named, ctx);
-      if ((by.has(named) && named !== ORG) || (home && spaces.includes(home))) {
-        return { space: named };
-      }
+  // Who's where isn't content: an agent reads it as far as the person it works for reaches, and
+  // anyone reads it wherever their work is (`in` narrows what's in spaces, not who's in them);
+  // work an agent from outside is behind, only where it works.
+  const by = access !== "read" || outsideOf(actor)
+    ? reach
+    : await reachOf(actor.for ? actor.for as Actor : { ...actor, in: undefined }, ctx);
+  // What all spaces see says nothing of who's in the org: that's for those who have a role there.
+  const org = by.get(ORG)?.things;
+  const spaces = where(by, access === "read" ? "read" : "manage")
+    .filter((key) => key !== ORG || !org);
+  if (collection === "space") return { _id: { $in: spaces } };
+  // Where someone is a member, asked by their own key, or their role in the org: a contact finds
+  // its chats so, and a page what a guest may do. (Anyone else reads memberships as far as they
+  // reach, as below: a developer key, its space's.)
+  const self = actor.kind === "contact" || (actor.kind === "person" && !narrows(actor));
+  const own = memberKey(actor);
+  if (
+    access === "read" && self &&
+    (filter?.member === own || filter?._id === `${ORG}|${own}`)
+  ) return { member: own };
+  // Who a document of a space is shared with on its own (a contact, in a chat), asked by its key.
+  const named = filter?.space;
+  if (access === "read" && typeof named === "string" && !spaces.includes(named)) {
+    const home = await homeOf(named, ctx);
+    if ((by.has(named) && named !== ORG) || (home && spaces.includes(home))) {
+      return { space: named };
     }
-    return { space: { $in: spaces } };
   }
-  const { field = "in", write = "write", part, contact, list } = shared[collection];
-  const wholeOf = list ? collection : part && shared[part]?.list ? part : undefined;
-  if (wholeOf) {
-    return await listed(actor, operation, {
-      shared: shared[collection],
-      of: wholeOf,
-      used: shared[wholeOf].write === "manage",
-      reach,
-    }, ctx);
-  }
+  return { space: { $in: spaces } };
+}
+
+/** The rule of what the org has: what's in spaces, and what's part of it. */
+async function content(
+  actor: Actor,
+  { collection, access, write: kind, filter, direct, changed, docs }: Parameters<Guard>[1],
+  shared: Shared,
+  reach: Reach,
+  ctx: ReadContext,
+): Promise<Filter | true> {
+  const { field = "in", write = "write", part, contact, own = "in", ...entry } = shared[collection];
   const verb = access === "read" ? "read" : write;
-  const spaces = where(reach, verb);
-  // A contact acting itself reaches what its collection lets a contact reach of it (not an
-  // agent's private steps). Until chat.unmark has run (it goes with it), what still carries the
-  // old marks (`sources`) stays from a contact, and from an agent working for one.
-  const outsider = actor.kind === "contact" ||
-    (actor.for as Actor | undefined)?.kind === "contact";
-  const also: Filter[] = [
-    ...(contact && actor.kind === "contact" ? [contact] : []),
-    ...(outsider ? [{ sources: { $exists: false } }] : []),
-  ];
-  const sourced: Filter | undefined = also.length > 1 ? { $and: also } : also[0];
-  // A query naming a space it reaches goes to the store as it is.
-  const named = filter?.[field];
-  const there = typeof named === "string" ? reach.get(named) : undefined;
-  if (there && !there.on && there.can.has(verb)) return sourced ?? true;
-  const and = (f: Filter) => sourced ? { $and: [f, sourced] } : f;
-  // Documents shared on their own, and their parts (a chat shared with a contact, its messages):
-  // each only where it lives, so nothing written as one of them lands in another space.
-  const docs = held(reach, verb, collection);
-  const wholes = part ? held(reach, verb, part) : [];
-  // A contact's own read from its browser names what of its own it reads: documents it holds, or
-  // its chats' parts. Anything wider would run again on every change to the collection.
-  if (mineOnly) {
-    // So many at most (a name said again counts again): what's watched is matched against
-    // every change it might see.
-    const mine = (ids: string[] | undefined, of: [string, string][]) =>
-      !!ids?.length && ids.length <= NAMED &&
-      [...new Set(ids)].every((id) => of.some(([held]) => held === id));
-    if (!mine(idsIn(filter?._id), docs) && !(part && mine(idsIn(filter?.[part]), wholes))) {
+  // What an update leaves, asked with no filter: who sees it is as it was, unless it says it.
+  const moves = changed?.some((one) => [field, own, part].includes(one));
+  if ((kind === "update" || kind === "replace") && !filter && !moves) return true;
+
+  // What's shared with them on its own (a contact's chat), by its id, or the whole it's part of.
+  const alone = [collection, ...(part ? [part] : [])].flatMap((of) =>
+    [...reach].filter(([, r]) => r.on === of && r.home && r.can.has(verb)).map(([key, r]) => ({
+      key: of === collection ? "_id" : of,
+      id: key.slice(of.length + 1),
+      home: r.home!,
+      itself: r.home === key,
+    }))
+  );
+  if (direct && actor.kind === "contact") {
+    // Wider, it would run again on every change to the collection.
+    const names = ["_id", ...(part ? [part] : [])].some((key) => {
+      const ids = idsIn(filter?.[key]);
+      return !!ids?.length && ids.length <= NAMED &&
+        ids.every((id) => alone.some((one) => one.key === key && one.id === id));
+    });
+    if (!names) {
       throw unnamed(
         collection,
         `${part ? `a ${part} of its own (${part})` : "a document of its own (_id)"}, ` +
@@ -413,116 +394,53 @@ export const rules: Guard = async (
       );
     }
   }
-  const whole = part ? filter?.[part] : undefined;
-  const asked = wholes.find(([id]) => id === whole);
-  if (asked) return and({ [field]: asked[1] });
-  // Only what's reached, so a store can use its indexes (a contact reaches no space at all).
-  const anyOf: Filter[] = [
-    ...(spaces.length ? [{ [field]: { $in: spaces } }] : []),
-    ...docs.map(([id, home]) => ({ _id: id, [field]: home })),
-    ...wholes.map(([id, home]) => ({ [part!]: id, [field]: home })),
-  ];
-  return and(anyOf.length > 1 ? { $or: anyOf } : anyOf[0] ?? { [field]: { $in: [] } });
-};
-
-/**
- * The rule of what keeps a list of who sees it (`in`, seen.ts), and of what's part of it, which
- * says its place. Read where a space of theirs sees it, and worked on where they may write; made,
- * taken away, and its list changed, by who may in every space on it.
- */
-async function listed(
-  actor: Actor,
-  { collection, access, write: kind, filter, direct, changed, docs }: Parameters<Guard>[1],
-  { shared: { write = "write", part, contact, whole: all, own = "in" }, of, used, reach }: {
-    shared: Shared[string];
-    of: string;
-    used: boolean;
-    reach: Reach;
-  },
-  ctx: ReadContext,
-): Promise<Filter | true> {
-  const verb = access === "read" ? "read" : write;
-  const isPart = of !== collection;
-  // What an update leaves, asked with no filter: who sees it is as it was, unless it says it.
-  const moves = changed?.some((field) => field === "in" || field === own || field === part);
-  if ((kind === "update" || kind === "replace") && !filter && !moves) return true;
-  // A contact's own read from its browser names what of its own it reads: anything wider would
-  // run again on every change to the collection.
-  const held_ = held(reach, verb, of);
-  const key = isPart ? part! : "_id";
-  const ids = idsIn(filter?.[key]) ??
-    (docs ? [...new Set(docs.flatMap((doc) => doc[key] ? [String(doc[key])] : []))] : undefined);
-  if (direct && actor.kind === "contact") {
-    const mine = !!ids?.length && !docs && ids.length <= NAMED &&
-      [...new Set(ids)].every((id) => held_.some(([one]) => one === id));
-    if (!mine) {
-      throw unnamed(
-        collection,
-        `${isPart ? `a ${part} of its own (${part})` : "a document of its own (_id)"}, ` +
-          `${NAMED} at most`,
-      );
-    }
-  }
-  // Until chat.unmark has run (it goes with it), what still carries the old marks (`sources`)
-  // stays from a contact, and from an agent working for one.
-  const outsider = actor.kind === "contact" ||
-    (actor.for as Actor | undefined)?.kind === "contact";
   const limits: Filter[] = [
     ...(contact && actor.kind === "contact" ? [contact] : []),
-    ...(outsider ? [{ sources: { $exists: false } }] : []),
+    // Until chat.unmark has run (it goes with it), what still carries the old marks (`sources`)
+    // stays from a contact, and from an agent working for one.
+    ...([actor, actor.for as Actor | undefined].some((one) => one?.kind === "contact")
+      ? [{ sources: { $exists: false } }]
+      : []),
   ];
-  const limited = (rule: Filter | true): Filter | true =>
-    rule === true ? (limits.length ? every(limits) : true) : every([rule, ...limits]);
-  // Who runs the org reaches all of it; what's only in spaces put away, they read and manage.
-  if (reach.get(ORG)?.can.has("manage") && !narrows(actor)) {
-    const away = verb === "write"
-      ? [...reach.keys()].filter((key) => inASpace(key, reach) && !reach.get(key)!.can.has(verb))
-      : [];
-    if (!away.length) return limited(true);
-    return limited(on("in", isPart ? { $nin: away } : { $elemMatch: { $nin: away } }));
+
+  // Made, taken away, shown to others, or its managers' alone to change: every space counts.
+  const strict = access === "write" && !!entry.list &&
+    (kind === "insert" || kind === "delete" || write === "manage" || entry.whole || moves);
+  const named = filter?.[field];
+  const there = typeof named === "string" && !isAll(named) ? reach.get(named) : undefined;
+  if (!strict && there?.can.has(verb) && !there.on && !there.open) return every(limits);
+
+  const rest = alone.flatMap(({ key, id, home, itself }): Filter[] =>
+    // Only where it lives, so nothing written as one of them lands in another space.
+    !itself ? [{ [key]: id, [field]: home }] : entry.list && !strict ? [{ _id: id }] : []
+  );
+  const of = entry.list ? collection : part && shared[part]?.list ? part : undefined;
+  if (!of) {
+    const spaces = where(reach, verb);
+    const here = spaces.length ? [{ [field]: { $in: spaces } }] : [];
+    return every([any([...here, ...rest]), ...limits]);
   }
-  // A query naming a space it reaches goes to the store as it is.
-  const named = filter?.in;
-  const there = typeof named === "string" ? reach.get(named) : undefined;
-  if (access === "read" && there?.can.has("read") && inASpace(named as string, reach)) {
-    return limited(true);
-  }
-  // Made, taken away, moved, or only for its managers (or all who see it) to change: the whole
-  // list counts.
-  const strict = access === "write" &&
-    (kind === "insert" || kind === "delete" || write === "manage" || !!all || !!moves);
+  if (runs(reach) && !narrows(actor)) return inUse(reach, verb, !entry.list);
   const seen = verb === "manage"
-    ? { places: where(reach, "manage"), listed: on("in", NOTHING) }
-    : await sight(actor, reach, verb === "read" ? "read" : "write", used, ctx);
-  const may = strict ? await whole(actor, reach, verb, ctx, own) : true;
-  // Taken away or shown to others: what it works on, where it is.
-  const rule = isPart || may === true && strict
-    ? may
-    : !strict
-    ? seen.listed
-    : kind === "insert" || verb === "manage"
-    ? may
-    : every([may as Filter, seen.listed]);
-  if (rule === true && !isPart) return limited(true);
-  const mine: Filter[] = [];
-  if (isPart) {
-    const wholes = verb === "manage" ? may : seen.listed;
-    const places = [...seen.places, ...await severalOf(of, ids, wholes, ctx, true)];
-    if (places.length) mine.push(on("in", { $in: [...new Set(places)] }));
-  } else {
-    mine.push(rule as Filter);
-    // A thread of a channel several spaces see says the channel.
-    const keys = of === CHAT ? await severalOf(of, ids, seen.listed, ctx) : [];
-    if (keys.length) mine.push(on("in", { $in: keys }));
+    ? { things: await whole(actor, reach, verb, ctx) as Filter, places: where(reach, verb) }
+    : await sight(actor, reach, verb, shared[of].write === "manage", ctx);
+  const key = entry.list ? "_id" : of;
+  const ids = idsIn(filter?.[key]) ?? docs?.map((doc) => String(doc[key]));
+  if (!entry.list) {
+    const places = new Set([...seen.places, ...await severalOf(of, ids, seen.things, true, ctx)]);
+    return every([any([...(places.size ? [naming([...places])] : []), ...rest]), ...limits]);
   }
-  // What's shared with them on its own (a chat with a contact), and what's part of it: only where
-  // it lives, so nothing written as one of them lands elsewhere.
-  for (const [id, home] of held_) {
-    if (home === `${of}:${id}`) {
-      if (!isPart && !strict) mine.push({ _id: id });
-      continue;
-    }
-    mine.push({ [key]: id, in: home });
-  }
-  return limited(mine.length > 1 ? { $or: mine } : mine[0] ?? on("in", NOTHING));
+  // A thread of a channel several spaces see says the channel.
+  const channels = of === CHAT ? await severalOf(of, ids, seen.things, false, ctx) : [];
+  const mine = strict && verb !== "manage"
+    ? every([
+      await whole(actor, reach, verb, ctx, own),
+      // Taken away, or shown to others: of what it works on.
+      ...(kind === "insert" ? [] : [seen.things]),
+    ]) as Filter
+    : seen.things;
+  return every([
+    any([mine, ...(channels.length ? [naming(channels)] : []), ...rest]),
+    ...limits,
+  ]);
 }

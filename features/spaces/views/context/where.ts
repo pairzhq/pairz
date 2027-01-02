@@ -9,8 +9,7 @@ import type { ViewContext } from "../../../../runtime/mod.ts";
 import { seenOf, spaceIn, type Thread } from "../../../chat/contract.ts";
 import type { Member } from "../../collections/member.ts";
 import { nameOf, namesIn } from "../../lib/names.ts";
-import { docKey } from "../../lib/reach.ts";
-import { ALL, GUESTS, OUT } from "../../lib/seen.ts";
+import { ALL, GUESTS, OUT, placeKey } from "../../lib/seen.ts";
 
 type Space = { _id: string; name: string; kind: string; owner?: string };
 
@@ -68,7 +67,8 @@ export default (thread: Thread, ctx: ViewContext<string>) => {
   const sources = ctx.db.collection<Member>("member").find({ member: `space:${at}` }).value ??
     [];
   const outside = thread._id
-    ? ctx.db.collection<Member>("member").find({ space: docKey("thread", thread._id) }).value ?? []
+    ? ctx.db.collection<Member>("member").find({ space: placeKey("thread", thread._id) }).value ??
+      []
     : [];
   if (!space) return undefined;
   // People by name.

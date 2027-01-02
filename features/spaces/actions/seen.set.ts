@@ -5,7 +5,7 @@ import { listGiven, mustCover } from "../lib/can.ts";
 import { reachOf } from "../lib/reach.ts";
 import type { Shared } from "../lib/rules.ts";
 import { ALL, type Seen } from "../lib/seen.ts";
-import { mayAll, onlyTheirs } from "../lib/showing.ts";
+import { mayAll, onlyTheirs } from "../lib/standing.ts";
 
 /**
  * Who sees something: its whole list, as it's to be. Who may in every space on it does, before

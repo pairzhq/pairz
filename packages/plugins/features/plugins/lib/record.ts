@@ -32,9 +32,6 @@ export const installAt = async (
   space: string,
 ): Promise<Install | null> => (await installsIn(ctx, { plugin, ...at(space) }))[0] ?? null;
 
-/** Whether every space on a list has what has another one. */
-export const allHave = (list: Seen, its: Seen): boolean => matches({ in: its }, usedIn(list));
-
 /** Another install of a plugin that some space on a list has, and the spaces that would have both. */
 export const clashing = async (
   ctx: Pick<Context, "as">,

@@ -79,9 +79,24 @@
  * }
  * ```
  *
- * An agent works where its list says (`seen.set` with `on: "agent"`, the list
- * with a space more or less: `joining`, `leaving`): `agentsAt` says who works
- * at a place.
+ * An agent works where its list says (`seen.set` with `on: "agent"`, the list with a space more
+ * or less: `joining`, `leaving`).
+ *
+ * **Who sees it, and where things are** (lib/seen.ts). A *list* (`in`) says who sees a thing; a
+ * *place* (`ctx.in`, a message's `in`) says where work, or what's part of a thing, is: a space,
+ * `*`, `*guests`, or the thing several spaces see (`thread:t1`).
+ *
+ * | | |
+ * | --- | --- |
+ * | from a list | `only` (its one space), `spacesOn`, `sees` (a space), `placeOf` (its place) |
+ * | from a place | `listOf` (who sees it), `spaceAt` (the space it is), `thingAt` (the thing it is) |
+ * | a filter | `{ in: seenIn(place) }` (a page's list), `isIn(place)` (what's in one space alone), `usedIn(list)` (what all who see it have) |
+ * | two lists | `allSee` (all of one see the other), `inBoth` (the spaces that see both), `inEither` (who sees one or the other) |
+ * | a new list | `joining`, `leaving`, `tidy`; `listGiven` (as an Action is given it, checked) |
+ *
+ * **What the caller may do** (lib/can.ts), of a list or at a place: `may`, `must`, `verbsAt`; who
+ * makes things there, `mustMake`; what shows further than where the work is asks its person,
+ * `mustCover` (`mustCoverChange`, of what's there already); for a page to offer, `rightsTo`.
  */
 import type { IconName } from "../../hosts/web/mod.ts";
 
@@ -116,15 +131,14 @@ export {
   mustCoverChange,
   mustMake,
   mustOwnOr,
-  mustSee,
   present,
   rightsTo,
-  sharedWith,
   verbsAt,
 } from "./lib/can.ts";
 export { type Beyond, within } from "./lib/audience.ts";
 export {
   ALL,
+  allSee,
   GUESTS,
   inBoth,
   inEither,
@@ -159,12 +173,12 @@ export {
   ROLES,
   runsOrg,
   seesOrgUsage,
-  verbsOn,
+  sharedWith,
 } from "./lib/reach.ts";
-export { agentsAt, listedFor, placesOf } from "./lib/agents.ts";
+export { verbsOn } from "./lib/standing.ts";
+export { listedFor, placesOf } from "./lib/agents.ts";
 /** Agents as members of their spaces again, for going back to rc.134 (`unshape` after it). */
 export { seated } from "./lib/agents-upgrade.ts";
-export { mayAll } from "./lib/showing.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL, personalOf } from "./lib/personal.ts";
