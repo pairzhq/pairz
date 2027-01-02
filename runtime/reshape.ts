@@ -16,7 +16,7 @@
  * the app stopped, before the older release starts.
  */
 import { UPGRADES } from "./upgrades.ts";
-import type { Doc, Filter, Store } from "./store.ts";
+import type { Doc, Filter, Store, Transaction } from "./store.ts";
 
 /** One collection's documents, made what this release reads. */
 export type Reshape = {
@@ -46,22 +46,22 @@ const AHEAD = 100_000;
 /** What the store keeps of one: how far it got (`after`), and when it was done (`at`). */
 type Progress = { _id: string; at?: string; after?: string };
 
-/** Walks a collection, a page at a time, writing what `make` answers, until there's no more. */
-async function walk(
+/**
+ * Walks a collection's documents by id, a page at a time, each its own commit, writing what `make`
+ * answers (undefined: it stays as it is). Nothing records it. Answers how many changed.
+ */
+export async function walk(
   store: Store,
   epoch: number,
-  shape: { from: string; to: string; where?: Filter; make(doc: Doc): Doc | undefined },
-  after: string,
-  kept: (after: string) => Omit<Progress, "_id">,
-  name: string,
+  shape: { from: string; to?: string; where?: Filter; make(doc: Doc): Doc | undefined },
+  /** Where it goes on from, and what each page's commit keeps of how far it got. */
+  { after = "", kept }: { after?: string; kept?: (tx: Transaction, after: string) => unknown } = {},
 ): Promise<number> {
+  const { from, to = from, where, make } = shape;
   let changed = 0;
-  const moved = shape.from !== shape.to;
   for (;;) {
-    const ids = (await store.aggregate(shape.from, {
-      match: shape.where
-        ? { $and: [shape.where, { _id: { $gt: after } }] }
-        : { _id: { $gt: after } },
+    const ids = (await store.aggregate(from, {
+      match: where ? { $and: [where, { _id: { $gt: after } }] } : { _id: { $gt: after } },
       group: { key: { expr: "$_id" }, fields: [] },
       sort: { _id: 1 },
       limit: AHEAD,
@@ -69,23 +69,28 @@ async function walk(
     if (!ids.length) return changed;
     for (let at = 0; at < ids.length; at += PAGE) {
       const some = ids.slice(at, at + PAGE);
-      const page = await store.find(shape.from, { _id: { $in: some } }, { sort: { _id: 1 } });
+      const page = await store.find(from, { _id: { $in: some } }, { sort: { _id: 1 } });
       const made = page.flatMap((doc) => {
-        const now = shape.make(doc) ?? (moved ? doc : undefined);
+        const now = make(doc) ?? (from === to ? undefined : doc);
         return now ? [{ ...now, _id: doc._id }] : [];
       });
       after = some.at(-1)!;
+      if (!made.length && !kept) continue;
       await store.transaction(epoch, async (tx) => {
-        if (moved) {
-          await tx.insert(shape.to, made, { ifAbsent: true });
-          await tx.delete(shape.from, { _id: { $in: made.map((doc) => doc._id) } }, { many: true });
-        } else if (made.length) await tx.rewrite(shape.to, made);
-        await tx.replace(UPGRADES, { _id: name }, kept(after), { upsert: true });
+        if (from !== to) {
+          await tx.insert(to, made, { ifAbsent: true });
+          await tx.delete(from, { _id: { $in: made.map((doc) => doc._id) } }, { many: true });
+        } else if (made.length) await tx.rewrite(to, made);
+        await kept?.(tx, after);
       });
       changed += made.length;
     }
   }
 }
+
+/** Keeps what's known of a reshape, in place of what was. */
+const keeping = (name: string, known: Omit<Progress, "_id">) => (tx: Transaction) =>
+  tx.replace(UPGRADES, { _id: name }, known, { upsert: true });
 
 /**
  * Makes each reshape this store hasn't, in order, and answers how many
@@ -116,17 +121,11 @@ export async function reshape(
   const done: Record<string, number> = {};
   for (const name of pending) {
     const { collection, to = collection, where, doc } = reshapes[name];
-    done[name] = await walk(
-      store,
-      epoch,
-      { from: collection, to, where, make: doc },
-      known.get(name)?.after ?? "",
-      (after) => ({ after }),
-      name,
-    );
-    await store.transaction(epoch, async (tx) => {
-      await tx.replace(UPGRADES, { _id: name }, { at: new Date().toISOString() }, { upsert: true });
+    done[name] = await walk(store, epoch, { from: collection, to, where, make: doc }, {
+      after: known.get(name)?.after,
+      kept: (tx, after) => keeping(name, { after })(tx),
     });
+    await store.transaction(epoch, keeping(name, { at: new Date().toISOString() }));
   }
   return done;
 }
@@ -148,15 +147,13 @@ export async function unshape(
   ) {
     if (!(await store.findOne(UPGRADES, { _id: name }))) continue;
     if (!back) throw new Error(`Reshape "${name}" can't be undone: it has no \`back\`.`);
-    undone[name] = await walk(
-      store,
-      epoch,
-      // What it's told apart by may be what it changed: every document is looked at.
-      { from: to, to: collection, make: back, ...(where && to !== collection ? { where } : {}) },
-      "",
-      () => ({ at: new Date().toISOString() }),
-      name,
-    );
+    // What it's told apart by may be what it changed: every document is looked at.
+    undone[name] = await walk(store, epoch, {
+      from: to,
+      to: collection,
+      make: back,
+      ...(where && to !== collection ? { where } : {}),
+    });
     await store.transaction(epoch, async (tx) => {
       await tx.delete(UPGRADES, { _id: name });
     });

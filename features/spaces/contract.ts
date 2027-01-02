@@ -188,8 +188,7 @@ export {
 } from "./lib/reach.ts";
 export { verbsOn } from "./lib/standing.ts";
 export { listedFor, placesOf } from "./lib/agents.ts";
-/** Agents as members of their spaces again, for going back to rc.134 (`unshape` after it). */
-export { seated } from "./lib/agents-upgrade.ts";
+export { goBack, type WentBack } from "./lib/back.ts";
 export type { Shared } from "./lib/rules.ts";
 export type { DirectoryPort } from "./lib/org.ts";
 export { PERSONAL, personalOf } from "./lib/personal.ts";
