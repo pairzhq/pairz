@@ -17,7 +17,8 @@ import { Avatar, go, type PaletteGroup, type PaletteItem } from "../../../../hos
 import type { Invitation, Reached } from "../../contract.ts";
 import { inviteAbout, inviteTitle } from "./invite-dialog.tsx";
 import { archiveStep, leaveStep, newSpaceStep, renameStep } from "./steps.ts";
-import { newPath, spacePath, tabsOf } from "./tabs.ts";
+import { placePath } from "../places.ts";
+import { newPath, tabsOf } from "./tabs.ts";
 import { apart, aRole, ownersOf, spaceName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
@@ -65,7 +66,7 @@ export const spacesPaletteView = (
             const joined = await call<{ space: string }>("invitation.accept", {
               invitation: i._id,
             });
-            go(spacePath(joined.space));
+            go(placePath(joined.space));
           },
         },
         ...(searching
@@ -134,14 +135,14 @@ export const spacesPaletteView = (
     });
     if (searching) {
       // Its tabs, and their sections (Memories: in Settings).
-      for (const tab of tabsOf(ctx.resources.spaceTabs)) {
+      for (const tab of tabsOf(ctx.resources.tabs, here._id)) {
         for (const part of [tab, ...tab.sections]) {
           items.push({
             key: `space:tab:${part.key}`,
             label: part.title,
             ...(part.icon ? { icon: part.icon } : {}),
             description: part === tab ? name : say("tabIn", { name, tab: tab.title }),
-            href: spacePath(here._id, part.key, part === tab && tab.sections.length > 0),
+            href: placePath(here._id, part.key, part === tab && tab.sections.length > 0),
           });
         }
       }
@@ -166,7 +167,7 @@ export const spacesPaletteView = (
         ? say("justYou")
         : undefined,
       keywords: s.kind === "personal" ? keywords("keysPersonal") : [],
-      href: spacePath(s._id),
+      href: placePath(s._id),
     })),
   });
 

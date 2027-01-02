@@ -1,4 +1,4 @@
-// The org page's Partner section, in an org that's a partner, for who runs it.
+// Partner, in the Settings of an org that's a partner, for who runs it.
 import { say } from "../../lib/web/words.ts";
 
 export default {
@@ -8,7 +8,9 @@ export default {
     },
     view: "partner.org",
     icon: "users",
-    order: 35,
+    under: "settings",
+    order: 60,
+    for: "org",
     roles: ["owner", "admin"],
     when: "partner.is",
   },

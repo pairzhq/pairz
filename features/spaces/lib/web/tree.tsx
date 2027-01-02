@@ -1,16 +1,17 @@
 /**
- * The spaces in the sidebar, as a tree: each space a link to its page, the
- * one you're in tinted (on its page, raised), and a fold at its end that
- * shows what's under it (the `spaceSidebar` resource's Views: its latest
- * chats), read only once it's unfolded. Where you work starts unfolded; what
- * the person folds or unfolds, this browser keeps. Archived spaces come
- * last, apart, under an Archived fold that starts folded (unless you're in
- * one), quieter, each a link to its page. For an org's owners and admins,
- * the org's other spaces (that they reach by running it, not by being in
- * them) are apart too, under "Across the org", folded the same way. Its
- * guests, who work only in the spaces they're invited to, make none.
+ * The spaces in the sidebar, as a tree: the org first, a place like a space,
+ * then each space, a link to its page, the one you're in tinted (on its page,
+ * raised), and a fold at its end that shows what's under it (the
+ * `spaceSidebar` resource's Views: its latest chats), read only once it's
+ * unfolded. Where you work starts unfolded; what the person folds or unfolds,
+ * this browser keeps. Archived spaces come last, apart, under an Archived
+ * fold that starts folded (unless you're in one), quieter, each a link to its
+ * page. An org's owners and admins reach every space in it: the tree lists
+ * those they're in, and one they aren't in while they're there; the org's
+ * Overview lists them all. Its guests, who work only in the spaces they're
+ * invited to, have no row for the org, and make no spaces.
  *
- * On the rail, the sidebar folded (`SpaceRail`): the same spaces in use, each
+ * On the rail, the sidebar folded (`SpaceRail`): the same places in use, each
  * its face, a link to its page named beside it, marked the same way.
  */
 import { type ReactNode, useId, useState } from "react";
@@ -24,20 +25,19 @@ import {
   NavItem,
   RailItem,
 } from "../../../../hosts/web/mod.ts";
-import { useStanding } from "../../../web-shell/contract.ts";
+import { inOrg, runs, useOrg } from "../../../web-shell/contract.ts";
 import type { Member, Reached, SpaceSidebar } from "../../contract.ts";
 import { nameOf } from "../names.ts";
 import { ORG } from "../reach.ts";
 import { NewSpace } from "./new-space.tsx";
-import { spacePath } from "./tabs.ts";
+import { OrgFace, orgName } from "./org.tsx";
+import { isFor } from "./tabs.ts";
+import { placePath } from "../places.ts";
 import { listed, spaceName, theirsAlone } from "./who.ts";
 import { say } from "./words.ts";
 
 type Folds = Record<string, boolean>;
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
-
-/** Where no one asks (a test's tree): no standing. */
-const noCall: Call = () => Promise.reject(new Error("no call"));
 
 const foldsOf = (key: string): Folds => {
   try {
@@ -48,35 +48,38 @@ const foldsOf = (key: string): Folds => {
   }
 };
 
-/** The Archived fold's key among the folds kept, and the org's other spaces'. */
+/** The Archived fold's key among the folds kept. */
 const ARCHIVED = "pairz:archived";
-const ACROSS = "pairz:across";
 
-/**
- * The person's standing in the org, as the tree lists spaces by it: whether they run it (its
- * owners and admins, and platform staff, reach every space in it), and whether they're its guest.
- */
-function useRunning(joined: Member[], call?: Call) {
-  const standing = useStanding(call ?? noCall, !!call);
-  const role = joined.find((m) => m.space === ORG)?.role;
-  // In the org as platform staff (an app serving many orgs gives their sessions that).
-  const staff = standing?.staff === true;
-  // Where there are orgs (`org.me` names the org), everyone in one but its guests reads their own
-  // role there.
+/** The person's standing in the org, as the tree lists places by it. */
+function useRunning(joined: Member[], orgs: unknown, call: Call) {
+  const here = useOrg(orgs, call);
+  // Their own role, where they read it, is there before the org answers.
+  const role = joined.find((m) => m.space === ORG)?.role ?? here?.standing.role;
   return {
-    runs: role === "owner" || role === "admin" || staff,
-    guest: !!standing?.org && !staff && !role,
+    /** The org, once it's known to be theirs to open. */
+    org: here && inOrg(here.standing) ? here.org : undefined,
+    runs: runs({ role: role ?? null, staff: here?.standing.staff === true }),
+    guest: !!here && !inOrg(here.standing),
   };
 }
 
 /**
  * Whether a space is the person's own, as the tree lists it: any they reach; for those who run
- * the org, those they're in and their Personal (the rest of the org's are apart).
+ * the org, those they're in, their Personal, and the one they work in now.
  */
-const ownOf = (joined: Member[], viewer: string, runs: boolean) => {
+const ownOf = (joined: Member[], viewer: string, runs: boolean, here?: string) => {
   const theirs = new Set(joined.map((m) => m.space));
   return (s: Reached) =>
-    !runs || theirs.has(s._id) || (s.kind === "personal" && s.owner === viewer);
+    !runs || theirs.has(s._id) || (s.kind === "personal" && s.owner === viewer) || s._id === here;
+};
+
+/** What the tree and the rail hear of where the org is, and of the person's standing in it. */
+type OfOrg = {
+  /** The `orgs` resource, which says what the org is called now, in an app of many. */
+  orgs?: unknown;
+  /** How it asks the person's standing in the org (`org.me`). */
+  call: Call;
 };
 
 export function SpaceTree(
@@ -90,8 +93,9 @@ export function SpaceTree(
     viewer,
     names,
     create,
+    orgs,
     call,
-  }: {
+  }: OfOrg & {
     spaces: Reached[];
     /** Those archived, listed apart. */
     archived: Reached[];
@@ -107,17 +111,12 @@ export function SpaceTree(
     /** Whose other people's Personal spaces are, by name (`namesIn`). */
     names: Record<string, string>;
     create(name: string): Promise<void>;
-    /** How it asks the person's standing in the org (`org.me`): staff, and whether there are orgs. */
-    call?: Call;
   },
 ): ReactNode {
-  // Those who run the org (and staff) reach every space in it: the ones they're in show as
-  // anyone's do; the rest of the org's, apart.
-  const { runs, guest } = useRunning(joined, call);
-  const mine = ownOf(joined, viewer, runs);
+  const { org, runs, guest } = useRunning(joined, orgs, call);
+  const mine = ownOf(joined, viewer, runs, here);
   const spaces = reached.filter(mine);
   const archived = shelved.filter(mine);
-  const across = [...reached, ...shelved].filter((s) => !mine(s));
   const key = `pairz-spaces-open:${viewer}`;
   const [folds, setFolds] = useState(() => foldsOf(key));
   const fold = (space: string, open: boolean) => {
@@ -127,18 +126,41 @@ export function SpaceTree(
   };
   return (
     <ul className="spaces">
+      {org
+        ? (
+          <Row
+            place={ORG}
+            name={orgName(org)}
+            title={say("orgHint", { name: orgName(org) })}
+            face={<OrgFace org={org} viewer={viewer} size={22} />}
+            here={false}
+            path={path}
+            open={folds[ORG] ?? true}
+            fold={(open) => fold(ORG, open)}
+            under={under}
+          />
+        )
+        : null}
       {spaces.map((s) => (
-        <SpaceRow
+        <Row
           key={s._id}
-          space={s}
-          viewer={viewer}
-          names={names}
+          place={s._id}
+          name={spaceName(s, viewer, names)}
+          title={s.kind === "personal" ? say("personalHint") : s.name}
+          face={theirsAlone(s, viewer)
+            ? <Avatar name={nameOf(s.owner ?? "", names)} size={22} />
+            : s.kind === "personal"
+            ? (
+              <span className="spaces-personal">
+                <Icon name="person" size={13} />
+              </span>
+            )
+            : <Avatar name={s.name} kind="space" size={22} />}
           here={s._id === here}
-          page={path === spacePath(s._id)}
+          path={path}
           open={folds[s._id] ?? s._id === here}
           fold={(open) => fold(s._id, open)}
           under={under}
-          path={path}
         />
       ))}
       {guest ? null : (
@@ -146,27 +168,9 @@ export function SpaceTree(
           <NewSpace create={create} />
         </li>
       )}
-      {across.length
-        ? (
-          <Apart
-            title={say("acrossOrg")}
-            icon="building"
-            hint={say("acrossOrgHint")}
-            spaces={across}
-            open={folds[ACROSS] ?? across.some((s) => s._id === here)}
-            fold={(open) => fold(ACROSS, open)}
-            here={here}
-            path={path}
-            viewer={viewer}
-            names={names}
-          />
-        )
-        : null}
       {archived.length
         ? (
-          <Apart
-            title={say("archived")}
-            icon="archive"
+          <Archived
             spaces={archived}
             open={folds[ARCHIVED] ?? archived.some((s) => s._id === here)}
             fold={(open) => fold(ARCHIVED, open)}
@@ -174,7 +178,6 @@ export function SpaceTree(
             path={path}
             viewer={viewer}
             names={names}
-            archived
           />
         )
         : null}
@@ -182,12 +185,9 @@ export function SpaceTree(
   );
 }
 
-/** Spaces apart (archived, or the org's others), folded: quieter rows, each a link to its page. */
-function Apart(
-  { title, icon, hint, spaces, open, fold, here, path, viewer, names, archived }: {
-    title: string;
-    icon: "archive" | "building";
-    hint?: string;
+/** Archived spaces, apart and folded: quieter rows, each a link to its page. */
+function Archived(
+  { spaces, open, fold, here, path, viewer, names }: {
     spaces: Reached[];
     open: boolean;
     fold(open: boolean): void;
@@ -195,7 +195,6 @@ function Apart(
     path?: string;
     viewer: string;
     names: Record<string, string>;
-    archived?: boolean;
   },
 ): ReactNode {
   const id = useId();
@@ -204,10 +203,9 @@ function Apart(
       <NavItem
         quiet
         onClick={() => fold(!open)}
-        title={hint}
         leading={
           <span className="spaces-archived-icon">
-            <Icon name={icon} size={14} />
+            <Icon name="archive" size={14} />
           </span>
         }
         end={
@@ -219,14 +217,14 @@ function Apart(
         aria-expanded={open}
         aria-controls={open ? id : undefined}
       >
-        {title}
+        {say("archived")}
       </NavItem>
       {open
         ? (
           <ul
             id={id}
             className="spaces spaces-archived-list"
-            aria-label={say("spacesUnder", { title })}
+            aria-label={say("spacesUnder", { title: say("archived") })}
           >
             {spaces.map((s) => {
               const name = spaceName(s, viewer, names);
@@ -234,13 +232,13 @@ function Apart(
                 <li key={s._id}>
                   <NavItem
                     quiet
-                    href={spacePath(s._id)}
-                    current={path === spacePath(s._id)
+                    href={placePath(s._id)}
+                    current={path === placePath(s._id)
                       ? "page"
                       : s._id === here
                       ? "location"
                       : undefined}
-                    title={archived ? say("nameArchived", { name }) : name}
+                    title={say("nameArchived", { name })}
                     leading={theirsAlone(s, viewer)
                       ? <Avatar name={nameOf(s.owner ?? "", names)} size={20} />
                       : <Avatar name={s.name} kind="space" size={20} />}
@@ -257,37 +255,36 @@ function Apart(
   );
 }
 
-function SpaceRow(
-  { space, viewer, names, here, page, open, fold, under, path }: {
-    space: Reached;
-    viewer: string;
-    names: Record<string, string>;
+/**
+ * A place in the tree, the org or a space: a link to its page, and, for what front ends show under
+ * it (`spaceSidebar`, those for that kind of place), a fold.
+ */
+function Row(
+  { place, name, title, face, here, path, open, fold, under: given }: {
+    /** The space, or `*`, the org. */
+    place: string;
+    name: string;
+    title: string;
+    face: ReactNode;
+    /** Whether the person works there. */
     here: boolean;
-    page: boolean;
+    path?: string;
     open: boolean;
     fold(open: boolean): void;
     under: SpaceSidebar[];
-    path?: string;
   },
 ): ReactNode {
-  const name = spaceName(space, viewer, names);
-  const personal = space.kind === "personal";
   const id = useId();
+  const under = given.filter((u) => isFor(u, place));
   const what = listed(under.flatMap((u) => u.title ? [u.title] : []));
   return (
     <li className="spaces-item" data-open={open || undefined}>
       <div className="spaces-row">
         <NavItem
-          href={spacePath(space._id)}
-          current={page ? "page" : here ? "location" : undefined}
-          title={personal ? say("personalHint") : space.name}
-          leading={personal
-            ? (
-              <span className="spaces-personal">
-                <Icon name="person" size={13} />
-              </span>
-            )
-            : <Avatar name={space.name} kind="space" size={22} />}
+          href={placePath(place)}
+          current={path === placePath(place) ? "page" : here ? "location" : undefined}
+          title={title}
+          leading={face}
         >
           {name}
         </NavItem>
@@ -315,8 +312,8 @@ function SpaceRow(
               <LazyView
                 key={u.view}
                 kind={u.view}
-                item={{ _id: space._id }}
-                hints={{ in: space._id, ...(path ? { path } : {}) }}
+                item={{ _id: place }}
+                hints={{ in: place, ...(path ? { path } : {}) }}
               />
             ))}
           </div>
@@ -327,31 +324,42 @@ function SpaceRow(
 }
 
 /**
- * The spaces on the rail, the sidebar folded: those in use that the tree lists as the person's
- * own, each its face (Personal, a person's), a link to its page, named beside it; where they work
- * tinted, and its page raised. Archived spaces and the org's others wait in the tree.
+ * The places on the rail, the sidebar folded: the org, then the spaces in use that the tree lists,
+ * each its face (Personal, a person's), a link to its page, named beside it; where they work
+ * tinted, and its page raised. Archived spaces wait in the tree.
  */
 export function SpaceRail(
-  { spaces, joined = [], here, path, viewer, call }: {
+  { spaces, joined = [], here, path, viewer, orgs, call }: OfOrg & {
     /** Those in use, in the sidebar's order. */
     spaces: Reached[];
     joined?: Member[];
     here?: string;
     path?: string;
     viewer: string;
-    call?: Call;
   },
 ): ReactNode {
-  const { runs } = useRunning(joined, call);
-  const mine = ownOf(joined, viewer, runs);
+  const { org, runs } = useRunning(joined, orgs, call);
+  const mine = ownOf(joined, viewer, runs, here);
   return (
     <ul className="spaces-rail" aria-label={say("spacesGroup")}>
+      {org
+        ? (
+          <li>
+            <RailItem
+              href={placePath(ORG)}
+              label={orgName(org)}
+              current={path === placePath(ORG) ? "page" : undefined}
+              leading={<OrgFace org={org} viewer={viewer} size={26} />}
+            />
+          </li>
+        )
+        : null}
       {spaces.filter(mine).map((s) => (
         <li key={s._id}>
           <RailItem
-            href={spacePath(s._id)}
+            href={placePath(s._id)}
             label={spaceName(s, viewer)}
-            current={path === spacePath(s._id) ? "page" : s._id === here ? "location" : undefined}
+            current={path === placePath(s._id) ? "page" : s._id === here ? "location" : undefined}
             leading={s.kind === "personal"
               ? (
                 <span className="spaces-personal">

@@ -8,6 +8,7 @@ export default {
       return say("computersTab");
     },
     view: "computer.space",
+    for: "space",
     icon: "computer",
     order: 65,
     // What opened first there.
@@ -18,6 +19,7 @@ export default {
       return say("environmentsTab");
     },
     view: "env.space",
+    for: "space",
     icon: "lock",
     under: "computer",
     order: 66,
@@ -27,6 +29,7 @@ export default {
       return say("apps");
     },
     view: "computer.apps",
+    for: "space",
     icon: "globe",
     order: 70,
   },

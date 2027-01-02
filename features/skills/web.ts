@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import viewSkillNew from "./views/web/skill.new.tsx";
 import viewSkillPalette from "./views/web/skill.palette.tsx";
@@ -16,7 +16,7 @@ export * from "./contract.ts";
 
 /**
  * Skills' web front end, for the browser: a space's Skills, in its Plugins (spaces'
- * `spaceTabs`: its own skills and the app's, each opening its page; those
+ * `tabs`: its own skills and the app's, each opening its page; those
  * who manage it write one from a SKILL.md or field by field), a skill's
  * page (`/skill/<id>`: what it says, its files as tabs, changed in place
  * and deleted by its managers), the command palette's (the web shell's
@@ -33,7 +33,7 @@ export const skillsWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "toolViews": resourceToolViews,
   },
   views: {

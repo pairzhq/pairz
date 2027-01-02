@@ -1,6 +1,6 @@
 /**
  * A space's computers (kind `computer.space`: its Computers tab, item
- * `{ _id }`, the space; spaces' `spaceTabs`): those it has (its desks), each
+ * `{ _id }`, the space; spaces' `tabs`): those it has (its desks), each
  * a machine of someone's (or a cloud computer: `computerKinds`) with a
  * folder for this space, and adding one (a cloud computer, connecting a
  * computer here, or putting one of yours here); then the one

@@ -1,7 +1,7 @@
 # @pairz/directory's words
 
-Every word the directory's web front end shows (the org switcher, the org's page, staff's
-console), by key, with its English. An app changes any of them with a `words` resource (see
+Every word the directory's web front end shows (the org switcher, staff's console, Partner in an
+org's Settings), by key, with its English. An app changes any of them with a `words` resource (see
 Pairz's README, "Words"). They keep the keys they had in the web shell (`shell.<key>`), beside
 the shell's own (Pairz's hosts/web/WORDS.md). `{name}` is a blank; a phrase in braces
 `{one, other}` has plural forms, chosen by the `{count}` blank.
@@ -50,7 +50,6 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.changePayee` | Change |
 | `shell.checkPayouts` | Check now |
 | `shell.chooseAnOrg` | Choose an organization |
-| `shell.chooseOrg` | Choose one from the switcher at the top of the sidebar. |
 | `shell.claimBy` | Claim by |
 | `shell.claimedBy` | by {org}, {day} |
 | `shell.claimHint` | Empty: any time. |
@@ -106,7 +105,6 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.goIntoAsStaff` | Go into {name} as staff: what you do there is on its record |
 | `shell.havePaid` | Have paid |
 | `shell.heldAndPaid` | {held} held · {paid} paid so far |
-| `shell.heldBack` | {section} is for this org's owners and admins. Ask one of them if you need something changed there. |
 | `shell.hereAsStaff` | You're here as staff |
 | `shell.howPaid` | How you're paid |
 | `shell.inAsStaff` | You're in {name} as staff. What you do here is on its record. |
@@ -174,10 +172,7 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.notePlaceholder` | Conference, November |
 | `shell.nothingDue` | Nothing to approve |
 | `shell.nothingMatches` | Nothing matches “{search}” |
-| `shell.nothingToSet` | Nothing to set here |
-| `shell.nothingToSetAbout` | This app adds no sections to an organization's page. |
 | `shell.nothingYet` | Nothing in this list yet. |
-| `shell.notInOrg` | You're not in an organization |
 | `shell.notShownAgain` | This won't be shown again |
 | `shell.notShownAgainAbout` | Only a fingerprint of it is kept, so nobody can look it up later. Copy it now. If it's lost, take this one back and make another. |
 | `shell.notYet` | Not yet |
@@ -185,20 +180,11 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.noVersionsAbout` | A plugin's prices count only once its exact version is approved here. |
 | `shell.nowIn` | Now in |
 | `shell.nowLivesIn` | {name} now lives in “{schema}”. |
-| `shell.oneOrg` | One organization here |
-| `shell.oneOrgAbout` | This app serves a single organization, so there's nothing to set here. |
 | `shell.openAgain` | {name} is open again. |
-| `shell.orgAboutGuest` | What {name} is. As a guest, you work in the spaces you're invited to. |
-| `shell.orgAboutMember` | What {name} is, and who's in it. |
-| `shell.orgAboutPersonal` | Your own organization: just you, and what you make alone. |
-| `shell.orgAboutRuns` | Who's in {name}, what it uses, and what it's called. |
-| `shell.orgAboutStaff` | You're here as platform staff: what you do is on {name}'s record. |
 | `shell.organization` | Organization |
 | `shell.organizations` | Organizations |
 | `shell.orgsBrought` | one: {count} org brought / other: {count} orgs brought |
-| `shell.orgSection` | {name}: {section} |
 | `shell.orgSettings` | Organization settings |
-| `shell.orgSettingsOf` | {name}'s settings |
 | `shell.partner` | Partner |
 | `shell.partnerEnded` | Link ended |
 | `shell.partnerOrg` | The partner's org |
@@ -242,7 +228,6 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.percentHint` | Of each payment its orgs make. |
 | `shell.percentOf` | Share |
 | `shell.personal` | Personal |
-| `shell.personalOrg` | Personal org |
 | `shell.placement` | Placement |
 | `shell.pluginName` | Plugin |
 | `shell.plugins` | Plugins |
@@ -298,7 +283,6 @@ Generated: `deno run -A packages/directory/tests/words.ts`.
 | `shell.takeBackTitle` | Take back this {amount} code? |
 | `shell.takeItBack` | Take it back |
 | `shell.team` | Team |
-| `shell.teamOrg` | Team org |
 | `shell.teamOrgs` | Team orgs |
 | `shell.termsLapse` | Credits lapse {lapse} |
 | `shell.termsLapseClaim` | Credits lapse {lapse} · claim by {until} |

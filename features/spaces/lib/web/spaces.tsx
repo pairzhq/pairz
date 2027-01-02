@@ -1,14 +1,14 @@
 /**
- * The spaces you reach, for the sidebar (kind `spaces`): Personal first,
- * then shared spaces by name, each a link to its page, with what it shows
- * under it once unfolded (its latest chats: the `spaceSidebar` resource);
- * where you work (`hints.in`) and the page open (`hints.path`) marked.
- * Making a space works there next, and opens its page. Archived spaces are
- * listed apart, folded under Archived. An org's owners and admins reach
- * every space in it: those they're in show as anyone's do, and the rest of
- * the org's (other people's Personal spaces among them) apart, folded under
- * "Across the org". On the rail, the sidebar folded (kind `spaces.rail`),
- * the spaces in use that are yours, each its face, named beside it.
+ * The places you work in, for the sidebar (kind `web.spaces`): the org, then
+ * the spaces you reach, Personal first, then shared spaces by name, each a
+ * link to its page, with what it shows under it once unfolded (its latest
+ * chats: the `spaceSidebar` resource); where you work (`hints.in`) and the
+ * page open (`hints.path`) marked. Making a space works there next, and opens
+ * its page. Archived spaces are listed apart, folded under Archived. An org's
+ * owners and admins reach every space in it: the sidebar lists those they're
+ * in, and the org's Overview all of them. On the rail, the sidebar folded
+ * (kind `spaces.rail`), those in use that are yours, each its face, named
+ * beside it.
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -50,6 +50,7 @@ export const spacesView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode =
         under={under}
         viewer={ctx.viewer?.name ?? ""}
         names={namesIn(ctx, ownersOf(spaces, ctx.viewer?.name))}
+        orgs={ctx.resources.orgs}
         call={ctx.call}
         create={async (name) => {
           const { space } = await ctx.call<{ space: string }>("space.create", { name });
@@ -74,6 +75,7 @@ export const spacesRailView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNo
         here={typeof ctx.hints.in === "string" ? ctx.hints.in : undefined}
         path={typeof ctx.hints.path === "string" ? ctx.hints.path : undefined}
         viewer={me}
+        orgs={ctx.resources.orgs}
         call={ctx.call}
       />
     </>

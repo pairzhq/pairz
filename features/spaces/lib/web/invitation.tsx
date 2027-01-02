@@ -7,7 +7,7 @@
 import { type ReactNode, useState } from "react";
 import { Avatar, Button, Card, go, Icon, message, Time } from "../../../../hosts/web/mod.ts";
 import type { Invitation } from "../../contract.ts";
-import { spacePath } from "./tabs.ts";
+import { placePath } from "../places.ts";
 import { aRole, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -31,7 +31,7 @@ export function InvitationCard(
     try {
       if (how === "decline") return void await call("invitation.decline", { invitation: i._id });
       const { space } = await call<{ space: string }>("invitation.accept", { invitation: i._id });
-      go(spacePath(space));
+      go(placePath(space));
     } catch (e) {
       setError(message(e));
       setBusy(undefined);

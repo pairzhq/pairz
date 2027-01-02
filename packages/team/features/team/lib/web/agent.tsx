@@ -45,7 +45,8 @@ import type { AgentPanel } from "../../contract.ts";
 import { KindField, type KindOption } from "./agent-describe.tsx";
 import { spaceStep } from "./agent-steps.tsx";
 import { agentPath, listed, type Options, shownAs } from "./agents.ts";
-import { managed, manages, type Place, placeName, placePath } from "./places.ts";
+import { managed, manages, type Place, placeName } from "./places.ts";
+import { placePath } from "pairz/features/spaces/contract";
 import STYLE from "./style.css.ts";
 import { sayText } from "pairz/web/words";
 import { say } from "./words.ts";
@@ -191,7 +192,7 @@ function AgentPage(
   const backTo = back
     ? { href: placePath(back._id, "members"), label: placeName(back) }
     : team
-    ? { href: "/org?tab=models", label: say("orgsTeam") }
+    ? { href: placePath(ORG, "models"), label: say("orgsTeam") }
     : undefined;
   // Where asking it starts a chat: here if it answers chats here, else where it does.
   const ask = seatHere?.role === "editor"

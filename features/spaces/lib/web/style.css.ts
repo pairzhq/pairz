@@ -55,7 +55,7 @@ export default `
   .invitation:not(.invitation-compact) .invitation-answers { grid-column: 2; }
 }
 
-/* A space's page */
+/* A space's page, and the org's */
 .space-mark-personal { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-lg);
   background: var(--primary-soft); color: var(--primary-text); }
 .space-rename { color: var(--muted-foreground); }
@@ -73,6 +73,8 @@ export default `
 .space-missing { display: grid; place-items: center; padding: 32px; }
 .space-empty { margin-top: 48px; }
 .space-archived { margin: -4px 0 18px; }
+.space-held { margin-bottom: 12px; }
+.space-page .pairz-page-badges .pairz-badge { gap: 4px; }
 @container pairz-page (max-width: 640px) {
   .space-wide, .space-faces { display: none; }
   .space-narrow { display: inline-grid; }
@@ -249,7 +251,40 @@ export default `
     height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-/* The org's sections: its people, and what it is */
+/* The org's Overview: its spaces, and what front ends show at a glance */
+.overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.overview > .space-section { grid-template-columns: minmax(0, 1fr); }
+.overview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.overview-kinds { justify-self: start; max-width: 100%; }
+.overview-spaces { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.overview-space { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
+  gap: 12px; min-height: 60px; padding: 10px 12px 10px 14px; }
+.overview-chevron { color: var(--muted-foreground); }
+/* The whole row opens the space; who's waiting, over it, opens its members */
+.overview-space .space-row-link { display: block; }
+.overview-space .space-row-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.overview-what { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; color: var(--muted-foreground);
+  font-size: 12.5px; }
+.overview-what > a { position: relative; text-decoration: none; }
+.overview-none { margin: 8px 2px; color: var(--muted-foreground); font-size: 13.5px; }
+.overview-glances { display: grid; align-items: start; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.glance { display: grid; gap: 6px; min-width: 0; }
+.glance-head { display: flex; align-items: center; gap: 8px; }
+.glance-head > .pairz-icon { color: var(--muted-foreground); }
+.glance-head h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.glance-head .space-count { color: var(--muted-foreground); font-size: 13px; }
+.glance-head > a { display: inline-flex; align-items: center; min-height: 32px; margin-left: auto; color: var(--primary-text);
+  font-size: 13px; text-decoration: none; }
+.glance ul { list-style: none; display: grid; margin: 0; padding: 0; }
+.glance li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0;
+  border-top: 1px solid var(--border); font-size: 13.5px; }
+.glance-label { min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis;
+  white-space: nowrap; }
+.glance-detail { flex: none; color: var(--muted-foreground); font-size: 12.5px; }
+
+/* The org's people, and what it is */
 .org-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
 .org-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .org-row-spacer { width: 30px; }

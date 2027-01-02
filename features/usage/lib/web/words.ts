@@ -5,6 +5,9 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("usage", {
+  // Its tab, in the org's Settings
+  tab: "Usage",
+
   // Who and what a row or an item is about
   notTiedToAnyone: "Not tied to anyone",
   you: "You",

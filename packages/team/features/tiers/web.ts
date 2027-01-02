@@ -5,9 +5,9 @@ import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
 import resourceAgentKinds from "./resources/web/agentKinds.ts";
 import resourceComposerControls from "./resources/web/composerControls.ts";
-import resourceOrgSettings from "./resources/web/orgSettings.ts";
 import resourcePlanList from "./resources/web/planList.ts";
 import resourceSpaceAgents from "./resources/web/spaceAgents.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceWelcome from "./resources/web/welcome.ts";
 import viewTiersAgent from "./views/web/tiers.agent.tsx";
 import viewTiersComposer from "./views/web/tiers.composer.tsx";
@@ -20,7 +20,7 @@ export * from "./contract.ts";
 /**
  * Tiers' web front end, for the browser.
  *
- * - **The org page's Agents section** (the web shell's `orgSettings`, at
+ * - **Models, in the org's Settings** (spaces' `tabs`, at
  *   `/org?tab=models`): the tiers as cards, each with what a typical message
  *   comes to and each kind of work's model; making one the default,
  *   customizing one (each kind's models, in the order they're tried, any of
@@ -51,9 +51,9 @@ export const tiersWeb: Feature = defineFeature({
   resources: {
     "agentKinds": resourceAgentKinds,
     "composerControls": resourceComposerControls,
-    "orgSettings": resourceOrgSettings,
     "planList": resourcePlanList,
     "spaceAgents": resourceSpaceAgents,
+    "tabs": resourceTabs,
     "welcome": resourceWelcome,
   },
   views: {

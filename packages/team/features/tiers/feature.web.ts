@@ -1,7 +1,7 @@
 /**
  * Tiers' web front end, for the browser.
  *
- * - **The org page's Agents section** (the web shell's `orgSettings`, at
+ * - **Models, in the org's Settings** (spaces' `tabs`, at
  *   `/org?tab=models`): the tiers as cards, each with what a typical message
  *   comes to and each kind of work's model; making one the default,
  *   customizing one (each kind's models, in the order they're tried, any of

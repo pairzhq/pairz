@@ -1,27 +1,53 @@
 /**
- * A space's tabs, as the front ends add them (`spaceTabs`, see contract.ts):
- * in their order, each with its sections (the tabs `under` it), which one
- * the address asks for (a section's key opens its tab there), and each one's
- * address; the kinds of member its invite surface adds (`spaceInvite`); and
- * what a new space may start with (`spaceStarts`).
+ * A page's tabs, as the front ends add them (`tabs`, see contract.ts): those
+ * of the place shown (a space, or the org), in their order, each with its
+ * sections (the tabs `under` it), and which one the address asks for (a
+ * section's key opens its tab there); the kinds of member a space's invite
+ * surface adds (`spaceInvite`); and what a new space may start with
+ * (`spaceStarts`).
  */
-import type { SpaceInvite, SpaceStart, SpaceTab } from "../../contract.ts";
+import type { Standing } from "../../../web-shell/contract.ts";
+import type { PageTab, SpaceInvite, SpaceStart } from "../../contract.ts";
+import { placePath } from "../places.ts";
+import { ORG } from "../reach.ts";
 import { say } from "./words.ts";
 
-export type ShownTab = SpaceTab & { key: string; sections: ShownTab[] };
+export type ShownTab = PageTab & { key: string; sections: ShownTab[] };
+
+/**
+ * For whom the org's tabs are: the person's standing in it, and what it says of those only some
+ * orgs have (`when`), by the Action each names.
+ */
+export type Asker = { standing?: Standing; has?: Record<string, boolean> };
 
 const ordered = (a: ShownTab, b: ShownTab) =>
   (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key);
 
+/** Whether something a front end adds is for this place: the org's page, or a space's. */
+export const isFor = (one: { for?: "org" | "space" }, place: string): boolean =>
+  !one.for || (one.for === "org") === (place === ORG);
+
+/** The tabs given for a place, by key, whoever they're for. */
+const givenAt = (given: unknown, place: string): ShownTab[] =>
+  Object.entries((given ?? {}) as Record<string, PageTab | null>)
+    .flatMap(([key, tab]) => tab?.title ? [{ ...tab, key, sections: [] }] : [])
+    .filter((tab) => isFor(tab, place));
+
+/** Whether one of the org's tabs is the asker's: their role is among those it names (staff see every one), and the org has it. */
+const isTheirs = (tab: PageTab, { standing, has }: Asker) =>
+  (!tab.roles || !!standing?.staff ||
+    (!!standing?.role && tab.roles.includes(standing.role))) &&
+  (!tab.when || has?.[tab.when] === true);
+
 /**
- * The tabs given, lowest `order` first (by key when they tie), leaving out
- * those taken away (`null`), each with its sections in their order. A
+ * The tabs given for a place, lowest `order` first (by key when they tie),
+ * leaving out those taken away (`null`) and, on the org's page, those that
+ * aren't the asker's, each with its sections in their order. A
  * section whose tab isn't there is a tab of its own. A tab with no View of
  * its own is only its sections: it's left out when it has none.
  */
-export function tabsOf(given: unknown): ShownTab[] {
-  const all: ShownTab[] = Object.entries((given ?? {}) as Record<string, SpaceTab | null>)
-    .flatMap(([key, tab]) => tab?.title ? [{ ...tab, key, sections: [] }] : []);
+export function tabsOf(given: unknown, place: string, asker: Asker = {}): ShownTab[] {
+  const all = givenAt(given, place).filter((tab) => place !== ORG || isTheirs(tab, asker));
   const keys = new Set(all.map((t) => t.key));
   const top = all.filter((t) => !t.under || t.under === t.key || !keys.has(t.under)).sort(ordered);
   for (const tab of top) {
@@ -30,34 +56,32 @@ export function tabsOf(given: unknown): ShownTab[] {
   return top.filter((t) => t.view || t.sections.length);
 }
 
-/** Whether an address names a tab: by its key, or by the one it took over from (`was`). */
+/** Whether an address names a tab: by its key, or by one it took over from (`was`). */
 const named = (tab: ShownTab, asked: unknown) =>
-  tab.key === asked || (tab.was !== undefined && tab.was === asked);
+  tab.key === asked || (asked !== undefined && [tab.was].flat().includes(asked as string));
+
+/** The tab an address names at a place, whoever it's for; none when it names none there. */
+export const givenTab = (given: unknown, place: string, asked?: unknown): ShownTab | undefined =>
+  givenAt(given, place).find((tab) => named(tab, asked));
 
 /** The tab asked for (`?tab=`): the one of that name, or the one with that section; or the first. */
 export const chosen = (tabs: ShownTab[], asked?: unknown): ShownTab | undefined =>
-  tabs.find((t) => named(t, asked) || t.sections.some((s) => named(s, asked))) ?? tabs[0];
+  tabs.find((t) => named(t, asked) || partNamed(t, asked)) ?? tabs[0];
+
+/** The section of a tab an address names; none when it names the tab, or something else. */
+export const partNamed = (tab: ShownTab | undefined, asked?: unknown): ShownTab | undefined =>
+  tab?.sections.find((s) => named(s, asked));
 
 /**
- * The section asked for in a tab: one of its own, by key; none, the tab's own
+ * The section shown in a tab: the one the address names; else none, the tab's own
  * View, or its first section when it has no View of its own.
  */
 export const sectionOf = (tab: ShownTab | undefined, asked?: unknown): ShownTab | undefined =>
-  tab?.sections.find((s) => named(s, asked)) ?? (tab?.view ? undefined : tab?.sections[0]);
+  partNamed(tab, asked) ?? (tab?.view ? undefined : tab?.sections[0]);
 
 /** What a tab lists among its parts: its own View first (when it has one), then its sections. */
 export const partsOf = (tab: ShownTab): ShownTab[] =>
   tab.view ? [tab, ...tab.sections] : tab.sections;
-
-/**
- * A space's page, at a tab (a section's key opens its tab there). With
- * `chose`, the address says the tab's own View was chosen, not just its tab
- * opened: a phone shows a tab's menu of sections until one is.
- */
-export const spacePath = (space: string, tab?: string, chose?: boolean) =>
-  `/space/${encodeURIComponent(space)}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}${
-    tab && chose ? "&open=1" : ""
-  }`;
 
 /** What a new space may start with (the `spaceStarts` resources), lowest `order` first. */
 export const startsOf = (given: unknown): SpaceStart[] =>
@@ -67,7 +91,7 @@ export const startsOf = (given: unknown): SpaceStart[] =>
 
 /** A space just made: its page, asking what it starts with when there's something to. */
 export const newPath = (space: string, starts: unknown) =>
-  `${spacePath(space)}${startsOf(starts).length ? "?new=1" : ""}`;
+  `${placePath(space)}${startsOf(starts).length ? "?new=1" : ""}`;
 
 /** A kind of member to add: people (spaces' own), or a front end's View. */
 export type Kind = { key: string; title: string; view?: string };

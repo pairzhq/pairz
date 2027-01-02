@@ -53,13 +53,10 @@
  * knows them fills the `orgs` slot (`@pairz/directory`'s `directoryWeb`):
  * its switcher at the top of the sidebar, beside the app's mark (and on the
  * rail, its `rail`, under the mark); its overlay beside every page; and, from
- * its hook, groups in the palette and the person's email. The org's own pages
- * are its switcher's to link, never the person's menu's: that front end draws
- * the org's page
- * (`/org`), made of sections front ends add (the `orgSettings` resource:
- * `{ title, view, icon?, order?, roles? }`, each a View given item `{ _id }`
- * and hints `{ org, role, staff, mode }`), and staff's console (`/console`).
- * The person's standing in the org (spaces' `org.me`) is `useStanding`, for
+ * its hook, groups in the palette, the person's email and the org they're in.
+ * That front end draws staff's console (`/console`) too; the org's page
+ * (`/org`) is spaces', drawn as a space's is. The person's standing in the
+ * org (spaces' `org.me`) is `useStanding`, and the org with it `useOrg`, for
  * any front end. The resource kinds' shapes are in contract.ts.
  *
  * ```ts
@@ -68,7 +65,6 @@
  *   shell: { sidebar: "rail" },
  *   panel: { view: "space.panel", on: ["thread"], title: "Space" },
  *   palette: { spaces: { view: "spaces.palette", order: 10 } },
- *   orgSettings: { members: { title: "Members", view: "org.members", icon: "users", order: 20 } },
  *   orgs: { switcher: "orgs.switcher", rail: "orgs.rail", overlay: "orgs.overlay", use: useShellOrgs },
  *   userMenu: { accounts: { label: "Connected accounts", icon: "lock", href: "/accounts" } },
  *   languages: {

@@ -2,6 +2,7 @@
 import type { Words } from "../words.ts";
 
 export const usage: Words = {
+  "usage.tab": "Uso",
   "usage.aComputer": "um computador",
   "usage.aConversation": "uma conversa",
   "usage.activity": "Atividade",

@@ -1,5 +1,5 @@
 /**
- * The org page's Partner section (kind `partner.org`, at `/org?tab=partner`),
+ * Partner, in the org's Settings (kind `partner.org`, at `/org?tab=partner`),
  * in an org that's a partner, for who runs it: its link to copy, the plugin
  * the orgs it brings start with (chosen among those approved for it), how many
  * signed up and how many have paid, what it earned (due, held and paid), and

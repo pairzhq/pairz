@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { EmptyState } from "../../../../hosts/web/mod.ts";
+import { appName } from "../app.ts";
 import { userMenuOf } from "../menu.ts";
 import { orgsSlotOf } from "../orgs.ts";
 import { pageOf, sourcesOf } from "../palette.ts";
@@ -22,9 +23,6 @@ import { offered, type Panel } from "../panel.ts";
 import type { ShellSettings } from "../sidebar.ts";
 import { Frame } from "./frame.tsx";
 import { say } from "./words.ts";
-
-/** The app's name, which its logo says: the title the page came with. */
-const app = globalThis.document?.title || "Pairz";
 
 /**
  * A sidebar entry: the View that fills it, and a title over it (a plain link needs none); and
@@ -62,7 +60,7 @@ export const shellView = (
   return (
     <Frame
       path={where.path + (where.space ?? "")}
-      brand={app}
+      brand={appName}
       viewer={viewer}
       {...(label ? { label } : {})}
       {...(email ? { email } : {})}

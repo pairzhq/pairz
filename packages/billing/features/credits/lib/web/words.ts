@@ -2,6 +2,8 @@
 import { defineWords } from "pairz/web/words";
 
 export const PHRASES = {
+  // Its tab, in the org's Settings
+  tab: "Billing",
   // What the org uses that it isn't charged for, against its limit
   uncharged: "Work you aren't charged for",
   unchargedUsed: "{percent} used this month",

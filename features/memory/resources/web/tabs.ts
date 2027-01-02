@@ -7,6 +7,7 @@ export default {
       return say("memories");
     },
     view: "memories",
+    for: "space",
     icon: "brain",
     order: 80,
   },

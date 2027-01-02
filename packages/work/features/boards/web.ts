@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import viewBoardCards from "./views/web/board.cards.ts";
 import viewBoardInline from "./views/web/board.inline.tsx";
@@ -18,7 +18,7 @@ export * from "./contract.ts";
 /**
  * Boards' web front end, for the browser:
  *
- * - **A space's Board tab** (spaces' `spaceTabs`): its boards; with one, the
+ * - **A space's Board tab** (spaces' `tabs`): its boards; with one, the
  *   board itself; with none, what a board is for and one made in a click.
  *   Beside a chat (the side panel), the same, compact: columns stacked.
  * - **A board's page** (`/board/<id>`, kind `board`; `?card=` opens a card):
@@ -47,7 +47,7 @@ export const boardsWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "toolViews": resourceToolViews,
   },
   views: {

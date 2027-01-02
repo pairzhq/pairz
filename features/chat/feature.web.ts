@@ -4,7 +4,7 @@
  * type, and at the top of the sidebar, starting one. With spaces' front end,
  * a space's chats: its Chats tab (`chats`, searchable; the archived ones
  * apart at its end, folded, `chats.archived`) and, under it in the sidebar,
- * its latest (`chats.recent`), through spaces' `spaceTabs` and
+ * its latest (`chats.recent`), through spaces' `tabs` and
  * `spaceSidebar` resources (named here; chat imports nothing of spaces').
  * A chat's header, a list's row and the palette rename, move, archive and
  * restore it (`chat.archive`); archived, its page says so, with Restore.

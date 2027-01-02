@@ -304,7 +304,7 @@ test("in Portuguese: canais", () => {
     // Channels drops the space's Chats tab, and Portuguese doesn't bring it back:
     // the channels live in the sidebar, as "canais".
     const resources = resourcesOf([chatWeb, chatChannels, chatChannelsPtBr]);
-    assertEquals((resources.spaceTabs as Record<string, unknown> | undefined)?.chats, undefined);
+    assertEquals((resources.tabs as Record<string, unknown> | undefined)?.chats, undefined);
     assertEquals(
       (resources.spaceSidebar as Record<string, { title: string }>).chats.title,
       "canais",

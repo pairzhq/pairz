@@ -1,6 +1,6 @@
 /**
- * The org's agents (kind `tiers.org`, the org page's Agents section, the web
- * shell's `orgSettings`, at `/org?tab=models`): how hard they think, then who
+ * The org's agents (kind `tiers.org`, Models in the org's Settings, at
+ * `/org?tab=models`): how hard they think, then who
  * they are.
  *
  * - **The tiers**, as cards side by side, in the org's order: each its name,

@@ -4,11 +4,11 @@
  * the one rule (lib/status.ts, through `mcp.here`): what needs them first,
  * then what's ready (and as whom), then what waits on someone else.
  *
- * - A space's Plugins → Integrations (`mcp.space`): the space's, the org's,
+ * - A space's Plugins → Integrations (`mcp.place`): the space's, the org's,
  *   and the person's own; its managers install there.
  * - Settings → Integrations (`connected-tools`): the person's own
  *   accounts, wherever they work, and what's installed for everyone.
- * - Manage organization → Integrations (`mcp.org`): what's installed for
+ * - The org's Plugins → Integrations (`mcp.place` too): what's installed for
  *   everyone; its owners and admins install, set up and uninstall, choose
  *   whether spaces install their own, and approve what waits (lib/web/org.tsx).
  *

@@ -1,6 +1,5 @@
 /**
- * Usage's web front end: where the app serves many orgs, the org page's
- * Usage section (the web shell's `orgSettings`): what was spent in the
+ * Usage's web front end: Usage, in the org's Settings (spaces' `tabs`): what was spent in the
  * billing month, against the budget and the credits left (`billing.state`,
  * when the credits feature is there) and the same point of the month
  * before; day by day and ranked by kind, space, person, agent or model;

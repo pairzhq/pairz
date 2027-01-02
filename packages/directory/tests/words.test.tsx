@@ -30,7 +30,6 @@ import {
 import { partnerAsked, type PartnerForm } from "../features/directory/lib/web/partners.ts";
 import { standingName } from "../features/directory/lib/web/lists.ts";
 import { refreshOrgs } from "../features/directory/lib/web/orgs.ts";
-import { orgView } from "../features/directory/lib/web/org.tsx";
 import { NewOrg, orgsPalette, OrgSwitcher } from "../features/directory/lib/web/switcher.tsx";
 import {
   consoleView,
@@ -248,7 +247,6 @@ async function draw(): Promise<string> {
     <OrgSwitcher orgs={orgs} here={acme} staff onNew={noop} rail />,
     <OrgSwitcher orgs={{ ...orgs, invites: [] }} here={acme} staff={false} onNew={noop} rail />,
     <NewOrg open onClose={noop} />,
-    orgView(null, ctx({}, {})),
     consoleView(null, ctx({ query: {} })),
     consoleView(null, ctx({ query: { tab: "codes" } })),
     consoleView(null, ctx({ query: { tab: "partners" } })),

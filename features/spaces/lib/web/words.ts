@@ -180,12 +180,44 @@ export const say = defineWords("spaces", {
       "Your message wasn't sent. Ask someone who manages {where} to add them, or send it without the @.",
   },
 
-  // The org's About section (org-about.tsx)
+  // The org's page (org.tsx)
+  organization: "Organization",
+  notYourOrg: "You work here as a guest",
+  notYourOrgAbout:
+    "This page is for the organization's own people. The spaces you're invited to are in the sidebar.",
+  personalOrg: "Personal org",
+  teamOrg: "Team org",
+  staffAccess: "Staff access",
+  orgAboutStaff: "You're here as platform staff: what you do is on {name}'s record.",
+  orgAboutPersonal: "Just you, and what you make alone.",
+  orgAboutRuns: "{name}'s spaces, its people, and how it's set up.",
+  orgAboutMember: "{name}'s spaces, and what they share.",
+  heldBack:
+    "{tab} is for this org's owners and admins. Ask one of them if you need something changed there.",
+
+  // Its Overview (overview.tsx, glance.tsx)
+  overview: "Overview",
+  whichSpaces: "Which spaces",
+  spacesActive: "In use",
+  spacesPersonal: "People's Personal",
+  spacesArchived: "Archived",
+  searchSpaces: "Search spaces",
+  noSpaceNamed: "No space here matches “{search}”.",
+  noSpaces: "No shared spaces yet",
+  noSpacesAbout: "A space is where people and agents work on something together.",
+  notIn: "You're not in it",
+  notInHint: "You reach it by running the org, not as a member",
+  waitingCount: { one: "{count} waiting to join", other: "{count} waiting to join" },
+  seeAll: "See all",
+  seeAllOf: "See all: {title}",
+
+  // Its About, in Settings (org-about.tsx)
   aboutLabel: "About",
   name: "Name",
   orgNamePersonal: "Your personal org shows as Personal, to you.",
   orgNameOwner: "What everyone in it sees it as: in the switcher, and when they're invited.",
   orgNameOthers: "Its owners change its name.",
+  orgNameApp: "This app serves one organization, so it goes by the app's name.",
   orgNameLabel: "The org's name",
   yourRole: "Your role",
   staffRole:
@@ -195,6 +227,7 @@ export const say = defineWords("spaces", {
   kind: "Kind",
   kindPersonal: "Personal: yours alone",
   kindTeam: "Team",
+  kindApp: "The app's only one",
   roles: "Roles",
   orgRoleLine: "{role} {lets}.",
   id: "Id",
@@ -210,10 +243,11 @@ export const say = defineWords("spaces", {
   save: "Save",
   orgSaved: "Saved. Everyone in it sees the new name.",
 
-  // The org's People section (org-members.tsx)
+  // The org's Members (org-members.tsx)
   orgPersonalAlone:
     "A personal org is yours alone. To work with others, make a team org (New organization, in the switcher) and invite them there.",
   invitedHeading: "Invited",
+  orgJoinBySpace: "People join by being invited to a space: invite them from the space's page.",
   removedHanded: {
     one: "{who} is out of {org}. A space only they managed went on: {spaces}.",
     other: "{who} is out of {org}. {count} spaces only they managed went on: {spaces}.",
@@ -275,7 +309,7 @@ export const say = defineWords("spaces", {
   invitedByYou: "Invited by you {time}",
   invitedBy: "Invited by {by} {time}",
 
-  // A space's page (space.tsx, sections.tsx)
+  // A space's page, or the org's (space.tsx, page.tsx, sections.tsx)
   partsOf: "{title}: its parts",
   notYourSpace: "Not your space",
   notInSpace: "You're not in this space",
@@ -283,7 +317,7 @@ export const say = defineWords("spaces", {
   notInSpaceAbout:
     "It's for its members. Someone who manages it can invite you; your spaces are in the sidebar.",
   nothingHere: "Nothing here yet",
-  nothingHereAbout: "This app adds nothing to a space's page.",
+  nothingHereAbout: "This app adds nothing to this page.",
   isArchived: "{name} is archived",
   archivedNote: "It stays readable, as it was, and it's listed apart, under Archived.",
 
@@ -323,8 +357,7 @@ export const say = defineWords("spaces", {
   answersNowNone: "No agent answers here now, unless one is asked with @name.",
 
   // The sidebar tree (tree.tsx)
-  acrossOrg: "Across the org",
-  acrossOrgHint: "The org's other spaces: you reach them by running it, not as a member",
+  orgHint: "{name}: everything its spaces share",
   spacesUnder: "{title}: spaces",
   nameArchived: "{name} (archived)",
   personalHint: "Personal: just you and your agents",

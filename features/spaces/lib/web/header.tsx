@@ -23,7 +23,7 @@ import {
 import type { Member, Reached } from "../../contract.ts";
 import { InviteDialog } from "./invite-dialog.tsx";
 import { archiveStep, leaveStep } from "./steps.ts";
-import { spacePath } from "./tabs.ts";
+import { placePath } from "../places.ts";
 import { peopleIn, roleName, spaceName, whoOf } from "./who.ts";
 import { say } from "./words.ts";
 
@@ -102,7 +102,7 @@ export function SpaceHeader(
   const more: (MenuItem | "separator")[] = personal ? [] : [
     ...acts,
     ...(acts.length ? ["separator" as const] : []),
-    { label: say("settings"), icon: "settings", href: spacePath(space._id, "settings") },
+    { label: say("settings"), icon: "settings", href: placePath(space._id, "settings") },
   ];
   return (
     <Page
@@ -155,7 +155,7 @@ export function SpaceHeader(
             ? (
               <a
                 className="space-faces"
-                href={`/space/${encodeURIComponent(space._id)}?tab=members`}
+                href={placePath(space._id, "members")}
                 aria-label={say("membersNamed", {
                   names: people.map((p) => whoOf(p.member, names).name).join(", "),
                 })}

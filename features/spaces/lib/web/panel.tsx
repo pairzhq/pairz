@@ -31,7 +31,8 @@ import {
 import type { Reached } from "../../contract.ts";
 import STYLE from "./style.css.ts";
 import { TabSections } from "./sections.tsx";
-import { chosen, partsOf, sectionOf, type ShownTab, spacePath, tabsOf } from "./tabs.ts";
+import { chosen, partsOf, sectionOf, type ShownTab, tabsOf } from "./tabs.ts";
+import { placePath } from "../places.ts";
 import { ownersOf, spaceName } from "./who.ts";
 import { say } from "./words.ts";
 import { namesIn } from "../names.ts";
@@ -64,7 +65,7 @@ export const spacePanelView = (item: { _id?: string }, ctx: ViewContext<ReactNod
       {style}
       <SpacePanel
         space={space}
-        tabs={tabsOf(ctx.resources.spaceTabs)}
+        tabs={tabsOf(ctx.resources.tabs, id)}
         viewer={ctx.viewer?.name}
         names={namesIn(ctx, ownersOf([space], ctx.viewer?.name))}
       />
@@ -123,7 +124,7 @@ function SpacePanel(
           icon="external"
           label={say("openPage", { name })}
           size="sm"
-          href={withQuery(spacePath(space._id, shown?.key, shown?.key === tab?.key), { item })}
+          href={withQuery(placePath(space._id, shown?.key, shown === tab), { item })}
         />
       </header>
       {tabs.length > 1

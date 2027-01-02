@@ -24,7 +24,7 @@ import {
   Skeleton,
   type Tone,
 } from "pairz/web";
-import { ORG } from "pairz/features/spaces/contract";
+import { ORG, placePath } from "pairz/features/spaces/contract";
 import { formatList, sayText } from "pairz/web/words";
 import type { Install, Listed, Shown, State } from "../../contract.ts";
 import { actsSaid, chargeSaid, counted, type Where, whereOf } from "./said.ts";
@@ -349,9 +349,7 @@ export function PluginScreen(
   const at = where === "org" ? [] : [`in=${encodeURIComponent(space)}`];
   const page = (kind: string, id?: string, query = at.map((one) => `?${one}`).join("")) =>
     id === undefined ? {} : { href: `/${kind}/${encodeURIComponent(id)}${query}` };
-  const integrations = where === "org"
-    ? "/org?tab=integrations"
-    : `/space/${encodeURIComponent(space)}?tab=tools`;
+  const integrations = placePath(space, "tools");
   const about = [
     shown.maker ? say("by", { maker: shown.maker }) : "",
     say("version", { version: shown.version }),

@@ -6,7 +6,7 @@
 import { assertEquals } from "@std/assert";
 import type { Agent } from "pairz/features/chat";
 import { agentPath, found, handleOf, listed, shownAs, usualTools } from "../lib/web/agents.ts";
-import { managed, manages, placeName, placePath } from "../lib/web/places.ts";
+import { managed, manages, placeName } from "../lib/web/places.ts";
 import { test } from "pairz/testing";
 
 test("what a new agent is called by, as agent.create makes it, and its page", () => {
@@ -72,5 +72,4 @@ test("the spaces someone makes agents in: those they manage, in use, Personal fi
   assertEquals(managed(places).map((p) => p._id), ["personal:ana", "design", "launch"]);
   assertEquals([manages(places[0]), manages(places[1]), manages(undefined)], [true, false, false]);
   assertEquals(places.map(placeName).slice(3), ["Personal", "design"]);
-  assertEquals(placePath("a b", "members"), "/space/a%20b?tab=members");
 });

@@ -2,6 +2,8 @@
 import { defineWords, type Phrase } from "pairz/web/words";
 
 export const tiers = {
+  // Their tab, in the org's Settings
+  tab: "Models",
   // What prices are for, and how far credits go
   perMessage: "a message",
   perReply: "a reply",

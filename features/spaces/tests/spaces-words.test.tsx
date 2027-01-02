@@ -12,6 +12,7 @@ import { merge } from "../../../runtime/registry.ts";
 import { setWords } from "../../../hosts/web/words.ts";
 import { englishLeft, pseudoWords } from "../../../testing/words.ts";
 import type { Invitation, Member, Reached, Request } from "../contract.ts";
+import type { OrgHere, Standing } from "../../web-shell/contract.ts";
 import { spacesWeb } from "../web.ts";
 import { Agents, type Roster } from "../lib/web/agents.tsx";
 import { SpaceHeader } from "../lib/web/header.tsx";
@@ -26,9 +27,14 @@ import { membersView } from "../lib/web/members.tsx";
 import { notHereView } from "../lib/web/not-here.tsx";
 import { orgAboutView } from "../lib/web/org-about.tsx";
 import { orgMembersView } from "../lib/web/org-members.tsx";
+import { OrgShown } from "../lib/web/org.tsx";
+import { overviewView, peopleView } from "../lib/web/overview.tsx";
+import { NotTheirs } from "../lib/web/page.tsx";
+import { tabsOf } from "../lib/web/tabs.ts";
 import { spacesPaletteView } from "../lib/web/palette.tsx";
 import { spacePanelView } from "../lib/web/panel.tsx";
 import { spacePickView } from "../lib/web/pick.tsx";
+import { TabSections } from "../lib/web/sections.tsx";
 import { settingsView } from "../lib/web/settings.tsx";
 import { spaceView } from "../lib/web/space.tsx";
 import { spacesRailView } from "../lib/web/spaces.tsx";
@@ -268,6 +274,7 @@ function draw(): string {
       viewer="ana"
       names={{}}
       create={() => Promise.resolve()}
+      call={noCall}
     />,
   );
   // A message that named agents who don't answer here.
@@ -313,6 +320,41 @@ function draw(): string {
   );
   view(orgAboutView({}, ctxOf(reads, { org, role: null, staff: true })));
   view(orgMembersView({}, ctxOf(reads, { org, role: "owner" })));
+  // A tab's sections, as tabs above.
+  const settings = tabsOf(spacesWeb.resources!.tabs, "launch").find((t) => t.key === "settings")!;
+  view(<TabSections tab={settings} picked menu="top">{null}</TabSections>);
+  const app = { id: "*", name: "Pairz", kind: "app" } as const;
+  view(orgAboutView({}, ctxOf(reads, { org: app, role: null })));
+  for (
+    const [shown, standing] of [
+      [org, { role: "owner", staff: false }],
+      [org, { role: "member", staff: false }],
+      [org, { role: null, staff: true }],
+      [{ id: "p", name: "ana", kind: "personal" }, { role: "owner", staff: false }],
+      [app, { role: null, staff: false }],
+    ] as [OrgHere, Standing][]
+  ) {
+    view(
+      <OrgShown
+        org={shown}
+        standing={standing}
+        tabs={tabsOf(spacesWeb.resources!.tabs, "*", { standing })}
+        heldBack="Billing"
+        query={{}}
+      />,
+    );
+  }
+  view(
+    <NotTheirs title={say("organization")} heading={say("notYourOrg")}>
+      {say("notYourOrgAbout")}
+    </NotTheirs>,
+  );
+  const bobs = { ...home, _id: "bobs", owner: "bob" } as Reached;
+  const counts = { "member.counts": [{ space: "launch", people: 2, agents: 1 }] };
+  const asked = { ...reads, ...counts, "request.open": reads.request };
+  view(overviewView({}, ctxOf({ ...asked, "space.reached": [launch, old, bobs], member: [] })));
+  view(overviewView({}, ctxOf({ ...asked, "space.reached": [] })));
+  view(peopleView({}, ctxOf({ member: [{ _id: "1", member: "person:ana", role: "owner" }] })));
   return parts.map((node) => renderToStaticMarkup(<>{node}</>)).join("\n").replace(
     /<style[\s\S]*?<\/style>/g,
     "",
@@ -381,6 +423,15 @@ test("with every word replaced, no English of spaces is left", () => {
         "onlyReadsTitle",
         "membersPersonal",
         "invitationsWaiting",
+        "notYourOrg",
+        "heldBack",
+        "overview",
+        "whichSpaces",
+        "waitingCount",
+        "notIn",
+        "noSpaces",
+        "seeAll",
+        "orgNameApp",
       ]
     ) {
       assert(

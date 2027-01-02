@@ -56,12 +56,14 @@ import {
   useSwitching,
 } from "./orgs.ts";
 import {
+  inOrg,
   orgRoleName,
   type OrgsShown,
   runs,
   type Standing,
   useStanding,
 } from "pairz/features/web-shell/contract";
+import { ORG, placePath } from "pairz/features/spaces/contract";
 import { standingName } from "./lists.ts";
 import STYLE from "./style.css.ts";
 import { say } from "./words.ts";
@@ -136,7 +138,7 @@ function Overlay(): ReactNode {
 
 /**
  * What the shell's own parts list of the person's orgs (the `orgs` slot's hook): their email,
- * and orgs in the palette. Nothing until the orgs are known, or where the server serves one.
+ * orgs in the palette, and the org they're in, by its name now. Nothing until the orgs are known, or where the server serves one.
  */
 export function useShellOrgs(call: Call): OrgsShown | undefined {
   const orgs = useOrgs();
@@ -147,6 +149,7 @@ export function useShellOrgs(call: Call): OrgsShown | undefined {
   return {
     email: value.email,
     palette: orgsPalette(value, here, standing),
+    ...(here ? { org: here } : {}),
   };
 }
 
@@ -342,12 +345,12 @@ export function OrgSwitcher(
               </span>
               {say("newOrgMore")}
             </button>
-            {here && (runs(standing) || standing?.role)
+            {here && inOrg(standing)
               ? (
                 <a
                   data-popover-item
                   className="pairz-orgs-action"
-                  href="/org"
+                  href={placePath(ORG, "settings")}
                   onClick={close}
                 >
                   <span className="pairz-orgs-icon">
@@ -705,13 +708,13 @@ export function orgsPalette(
         keywords: keywords("keysNewOrg"),
         step: newOrgStep(),
       },
-      ...(here
+      ...(here && inOrg(standing)
         ? [{
           key: "org:settings",
           label: runs(standing) ? say("orgSettings") : say("aboutOrg"),
           icon: "settings" as const,
           keywords: keywords("keysOrgSettings"),
-          href: "/org",
+          href: placePath(ORG, "settings"),
         }]
         : []),
       ...(orgs.staff

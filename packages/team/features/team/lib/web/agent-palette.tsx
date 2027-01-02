@@ -19,7 +19,8 @@ import { Avatar, go, type PaletteControl, type PaletteGroup, type PaletteItem } 
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { deleteStep, spaceStep } from "./agent-steps.tsx";
 import { agentPath, shownAs } from "./agents.ts";
-import { managed, manages, type Place, placeName, placePath } from "./places.ts";
+import { managed, manages, type Place, placeName } from "./places.ts";
+import { placePath } from "pairz/features/spaces/contract";
 import { say } from "./words.ts";
 
 /** How many agents show with nothing typed, and while searching. */

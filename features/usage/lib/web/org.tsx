@@ -1,6 +1,5 @@
 /**
- * The org's usage (kind `usage.org`, a section of the org's page, the web
- * shell's `orgSettings`), where the app serves many orgs. Whoever pays opens
+ * The org's usage (kind `usage.org`, in the org's Settings). Whoever pays opens
  * it to know how much, whether that's normal, how long until the budget or
  * the credits run out, and what's driving it; everyone else, for their own
  * use; staff, for cost and margin. So, top to bottom:

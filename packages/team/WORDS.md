@@ -366,6 +366,7 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `tiers.spaceStartsOn` | New chats here start on {tier} |
 | `tiers.spaceSwitch` | Anyone can switch a chat's tier as they write. |
 | `tiers.startsFrom` | Starts from |
+| `tiers.tab` | Models |
 | `tiers.takeAway` | Take away |
 | `tiers.takenAway` | Taken away: |
 | `tiers.teamAbout` | Every space in {org} starts with these agents. Each does a kind of work, and the tier gives it its model. |

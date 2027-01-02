@@ -25,7 +25,7 @@
  * ```
  *
  * It fills chat's `askViews` and `toolViews` resources, spaces'
- * `spaceTabs`, routines' `routinePanels` (what a routine may do on its own),
+ * `tabs`, routines' `routinePanels` (what a routine may do on its own),
  * accounts' `accountSections` (the plans) and the web shell's `palette`
  * (moving one of yours to another space, through spaces' picker, as each
  * computer's menu does; signing a plan in), and reads

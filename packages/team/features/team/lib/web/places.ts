@@ -31,7 +31,3 @@ export const managed = <P extends Place>(places: P[]): P[] =>
     Number(b.kind === "personal") - Number(a.kind === "personal") ||
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   );
-
-/** A space's page, at a tab. */
-export const placePath = (place: string, tab?: string) =>
-  `/space/${encodeURIComponent(place)}${tab ? `?tab=${encodeURIComponent(tab)}` : ""}`;
