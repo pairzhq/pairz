@@ -1044,8 +1044,6 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | Key | English |
 |---|---|
 | `spaces.aboutLabel` | About |
-| `spaces.acrossOrg` | Across the org |
-| `spaces.acrossOrgHint` | The org's other spaces: you reach them by running it, not as a member |
 | `spaces.addAgent` | Add an agent |
 | `spaces.addAgentAbout` | Agents work for whoever asks them, and reach only what that person can. |
 | `spaces.addAgentTitle` | Add an agent to {name} |
@@ -1106,6 +1104,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.goHome` | Go home |
 | `spaces.heirHint` | They become its manager there. Spaces others manage too stay as they are. |
 | `spaces.heirLabel` | Shared spaces only they manage go to |
+| `spaces.heldBack` | {tab} is for this org's owners and admins. Ask one of them if you need something changed there. |
 | `spaces.hideIn` | Hide what's in {name} |
 | `spaces.hideWhat` | Hide {name}'s {what} |
 | `spaces.id` | Id |
@@ -1145,6 +1144,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.keysPick` | personal |
 | `spaces.keysRestore` | unarchive archived |
 | `spaces.kind` | Kind |
+| `spaces.kindApp` | The app's only one |
 | `spaces.kindPeople` | People |
 | `spaces.kindPersonal` | Personal: yours alone |
 | `spaces.kindTeam` | Team |
@@ -1188,19 +1188,34 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.newSpaceNote` | A shared space, to work in with others: you'll manage it, and invite them. |
 | `spaces.noAgent` | No agent |
 | `spaces.noAgents` | No agent works here yet: chats here have no one to answer them. |
+| `spaces.noSpaceNamed` | No space here matches “{search}”. |
+| `spaces.noSpaces` | No shared spaces yet |
+| `spaces.noSpacesAbout` | A space is where people and agents work on something together. |
 | `spaces.nothingHere` | Nothing here yet |
-| `spaces.nothingHereAbout` | This app adds nothing to a space's page. |
+| `spaces.nothingHereAbout` | This app adds nothing to this page. |
 | `spaces.nothingSent` | Nothing was sent: it named someone who doesn't answer here. |
+| `spaces.notIn` | You're not in it |
+| `spaces.notInHint` | You reach it by running the org, not as a member |
 | `spaces.notInSpace` | You're not in this space |
 | `spaces.notInSpaceAbout` | It's for its members. Someone who manages it can invite you; your spaces are in the sidebar. |
 | `spaces.notNow` | Not now |
 | `spaces.notWorkingTitle` | one: {who} doesn't work in {where} / other: {who} don't work in {where} |
+| `spaces.notYourOrg` | You work here as a guest |
+| `spaces.notYourOrgAbout` | This page is for the organization's own people. The spaces you're invited to are in the sidebar. |
 | `spaces.notYourSpace` | Not your space |
 | `spaces.ok` | OK |
 | `spaces.onlyOwner` | The org's only owner: make someone else an owner first |
 | `spaces.onlyReadsTitle` | one: {who} only reads {where} / other: {who} only read {where} |
 | `spaces.openPage` | Open {name}'s page |
+| `spaces.orgAboutMember` | {name}'s spaces, and what they share. |
+| `spaces.orgAboutPersonal` | Just you, and what you make alone. |
+| `spaces.orgAboutRuns` | {name}'s spaces, its people, and how it's set up. |
+| `spaces.orgAboutStaff` | You're here as platform staff: what you do is on {name}'s record. |
+| `spaces.organization` | Organization |
+| `spaces.orgHint` | {name}: everything its spaces share |
 | `spaces.orgInvited` | one: Invited {emails} to {org}. They'll join once they accept, signed in with that email. / other: Invited {emails} to {org}. Each joins once they accept, signed in with that email. |
+| `spaces.orgJoinBySpace` | People join by being invited to a space: invite them from the space's page. |
+| `spaces.orgNameApp` | This app serves one organization, so it goes by the app's name. |
 | `spaces.orgNameLabel` | The org's name |
 | `spaces.orgNameOthers` | Its owners change its name. |
 | `spaces.orgNameOwner` | What everyone in it sees it as: in the switcher, and when they're invited. |
@@ -1208,6 +1223,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.orgPersonalAlone` | A personal org is yours alone. To work with others, make a team org (New organization, in the switcher) and invite them there. |
 | `spaces.orgRoleLine` | {role} {lets}. |
 | `spaces.orgSaved` | Saved. Everyone in it sees the new name. |
+| `spaces.overview` | Overview |
 | `spaces.panelLabel` | {name}, beside this chat |
 | `spaces.panelMissing` | This chat's space isn't one of yours. |
 | `spaces.partsOf` | {title}: its parts |
@@ -1218,6 +1234,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.personalAbout` | Yours alone, with your agents. To work with others, make a shared space. |
 | `spaces.personalAlone` | Personal is yours alone. To work with others, make a shared space and invite them there. |
 | `spaces.personalHint` | Personal: just you and your agents |
+| `spaces.personalOrg` | Personal org |
 | `spaces.removedHanded` | one: {who} is out of {org}. A space only they managed went on: {spaces}. / other: {who} is out of {org}. {count} spaces only they managed went on: {spaces}. |
 | `spaces.removedPlain` | {who} is out of {org}. |
 | `spaces.removeFromOrg` | Remove from the org… |
@@ -1245,6 +1262,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.roleViewerLets` | Reads what's here |
 | `spaces.save` | Save |
 | `spaces.saved` | Saved. |
+| `spaces.searchSpaces` | Search spaces |
+| `spaces.seeAll` | See all |
+| `spaces.seeAllOf` | See all: {title} |
 | `spaces.seesAsAdmin` | As an admin, you reach everything in {org}: every space, Personal ones included, with their conversations, agents, computers and memories. It's there so you can help, and hand work over when someone leaves. People's Personal spaces are still theirs. |
 | `spaces.seesAsOwner` | As an owner, you reach everything in {org}: every space, Personal ones included, with their conversations, agents, computers and memories. It's there so you can help, and hand work over when someone leaves. People's Personal spaces are still theirs. |
 | `spaces.seesOwners` | What owners and admins can see |
@@ -1258,10 +1278,14 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.space` | Space |
 | `spaces.spaceMembersIn` | A space whose members are in this one |
 | `spaces.spaceNameLabel` | The space's name |
+| `spaces.spacesActive` | In use |
+| `spaces.spacesArchived` | Archived |
 | `spaces.spacesDrawing` | Spaces drawing on it |
 | `spaces.spacesGroup` | Spaces |
+| `spaces.spacesPersonal` | People's Personal |
 | `spaces.spacesUnder` | {title}: spaces |
 | `spaces.staff` | Staff |
+| `spaces.staffAccess` | Staff access |
 | `spaces.staffRole` | Platform staff: you reach all of it, and what you do here is on its record, as yours. |
 | `spaces.stay` | Stay |
 | `spaces.tabIn` | {name} · {tab} |
@@ -1269,6 +1293,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.takeBack` | Take back |
 | `spaces.takeBackTo` | Take back the invitation to {email} |
 | `spaces.takeOut` | Take {name} out |
+| `spaces.teamOrg` | Team org |
 | `spaces.theirEmail` | Their email |
 | `spaces.theirPersonal` | {name}'s Personal |
 | `spaces.theirRole` | Their role |
@@ -1276,8 +1301,10 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.turnDown` | Turn down |
 | `spaces.view` | View {name} |
 | `spaces.waitingAdd` | one: Your message is waiting: add it to {where}, as an editor, and it goes as it is. / other: Your message is waiting: add them to {where}, as editors, and it goes as it is. |
+| `spaces.waitingCount` | one: {count} waiting to join / other: {count} waiting to join |
 | `spaces.waitingReads` | one: Your message is waiting: as an editor, it answers here too, and it goes as it is. / other: Your message is waiting: as editors, they answer here too, and it goes as it is. |
 | `spaces.waitingToJoin` | Waiting to join |
+| `spaces.whichSpaces` | Which spaces |
 | `spaces.whoToAdd` | Who to add |
 | `spaces.workBoth` | {people} and {agents} work here. |
 | `spaces.workPeopleOnly` | one: {count} person works here; no agent does yet. / other: {count} people work here; no agent does yet. |
@@ -1535,6 +1562,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `usage.staffCostMargin` | Cost and margin: staff only |
 | `usage.staffOnly` | Staff only |
 | `usage.stillToCome` | Still to come |
+| `usage.tab` | Usage |
 | `usage.theRest` | The rest |
 | `usage.thisMonth` | This month |
 | `usage.time` | Time |

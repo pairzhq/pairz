@@ -1,14 +1,15 @@
 import { say } from "../../lib/web/words.ts";
 
-// The API tab, on each space's page (with spaces' front end).
+// Usage, in the org's Settings: everyone's for those who pay, their own for the rest.
 export default {
-  api: {
+  usage: {
     get title() {
       return say("tab");
     },
-    view: "api.keys",
-    icon: "terminal",
+    view: "usage.org",
+    icon: "chart",
     under: "settings",
     order: 50,
+    for: "org",
   },
 };

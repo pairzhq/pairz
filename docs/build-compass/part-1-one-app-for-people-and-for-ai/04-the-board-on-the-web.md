@@ -36,7 +36,7 @@ line of CSS.
 Read node_modules/pairz/AGENTS.md ("A business app's web front end", whole),
 a-business-apps-screens.md ("The rules every screen keeps", "Files and names", "A form in a
 dialog", "A View inside a View"), the-web-toolkit.md ("Theming without CSS", "Laying out a
-screen", "Confirming an action", "A record in a dialog") and the spaces-web page (`spaceTabs`).
+screen", "Confirming an action", "A record in a dialog") and the spaces-web page (`tabs`).
 Show a space's boards on a Board tab: a `panel:board` View, a `dialog:card` RecordDialog, the
 columns in a component of `lib/web/`, a Move menu that calls `card.move`, a delete that asks
 first. The tab and Compass's theme go in `resources/web/`. Toolkit pieces and the theme only, no
@@ -239,13 +239,15 @@ return (
 
 ### The tab, and the look
 
-The Board tab is a `spaceTabs` entry, a resource the spaces feature reads to place tabs on a space's
+The Board tab is a `tabs` entry, a resource the spaces feature reads to place tabs on a space's
 page. Only the browser reads it, so it's in the board feature's `resources/web/` folder:
-`features/board/resources/web/spaceTabs.ts`.
+`features/board/resources/web/tabs.ts`.
 
 ```ts
 /** The board's tab on every space's page (spaces' front end): the space's boards, `panel:board`. */
-export default { board: { title: "Board", view: "panel:board", icon: "check-circle", order: 20 } };
+export default {
+  board: { title: "Board", view: "panel:board", icon: "check-circle", order: 20, for: "space" },
+};
 ```
 
 The compiler sends what's in `views/web/` and `resources/web/` to the browser, in the feature's
@@ -319,7 +321,7 @@ It also presses "Make a board" and Delete, and checks that the record names Ana 
 - **A refused field reaches its field.** A save the schema refuses names the field, and the form
   shows it there.
 - **The theme is the look.** No stylesheet: the Board tab sits on the space's page beside Chats and
-  Settings, in Compass's colours, because spaces reads `spaceTabs`, not the board's code.
+  Settings, in Compass's colours, because spaces reads `tabs`, not the board's code.
 
 ## Review it
 
@@ -337,7 +339,7 @@ It also presses "Make a board" and Delete, and checks that the record names Ana 
    `toast`, never `window.confirm`.
 6. **The dialog saves `change.update`, not the whole record** (a-business-apps-screens.md: "Common
    mistakes"), and closes after the save answered. Names match the reference and the `.d.ts`, not
-   memory: `RecordDialog`, `useConfirm`, `Menu`, `spaceTabs`.
+   memory: `RecordDialog`, `useConfirm`, `Menu`, `tabs`.
 
 ## Check it works
 

@@ -3,9 +3,6 @@ import type { Words } from "../words.ts";
 
 export const spaces: Words = {
   "spaces.aboutLabel": "Sobre",
-  "spaces.acrossOrg": "Em toda a organização",
-  "spaces.acrossOrgHint":
-    "Os outros espaços da organização: você tem acesso a eles por administrá-la, não como membro",
   "spaces.addAgent": "Adicionar um agente",
   "spaces.addAgentAbout":
     "Os agentes trabalham para quem pede e acessam só o que essa pessoa pode acessar.",
@@ -183,7 +180,7 @@ export const spaces: Words = {
   "spaces.noAgent": "Nenhum agente",
   "spaces.noAgents": "Nenhum agente trabalha aqui ainda: as conversas daqui não têm quem responda.",
   "spaces.nothingHere": "Nada por aqui ainda",
-  "spaces.nothingHereAbout": "Este app não acrescenta nada à página de um espaço.",
+  "spaces.nothingHereAbout": "Este app não acrescenta nada a esta página.",
   "spaces.nothingSent": "Nada foi enviado: a mensagem chamou alguém que não responde aqui.",
   "spaces.notInSpace": "Você não está neste espaço",
   "spaces.notInSpaceAbout":
@@ -314,4 +311,40 @@ export const spaces: Words = {
   "spaces.youNamed": "Você ({name})",
   "spaces.youreHere": "Você está aqui",
   "spaces.yourRole": "Seu papel",
+  "spaces.orgHint": "{name}: tudo o que os espaços compartilham",
+  "spaces.organization": "Organização",
+  "spaces.notYourOrg": "Você trabalha aqui como convidado",
+  "spaces.notYourOrgAbout":
+    "Esta página é para quem faz parte da organização. Os espaços para os quais você foi convidado estão na barra lateral.",
+  "spaces.personalOrg": "Organização pessoal",
+  "spaces.teamOrg": "Organização de equipe",
+  "spaces.staffAccess": "Acesso da equipe da plataforma",
+  "spaces.orgAboutStaff":
+    "Você está aqui como equipe da plataforma: o que você fizer fica registrado no histórico de {name}.",
+  "spaces.orgAboutPersonal": "Só você, e o que você faz por conta própria.",
+  "spaces.orgAboutRuns": "Os espaços de {name}, as pessoas e como tudo está configurado.",
+  "spaces.orgAboutMember": "Os espaços de {name} e o que eles compartilham.",
+  "spaces.heldBack":
+    "{tab} é para os donos e administradores desta organização. Peça a um deles se precisar mudar algo ali.",
+  "spaces.overview": "Visão geral",
+  "spaces.whichSpaces": "Quais espaços",
+  "spaces.spacesActive": "Em uso",
+  "spaces.spacesPersonal": "Pessoais de cada um",
+  "spaces.spacesArchived": "Arquivados",
+  "spaces.searchSpaces": "Buscar espaços",
+  "spaces.noSpaceNamed": "Nenhum espaço aqui corresponde a “{search}”.",
+  "spaces.noSpaces": "Nenhum espaço compartilhado ainda",
+  "spaces.noSpacesAbout": "Um espaço é onde pessoas e agentes trabalham juntos em alguma coisa.",
+  "spaces.notIn": "Você não está nele",
+  "spaces.notInHint": "Você tem acesso a ele por comandar a organização, não como membro",
+  "spaces.waitingCount": {
+    one: "{count} esperando para entrar",
+    other: "{count} esperando para entrar",
+  },
+  "spaces.seeAll": "Ver tudo",
+  "spaces.seeAllOf": "Ver tudo: {title}",
+  "spaces.orgNameApp": "Este app atende uma só organização, então ela tem o nome do app.",
+  "spaces.kindApp": "A única do app",
+  "spaces.orgJoinBySpace":
+    "As pessoas entram ao serem convidadas para um espaço: convide-as na página dele.",
 };

@@ -6,7 +6,7 @@
  * removes it. They're documents, so every change is an event and reads are
  * cached.
  */
-import { defineCollection } from "../../../runtime/mod.ts";
+import { defineCollection, people } from "../../../runtime/mod.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
 interface MemberFields {
@@ -25,8 +25,40 @@ interface MemberFields {
   [field: string]: unknown;
 }
 
+/** How many people and agents a space has, as `counts` answers. */
+export type Counted = { space: string; people: number; agents: number };
+
 export default defineCollection<MemberFields>({
   indexes: [["member"], ["space"]],
+  queries: {
+    /** How many people and agents each space has, of those whose members the asker reads. */
+    counts: {
+      description: "How many people and agents each space the asker reads the members of has",
+      allow: people,
+      run: async (members): Promise<Counted[]> => {
+        // `person:` and `agent:m`: a member's key starts with its kind.
+        const rows = await members.aggregate<
+          { _id: { space: string; kind: string }; count: number }
+        >([
+          { $match: { on: { $exists: false } } },
+          {
+            $group: {
+              _id: { space: "$space", kind: { $substr: ["$member", 0, 7] } },
+              count: { $count: {} },
+            },
+          },
+        ]);
+        const counted = new Map<string, Counted>();
+        for (const { _id: { space, kind }, count } of rows) {
+          const of = counted.get(space) ?? { space, people: 0, agents: 0 };
+          if (kind === "person:") of.people += count;
+          else if (kind.startsWith("agent:")) of.agents += count;
+          counted.set(space, of);
+        }
+        return [...counted.values()];
+      },
+    },
+  },
 });
 
 export type Member = MemberFields & { _id: string };

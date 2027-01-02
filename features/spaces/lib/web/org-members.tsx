@@ -1,13 +1,13 @@
 /**
- * The org's people (kind `org.members`, a section of the org's page, the web
- * shell's `orgSettings`), where the app serves many orgs: who's in it, with
+ * The org's people (the Members tab, `members`, of the org's page): who's in it, with
  * their role, name, email and face (`org.people`), you first. Its owners and
  * admins invite people by email with a role (`org.invite`), see the
  * invitations waiting and take one back (`org.invites`, `org.uninvite`),
  * change roles (`org.role`: only owners make or unmake owners, and the last
  * owner stays one) and take someone out (`org.remove`), choosing who gets
  * the spaces only they managed. Members see who's in it. It follows the
- * org's memberships as they change: someone joining shows at once.
+ * org's memberships as they change: someone joining shows at once. In an app
+ * that serves one org, people join by being invited to a space.
  */
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
@@ -27,7 +27,13 @@ import {
   Skeleton,
   Time,
 } from "../../../../hosts/web/mod.ts";
-import { ORG_ROLES, orgRoleName, runs, type Standing } from "../../../web-shell/contract.ts";
+import {
+  ORG_ROLES,
+  type OrgHere,
+  orgRoleName,
+  runs,
+  type Standing,
+} from "../../../web-shell/contract.ts";
 import type { Member, Reached } from "../../contract.ts";
 import { nameOf } from "../names.ts";
 import { ORG } from "../reach.ts";
@@ -42,14 +48,12 @@ type Person = { person: string; role: string; name?: string; email?: string; pic
 /** An invitation to the org, as `org.invites` answers. */
 type Invite = { id: string; email: string; role: string; at: string };
 
-type Org = { id: string; name: string; kind: string };
-
 export const orgMembersView = (_item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
   const style = <style href="spaces-web" precedence="pairz">{STYLE}</style>;
   // The org's memberships, as the rules let the person read them: what's followed.
   const members = ctx.db.collection<Member>("member").find({ space: ORG }).value;
   const spaces = ctx.db.collection("space").query<Reached[]>("reached", {}).value;
-  const org = ctx.hints.org as Org | undefined;
+  const org = ctx.hints.org as OrgHere | undefined;
   const standing = {
     role: (ctx.hints.role as string | null | undefined) ?? null,
     staff: ctx.hints.staff === true,
@@ -81,7 +85,7 @@ export const orgMembersView = (_item: { _id?: string }, ctx: ViewContext<ReactNo
 
 function People(
   { org, standing, signature, spaces, me, call }: {
-    org: Org;
+    org: OrgHere;
     standing: Standing;
     signature: string;
     spaces: Reached[];
@@ -91,6 +95,8 @@ function People(
 ): ReactNode {
   const manage = runs(standing);
   const personal = org.kind === "personal";
+  // People are invited to an org by email where the app serves many.
+  const invited = manage && org.kind === "team";
   const [people, setPeople] = useState<Person[]>();
   const [invites, setInvites] = useState<Invite[]>();
   const [error, setError] = useState<string>();
@@ -103,7 +109,7 @@ function People(
       (found) => current && (setPeople(found.people), setError(undefined)),
       (e) => current && setError(message(e)),
     );
-    if (manage && !personal) {
+    if (invited) {
       call<{ invites: Invite[] }>("org.invites", {}).then(
         (found) => current && setInvites(found.invites),
         () => current && setInvites([]),
@@ -139,7 +145,10 @@ function People(
           </Notice>
         )
         : null}
-      {manage && !personal
+      {manage && org.kind === "app"
+        ? <Notice tone="neutral" icon="invite">{say("orgJoinBySpace")}</Notice>
+        : null}
+      {invited
         ? (
           <section className="space-section" aria-labelledby="org-invite">
             <h3 id="org-invite" className="space-section-title">{say("invitePeople")}</h3>
@@ -315,7 +324,7 @@ function Row(
 
 /** Inviting people by email, with a role: admins, members or guests (owners are made, later). */
 function OrgInviteForm(
-  { org, call, sent }: { org: Org; call: Call; sent(): void },
+  { org, call, sent }: { org: OrgHere; call: Call; sent(): void },
 ): ReactNode {
   const [typed, setTyped] = useState("");
   const [role, setRole] = useState("member");
@@ -460,7 +469,7 @@ function InviteRow({ invite: i, call, gone }: { invite: Invite; call: Call; gone
  */
 function RemoveDialog(
   { org, person, people, me, call, close, removed }: {
-    org: Org;
+    org: OrgHere;
     person?: Person;
     people: Person[];
     me?: string;

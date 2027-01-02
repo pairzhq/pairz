@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import viewBoard from "./views/web/board.tsx";
 import viewWorkflowCards from "./views/web/workflow.cards.ts";
@@ -19,7 +19,7 @@ export * from "./contract.ts";
 /**
  * Workflows' web front end, for the browser:
  *
- * - **A space's Workflows tab** (spaces' `spaceTabs`): its workflows; with one,
+ * - **A space's Workflows tab** (spaces' `tabs`): its workflows; with one,
  *   its board; with none, what a workflow is for and one made in a click.
  *   Beside a chat (the side panel), the same, compact: columns stacked.
  * - **A workflow's page** (`/workflow/<id>`, kind `workflow`; `?card=` opens a card; an
@@ -49,7 +49,7 @@ export const workflowsWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "toolViews": resourceToolViews,
   },
   views: {

@@ -294,14 +294,21 @@ through resource kinds (no list of tabs or sections anywhere):
   as a tooltip. A section with no `rail` waits for the sidebar to unfold. On a phone the sidebar
   stays a drawer.
 - **A space's page** (`/space/<id>`, spaces' `space` View) is its header (its name, renamed in place
-  by managers; Personal or shared; its people; invite; a new chat there) and its tabs: `spaceTabs`
-  (`{ title, view, icon?, order?, under?, group?, own?, menu? }`), each a View given `{ _id }` and
-  hints `{ in, mode: "page" }`. A few tabs, by what's used most: Chats, an app's own (Workflows,
-  Documents), Computer, Routines, Settings. The rest are sections `under` one of them, in its menu:
-  Settings (General, then Members, Memories, Skills, Channels such as WhatsApp, and the API) in a
-  menu beside, which a phone shows as a list to tap into; Computer (Computers, Environment, Apps) as
-  tabs above. The address says which (`?tab=`; a section's key opens its tab there). Items open full
-  screen.
+  by managers; Personal or shared; its people; invite; a new chat there) and its tabs: `tabs`
+  (`{ title, view, icon?, order?, for?, roles?, when?, under?, group?, own?, menu?, was? }`), each a
+  View given `{ _id }` and hints `{ in, mode: "page" }`. A few tabs, by what's used most: Chats, an
+  app's own (Workflows, Documents), Routines, Plugins, Computers, Apps, Memories, Members, Settings.
+  The rest are sections `under` one of them, in its menu: Settings (General, Channels such as
+  WhatsApp, and the API) in a menu beside, which a phone shows as a list to tap into; Plugins
+  (Skills, Integrations) and Computers (Environments) as tabs above. The address says which
+  (`?tab=`; a section's key opens its tab there). Items open full screen.
+- **The org's page** (`/org`, spaces' `org` View) is the same page, of the whole org: its Views get
+  `{ _id: "*" }`, hints `in: "*"`, and the person's standing (`{ org, role, staff }`). A tab is for
+  both, or only one of them (`for`), and on the org's page only for the roles it names (`roles`) and
+  where the org has it (`when`). Overview comes first: the spaces, those an owner or admin reaches
+  without being in them marked, and what front ends show at a glance (`overview`). What's set for
+  the org is in its Settings: About, Models, Billing, Usage, Partner. In an app of one org, the org
+  is the app. Guests have no page for it, and no row in the sidebar, where it's the first place.
 - **The side panel** belongs to the web shell (`panel: { view, on, title }`): beside a page whose
   kind it's `on` (a chat), the panel's View shows for the space you're in (`{ _id }`, hints
   `{ in, mode: "panel" }`). Spaces' fills it with the space's tabs, compact (the same Views), so a

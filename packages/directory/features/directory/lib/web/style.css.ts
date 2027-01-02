@@ -105,16 +105,6 @@ export default `
 .pairz-staff-line { position: fixed; z-index: 80; inset: 0 0 auto; height: 3px; background: var(--warning);
   pointer-events: none; }
 
-/* The org's page */
-.pairz-org-held { margin-bottom: 12px; }
-.pairz-org-tabs { position: sticky; top: 0; z-index: 4; display: flex; width: 100%; margin-top: -2px;
-  background: var(--background); }
-.pairz-org-tabs .pairz-tab { padding: 0 10px; }
-.pairz-org-section { padding-top: 22px; }
-.pairz-org-loading { display: grid; gap: 14px; margin-top: 8px; }
-.pairz-org-missing { display: grid; place-items: center; padding: 32px; }
-.pairz-org-page .pairz-page-badges .pairz-badge { gap: 4px; }
-
 /* Staff's console: dense, calm */
 .console-tabs { display: flex; margin-bottom: 18px; }
 .console-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
@@ -210,6 +200,5 @@ export default `
 @media (max-width: 760px) {
   .console-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .console-search { max-width: none; }
-  .pairz-org-tabs { position: static; }
 }
 `;

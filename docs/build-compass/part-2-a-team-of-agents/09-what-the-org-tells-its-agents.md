@@ -221,9 +221,9 @@ return (
 
 The brief has a page of its own, `/brief`: under Pairz's shell, `/<name>` shows the View
 `web.<name>`, so `views/web/web.brief.tsx` is a `Page` that shows `panel:brief`. Production Compass
-puts the brief on the org's page instead, but that page comes with `@pairz/directory`, for apps that
-serve many orgs. Chapter 18 adds it, moves the brief there, as the page's Instructions section, and
-deletes `/brief`. Until then, the brief's page is `/brief`.
+puts the brief in the org's Settings instead, on the org's page (`/org`). Chapter 18, where there
+are many orgs, moves it there, as Instructions, and deletes `/brief`. Until then, the brief's page
+is `/brief`.
 
 `views/web/panel/team.tsx` is the welcome's first step, "Meet your team": the four, each with what
 to ask them for.

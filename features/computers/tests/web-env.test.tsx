@@ -101,9 +101,10 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
   assertStringIncludes(empty, "agents see only their names");
 
   // A section of the space's Computers (its title in the app's words).
-  assertEquals({ ...(computersWeb.resources?.spaceTabs?.env as object) }, {
+  assertEquals({ ...(computersWeb.resources?.tabs?.env as object) }, {
     title: "Environments",
     view: "env.space",
+    for: "space",
     icon: "lock",
     under: "computer",
     order: 66,

@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import viewRoutineForm from "./views/web/routine.form.ts";
 import viewRoutineNew from "./views/web/routine.new.ts";
@@ -17,7 +17,7 @@ export * from "./contract.ts";
 
 /**
  * Routines' web front end, for the browser: a space's Routines tab
- * (spaces' `spaceTabs`: each routine who it asks, when it runs next and
+ * (spaces' `tabs`: each routine who it asks, when it runs next and
  * how its last run went; "Run now", pausing and resuming from its row; a new
  * one with a friendly schedule picker, or what starts it, from scratch or an
  * example), a
@@ -36,7 +36,7 @@ export const routinesWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "toolViews": resourceToolViews,
   },
   views: {

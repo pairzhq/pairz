@@ -22,7 +22,7 @@ const runtime = await createRuntime({
 ```
 
 ```ts
-// In the browser: the org page's Billing, and the note above where you type.
+// In the browser: Billing, in the org's Settings, and the note above where you type.
 import { creditsWeb } from "@pairz/billing/web";
 ```
 

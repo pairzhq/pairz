@@ -1,5 +1,5 @@
 /**
- * What the console's tabs have in common, and the org page's Partner section:
+ * What the console's tabs have in common, and Partner in the org's Settings:
  * asking the directory for what one lists (`useAsked`), doing something and
  * saying why it failed (`useAct`), a list with its wait, its retry and its
  * empty state (`ConsoleList`), and a small form in a dialog (`FormDialog`).

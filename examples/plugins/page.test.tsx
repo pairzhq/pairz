@@ -13,7 +13,7 @@ import { test } from "../../testing/mod.ts";
 import type { Imported, Install, Listed, Shown, Started } from "../../packages/plugins/contract.ts";
 import { pluginsWeb } from "../../packages/plugins/web.tsx";
 
-const view = pluginsWeb.views!["plugins.space"]!;
+const view = pluginsWeb.views!["plugins.place"]!;
 
 const listed: Listed = {
   plugin: "reviews",
@@ -116,7 +116,7 @@ function served(now: { shown: Shown; stays?: boolean }, org = false) {
       hints: { in: "s1", ...(at.item ? { item: at.item } : {}) },
       db: { collection: () => ({ find: () => ({ value: records }) }) },
     } as unknown as ViewContext<ReactNode>;
-    const drawing = org ? pluginsWeb.views!["plugins.org"]!({}, ctx) : view({ _id: "s1" }, ctx);
+    const drawing = view({ _id: org ? "*" : "s1" }, ctx);
     return <ItemsOf value={items}>{drawing as ReactNode}</ItemsOf>;
   };
   return { calls, at, drawn };

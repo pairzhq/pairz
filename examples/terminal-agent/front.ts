@@ -42,7 +42,7 @@ export const front: Features = [
   webShell,
   chatWeb,
   spacesWeb,
-  // Where it serves many orgs (orgs.ts): the switcher, the org's page, staff's console.
+  // Where it serves many orgs (orgs.ts): the switcher, staff's console.
   directoryWeb,
   teamWeb,
   memoryWeb,

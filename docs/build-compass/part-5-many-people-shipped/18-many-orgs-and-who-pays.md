@@ -187,17 +187,19 @@ Chapter 14's Serper price is now read: a search is priced at the same margin as 
 
 ### The brief, on the org's page
 
-The org now has a page of its own, `/org`, from `directoryWeb`. The brief moves there, as production
-has it: an Instructions section, `features/compass/resources/web/orgSettings.ts`.
+The org has a page of its own, `/org`, from `spacesWeb`. The brief moves there, as production has
+it: Instructions, in the org's Settings, `features/compass/resources/web/tabs.ts`.
 
 ```ts
-/** On the org's page (the directory's): what it tells its agents, as Instructions. */
+/** In the org's Settings: what it tells its agents, as Instructions. */
 export default {
   brief: {
     title: "Instructions",
     view: "panel:brief",
     icon: "note",
-    order: 23,
+    under: "settings",
+    order: 20,
+    for: "org",
     roles: ["owner", "admin", "member"],
   },
 };
@@ -207,9 +209,9 @@ Everyone in the org reads it there, and its owners and admins change it; the Act
 may. Chapter 9's `/brief` page, `views/web/web.brief.tsx`, is deleted, with its entry in the user
 menu.
 
-`front.ts` adds `directoryWeb` (the org switcher, the org's page, staff's console) after
-`chatChannels`, and `usageWeb` and `creditsWeb` after `accountsWeb`. An org's public roadmap now
-answers at `/o/<org>/mcp/roadmap`.
+`front.ts` adds `directoryWeb` (the org switcher, staff's console) after `chatChannels`, and
+`usageWeb` and `creditsWeb` after `accountsWeb`. An org's public roadmap now answers at
+`/o/<org>/mcp/roadmap`.
 
 ### The tests
 
@@ -258,7 +260,7 @@ assert.match(refused.replies[0]?.text ?? "", /^This org is out of credits\./);
    lists `signIns`; no org runtime does, so none serves a `/signin` of its own.
 4. **Money settings are data, in one place:** `BILLING` and `MARGIN`.
 5. **Names match the reference and the `.d.ts`, not memory:** `runtimes`, `directoryMember`,
-   `org.create { name, kind, by }`, `usage.activity`, `orgSettings`.
+   `org.create { name, kind, by }`, `usage.activity`, `tabs`.
 
 ## Check it works
 
@@ -281,14 +283,14 @@ in an org it made for her:
 ```text
 after sign-in: http://127.0.0.1:8914/ | A | Personal | Just you | Search | SPACES | Personal | … | ana | Signed in
 buttons: [… "APersonalYour own","New organization…", …]
-/org?tab=brief: … | Personal | Personal org | Owner | Your own organization: just you, and what you make alone. | About | Members | Agents | Instructions | Billing | Usage | About your org | What you do, who for, how you like to work, the language to answer in. | Save
+/org?tab=brief: … | Personal org | Owner | Just you, and what you make alone. | Overview | Members | Settings | About | Instructions | Models | Billing | Usage | About your org | What you do, who for, how you like to work, the language to answer in. | Save
 /org?tab=billing: … | Balance | $5.00 | $1 of credits pays for $1 of usage, at the listed prices. | Made up of | Trial credits
 ```
 
-The org switcher shows her personal org and "New organization…". The org's page has the brief as
-Instructions, beside About, Members, Agents, Billing and Usage, and Billing shows $5.00 of trial
-credits. With the offline model, usage is recorded but unpriced: the model has no catalog price.
-With a key, each call is priced at the catalog's rate plus the margin.
+The org switcher shows her personal org and "New organization…". The org's Settings have the brief
+as Instructions, beside About, Models, Billing and Usage, and Billing shows $5.00 of trial credits.
+With the offline model, usage is recorded but unpriced: the model has no catalog price. With a key,
+each call is priced at the catalog's rate plus the margin.
 
 ## What this unlocks
 

@@ -1,6 +1,6 @@
 /**
  * The directory's web front end, for apps that serve many orgs behind one
- * address: it fills the web shell's `orgs` slot, and draws the org's pages.
+ * address: it fills the web shell's `orgs` slot, and draws staff's console.
  * Add it beside the web shell's, in the browser; without it, the shell has no
  * org switcher.
  *
@@ -13,12 +13,11 @@
  *   short transition while the page goes into another and the word once it's
  *   there, and, while in an org as platform staff, a line along the top.
  * - **The shell's menu and palette** (`useShellOrgs`, the slot's hook): the
- *   person's email, the org's page and (for staff) every org, and orgs to
- *   switch to, invitations and a new org in the palette.
- * - **The org's page** (`org`, at `/org`): its name, your standing, and the
- *   sections front ends add (the shell's `orgSettings` resource: spaces'
- *   About and Members, usage's Usage), each for the roles it names. An
- *   org that's a partner has a section of the directory's own (`partner.org`).
+ *   person's email and the org they're in, by its name; in the palette, the
+ *   org's settings, for staff every org, orgs to switch to, invitations and a
+ *   new org.
+ * - **Partner** (`partner.org`), in the Settings of an org that's a partner.
+ *   The org's page itself (`/org`) is spaces', as a space's is.
  * - **Staff's console** (`console`, at `/console`): every org, to enter,
  *   rename, suspend, move, export or delete, gift codes of credits,
  *   partners with their links, paying them, and the plugin versions approved

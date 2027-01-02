@@ -12,8 +12,8 @@ export function wordsDoc(): string {
   return [
     "# @pairz/directory's words",
     "",
-    "Every word the directory's web front end shows (the org switcher, the org's page, staff's",
-    "console), by key, with its English. An app changes any of them with a `words` resource (see",
+    "Every word the directory's web front end shows (the org switcher, staff's console, Partner in an",
+    "org's Settings), by key, with its English. An app changes any of them with a `words` resource (see",
     'Pairz\'s README, "Words"). They keep the keys they had in the web shell (`shell.<key>`), beside',
     "the shell's own (Pairz's hosts/web/WORDS.md). `{name}` is a blank; a phrase in braces",
     "`{one, other}` has plural forms, chosen by the `{count}` blank.",

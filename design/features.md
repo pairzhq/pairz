@@ -63,9 +63,9 @@ a hosted computer's VM runs (`computer pool`). Its code is `startPool`, in compu
 
 ## The directory, decoupled
 
-The shell (`frame.tsx`, the org page `org.tsx`, the console), spaces' sidebar and About page, and
-credits' composer note imported the directory's browser half (`useOrgs`, `asStaff`, `refreshOrgs`,
-`orgName`, `GiftCode`). Now the core knows no directory:
+The shell (`frame.tsx`, the org's page, the console), spaces' sidebar and About page, and credits'
+composer note imported the directory's browser half (`useOrgs`, `asStaff`, `refreshOrgs`, `orgName`,
+`GiftCode`). Now the core knows no directory:
 
 - **The web shell's `orgs` slot,** a resource (its shape, `OrgsSlot`, in the shell's contract):
   - `switcher`, a View at the top of the sidebar beside the app's mark (in place of its whole logo),
@@ -75,12 +75,13 @@ credits' composer note imported the directory's browser half (`useOrgs`, `asStaf
   - `overlay`, a View drawn once beside every page, outside the sidebar (a drawer on a phone):
     making an org, going into one, and the line along the top while in one as staff;
   - `use`, a React hook the frame calls on every draw: what the shell's own parts list (the person's
-    email under their name, entries in their menu, groups in the palette), or nothing while it
-    doesn't know or there's one org, and the top of the sidebar is the app's logo as before.
-- **`@pairz/directory/web`'s `directoryWeb` fills it,** and draws the org's page (`org`, at `/org`,
-  its sections still the shell's `orgSettings` resource) and staff's console (`console`). Its words
-  keep the keys they had in the shell (`shell.<key>`), so an app's translations hold. Without
-  `directoryWeb`, there's no org switcher, no org page and no console.
+    email under their name, groups in the palette, the org they're in), or nothing while it doesn't
+    know or there's one org, and the top of the sidebar is the app's logo as before.
+- **`@pairz/directory/web`'s `directoryWeb` fills it,** and draws staff's console (`console`). Its
+  words keep the keys they had in the shell (`shell.<key>`), so an app's translations hold. Without
+  `directoryWeb`, there's no org switcher and no console.
+- **The org's page is spaces'** (`org`, at `/org`; see [views.md](views.md)): the same page as a
+  space's. `use` tells it the org's name as it is now; where there's one org, it's the app's.
 - **The person's standing in the org is spaces'** (`org.me`: their role, whether they're staff, and,
   where there are many, which org), read once per page through the shell's contract (`useStanding`).
   Spaces' sidebar reads its guests and staff from it; credits' note, which org it's in. Renaming the
@@ -167,7 +168,7 @@ Only imports change, and an app with many orgs adds the directory's front end to
 | `pairz/plugins/work/web`: `boardsWeb`, `documentsWeb`             | `@pairz/work/web`                                                 |
 | `pairz/plugins/access`: `directory`, `Operations`, `OrgInfo`…     | `@pairz/directory`                                                |
 | `pairz/plugins/access/web`: `useOrgs`, `enterOrg`, `refreshOrgs`… | `@pairz/directory/web`                                            |
-| (the shell's own org switcher, org page and console)              | `directoryWeb`, from `@pairz/directory/web`, on the page          |
+| (the shell's own org switcher and console)                        | `directoryWeb`, from `@pairz/directory/web`, on the page          |
 | `pairz/plugins/billing`: `credits`, `stripe`, `stripeWebhook`     | `@pairz/billing` (`usage` stays in Pairz, `pairz/features/usage`) |
 | `pairz/plugins/billing/web`: `creditsWeb`                         | `@pairz/billing/web`                                              |
 | `pairz/plugins/agents`: `team`, `tiers`                           | `@pairz/team`                                                     |

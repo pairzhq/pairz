@@ -1,7 +1,7 @@
 /**
  * Workflows' web front end, for the browser:
  *
- * - **A space's Workflows tab** (spaces' `spaceTabs`): its workflows; with one,
+ * - **A space's Workflows tab** (spaces' `tabs`): its workflows; with one,
  *   its board; with none, what a workflow is for and one made in a click.
  *   Beside a chat (the side panel), the same, compact: columns stacked.
  * - **A workflow's page** (`/workflow/<id>`, kind `workflow`; `?card=` opens a card; an

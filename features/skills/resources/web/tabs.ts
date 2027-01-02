@@ -7,6 +7,7 @@ export default {
       return say("tab");
     },
     view: "skills",
+    for: "space",
     icon: "sparkles",
     under: "plugins",
     order: 61,

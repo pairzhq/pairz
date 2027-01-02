@@ -8,8 +8,18 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setWords } from "pairz/web";
 import { englishLeft, pseudoWords } from "pairz/testing/words";
+import type { ViewContext } from "pairz";
 import { test } from "pairz/testing";
-import type { Imported, ImportLeftWhy, Listed, Offer, Shown, Update } from "../contract.ts";
+import type {
+  Imported,
+  ImportLeftWhy,
+  Install,
+  Listed,
+  Offer,
+  Shown,
+  Update,
+} from "../contract.ts";
+import { pluginsWeb } from "../web.tsx";
 import { chargeSaid, counted, formulaSaid } from "../features/plugins/lib/web/said.ts";
 import { PluginList, PluginScreen } from "../features/plugins/lib/web/plugins.tsx";
 import { Asked } from "../features/plugins/lib/web/changing.tsx";
@@ -525,7 +535,31 @@ test("the whole org's: what a space turns on, who changes the rest, and where it
       "On in Kitchen and Shop",
       ">Remove<",
       'href="/?to=rex"',
-      'href="/org?tab=integrations&amp;item=srv"',
+      'href="/org?tab=tools&amp;item=srv"',
     ]
   ) assertStringIncludes(org, words);
+});
+
+test("at a glance on the org's Overview: what the whole org has, the latest first; nothing with none", () => {
+  const glance = pluginsWeb.views!["plugins.glance"]!;
+  const drawn = (records: Partial<Install>[]) => {
+    const asked: unknown[] = [];
+    const ctx = {
+      db: {
+        collection: () => ({
+          find: (...given: unknown[]) => {
+            asked.push(given);
+            return { status: "ready", value: records };
+          },
+        }),
+      },
+    } as unknown as ViewContext<ReactNode>;
+    return { markup: html(glance({ _id: "*" }, ctx) as ReactNode), asked };
+  };
+  const at = "2026-11-01T00:00:00.000Z";
+  const { markup, asked } = drawn([{ _id: "r1", plugin: "reviews", title: "Reviews", at }]);
+  assertEquals(asked, [[{ space: "*", state: "installed" }, { sort: { at: -1 } }]]);
+  assertStringIncludes(markup, 'href="/org?tab=plugins&amp;item=reviews"');
+  assertStringIncludes(markup, "Reviews");
+  assertEquals(drawn([]).markup, "");
 });

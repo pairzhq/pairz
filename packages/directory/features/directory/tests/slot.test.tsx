@@ -1,7 +1,7 @@
 /**
  * The directory fills the web shell's `orgs` slot: `directoryWeb` names its switcher, its rail's,
- * its overlay and its hook; once the browser's orgs are known, the hook gives the person's email
- * and orgs in the palette; the switcher shows the org they're in, on the rail as its face, named
+ * its overlay and its hook; once the browser's orgs are known, the hook gives the person's email,
+ * orgs in the palette and the org they're in; the switcher shows the org they're in, on the rail as its face, named
  * beside it, with invitations counted; and the overlay the line along the top while in it as staff.
  */
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "@std/assert";
@@ -45,6 +45,7 @@ function Shown(): ReactNode {
       {JSON.stringify({
         email: shown?.email,
         palette: shown?.palette?.map((g) => g.title),
+        org: shown?.org,
       })}
     </pre>
   );
@@ -60,7 +61,7 @@ test("directoryWeb fills the orgs slot: its switcher, its rail's, its overlay, i
   ]);
   assert(directoryWeb.views?.[slot.switcher] && directoryWeb.views?.[slot.overlay!]);
   assert(directoryWeb.views?.[slot.rail!]);
-  assert(directoryWeb.views?.org && directoryWeb.views?.console);
+  assert(directoryWeb.views?.console);
 });
 
 test("the orgs known: the hook lists them, the switcher shows where you are", async () => {
@@ -70,6 +71,7 @@ test("the orgs known: the hook lists them, the switcher shows where you are", as
   );
   assertEquals(said.email, "ana@example.com");
   assert(said.palette.length > 0);
+  assertEquals(said.org, { id: "o-1", name: "Acme", kind: "team" });
   const switcher = renderToStaticMarkup(<>{switcherView(null, ctx)}</>);
   assertStringIncludes(switcher, "Acme");
   assertFalse(renderToStaticMarkup(<>{overlayView()}</>).includes(`class="pairz-staff-line"`));

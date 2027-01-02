@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "pairz";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceToolViews from "./resources/web/toolViews.ts";
 import viewDocumentHistory from "./views/web/document.history.tsx";
 import viewDocumentPalette from "./views/web/document.palette.tsx";
@@ -18,7 +18,7 @@ export * from "./contract.ts";
 
 /**
  * Documents' web front end, for the browser: a space's Documents tab
- * (spaces' `spaceTabs`: its documents, a new one in a click, and, beside a
+ * (spaces' `tabs`: its documents, a new one in a click, and, beside a
  * chat, the same compact, a document opening there to read), a document's
  * page (`/document/<id>`: the title in place, a Markdown editor with
  * Write / Preview / Split, ⌘S saving each version, a draft kept in the
@@ -37,7 +37,7 @@ export const documentsWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
     "toolViews": resourceToolViews,
   },
   views: {

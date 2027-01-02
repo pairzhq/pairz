@@ -7,8 +7,8 @@ import resourceConversation from "./resources/web/conversation.ts";
 import resourcePalette from "./resources/web/palette.ts";
 import resourceSidebar from "./resources/web/sidebar.ts";
 import resourceSpaceSidebar from "./resources/web/spaceSidebar.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
 import resourceSuggestions from "./resources/web/suggestions.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import resourceThreads from "./resources/web/threads.ts";
 import viewChannels from "./views/web/channels.ts";
 import viewChatAsks from "./views/web/chat.asks.ts";
@@ -42,7 +42,7 @@ export * from "./contract.ts";
  * type, and at the top of the sidebar, starting one. With spaces' front end,
  * a space's chats: its Chats tab (`chats`, searchable; the archived ones
  * apart at its end, folded, `chats.archived`) and, under it in the sidebar,
- * its latest (`chats.recent`), through spaces' `spaceTabs` and
+ * its latest (`chats.recent`), through spaces' `tabs` and
  * `spaceSidebar` resources (named here; chat imports nothing of spaces').
  * A chat's header, a list's row and the palette rename, move, archive and
  * restore it (`chat.archive`); archived, its page says so, with Restore.
@@ -117,8 +117,8 @@ export const chatWeb: Feature = defineFeature({
     "palette": resourcePalette,
     "sidebar": resourceSidebar,
     "spaceSidebar": resourceSpaceSidebar,
-    "spaceTabs": resourceSpaceTabs,
     "suggestions": resourceSuggestions,
+    "tabs": resourceTabs,
     "threads": resourceThreads,
   },
   views: {

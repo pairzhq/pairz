@@ -1,12 +1,12 @@
 /**
- * The words of the directory's front end, in English: the org switcher, going between orgs, the
- * org's page and staff's console keep the keys they had in the web shell (`shell.<key>`), so an
+ * The words of the directory's front end, in English: the org switcher, going between orgs and
+ * staff's console keep the keys they had in the web shell (`shell.<key>`), so an
  * app's own words for them still hold; what an org is called where it shows is `directory.<key>`.
  */
 import { defineWords, type Phrase } from "pairz/web/words";
 
 const shell = {
-  // Going home, and staff in an org (org.tsx, switcher.tsx)
+  // Going home, and staff in an org (console.tsx, switcher.tsx)
   goHome: "Go home",
   staffLine: "You're in this org as platform staff: what you do is on its record.",
 
@@ -18,26 +18,9 @@ const shell = {
   // Standing (lists.ts)
   staff: "Staff",
 
-  // The org's page (org.tsx)
+  // In place of the org's name, until it's known
   organization: "Organization",
-  oneOrg: "One organization here",
-  oneOrgAbout: "This app serves a single organization, so there's nothing to set here.",
-  notInOrg: "You're not in an organization",
-  chooseOrg: "Choose one from the switcher at the top of the sidebar.",
-  personalOrg: "Personal org",
-  teamOrg: "Team org",
   staffAccess: "Staff access",
-  orgAboutStaff: "You're here as platform staff: what you do is on {name}'s record.",
-  orgAboutPersonal: "Your own organization: just you, and what you make alone.",
-  orgAboutRuns: "Who's in {name}, what it uses, and what it's called.",
-  orgAboutGuest: "What {name} is. As a guest, you work in the spaces you're invited to.",
-  orgAboutMember: "What {name} is, and who's in it.",
-  orgSection: "{name}: {section}",
-  heldBack:
-    "{section} is for this org's owners and admins. Ask one of them if you need something changed there.",
-  orgSettingsOf: "{name}'s settings",
-  nothingToSet: "Nothing to set here",
-  nothingToSetAbout: "This app adds no sections to an organization's page.",
 
   // Orgs: the switcher, the new-org dialog, going between orgs, the palette (switcher.tsx)
   justYou: "Just you",

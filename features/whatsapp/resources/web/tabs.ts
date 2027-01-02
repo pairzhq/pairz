@@ -6,6 +6,7 @@ export default {
       return say("tab");
     },
     view: "whatsapp.space",
+    for: "space",
     icon: "chat-round",
     under: "settings",
     get group() {

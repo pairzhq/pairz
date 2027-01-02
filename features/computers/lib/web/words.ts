@@ -13,7 +13,7 @@
 import { defineWords } from "../../../../hosts/web/words.ts";
 
 export const say = defineWords("computers", {
-  // A space's Computers, and their environment (resources/web/spaceTabs.ts)
+  // A space's Computers, and their environment (resources/web/tabs.ts)
   computersTab: "Computers",
   environmentsTab: "Environments",
   // What's on a computer, as tabs (`terminal` is below, with Your computers)

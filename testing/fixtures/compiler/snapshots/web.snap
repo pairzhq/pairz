@@ -1,13 +1,13 @@
 import { defineFeature } from "pairz";
 import feature from "../../../../features/orders/feature.web.ts";
-import resourceSpaceTabs from "../../../../features/orders/resources/web/spaceTabs.ts";
+import resourceTabs from "../../../../features/orders/resources/web/tabs.ts";
 import viewScreenOrders from "../../../../features/orders/views/web/screen/orders.tsx";
 
 export default defineFeature({
   name: "orders-web",
   ...feature,
   resources: {
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
   },
   views: {
     "screen:orders": viewScreenOrders,

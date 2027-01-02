@@ -4,7 +4,7 @@
  * for the person reading (`mcp.here`, by one rule) and opening its own
  * screen in place (the web shell's items: `?item=`):
  *
- * - a space's Plugins → Integrations (spaces' `spaceTabs`, `under: "plugins"`):
+ * - a space's Plugins → Integrations (spaces' `tabs`, `under: "plugins"`):
  *   the space's, the org's and the person's own; its managers install there,
  *   choosing how each is used (each person signs in, one account for the
  *   space, or no sign-in), and set up one that needs a client of its own;
@@ -12,7 +12,7 @@
  *   `/settings/connected-tools`): the person's own accounts, wherever they
  *   work, connecting one by its address (a sign-in on the app's page, or an
  *   API key), and what's installed for everyone;
- * - Manage organization → Integrations (the web shell's `orgSettings`): what's
+ * - The org's Plugins → Integrations (the same tab, on the org's page): what's
  *   installed for everyone, and, for its owners and admins, whether spaces
  *   install their own and what waits for their yes.
  *

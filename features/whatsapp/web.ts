@@ -4,7 +4,7 @@
 import { defineFeature, type Feature } from "../../runtime/mod.ts";
 import feature from "./feature.web.ts";
 import resourcePalette from "./resources/web/palette.ts";
-import resourceSpaceTabs from "./resources/web/spaceTabs.ts";
+import resourceTabs from "./resources/web/tabs.ts";
 import viewWhatsappPalette from "./views/web/whatsapp.palette.ts";
 import viewWhatsappSpace from "./views/web/whatsapp.space.tsx";
 
@@ -12,7 +12,7 @@ export * from "./contract.ts";
 
 /**
  * WhatsApp's web front end, for the browser: a space's WhatsApp tab
- * (spaces' `spaceTabs`): its number (connecting one, by those who manage
+ * (spaces' `tabs`): its number (connecting one, by those who manage
  * the space; its webhook; replacing its token; disconnecting it), and your
  * phone: linking it with a code you send from WhatsApp, and where your
  * messages go; and, in the command palette, getting there from a space.
@@ -27,7 +27,7 @@ export const whatsappWeb: Feature = defineFeature({
   ...feature,
   resources: {
     "palette": resourcePalette,
-    "spaceTabs": resourceSpaceTabs,
+    "tabs": resourceTabs,
   },
   views: {
     "whatsapp.palette": viewWhatsappPalette,

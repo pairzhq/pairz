@@ -1,6 +1,6 @@
 /**
- * The directory's web front end (`@pairz/directory/web`): the org switcher,
- * the org's page and staff's console, and its browser half (`useOrgs`,
+ * The directory's web front end (`@pairz/directory/web`): the org switcher
+ * and staff's console, and its browser half (`useOrgs`,
  * `enterOrg`, `refreshOrgs`…). See features/directory/feature.web.ts.
  */
 export {

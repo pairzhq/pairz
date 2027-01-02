@@ -1,6 +1,6 @@
 /**
  * The developer API's web front end, for the browser: a space's API tab
- * (spaces' `spaceTabs`), where a person makes keys for their code there,
+ * (spaces' `tabs`), where a person makes keys for their code there,
  * picking what each may use from presets (the `apiPresets` resource) or one
  * by one, sees its secret once, follows when each was last used, reads each
  * one's reference and revokes it; with what to paste in a terminal to try

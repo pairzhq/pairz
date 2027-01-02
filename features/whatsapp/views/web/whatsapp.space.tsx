@@ -1,6 +1,6 @@
 /**
  * A space's WhatsApp (kind `whatsapp.space`: its WhatsApp tab, item
- * `{ _id }`, the space; spaces' `spaceTabs`): the number connected to it,
+ * `{ _id }`, the space; spaces' `tabs`): the number connected to it,
  * what Meta knows it as and whether its answers can go out; whether it's
  * open to customers (see line.tsx); then your phone (linking it, or,
  * linked, where your messages go). Those who manage the space connect a
