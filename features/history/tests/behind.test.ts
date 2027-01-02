@@ -259,3 +259,26 @@ test("a step whose tools ran long gets its line, though the tail is past its tim
     await runtime.close();
   }
 });
+
+test("messages of one moment, more than one read takes, keep their order", async () => {
+  const { runtime, say, thread, whole } = await start(memoryStore(), 1);
+  try {
+    await say("hello");
+    const at = new Date().toISOString();
+    await runtime.call("chat.import", {
+      thread: thread(),
+      messages: Array.from({ length: 450 }, (_, k) => ({
+        id: `old-${k}`,
+        from: "ana",
+        to: ["agent"],
+        text: `${k}: ${"lorem ipsum ".repeat(10)}`,
+        at,
+      })),
+    });
+    await runtime.idle();
+    for (let n = 0; n < 3; n++) assertEquals(await say(`task ${n}`), "ok");
+    await whole();
+  } finally {
+    await runtime.close();
+  }
+});
