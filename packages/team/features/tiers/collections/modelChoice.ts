@@ -25,6 +25,7 @@
  *   order, it runs (what a test of it tries).
  */
 import { defineCollection, forbidden, people, type ReadContext } from "pairz";
+import { spaceAt } from "pairz/features/spaces/contract";
 import { harnessesShown } from "../lib/plans.ts";
 import { agentAt, shownAt } from "../lib/shown.ts";
 
@@ -50,14 +51,22 @@ interface ModelChoiceFields {
 
 export type ModelChoice = ModelChoiceFields & { _id: string };
 
-/** Only someone who reaches the space or the conversation reads what it chose: the rules say. */
-async function reached(ctx: ReadContext, where: { space?: string; thread?: string }) {
-  if (where.space && !await ctx.db.collection("space").findOne({ _id: where.space })) {
+/**
+ * Where the asker is: a space and a conversation they reach, as the rules say, or it's refused.
+ * What all spaces see is in no space: there, the org's tier applies.
+ */
+async function askedAt(
+  ctx: ReadContext,
+  given: { space?: string; thread?: string },
+): Promise<{ space?: string; thread?: string }> {
+  const space = spaceAt(given.space), { thread } = given;
+  if (space && !await ctx.db.collection("space").findOne({ _id: space })) {
     throw forbidden("You can't read that space.");
   }
-  if (where.thread && !await ctx.db.collection("thread").findOne({ _id: where.thread })) {
+  if (thread && !await ctx.db.collection("thread").findOne({ _id: thread })) {
     throw forbidden("You can't read that conversation.");
   }
+  return { ...(space ? { space } : {}), ...(thread ? { thread } : {}) };
 }
 
 export default defineCollection<ModelChoiceFields>({
@@ -66,27 +75,15 @@ export default defineCollection<ModelChoiceFields>({
       description: "The org's tiers, what each level chose, and what applies where the asker is",
       allow: people,
       // Its params untyped: a type would give the query an `input` it has never had.
-      run: async (_, given, ctx) => {
-        const params = given as { space?: string; thread?: string };
-        const where = {
-          ...(params.space ? { space: params.space } : {}),
-          ...(params.thread ? { thread: params.thread } : {}),
-        };
-        await reached(ctx, where);
-        return await shownAt(ctx, where);
-      },
+      run: async (_, given, ctx) =>
+        await shownAt(ctx, await askedAt(ctx, given as { space?: string; thread?: string })),
     },
     agent: {
       description: "One agent where the asker is: its kind, the tier in force and its chain",
       allow: people,
       run: async (_, given, ctx) => {
         const params = given as { agent: string; space?: string; thread?: string };
-        const where = {
-          ...(params.space ? { space: params.space } : {}),
-          ...(params.thread ? { thread: params.thread } : {}),
-        };
-        await reached(ctx, where);
-        return await agentAt(ctx, params.agent, where);
+        return await agentAt(ctx, params.agent, await askedAt(ctx, params));
       },
     },
     harnesses: {

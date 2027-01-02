@@ -374,6 +374,11 @@ test("the org's tiers: customized, made, taken away and put back", async () => {
     // Taken away: where it was chosen, what's above applies; put back, it's there again.
     await rt.call("tiers.choose", { space: launch, tier: "expert" }, { actor: ana });
     await rt.call("tiers.remove", { tier: "expert" }, { actor: ana });
+    // Where all spaces see a channel, the org's: it's in no space.
+    assertEquals(
+      await rt.query<Shown>("modelChoice.offered", { space: "*" }, { actor: ana }),
+      shown,
+    );
     shown = await rt.query<Shown>("modelChoice.offered", { space: launch }, { actor: ana });
     assertEquals(shown.tiers.map((t) => t.name), ["everyday", "balanced"]);
     assertEquals(shown.removed, [{ name: "expert", title: "Expert" }]);
