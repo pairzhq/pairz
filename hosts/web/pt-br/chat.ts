@@ -4,9 +4,6 @@ import type { Words } from "../words.ts";
 export const chat: Words = {
   "chat.aConversation": "uma conversa",
   "chat.addMessage": "Escreva uma mensagem, ou só envie",
-  "chat.addNamedNoteAll":
-    "Todos na organização veem, menos os convidados, e os agentes da organização trabalham nela.",
-  "chat.addNamedTitleAll": "Uma nova conversa para todos os espaços",
   "chat.agentsHere": "Agentes aqui",
   "chat.agentsIn": "Agentes em {space}",
   "chat.addNamed": "Adicionar uma conversa",
@@ -29,7 +26,7 @@ export const chat: Words = {
   "chat.filesNoMatch": "Nenhum arquivo corresponde.",
   "chat.filesNone": "Nenhum arquivo ainda",
   "chat.filesNoneAbout":
-    "Os arquivos enviados nas conversas deste espaço aparecem aqui, cada um com a mensagem em que veio.",
+    "Os arquivos enviados nas conversas aparecem aqui, cada um com a mensagem em que veio.",
   "chat.filesSearch": "Buscar arquivos",
   "chat.filesSent": "{who} em {where}",
   "chat.filesSentBy": "Enviado por",
@@ -121,6 +118,7 @@ export const chat: Words = {
   "chat.alsoSendTo": "Enviar também em {name}",
   "chat.alsoSendToThread": "Enviar também em “{name}”",
   "chat.repliedInThread": "Respondeu numa conversa",
+  "chat.writesToAll": "Todos na organização veem o que você escrever aqui",
   "chat.writesTo": "{who}: todos ali veem o que você escrever aqui",
   "chat.writingReply": "escrevendo…",
   "chat.askerFor": "{agent} (para {name})",

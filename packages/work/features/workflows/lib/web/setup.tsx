@@ -22,7 +22,7 @@ import {
   Spinner,
 } from "pairz/web";
 import { only, type Place, sees } from "pairz/features/spaces/contract";
-import { SeenBy } from "pairz/features/spaces/web";
+import { SeenBy, useAlone } from "pairz/features/spaces/web";
 import { type Column, type NamedSpace, type Stage, STAGES, type Workflow } from "../../contract.ts";
 import { type ColumnItem, NewColumn, RemoveColumn } from "./column.tsx";
 import { FieldsSetup } from "./fields-editor.tsx";
@@ -59,12 +59,13 @@ export function SetupView(
   const [adding, setAdding] = useState(false);
   const { columns } = workflow;
   const shared = !only(workflow.in);
+  const alone = useAlone(workflow.in);
   return (
     <div className="board-setup">
       {can ? null : <Notice tone="neutral">{say(shared ? "setupOthers" : "setupRead")}</Notice>}
       <section aria-labelledby="setup-columns">
         <h2 id="setup-columns">{say("setupColumns")}</h2>
-        <p>{say("setupColumnsAbout")}</p>
+        <p>{say("setupColumnsAbout")} {shared ? say("setupColumnsShared") : ""}</p>
         <ol className="board-setup-columns">
           {columns.map((column, i) => (
             <ColumnSetup
@@ -96,20 +97,22 @@ export function SetupView(
           call={call}
         />
       </section>
-      <section aria-labelledby="setup-seen">
-        <h2 id="setup-seen">{say("setupSeen")}</h2>
-        <p>{say("setupSeenAbout")}</p>
-        <div className="board-setup-seen">
-          <SeenBy
-            ctx={ctx}
-            on="workflow"
-            id={workflow._id}
-            name={workflow.name}
-            value={workflow.in}
-            told={told}
-          />
-        </div>
-      </section>
+      {alone ? null : (
+        <section aria-labelledby="setup-seen">
+          <h2 id="setup-seen">{say("setupSeen")}</h2>
+          <p>{say("setupSeenAbout")}</p>
+          <div className="board-setup-seen">
+            <SeenBy
+              ctx={ctx}
+              on="workflow"
+              id={workflow._id}
+              name={workflow.name}
+              value={workflow.in}
+              told={told}
+            />
+          </div>
+        </section>
+      )}
       {shared ? <Watchers {...{ workflow, places: told ?? places, can, update }} /> : null}
       {can
         ? (

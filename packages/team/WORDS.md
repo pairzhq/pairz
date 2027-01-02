@@ -83,6 +83,7 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.instructions` | Instructions |
 | `team.instructionsEmptyHint` | Say its name and what it should do, and it can write them for you. |
 | `team.instructionsHint` | What it's told every time it works: who it is, what it does, and how it answers. |
+| `team.isReady` | {name} is ready |
 | `team.justYou` | Just you |
 | `team.keepsHandle` | It keeps its name in chats, @{handle}, whatever it's shown as. |
 | `team.keyNote` | Encrypted, and never shown again. All of this org's agents use it for {provider}, and {provider} charges your account. |
@@ -148,7 +149,6 @@ Generated: `deno run -A packages/team/tests/words.ts`.
 | `team.notYourSpace` | This space isn't one of yours. |
 | `team.oneOfApps` | One of the app's agents |
 | `team.openPage` | Open its page |
-| `team.orgJoins` | It works in every space in the org, and every new one. |
 | `team.orgKey` | This org's key {hint} |
 | `team.orgsAgents` | The org's agents |
 | `team.otherEmoji` | Other |

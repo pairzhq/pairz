@@ -15,10 +15,6 @@ import { say } from "./words.ts";
 /** A routine's page, where the person is; `edit`, open to change it. */
 export { routinePath } from "../routines.ts";
 
-/** A chat, where its space is. */
-export const threadPath = (thread: string, space?: string) =>
-  `/thread/${encodeURIComponent(thread)}${space ? `?in=${encodeURIComponent(space)}` : ""}`;
-
 /** The Routines tab of a space, or of the org (`"*"`). */
 export const routinesTab = (place: string) => placePath(place, "routines");
 

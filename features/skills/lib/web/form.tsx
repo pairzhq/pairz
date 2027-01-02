@@ -9,6 +9,7 @@
  * pressed; Save sends only what changed.
  */
 import { type DragEvent, type ReactNode, useId, useRef, useState } from "react";
+import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
   Button,
   bytes,
@@ -20,6 +21,8 @@ import {
   Textarea,
   useAct,
 } from "../../../../hosts/web/mod.ts";
+import { ORG, type Seen } from "../../../spaces/contract.ts";
+import { SeenPick } from "../../../spaces/contract.web.ts";
 import { LIMITS, nameOf, problems } from "../check.ts";
 import {
   changes,
@@ -82,14 +85,14 @@ const typing = (value: string) =>
     .replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+/, "").slice(0, LIMITS.name);
 
 export function SkillForm(
-  { space, skill, was, call, done, cancel, compact }: {
-    /** Where a new one is made: a space, or `*`, all of them. */
+  { space, skill, was, ctx, done, cancel, compact }: {
+    /** Where a new one is made: a space, or `*`, the org, where who sees it is said too. */
     space?: string;
     /** The skill being changed; none when it's new. */
     skill?: string;
     /** What it was (or starts as). */
     was: Draft;
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     /** Saved: its id. */
     done(skill: string): void;
     cancel?(): void;
@@ -98,6 +101,7 @@ export function SkillForm(
   },
 ): ReactNode {
   const id = useId();
+  const call: Call = ctx.call;
   const [draft, setDraft] = useState(was);
   const [tried, setTried] = useState(false);
   const { busy, error, act } = useAct();
@@ -116,6 +120,8 @@ export function SkillForm(
     tried || (field === "name" && draft.name) ? wrong[field] : undefined;
   const changed = skill ? changes(was, draft) : {};
   const fresh = !skill;
+  const org = fresh && space === ORG;
+  const [seen, setSeen] = useState<Seen | undefined>(org || !space ? undefined : [space]);
 
   /** What picked files bring: a SKILL.md's fields, and the rest as files. */
   const bring = (files: Picked[]) => {
@@ -162,13 +168,13 @@ export function SkillForm(
 
   const save = async () => {
     setTried(true);
-    if (busy || Object.keys(wrong).length) return;
+    if (busy || Object.keys(wrong).length || (fresh && !seen)) return;
     if (skill && !Object.keys(changed).length) return done(skill);
     await act(async () => {
       const made = skill
         ? await call<{ skill: string }>("skill.update", { skill, ...changed })
         : await call<{ skill: string }>("skill.create", {
-          in: space,
+          in: seen,
           name: draft.name.trim(),
           description: draft.description.trim(),
           instructions: draft.instructions,
@@ -326,6 +332,8 @@ export function SkillForm(
             "Agents see only this and its name until a task fits: say what it does, and when to use it."}
         </p>
       </div>
+
+      {org ? <SeenPick ctx={ctx} on="skill" value={seen} onChange={setSeen} /> : null}
 
       <div className="skill-field skill-instructions">
         <div className="skill-label-row">

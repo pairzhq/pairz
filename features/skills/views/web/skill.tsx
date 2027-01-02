@@ -226,7 +226,7 @@ function SkillPage(
               skill={skill}
               instructions={instructions}
               files={files}
-              call={call}
+              ctx={ctx}
               done={stop}
             />
           </Card>
@@ -336,11 +336,11 @@ function SkillPage(
 
 /** Changing it, in place: the form with what it says now, its files read first (`files`). */
 function EditSkill(
-  { skill, instructions, files, call, done }: {
+  { skill, instructions, files, ctx, done }: {
     skill: Shown;
     instructions: string;
     files?: { path: string; text: string }[];
-    call: Call;
+    ctx: ViewContext<ReactNode>;
     done(): void;
   },
 ): ReactNode {
@@ -349,7 +349,7 @@ function EditSkill(
     <SkillForm
       skill={skill._id}
       was={{ name: skill.name, description: skill.description, instructions, files }}
-      call={call}
+      ctx={ctx}
       done={done}
       cancel={done}
     />

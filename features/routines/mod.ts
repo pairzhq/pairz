@@ -105,8 +105,19 @@ export const routines: Feature = defineFeature({
             "maxLength": 120
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "name": {
             "type": "string",
@@ -430,8 +441,19 @@ export const routines: Feature = defineFeature({
             "type": "boolean"
           },
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           }
         },
         "required": [

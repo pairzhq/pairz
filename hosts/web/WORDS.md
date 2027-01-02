@@ -61,11 +61,9 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.addMessage` | Add a message, or just send it |
 | `chat.addNamed` | Add a chat |
 | `chat.addNamedNote` | Everyone in {space} sees it, and its agents work there. |
-| `chat.addNamedNoteAll` | Everyone in the org sees it, but its guests, and the org's agents work there. |
 | `chat.addNamedNotePersonal` | Only you see it. |
 | `chat.addNamedPlaceholder` | Name it: what it's for |
 | `chat.addNamedTitle` | A new chat in {space} |
-| `chat.addNamedTitleAll` | A new chat for all spaces |
 | `chat.addNamedTo` | Add “{title}” |
 | `chat.agentsHere` | Agents here |
 | `chat.agentsIn` | Agents in {space} |
@@ -147,7 +145,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.filesIn` | Conversation |
 | `chat.filesNoMatch` | No files match. |
 | `chat.filesNone` | No files yet |
-| `chat.filesNoneAbout` | Files sent in this space's conversations show up here, each with the message it came with. |
+| `chat.filesNoneAbout` | Files sent in conversations show up here, each with the message it came with. |
 | `chat.filesSearch` | Search files |
 | `chat.filesSent` | {who} in {where} |
 | `chat.filesSentBy` | Sent by |
@@ -405,6 +403,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `chat.wouldPost` | What {agent} would post |
 | `chat.wouldSend` | What {agent} would send |
 | `chat.writesTo` | {who}: everyone there sees what you write here |
+| `chat.writesToAll` | Everyone in the org sees what you write here |
 | `chat.writing` | writing |
 | `chat.writingLabel` | {name}, writing |
 | `chat.writingReply` | writing… |
@@ -489,7 +488,70 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.done` | Done |
 | `computers.dropTitle` | Drop to upload |
 | `computers.dropTo` | To {folder} on {computer} |
-| `computers.environmentsTab` | Environments |
+| `computers.envAbout` | Jobs and shells on {space}'s computers start with those given to computers, the agents' too; its published apps get them all. |
+| `computers.envAboutOrg` | Jobs and shells on a space's computers, the agents' too, and its published apps start with what that space has. Personal spaces have only their own. |
+| `computers.envAdd` | Add a variable |
+| `computers.envAddIt` | Add it |
+| `computers.envApps` | Apps only |
+| `computers.envAppsOnly` | Only published apps get it |
+| `computers.envBoth` | Computers and apps |
+| `computers.envChange` | Change {name} |
+| `computers.envCopy` | Copy {name}'s value |
+| `computers.envCount` | one: One variable. / other: {count} variables. |
+| `computers.envCountSecret` | {count} variables, {secrets} secret. |
+| `computers.envCountSecrets` | one: One variable, secret. / other: {count} variables, all secret. |
+| `computers.envEmpty` | empty |
+| `computers.envExposed` | Any process on {whose} computers can read it |
+| `computers.envFor` | For {whose} computers and apps. |
+| `computers.envGive` | Give it to {whose} computers |
+| `computers.envGiveAbout` | Jobs and shells started there get it, the agents' too. Published apps always do, and start again with each change. |
+| `computers.envGiven` | Jobs and shells on {whose} computers get it, and their apps |
+| `computers.envKept` | Sealed: leave this empty to keep it, or type a new one. |
+| `computers.envKeptEnding` | Sealed, ending {end}: leave this empty to keep it, or type a new one. |
+| `computers.envKeptValue` | •••••••• (kept as it is) |
+| `computers.envLimit` | Only published apps are given it. They run on {whose} computers, so a command there that goes looking for it can still find it. |
+| `computers.envList` | {space}'s variables |
+| `computers.envListOrg` | Every space's variables |
+| `computers.envName` | Name |
+| `computers.envNameDigit` | A name can't start with a digit. |
+| `computers.envNameKept` | Its name stays as it is: to rename it, add it again under the new one. |
+| `computers.envNameless` | It needs a name. |
+| `computers.envNameOnly` | Capital letters, digits and _ only. |
+| `computers.envNameRead` | As programs read it: {name} |
+| `computers.envNew` | New variable |
+| `computers.envNone` | No variables yet |
+| `computers.envNoneAbout` | Give this space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names. |
+| `computers.envNoneAboutOrg` | Give every space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names. |
+| `computers.envOpen` | Anyone in the space can see it. |
+| `computers.envOpenSpaces` | Anyone in the spaces that have it can see it. |
+| `computers.envPaste` | Paste the secret |
+| `computers.envPersonal` | your Personal space |
+| `computers.envReads` | You can see {space}'s variables, and which secrets it has; those who manage it change them. |
+| `computers.envReadsOrg` | You can see your spaces' variables, and which secrets they have; those who manage each space change its own, and the org's owners and admins, what all spaces have. |
+| `computers.envRemove` | Remove {name} |
+| `computers.envRemoveAbout` | Jobs and shells started from now on won't have it; those running keep it. Published apps that had it start again without it. |
+| `computers.envRemoveAsk` | Remove {name}? |
+| `computers.envRemoveFrom` | It goes from {whose} computers and apps. To take it off one space, change who sees it instead. |
+| `computers.envRemoveIt` | Remove |
+| `computers.envRisk` | Any process on {whose} computers can read it, an agent's command too, and could print it. Leave it off the computers if only apps need it. |
+| `computers.envSave` | Save |
+| `computers.envSealed` | A secret: sealed, never shown |
+| `computers.envSealing` | Sealed when it's saved: no one sees it again, not even you. |
+| `computers.envSecret` | Secret |
+| `computers.envSecretAbout` | Sealed, never shown again; agents see only its name. |
+| `computers.envSecretEnding` | A secret, ending {end} |
+| `computers.envSecretRead` | A secret |
+| `computers.envSeenAbout` | its value, which anything that runs in those spaces can read |
+| `computers.envTaken` | There's a {name} already: change that one. |
+| `computers.envValue` | Value |
+| `computers.envValueNeeded` | Type its value. |
+| `computers.envWhich` | Which spaces have it |
+| `computers.envWhichAbout` | Anything that runs in those spaces can read it, secret or not. |
+| `computers.envWhose` | {space}'s |
+| `computers.envWhoseAll` | every space's |
+| `computers.envWhoseTheirs` | its spaces' |
+| `computers.envWhoseThis` | this space's |
+| `computers.envYou` | you |
 | `computers.failInstall` | {cli} didn't install on {computer}. What its installer said is below. |
 | `computers.failShared` | {computer} is shared with others' agents, so plans can't run on it. |
 | `computers.failSignIn` | Signing in to {plan} didn't finish. |
@@ -652,6 +714,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `computers.uploadWaiting` | Waiting for {computer}… |
 | `computers.uploadWaking` | Waking {computer}… |
 | `computers.useCloud` | Use a cloud computer |
+| `computers.variablesTab` | Variables |
 | `computers.welcomeConnect` | Connect them |
 | `computers.welcomeLater` | You can connect them later, in Your AI. |
 | `computers.welcomeNone` | None of these |
@@ -947,7 +1010,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.formGone` | This routine was deleted. |
 | `routines.kindEvent` | When something happens |
 | `routines.newFor` | New routine in {place} |
-| `routines.newForAll` | New routine for all spaces |
+| `routines.newRoutine` | New routine |
 | `routines.offNote` | Saved paused: it runs once it's resumed. |
 | `routines.on` | On |
 | `routines.onEvent` | When: {events} |
@@ -955,8 +1018,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.onNote` | It runs from the next time that happens. |
 | `routines.or` | {one}, or {other} |
 | `routines.orgIntro` | Routines that run in every space, and those of the spaces you're in. |
-| `routines.orgNone` | One made here runs once in each space, new ones too, and its chats are there. |
-| `routines.orgWho` | The org's owners and admins make routines for all spaces; yours go in a space. |
+| `routines.orgNone` | One made here runs in the spaces you say, once in each, in a chat there. |
 | `routines.parts` | Fill in |
 | `routines.pausedFor` | Paused {when}: {why} |
 | `routines.postCard` | One chat for each |
@@ -979,6 +1041,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `routines.runRunning` | Running |
 | `routines.runs` | Runs |
 | `routines.runsGone` | a routine that's gone |
+| `routines.runsIn` | It runs once in each, in a chat there. |
 | `routines.runsRoutine` | runs another routine |
 | `routines.startedBy` | started by: {event} |
 | `routines.startedByRoutine` | started by another routine |
@@ -1130,6 +1193,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.cancel` | Cancel |
 | `spaces.copyOrgId` | Copy the org's id |
 | `spaces.copySpaceId` | Copy the space's id |
+| `spaces.create` | Create |
 | `spaces.createGroup` | Create |
 | `spaces.createNamed` | Create “{name}” |
 | `spaces.decline` | Decline |
@@ -1309,6 +1373,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.seenAllBut` | All but {spaces} |
 | `spaces.seenAllButUnseen` | All but {count} you can't see |
 | `spaces.seenAllNew` | All spaces, and new ones |
+| `spaces.seenAllOnly` | This is for all spaces, not for some. |
 | `spaces.seenAllWho` | Only the org's owners and admins say what all spaces see. |
 | `spaces.seenAlso` | They'll also see what's in it already: {what}. |
 | `spaces.seenAndGuests` | one:  and {count} guest / other:  and {count} guests |
@@ -1337,6 +1402,7 @@ Generated: `deno run -A hosts/web/tests/keys.ts`.
 | `spaces.seenOthers` | Spaces where you can't do this aren't listed. |
 | `spaces.seenPickOne` | Pick at least one space. |
 | `spaces.seenSome` | Only these spaces |
+| `spaces.seenSomeOnly` | This is for the spaces you pick, not for all of them. |
 | `spaces.seenTakeOff` | Take {space} off |
 | `spaces.seenTitle` | Who sees “{name}” |
 | `spaces.seenUnseen` | one: {count} space you're not in / other: {count} spaces you're not in |

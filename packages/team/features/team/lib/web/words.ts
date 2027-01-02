@@ -111,11 +111,11 @@ const team = {
   startFrom: "Start from",
   startBlank: "Nothing: a blank agent",
   belongsHint: "It works in {place}: those who manage it change it.",
-  orgJoins: "It works in every space in the org, and every new one.",
   createNamed: "Create {name}",
   createAgent: "Create agent",
   // Made
   worksNow: "{name} works in {place} now",
+  isReady: "{name} is ready",
   askHandle: "Ask {handle} in any chat here.",
   makeAnswer: "Make it the default responder",
   openPage: "Open its page",

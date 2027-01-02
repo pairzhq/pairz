@@ -26,25 +26,26 @@ import {
 import type { DocumentVersion, Saved } from "../../contract.ts";
 import { versionId } from "../text.ts";
 import { Counts, Diff } from "./changes.tsx";
-import { type Call, Face, said, shownAs, whoIn } from "./people.tsx";
+import { type Call, Face, saidFor, shownAs, whoIn } from "./people.tsx";
+import { say } from "./words.ts";
 
 /** How a version came to be, in a few words. */
 export function how(v: Saved): string {
   switch (v.kind) {
     case "create":
-      return "Made it";
+      return say("howMade");
     case "rename":
-      return v.renamed ? `Renamed from “${v.renamed}”` : "Renamed it";
+      return v.renamed ? say("howRenamedFrom", { title: v.renamed }) : say("howRenamed");
     case "restore":
-      return `Brought back version ${v.from}`;
+      return say("howRestored", { version: v.from! });
     case "write":
-      return "Rewrote it";
+      return say("howWrote");
     case "append":
-      return "Added to the end";
+      return say("howAppended");
     case "edit":
-      return "Edited part of it";
+      return say("howEdited");
     default:
-      return v.merged ? `Saved, merged over changes since version ${v.base}` : "Saved";
+      return v.merged ? say("howMerged", { version: v.base! }) : say("howSaved");
   }
 }
 
@@ -93,7 +94,7 @@ function History(
     return (
       <div className="doc-history-one">
         <Button variant="ghost" size="sm" icon="chevron-left" onClick={() => setOpen(undefined)}>
-          All versions
+          {say("allVersions")}
         </Button>
         <LazyView
           kind="document.version"
@@ -104,7 +105,7 @@ function History(
     );
   }
   return (
-    <ol className="doc-history-list" aria-label="Versions, newest first">
+    <ol className="doc-history-list" aria-label={say("versionsList")}>
       {versions.map((v) => {
         const who = shown(v.by);
         const helped = v.for ? shown(v.for) : undefined;
@@ -119,13 +120,12 @@ function History(
               <Face who={who} size={28} />
               <span className="doc-version-text">
                 <span className="doc-version-top">
-                  <b>Version {v.version}</b>
-                  {v.version === latest ? <Badge tone="primary">Now</Badge> : null}
-                  {v.merged ? <Badge tone="info">Merged</Badge> : null}
+                  <b>{say("version", { version: v.version })}</b>
+                  {v.version === latest ? <Badge tone="primary">{say("now")}</Badge> : null}
+                  {v.merged ? <Badge tone="info">{say("merged")}</Badge> : null}
                 </span>
                 <span className="doc-version-what">
-                  {said(who, me)}
-                  {helped ? ` for ${said(helped, me, false)}` : ""} · {how(v)}
+                  {saidFor(who, helped, me)} · {how(v)}
                 </span>
               </span>
               <span className="doc-version-end">
@@ -157,7 +157,7 @@ export const versionView = (item: { _id?: string }, ctx: ViewContext<ReactNode>)
       </div>
     );
   }
-  if (!v) return <Notice tone="neutral">This version isn't here any more.</Notice>;
+  if (!v) return <Notice tone="neutral">{say("versionGone")}</Notice>;
   return (
     <Version
       v={v}
@@ -201,17 +201,16 @@ function Version(
     }, true);
   };
   return (
-    <article className="doc-version" aria-label={`Version ${v.version}`}>
+    <article className="doc-version" aria-label={say("version", { version: v.version })}>
       <header className="doc-version-head">
         <Face who={who} size={34} />
         <div>
           <h3>
-            Version {v.version}
-            {v.version === latest ? <Badge tone="primary">Now</Badge> : null}
+            {say("version", { version: v.version })}
+            {v.version === latest ? <Badge tone="primary">{say("now")}</Badge> : null}
           </h3>
           <p>
-            {said(who, me)}
-            {helped ? ` for ${said(helped, me, false)}` : ""} · <Time at={v.at} long /> · {how(v)}
+            {saidFor(who, helped, me)} · <Time at={v.at} long /> · {how(v)}
           </p>
         </div>
         <Counts added={v.added} removed={v.removed} />
@@ -219,20 +218,24 @@ function Version(
       {v.renamed && v.renamed !== v.title
         ? (
           <p className="doc-version-renamed">
-            <Icon name="pencil" size={13} /> Title: “{v.renamed}” → <b>“{v.title}”</b>
+            <Icon name="pencil" size={13} />{" "}
+            {say.nodes("titleChanged", { from: v.renamed, to: <b>“{v.title}”</b> })}
           </p>
         )
         : null}
       <Tabs
-        label="Show"
+        label={say("show")}
         variant="line"
         value={tab}
         onChange={setTab}
         tabs={[
           ...(before
-            ? [{ value: "changes" as const, label: `Changes from version ${before.version}` }]
+            ? [{
+              value: "changes" as const,
+              label: say("changesFrom", { version: before.version }),
+            }]
             : []),
-          { value: "read" as const, label: "As it read" },
+          { value: "read" as const, label: say("asItRead") },
         ]}
       />
       {tab === "changes" && before
@@ -240,12 +243,12 @@ function Version(
         : (
           <div className="doc-version-read">
             <span className="doc-version-copy">
-              <CopyButton text={v.text} label="Copy its Markdown" />
+              <CopyButton text={v.text} label={say("copyMarkdown")} />
             </span>
             <h4 className="doc-version-title">{v.title}</h4>
             {v.text.trim()
               ? <Markdown text={v.text} className="doc-md doc-md-small" />
-              : <p className="doc-empty-preview">It was empty.</p>}
+              : <p className="doc-empty-preview">{say("wasEmpty")}</p>}
           </div>
         )}
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
@@ -257,7 +260,7 @@ function Version(
                 <Notice
                   tone="info"
                   icon="restore"
-                  title={`Bring back version ${v.version}?`}
+                  title={say("restoreAsk", { version: v.version })}
                   action={
                     <span className="doc-version-ask">
                       <Button
@@ -266,7 +269,7 @@ function Version(
                         loading={busy}
                         onClick={() => void restore()}
                       >
-                        Restore it
+                        {say("restoreIt")}
                       </Button>
                       <Button
                         size="sm"
@@ -274,19 +277,17 @@ function Version(
                         disabled={busy}
                         onClick={() => setAsking(false)}
                       >
-                        Cancel
+                        {say("cancel")}
                       </Button>
                     </span>
                   }
                 >
-                  It becomes version{" "}
-                  {latest + 1}, for everyone who sees it. Nothing is lost: every version stays in
-                  History.
+                  {say("restoreAbout", { version: latest + 1 })}
                 </Notice>
               )
               : (
                 <Button icon="restore" onClick={() => setAsking(true)}>
-                  Restore this version
+                  {say("restoreThis")}
                 </Button>
               )}
           </div>

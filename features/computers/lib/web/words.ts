@@ -15,7 +15,7 @@ import { defineWords } from "../../../../hosts/web/words.ts";
 export const say = defineWords("computers", {
   // A space's Computers, and their environment (resources/web/tabs.ts)
   computersTab: "Computers",
-  environmentsTab: "Environments",
+  variablesTab: "Variables",
   // The org's Computers and Apps: every space's
   orgNone: "No computers yet",
   orgNoneAbout:
@@ -340,4 +340,81 @@ export const say = defineWords("computers", {
   domainName: "Name",
   domainValue: "Value",
   domainCopy: "Copy the {type} record's value",
+
+  // A space's variables, or the org's (env.tsx): `{whose}` is one of the first ones here
+  envPersonal: "your Personal space",
+  envWhose: "{space}'s",
+  envWhoseAll: "every space's",
+  envWhoseTheirs: "its spaces'",
+  envWhoseThis: "this space's",
+  envCount: { one: "One variable.", other: "{count} variables." },
+  envCountSecret: "{count} variables, {secrets} secret.",
+  envCountSecrets: { one: "One variable, secret.", other: "{count} variables, all secret." },
+  envAbout:
+    "Jobs and shells on {space}'s computers start with those given to computers, the agents' too; its published apps get them all.",
+  envAboutOrg:
+    "Jobs and shells on a space's computers, the agents' too, and its published apps start with what that space has. Personal spaces have only their own.",
+  envAdd: "Add a variable",
+  envList: "{space}'s variables",
+  envListOrg: "Every space's variables",
+  envNone: "No variables yet",
+  envNoneAbout:
+    "Give this space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names.",
+  envNoneAboutOrg:
+    "Give every space's jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed when they're saved and never shown again, not even to you; agents see only their names.",
+  envReads:
+    "You can see {space}'s variables, and which secrets it has; those who manage it change them.",
+  envReadsOrg:
+    "You can see your spaces' variables, and which secrets they have; those who manage each space change its own, and the org's owners and admins, what all spaces have.",
+  envSeenAbout: "its value, which anything that runs in those spaces can read",
+  envYou: "you",
+  envSealed: "A secret: sealed, never shown",
+  envSecretRead: "A secret",
+  envSecretEnding: "A secret, ending {end}",
+  envCopy: "Copy {name}'s value",
+  envEmpty: "empty",
+  envExposed: "Any process on {whose} computers can read it",
+  envGiven: "Jobs and shells on {whose} computers get it, and their apps",
+  envAppsOnly: "Only published apps get it",
+  envBoth: "Computers and apps",
+  envApps: "Apps only",
+  envChange: "Change {name}",
+  envRemove: "Remove {name}",
+  envTaken: "There's a {name} already: change that one.",
+  envValueNeeded: "Type its value.",
+  envNew: "New variable",
+  envFor: "For {whose} computers and apps.",
+  envSave: "Save",
+  envAddIt: "Add it",
+  envName: "Name",
+  envNameKept: "Its name stays as it is: to rename it, add it again under the new one.",
+  envNameRead: "As programs read it: {name}",
+  envValue: "Value",
+  envKept: "Sealed: leave this empty to keep it, or type a new one.",
+  envKeptEnding: "Sealed, ending {end}: leave this empty to keep it, or type a new one.",
+  envSealing: "Sealed when it's saved: no one sees it again, not even you.",
+  envOpen: "Anyone in the space can see it.",
+  envOpenSpaces: "Anyone in the spaces that have it can see it.",
+  envKeptValue: "•••••••• (kept as it is)",
+  envPaste: "Paste the secret",
+  envWhich: "Which spaces have it",
+  envWhichAbout: "Anything that runs in those spaces can read it, secret or not.",
+  envSecret: "Secret",
+  envSecretAbout: "Sealed, never shown again; agents see only its name.",
+  envGive: "Give it to {whose} computers",
+  envGiveAbout:
+    "Jobs and shells started there get it, the agents' too. Published apps always do, and start again with each change.",
+  envRisk:
+    "Any process on {whose} computers can read it, an agent's command too, and could print it. Leave it off the computers if only apps need it.",
+  envLimit:
+    "Only published apps are given it. They run on {whose} computers, so a command there that goes looking for it can still find it.",
+  envRemoveAsk: "Remove {name}?",
+  envRemoveIt: "Remove",
+  envRemoveFrom:
+    "It goes from {whose} computers and apps. To take it off one space, change who sees it instead.",
+  envRemoveAbout:
+    "Jobs and shells started from now on won't have it; those running keep it. Published apps that had it start again without it.",
+  envNameless: "It needs a name.",
+  envNameDigit: "A name can't start with a digit.",
+  envNameOnly: "Capital letters, digits and _ only.",
 });

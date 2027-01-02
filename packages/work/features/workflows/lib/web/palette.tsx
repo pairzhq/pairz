@@ -12,11 +12,11 @@
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
 import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
-import { ALL, mayIn, only, placeName } from "pairz/features/spaces/contract";
+import { ALL, aroundOf, makesAt, mayIn, only, placeName } from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
 import { workflowPath, workflowsTab } from "../../contract.ts";
 import { Glyph } from "./glyphs.tsx";
-import { placeOn, placeSaid, placesOf, rightsOn, rightsTo } from "./load.ts";
+import { placeOn, placeSaid, rightsOn, rightsTo } from "./load.ts";
 import { startsAs, type Whose, whoseOn } from "./whose.tsx";
 import { say } from "./words.ts";
 
@@ -143,14 +143,15 @@ export const workflowsPaletteView = (
   const searching = !!String(ctx.hints.search ?? "").trim();
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : undefined;
   const page = (ctx.hints.page ?? {}) as { kind?: string; id?: string };
-  const places = placesOf(ctx);
+  const around = aroundOf(ctx);
   const open = page.kind === "workflow" && page.id
     ? ctx.db.collection<Workflow>("workflow").findOne({ _id: page.id }).value
     : null;
   // Every workflow the person reaches, only while searching.
   const all = searching ? ctx.db.collection<Workflow>("workflow").find({}).value : [];
   const rights = open ? rightsTo(ctx, [open.in]) : {};
-  if (!places || open === undefined || !all || !rights) return null;
+  if (!around || open === undefined || !all || !rights) return null;
+  const { places } = around;
   const groups: PaletteGroup[] = [];
   const space = open ? placeOn(open, here) : here;
   const place = places.find((p) => p._id === space);
@@ -218,7 +219,7 @@ export const workflowsPaletteView = (
       })),
     });
   }
-  if (space && place && can) {
+  if (space && makesAt(around, space)) {
     groups.push({
       title: "Create",
       order: 40,
@@ -226,9 +227,12 @@ export const workflowsPaletteView = (
         key: "workflow:new",
         label: "New workflow…",
         leading: mark,
-        description: placeSaid(place),
         keywords: ["workflow", "board", "kanban", "project"],
-        step: newWorkflowStep(space, placeSaid(place), ctx.call),
+        // In the org, who sees it is said as it's made, on its page.
+        ...(space === ALL ? { href: `${workflowsTab(ALL)}&new=1` } : {
+          description: placeSaid(place),
+          step: newWorkflowStep(space, placeSaid(place), ctx.call),
+        }),
       }],
     });
   }

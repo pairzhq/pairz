@@ -306,10 +306,9 @@ export function InstallDialog(
   },
 ): ReactNode {
   const [running, setRunning] = useState(false);
-  // All spaces, to start from, less those that have one of their own.
-  const [list, setList] = useState<Seen | undefined>(
-    shown.taken && [ALL, OUT, ...shown.taken.map((space) => `${OUT}${space}`)],
-  );
+  const [list, setList] = useState<Seen>();
+  const forAll = shown.where.includes("org");
+  const forSome = shown.where.includes("space");
   const { adds, reaches, charges, title: name } = shown;
   const parts = counted({
     agents: adds.agents.length,
@@ -340,6 +339,13 @@ export function InstallDialog(
               {...(list ? { value: list } : {})}
               onChange={setList}
               guests={say("seenGuests")}
+              {...(forAll && forSome ? {} : { which: forAll ? "all" : "some" })}
+              {
+                // Less those that have one of their own.
+                ...(shown.taken
+                  ? { start: [ALL, OUT, ...shown.taken.map((space) => `${OUT}${space}`)] }
+                  : {})
+              }
             />
           )
           : null}

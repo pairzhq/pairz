@@ -9,7 +9,8 @@
  * page. An org's owners and admins reach every space in it: the tree lists
  * those they're in, and one they aren't in while they're there; the org's
  * Overview lists them all. Its guests, who work only in the spaces they're
- * invited to, have no row for the org, and make no spaces.
+ * invited to, have no row for the org, and make no spaces. Nor has an org of
+ * one space: what all spaces see goes under that one.
  *
  * On the rail, the sidebar folded (`SpaceRail`): the same places in use, each
  * its face, a link to its page named beside it, marked the same way.
@@ -78,6 +79,8 @@ const ownOf = (joined: Member[], viewer: string, runs: boolean, here?: string) =
 type OfOrg = {
   /** The `orgs` resource, which says what the org is called now, in an app of many. */
   orgs?: unknown;
+  /** Whether it has several spaces: a place of its own, over them. */
+  several: boolean;
   /** How it asks the person's standing in the org (`org.me`). */
   call: Call;
 };
@@ -94,6 +97,7 @@ export function SpaceTree(
     names,
     create,
     orgs,
+    several,
     call,
   }: OfOrg & {
     spaces: Reached[];
@@ -114,6 +118,7 @@ export function SpaceTree(
   },
 ): ReactNode {
   const { org, runs, guest } = useRunning(joined, orgs, call);
+  const row = several ? org : undefined;
   const mine = ownOf(joined, viewer, runs, here);
   const spaces = reached.filter(mine);
   const archived = shelved.filter(mine);
@@ -126,13 +131,13 @@ export function SpaceTree(
   };
   return (
     <ul className="spaces">
-      {org
+      {row
         ? (
           <Row
             place={ORG}
-            name={orgName(org)}
-            title={say("orgHint", { name: orgName(org) })}
-            face={<OrgFace org={org} viewer={viewer} size={22} />}
+            name={orgName(row)}
+            title={say("orgHint", { name: orgName(row) })}
+            face={<OrgFace org={row} viewer={viewer} size={22} />}
             here={false}
             path={path}
             open={folds[ORG] ?? true}
@@ -161,7 +166,7 @@ export function SpaceTree(
           open={folds[s._id] ?? s._id === here}
           fold={(open) => fold(s._id, open)}
           under={under}
-          all={guest}
+          all={guest || (!several && s.kind !== "personal")}
         />
       ))}
       {guest ? null : (
@@ -273,7 +278,7 @@ function Row(
     open: boolean;
     fold(open: boolean): void;
     under: SpaceSidebar[];
-    /** What all spaces see goes under it too: they have no row for the org (its guests). */
+    /** What all spaces see goes under it too: there's no row for the org (its guests; one space). */
     all?: boolean;
   },
 ): ReactNode {
@@ -332,7 +337,7 @@ function Row(
  * tinted, and its page raised. Archived spaces wait in the tree.
  */
 export function SpaceRail(
-  { spaces, joined = [], here, path, viewer, orgs, call }: OfOrg & {
+  { spaces, joined = [], here, path, viewer, orgs, several, call }: OfOrg & {
     /** Those in use, in the sidebar's order. */
     spaces: Reached[];
     joined?: Member[];
@@ -345,7 +350,7 @@ export function SpaceRail(
   const mine = ownOf(joined, viewer, runs, here);
   return (
     <ul className="spaces-rail" aria-label={say("spacesGroup")}>
-      {org
+      {org && several
         ? (
           <li>
             <RailItem

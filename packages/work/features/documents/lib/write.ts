@@ -9,7 +9,7 @@
  */
 import { type Context, failure, onBehalf, type ReadContext, type TransactionScope } from "pairz";
 import {
-  listOf,
+  listFor,
   mustCoverChange,
   mustMake,
   placeOf,
@@ -172,12 +172,13 @@ export async function commit(
 }
 
 /**
- * Makes a document at `place` (a space, `"*"`, or a channel several spaces see: as they do), as
+ * Makes a document at `place` (a space, `"*"`, or a channel several spaces see: as they do; or
+ * whom its maker says, as a list), as
  * its first version. `before`, in the same transaction, may say why not instead.
  */
 export async function create(
   ctx: Context,
-  place: string,
+  place: string | string[],
   title: string,
   text: string,
   author: Author,
@@ -185,13 +186,15 @@ export async function create(
 ): Promise<Written | string> {
   checked(title, text);
   // Who sees a channel is its own to say, whoever makes this in it.
-  const seen: Seen = await listOf(place, ctx.as());
+  const seen: Seen = await listFor(ctx, place);
   await mustMake(ctx, seen, title);
   const id = crypto.randomUUID();
   const at = new Date().toISOString();
   const { added } = changes("", text);
   const made = { title, text, version: 1 };
-  return await ctx.transaction(async (tx) => {
+  // As the app, now it's known to be theirs to make: its first version says who sees it by the
+  // document, which nobody reads yet.
+  return await ctx.as().transaction(async (tx) => {
     const not = await before?.(tx);
     if (not) return not;
     await tx.db.collection("document").insertOne({

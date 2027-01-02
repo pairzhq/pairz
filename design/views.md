@@ -301,8 +301,8 @@ through resource kinds (no list of tabs or sections anywhere):
   Chats, an app's own (Workflows, Documents), Routines, Plugins, Computers, Apps, Memories, Members,
   Settings. The rest are sections `under` one of them, in its menu: Settings (General, Channels such
   as WhatsApp, and the API) in a menu beside, which a phone shows as a list to tap into; Plugins
-  (Skills, Integrations) and Computers (Environments) as tabs above. The address says which
-  (`?tab=`; a section's key opens its tab there). Items open full screen.
+  (Skills, Integrations) and Computers (Variables) as tabs above. The address says which (`?tab=`; a
+  section's key opens its tab there). Items open full screen.
 - **The org's page** (`/org`, spaces' `org` View) is the same page, of the whole org: its Views get
   `{ _id: "*" }`, hints `in: "*"`, and the person's standing (`{ org, role, staff }`). A tab is for
   both, or only one of them (`for`), and on the org's page only for the roles it names (`roles`) and

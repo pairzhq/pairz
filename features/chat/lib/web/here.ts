@@ -26,7 +26,7 @@ export const threadPath = (thread: string, at?: string): string => {
   return `/thread/${encodeURIComponent(thread)}${page ? `?in=${encodeURIComponent(page)}` : ""}`;
 };
 
-/** Whether the reader may add a channel at `place`: in a space they're in; for all, who runs the org. */
+/** Whether the reader may add a channel under `place`: in a space they're in; the org's, who runs it. */
 export const mayAdd = (ctx: ViewContext<ReactNode>, place: string): boolean =>
   place !== ORG || ctx.hints.staff === true ||
   runsOrg(

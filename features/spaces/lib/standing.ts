@@ -45,7 +45,7 @@ export const spacesWhere = (reach: Reach, verb: Verb): string[] =>
  * not their own Personal space, nor one they only read because the public does. Who runs the org is
  * left out of nothing.
  */
-const spacesIn = (reach: Reach, verb: Verb): string[] =>
+export const spacesIn = (reach: Reach, verb: Verb): string[] =>
   runs(reach) ? [] : spacesWhere(reach, verb).filter((key) => {
     const { open, own } = reach.get(key)!;
     return !open && !own;
