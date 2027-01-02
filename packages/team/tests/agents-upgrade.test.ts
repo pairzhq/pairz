@@ -16,6 +16,7 @@ import {
   unshape,
 } from "pairz";
 import { memoryStore } from "pairz/stores/memory";
+import { postgresPool, postgresStore } from "pairz/stores/postgres";
 import { sqliteStore } from "pairz/stores/sqlite";
 import models from "pairz/features/models";
 import { type Agent, chat, type Team } from "pairz/features/chat";
@@ -164,6 +165,10 @@ for (
     ["sqlite", () => {
       const path = tempFile(".sqlite");
       return () => sqliteStore({ path });
+    }],
+    ["pglite", () => {
+      const url = `file://${tempFile()}`;
+      return async () => await postgresStore({ pool: await postgresPool({ url }) });
     }],
   ] as const
 ) {
