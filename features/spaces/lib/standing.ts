@@ -89,12 +89,11 @@ export const verbsOn = (list: Seen, reach: Reach): Set<Verb> =>
 export function onlyTheirs(reach: Reach, before: Seen, after: Seen, joins = false): boolean {
   const marks = (list: Seen) => list.filter(isAll).join();
   if ((!after.length && !joins) || marks(before) !== marks(after)) return false;
-  const named = (list: Seen) => new Set(spacesOn(list));
   const out = (list: Seen) =>
-    new Set(list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1)));
-  const [was, is, kept, left] = [named(before), named(after), out(before), out(after)];
-  const come = [...is.difference(was), ...kept.difference(left)];
-  const gone = [...was.difference(is), ...left.difference(kept)];
+    list.filter((one) => one.startsWith(OUT) && one !== OUT).map((one) => one.slice(1));
+  const but = (some: string[], others: string[]) => some.filter((one) => !others.includes(one));
+  const come = [...but(spacesOn(after), spacesOn(before)), ...but(out(before), out(after))];
+  const gone = [...but(spacesOn(before), spacesOn(after)), ...but(out(after), out(before))];
   return (joins || !come.length) && come.length + gone.length > 0 &&
     [...come, ...gone].every((space) => !!reach.get(space)?.can.has("manage"));
 }
