@@ -14,6 +14,7 @@ import actionRoutineRun from "./actions/routine.run.ts";
 import actionRoutineSeen from "./actions/routine.seen.ts";
 import actionRoutineTools from "./actions/routine.tools.ts";
 import actionRoutineUpdate from "./actions/routine.update.ts";
+import actionRoutineUpgradeLast from "./actions/routine.upgradeLast.ts";
 import collectionRoutine from "./collections/routine.ts";
 import collectionRoutineRun from "./collections/routineRun.ts";
 import processorRoutineAnswered from "./processors/routine.answered.ts";
@@ -571,6 +572,7 @@ export const routines: Feature = defineFeature({
         "additionalProperties": false
       },
     },
+    "routine.upgradeLast": actionRoutineUpgradeLast,
   },
   collections: {
     "routine": {
@@ -732,6 +734,9 @@ export const routines: Feature = defineFeature({
           },
           "key": {
             "type": "string"
+          },
+          "last": {
+            "type": "boolean"
           },
           "message": {
             "type": "string"
