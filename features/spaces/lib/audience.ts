@@ -99,8 +99,7 @@ export async function covers(
 export async function covered(actor: Actor, target: string, ctx: ReadContext): Promise<boolean> {
   const at = whereOf(actor);
   if (!narrows(actor) || at === undefined || at === target) return true;
-  const wide = (place: string) =>
-    place === ALL || place === GUESTS || thingAt(place, ctx) !== undefined;
+  const wide = (place: string) => place === ALL || place === GUESTS || thingAt(place) !== undefined;
   // A chat shared with a contact shows to them: what several spaces see is no news of theirs.
   if (target.startsWith(`${CHAT}:`) && (await sharedWith(target, ctx)).length) {
     return !wide(at) && await covers(actor, await coverOf(target, ctx), ctx);
@@ -184,7 +183,7 @@ export async function audienceOf(target: string, ctx: ReadContext): Promise<Omit
       };
     }
   }
-  if (target === ALL || target === GUESTS || thingAt(target, ctx)) {
+  if (target === ALL || target === GUESTS || thingAt(target)) {
     return await seenBy(await listOf(target, ctx), ctx);
   }
   // A list of several, as `beyond` says it.

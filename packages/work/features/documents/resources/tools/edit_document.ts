@@ -1,13 +1,13 @@
 /** `edit_document`, for agents: text that occurs exactly once in a document, replaced. */
 import { tool } from "pairz/features/chat/contract";
-import { change, ELSEWHERE, type In, inSpace, link } from "../../lib/tools.ts";
+import { change, type In, inSpace, link } from "../../lib/tools.ts";
 
 export default tool({
   code: true,
   offer: inSpace,
   description: "Change part of a document of this space (by its title or id): replace text " +
     "that occurs exactly once in it (old, copied exactly, with enough around it to be " +
-    "unique) with new text. Read it first." + ELSEWHERE,
+    "unique) with new text. Read it first.",
   run: ({ document, old, new: next, in: there }: {
     /**
      * Its title or id.

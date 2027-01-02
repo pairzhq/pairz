@@ -99,7 +99,7 @@ export function SchedulePicker(
         )
         : null}
       {value.kind === "event"
-        ? <Events id={id} value={value} starts={starts} disabled={disabled} onChange={onChange} />
+        ? <Events {...{ id, value, starts, several, disabled, onChange }} />
         : null}
       <div className="picker-row">
         {timed

@@ -35,8 +35,6 @@ import { NewRoutine } from "./new.tsx";
 import {
   type Example,
   EXAMPLES,
-  type Place,
-  placeName,
   routinePath,
   standingOf,
   threadPath,
@@ -45,7 +43,7 @@ import {
 } from "./routines.ts";
 import { say } from "./words.ts";
 import STYLE from "./style.css.ts";
-import { ALL } from "../../../spaces/contract.ts";
+import { ALL, aroundOf, makesAt, placeName, tabOf } from "../../../spaces/contract.ts";
 import { SeenTag } from "../../../spaces/contract.web.ts";
 
 /** Now, again every half minute: what "in 3 hours" is said from. */
@@ -63,18 +61,15 @@ const lastSaid = (outcome: NonNullable<Listed["last"]>["outcome"]) =>
   outcome === "waiting" ? say("waiting") : WRONG.includes(outcome) ? "Failed" : "Ran";
 
 export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const place = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  // What the org's page is filtered to, when it is.
-  const from = place === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : place;
+  const { place, from } = tabOf(item, ctx);
   const routines = ctx.db.collection("routine").query<Listed[]>("list", { in: from }).value;
   const asked = [...new Set((routines ?? []).flatMap((r) => r.agent ?? []))].sort();
   const team = ctx.db.collection("thread").query<Team>("agents", { in: place, names: asked }).value;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
+  const around = aroundOf(ctx);
   const starts = ctx.db.collection("routine").query<Starts[]>("starts", {}).value;
   const compact = ctx.hints.mode === "panel";
   const style = <style href="routines-web" precedence="pairz">{STYLE}</style>;
-  if (!routines || !team || !places || !seeing || !starts) {
+  if (!routines || !team || !around || !starts) {
     return (
       <div className="routines" aria-busy="true">
         {style}
@@ -82,7 +77,7 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
       </div>
     );
   }
-  const at = places.find((p) => p._id === place);
+  const at = around.places.find((p) => p._id === place);
   return (
     <>
       {style}
@@ -91,7 +86,7 @@ export const routinesView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
         place={place}
         from={from}
         where={at ? placeName(at) : "this space"}
-        writes={place === ALL ? seeing.all : !!at?.can?.includes("write") && !at.archived}
+        writes={makesAt(around, place)}
         routines={routines}
         team={team}
         starts={starts}
@@ -285,7 +280,7 @@ function Routines(
               {standing.key !== "set" ? <Badge tone={standing.tone}>{standing.label}</Badge> : null}
             </span>
             <span className="routines-row-when">
-              <SeenTag ctx={ctx} value={r.in} here={from} />
+              <SeenTag value={r.in} here={from} />
               {whenSaid(r.schedule, starts, { here })} ·{" "}
               {r.tool ? say("usesTool", { tool: r.tool.name }) : r.routine ? say("runsRoutine") : (
                 <>

@@ -1,5 +1,7 @@
-import { ORG, type Seen, sees } from "pairz/features/spaces/contract";
+import type { ViewContext } from "pairz";
+import { aroundOf, ORG, type Seen, sees } from "pairz/features/spaces/contract";
 import type { Agent } from "pairz/features/chat/contract";
+import { mayPlace, type Theirs } from "../for-person.ts";
 import { say } from "./words.ts";
 
 /**
@@ -23,11 +25,12 @@ export type Place = {
   declared?: boolean;
 };
 
-/** What the person may do of what all spaces see, as `space.seeing` answers. */
-export type Everywhere = { all: boolean };
+/** The spaces the person is in, and whether they say what all spaces see (`all`: they run the org). */
+export type Around = { places: Place[]; all: boolean };
+export const around = (ctx: Pick<ViewContext, "db">) => aroundOf(ctx) as Around | undefined;
 
 /** All spaces, as a place to have an agent work: who runs the org does. */
-export const everywhere = ({ all }: Everywhere): Place => ({
+export const everywhere = ({ all }: Around): Place => ({
   _id: ORG,
   name: say("everySpace"),
   kind: "org",
@@ -54,14 +57,11 @@ export const worksIn = (agent: Pick<Agent, "in">, place: Pick<Place, "_id" | "de
   return place.declared || place._id === ORG ? list.includes(place._id) : sees(list, place._id);
 };
 
-/** Whether the person may change an agent: they manage every space it works in, or the org. */
-export const changes = (agent: Pick<Agent, "in" | "from">, places: Place[], all: boolean) =>
-  all || (!agent.from && !!agent.in?.length &&
-    agent.in.every((one) => manages(places.find((p) => p._id === one))));
+/** What the person manages, as what they may do with an agent is asked (`mayChange`, `mayPlace`). */
+export const theirsIn = ({ places, all }: Around): Theirs => ({
+  manages: (place) => place === ORG ? all : manages(places.find((p) => p._id === place)),
+});
 
-/**
- * Whether the person may have an agent work in one more space they manage: one of the app's, or of
- * all spaces, they always may; another, where they may change it.
- */
-export const joins = (agent: Pick<Agent, "in" | "from">, places: Place[], all: boolean) =>
-  !!agent.from || !!agent.in?.includes(ORG) || changes(agent, places, all);
+/** The spaces the person may have an agent work in too. */
+export const elsewhere = (agent: Pick<Agent, "in" | "from">, its: Around): Place[] =>
+  managed(its.places).filter((p) => !worksIn(agent, p) && mayPlace(theirsIn(its), agent, p._id));

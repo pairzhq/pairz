@@ -12,37 +12,38 @@
  */
 import type { ReactNode } from "react";
 import type { ViewContext } from "pairz";
-import { ALL, spacesOn } from "pairz/features/spaces/contract";
-import { go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
+import {
+  ALL,
+  aroundOf,
+  backTo,
+  makesAt,
+  placeName,
+  spacesOn,
+} from "pairz/features/spaces/contract";
+import { confirmStep, go, type PaletteGroup, type PaletteItem, type PaletteStep } from "pairz/web";
 import type { Document, Listed, Rights } from "../../contract.ts";
 import { documentPath, documentsTab, TITLE } from "../text.ts";
 import { newDocument, renameStep } from "./list.tsx";
-import { type Call, type Place, placeFor, placeName, writes } from "./people.tsx";
+import type { Call } from "./people.tsx";
 
 /** Deleting a document, once they've read what it means; then its space's documents. */
-const deleteStep = (doc: Document, at: string | undefined, call: Call): PaletteStep => ({
-  title: `Delete “${doc.title}”?`,
-  confirm: true,
-  note: `It goes for everyone who sees it, with its ${doc.version} version${
-    doc.version === 1 ? "" : "s"
-  }. This can't be undone.`,
-  items: () => [{
-    title: "",
-    items: [
-      {
-        key: "document:delete",
-        label: `Delete “${doc.title}”`,
-        icon: "trash",
-        tone: "destructive",
-        run: async () => {
-          await call("document.delete", { document: doc._id });
-          go(at ? documentsTab(at) : "/");
-        },
+const deleteStep = (doc: Document, at: string | undefined, call: Call) =>
+  confirmStep({
+    key: "document:delete",
+    title: `Delete “${doc.title}”?`,
+    note: `It goes for everyone who sees it, with its ${doc.version} version${
+      doc.version === 1 ? "" : "s"
+    }. This can't be undone.`,
+    yes: {
+      label: `Delete “${doc.title}”`,
+      icon: "trash",
+      tone: "destructive",
+      run: async () => {
+        await call("document.delete", { document: doc._id });
+        go(at ? documentsTab(at) : "/");
       },
-      { key: "document:keep", label: "Keep it", icon: "close", run: (p) => p.back() },
-    ],
-  }],
-});
+    },
+  });
 
 /** Naming a new document at a place, then opening it. */
 const newStep = (at: string, where: string, call: Call): PaletteStep => ({
@@ -75,20 +76,19 @@ export const documentsPaletteView = (
   const open = page.kind === "document" && page.id
     ? ctx.db.collection<Document>("document").findOne({ _id: page.id }).value
     : null;
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
+  const around = aroundOf(ctx);
   const can = open
     ? ctx.db.collection("document").query<Rights>("rights", { document: open._id }).value
     : null;
   const recent = searching
     ? ctx.db.collection("document").query<Listed[]>("recent", { limit: 50 }).value
     : [];
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  if (!places || open === undefined || can === undefined || !recent || !seeing) return null;
-  const at = open ? placeFor(open.in, ctx.hints.in, places) : undefined;
+  if (!around || open === undefined || can === undefined || !recent) return null;
+  const { places } = around;
+  const at = open ? backTo(open.in, ctx.hints.in, places) : undefined;
   const here = typeof ctx.hints.in === "string" ? ctx.hints.in : at;
   const place = places.find((p) => p._id === here);
   const where = here === ALL ? "The org" : place ? placeName(place) : undefined;
-  const makes = here === ALL ? seeing.all : writes(place);
   const groups: PaletteGroup[] = [];
   if (open && can) {
     const home = places.find((p) => p._id === at);
@@ -176,11 +176,11 @@ export const documentsPaletteView = (
           ? "All spaces"
           : spacesOn(d.in).flatMap((id) => names.get(id) ?? []).join(", "),
         keywords: [d.excerpt.slice(0, 160)],
-        href: documentPath(d._id, placeFor(d.in, ctx.hints.in, places)),
+        href: documentPath(d._id, backTo(d.in, ctx.hints.in, places)),
       })),
     });
   }
-  if (here && where && makes) {
+  if (here && where && makesAt(around, here)) {
     groups.push({
       title: "Create",
       order: 40,

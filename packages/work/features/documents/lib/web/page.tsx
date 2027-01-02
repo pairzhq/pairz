@@ -20,7 +20,7 @@
  */
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL } from "pairz/features/spaces/contract";
+import { ALL, backTo, type Place, placeName } from "pairz/features/spaces/contract";
 import { SeenBy } from "pairz/features/spaces/web";
 import {
   Badge,
@@ -60,9 +60,6 @@ import {
   type Known,
   MOD,
   modded,
-  type Place,
-  placeFor,
-  placeName,
   said,
   shownAs,
   useNow,
@@ -100,7 +97,7 @@ export const documentView = (item: { _id?: string }, ctx: ViewContext<ReactNode>
     );
   }
   if (!doc) return <Missing id={id} me={me} />;
-  const at = placeFor(doc.in, query.in ?? ctx.hints.in, places);
+  const at = backTo(doc.in, query.in ?? ctx.hints.in, places);
   return (
     <>
       {style}

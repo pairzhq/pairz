@@ -4,7 +4,7 @@
  * and what the workflow is filtered by (owners, labels: several at once). Each
  * list is a popover's items: arrows move, Enter chooses, Escape closes.
  */
-import { Fragment, type KeyboardEvent, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Avatar, Icon, Input, Popover, type PopoverTrigger } from "pairz/web";
 import { fold } from "../columns.ts";
 import { hueOf, type Someone } from "./shown.ts";
@@ -21,14 +21,46 @@ export function Face({ someone, size = 24 }: { someone?: Someone; size?: number 
   return <Avatar name={someone.name} kind={someone.kind} icon={someone.icon} size={size} />;
 }
 
-/** Arrow keys from a popover's search field to its first item. */
-export const down = (event: KeyboardEvent<HTMLInputElement>) => {
-  if (event.key !== "ArrowDown") return;
-  event.preventDefault();
-  event.currentTarget.closest("[popover]")?.querySelector<HTMLElement>(
-    "[data-popover-item]:not(input)",
-  )?.focus();
-};
+/** What's typed to find an option of a popover's: the arrow down goes to the first; Enter does `enter`, if given. */
+export function Search(
+  { label, typed, type, enter, ...rest }: {
+    label: string;
+    typed: string;
+    type(text: string): void;
+    enter?: () => void;
+    autoFocus?: boolean;
+    maxLength?: number;
+  },
+): ReactNode {
+  return (
+    <div className="board-options-search">
+      <Input
+        size="sm"
+        icon="search"
+        placeholder={label}
+        aria-label={label}
+        value={typed}
+        data-popover-item
+        autoComplete="off"
+        onChange={(event) => type(event.target.value)}
+        onKeyDown={(event) => {
+          const act = event.key === "Enter"
+            ? enter
+            : event.key === "ArrowDown"
+            ? () =>
+              event.currentTarget.closest("[popover]")?.querySelector<HTMLElement>(
+                "[data-popover-item]:not(input)",
+              )?.focus()
+            : undefined;
+          if (!act) return;
+          event.preventDefault();
+          act();
+        }}
+        {...rest}
+      />
+    </div>
+  );
+}
 
 /** Whether someone fits what's typed: their name, their note (an email), their key. */
 const fits = (someone: Someone, typed: string) =>
@@ -75,19 +107,7 @@ export function AssigneePicker(
     <Popover label={label} trigger={trigger} width={300}>
       {(close) => (
         <div role="menu" aria-label={label}>
-          <div className="board-options-search">
-            <Input
-              size="sm"
-              icon="search"
-              placeholder="Find someone here"
-              aria-label="Find someone here"
-              value={typed}
-              data-popover-item
-              autoComplete="off"
-              onChange={(event) => setTyped(event.target.value)}
-              onKeyDown={down}
-            />
-          </div>
+          <Search label="Find someone here" typed={typed} type={setTyped} />
           <div className="board-options">
             {typed ? null : option(undefined, close)}
             {humans.length ? <p className="board-options-head">People</p> : null}
@@ -123,29 +143,20 @@ export function LabelPicker(
   const fresh = typed.trim() && !all.some((l) => fold(l) === fold(typed.trim()))
     ? typed.trim().slice(0, 32)
     : undefined;
+  const make = (label: string) => {
+    toggle(label);
+    setTyped("");
+  };
   return (
     <Popover label="Labels" trigger={trigger} width={280}>
       <div role="menu" aria-label="Labels">
-        <div className="board-options-search">
-          <Input
-            size="sm"
-            icon="search"
-            placeholder="Find or make a label"
-            aria-label="Find or make a label"
-            value={typed}
-            maxLength={32}
-            data-popover-item
-            autoComplete="off"
-            onChange={(event) => setTyped(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (fresh || shown[0])) {
-                event.preventDefault();
-                toggle(fresh ?? shown[0]);
-                setTyped("");
-              } else down(event);
-            }}
-          />
-        </div>
+        <Search
+          label="Find or make a label"
+          typed={typed}
+          type={setTyped}
+          maxLength={32}
+          enter={fresh || shown[0] ? () => make(fresh ?? shown[0]) : undefined}
+        />
         <div className="board-options">
           {shown.map((label) => (
             <button
@@ -171,10 +182,7 @@ export function LabelPicker(
                 role="menuitem"
                 className="board-option"
                 data-popover-item
-                onClick={() => {
-                  toggle(fresh);
-                  setTyped("");
-                }}
+                onClick={() => make(fresh)}
               >
                 <Icon name="plus" size={16} />
                 <span className="board-option-text">
@@ -212,23 +220,7 @@ export function ManyPicker<T extends string>(
   return (
     <Popover label={label} trigger={trigger} width={280}>
       <div role="menu" aria-label={label}>
-        {search
-          ? (
-            <div className="board-options-search">
-              <Input
-                size="sm"
-                icon="search"
-                placeholder={search}
-                aria-label={search}
-                value={typed}
-                data-popover-item
-                autoComplete="off"
-                onChange={(event) => setTyped(event.target.value)}
-                onKeyDown={down}
-              />
-            </div>
-          )
-          : null}
+        {search ? <Search label={search} typed={typed} type={setTyped} /> : null}
         <div className="board-options">
           {shown.map((o, i) => {
             const on = value.includes(o.value);

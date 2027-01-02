@@ -377,3 +377,15 @@ test("seen.set: who may say who sees something, and what it keeps", async () => 
   assertEquals(await set(north("dee", "alpha"), "orgAlpha", ["alpha"]), "forbidden");
   await runtime.close();
 });
+
+test("space.create: an id that says something else in a list or a place is no space's", async () => {
+  const runtime = await start(memoryStore());
+  for (const id of ["thread:both", "personal:al", "*", "*guests", "-hr"]) {
+    await assertRejects(
+      () => runtime.call("space.create", { id, name: "Mine" }, { actor: person("bob") }),
+      Error,
+      "can't be a space's id",
+    );
+  }
+  await runtime.close();
+});

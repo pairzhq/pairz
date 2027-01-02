@@ -19,7 +19,7 @@
  * with `app`, an app's own) and `apps` (every app's own there).
  */
 import { defineCollection, people } from "../../../runtime/mod.ts";
-import { ALL, listedAt } from "../../spaces/contract.ts";
+import { ALL, seenIn } from "../../spaces/contract.ts";
 import { hadIn } from "../lib/env-places.ts";
 
 // Its fields' comments are `//`: a doc comment would be a description its schema never had.
@@ -45,7 +45,7 @@ interface EnvVarFields {
 }
 
 /** What a page lists: a space's, or all the org's its reader sees. */
-const listed = (place: string) => place === ALL ? listedAt(ALL) : hadIn([place]);
+const listed = (place: string) => place === ALL ? { in: seenIn(ALL) } : hadIn([place]);
 
 export default defineCollection<EnvVarFields>({
   private: ["sealed"],

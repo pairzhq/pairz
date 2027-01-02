@@ -497,6 +497,8 @@ export async function createOwner(
      * doesn't start where the app's `links` origin is public.
      */
     testMode?: boolean;
+    /** Told when what an older release stored is about to be made what this one reads. */
+    upgrading?: () => void;
   },
 ): Promise<Owner> {
   const { store } = options;
@@ -831,7 +833,22 @@ export async function createOwner(
       ),
     ),
   );
-  await store.index?.(indexes);
+  // Documents older releases stored become what this one reads (reshape.ts), before anything does:
+  // their indexes too, which are made once, of what the documents are then.
+  const reshaped = await reshape(store, epoch, registry.reshapes, options.upgrading);
+  for (const [name, documents] of Object.entries(reshaped)) {
+    if (documents) console.log(JSON.stringify({ severity: "NOTICE", reshape: name, documents }));
+  }
+  // Those over what's there already may still be being made: they're gone on with as an owner next
+  // starts, if they fail or this one stops first.
+  const left = await store.index?.(indexes);
+  left?.made.catch((error) => {
+    if (draining.signal.aborted) return;
+    warn(
+      "making the store's indexes failed, so some reads are slower until the app starts again: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
+  });
   // Actors stored before actors kept their facts are made as they are now, before anything runs
   // as one: what was written since the last start (an owner of before's too).
   const { unsupported, failed } = await migrateActors(store, epoch);
@@ -852,12 +869,9 @@ export async function createOwner(
   // What was used, kept as documents by 1.0.0-rc.119 and older, moves onto events before anything
   // reads it, or hears of it.
   if (used.has("usage")) await moveUsage(store, epoch);
-  // Documents older releases stored become what this one reads (reshape.ts), before anything does.
-  for (const [name, documents] of Object.entries(await reshape(store, epoch, registry.reshapes))) {
-    if (documents) console.log(JSON.stringify({ severity: "NOTICE", reshape: name, documents }));
-  }
   // The upgrades this store hasn't done (upgrades.ts): they run before anything else (below).
   const upgrades = await pendingUpgrades(store, epoch, registry.upgrades);
+  if (upgrades.length) options.upgrading?.();
   /** While upgrades run: what they commit waits for Processors and timers until they're done. */
   let upgrading = false;
   /** The first event an upgrade committed: from it on, what recovery reads is new, not retried. */

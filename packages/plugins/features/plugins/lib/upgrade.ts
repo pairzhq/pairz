@@ -8,7 +8,7 @@
  * and skills do; what it brought to a space hung from it, on a record of the
  * space's (`under`), which the upgrade makes that space's own (`apart`).
  *
- * The rest of the rename needs more than the record (`upgraded`, once those of the
+ * The rest of the rename needs more than the record (`renamed`, once those of the
  * workflows feature have renamed what it made). A hash tells a part someone
  * changed from one that's as the plugin wrote it, and the rename is nobody's
  * change: a part whose hash was right before has it taken again. Part of what
@@ -223,7 +223,7 @@ async function agreedOf(ctx: Context, record: Install): Promise<Install["agreed"
 }
 
 /** Brings every record to the names, and answers how many it changed: again, none. */
-export async function upgraded(ctx: Context): Promise<{ installs: number; imports: number }> {
+export async function renamed(ctx: Context): Promise<{ installs: number; imports: number }> {
   const done = { installs: 0, imports: 0 };
   // Without workflows, nothing was renamed.
   if (!ctx.describe().actions["workflow.renamed"]) return done;

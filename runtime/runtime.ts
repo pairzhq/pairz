@@ -82,6 +82,12 @@ export async function createRuntime(
      * passing outside traffic to the app.
      */
     testMode?: boolean;
+    /**
+     * Told when opening it will take longer: what an older release stored is
+     * being made what this one reads (`reshapes`, `upgrades`). `runtimes`
+     * and `serve` give one to what opens it, and say so on the page people wait at.
+     */
+    upgrading?: () => void;
   },
 ): Promise<Runtime> {
   const transport = {
@@ -108,6 +114,7 @@ export async function createRuntime(
     ...(options.retain !== undefined ? { retain: options.retain } : {}),
     ...(options.retainSweep !== undefined ? { retainSweep: options.retainSweep } : {}),
     ...(options.testMode ? { testMode: true } : {}),
+    upgrading: options.upgrading,
   });
   const executors = Array.from(
     { length: options.executors ?? 1 },

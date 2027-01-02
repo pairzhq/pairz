@@ -312,7 +312,7 @@ through resource kinds (no list of tabs or sections anywhere):
   is the app. Guests have no page for it, and no row in the sidebar, where it's the first place. A
   tab that lists things by who sees them (`bySpace`) has a choice of a space over it, kept in the
   address (`&space=`) from one tab to another, and its View hears it (hint `space`: list
-  `seenIn(space)`; none: `listedAt("*")`, which leaves Personal spaces' out).
+  `{ in: seenIn(space) }`; none: `seenIn("*")`, which leaves Personal spaces' out).
 - **Seen by** (spaces' web contract): `SeenTag` says who sees a thing on its row, nothing when it's
   the page's own space alone; `SeenBy`, where it's open, is a button that says the same and opens a
   dialog (a sheet on a phone) to change it: all spaces less those unticked, guests too when said,

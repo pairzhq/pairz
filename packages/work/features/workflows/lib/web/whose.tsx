@@ -5,9 +5,17 @@
  */
 import type { ReactNode } from "react";
 import { Icon } from "pairz/web";
-import { ALL, type Seen, sees, spacesOn } from "pairz/features/spaces/contract";
+import {
+  ALL,
+  mayIn,
+  type Place,
+  placeName,
+  type Seen,
+  sees,
+  spacesOn,
+} from "pairz/features/spaces/contract";
 import type { Workflow } from "../../contract.ts";
-import { type AllRights, type Place, placeName, rightsOn, writes } from "./load.ts";
+import { type AllRights, rightsOn } from "./load.ts";
 import { ManyPicker } from "./pickers.tsx";
 import { say } from "./words.ts";
 
@@ -16,7 +24,9 @@ export type Whose = { spaces: { _id: string; name: string }[]; all: boolean };
 
 /** Those of a workflow's spaces the person may make cards for. */
 export const whoseOn = (workflow: Workflow, places: Place[], rights?: AllRights): Whose => ({
-  spaces: places.filter((p) => p.kind !== "personal" && writes(p) && sees(workflow.in, p._id))
+  spaces: places.filter((p) =>
+    p.kind !== "personal" && mayIn(p, "write") && sees(workflow.in, p._id)
+  )
     .map((p) => ({ _id: p._id, name: placeName(p) })),
   all: rightsOn(rights, workflow.in).whole,
 });

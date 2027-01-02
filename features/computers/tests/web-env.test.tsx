@@ -13,7 +13,6 @@ import type { Reached } from "../../spaces/contract.ts";
 import type { EnvVar } from "../contract.ts";
 import { envSpaceView } from "../lib/web/env.tsx";
 import { envLines, nameProblem, typedName } from "../lib/web/environment.ts";
-import { envActionsOf } from "../lib/web/kinds.ts";
 import { computersWeb } from "../web.ts";
 import { test } from "../../../testing/mod.ts";
 
@@ -117,10 +116,6 @@ test("a space's Environment tab: its variables, a secret only as there, who may 
     under: "computer",
     order: 66,
   });
-  // What an app's own front ends draw under it (its `envActions` resource): its apps, as Compass's.
-  assertEquals(envActionsOf({ apps: { view: "app.env-apply", order: 10 }, gone: null }), [
-    { key: "apps", view: "app.env-apply", order: 10 },
-  ]);
 });
 
 test("environment names as they're typed, and a job's own, one NAME=value a line", () => {

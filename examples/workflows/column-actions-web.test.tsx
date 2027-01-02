@@ -7,17 +7,17 @@
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 import { act, type ReactNode } from "react";
-import type { ViewContext } from "pairz";
-import { setWords } from "pairz/web";
-import { test } from "pairz/testing";
-import { englishLeft, pseudoWords } from "pairz/testing/words";
-import type { ListedRoutine } from "pairz/features/routines/contract";
-import { routinesWeb } from "pairz/features/routines/web";
-import type { LinkedCard, Workflow } from "../../contract.ts";
-import { session } from "../../../../hosts/web/session.ts";
-import { entering } from "../../contract.ts";
-import { columnActionsWeb } from "../../web.tsx";
-import { partsOf } from "../../features/column-actions/lib/web/actions.tsx";
+import type { ViewContext } from "../../runtime/mod.ts";
+import { setWords } from "../../hosts/web/mod.ts";
+import { test } from "../../testing/mod.ts";
+import { englishLeft, pseudoWords } from "../../testing/words.ts";
+import type { ListedRoutine } from "../../features/routines/contract.ts";
+import { routinesWeb } from "../../features/routines/web.ts";
+import type { LinkedCard, Workflow } from "../../packages/work/contract.ts";
+import { session } from "../../hosts/web/session.ts";
+import { entering } from "../../packages/work/contract.ts";
+import { columnActionsWeb } from "../../packages/work/web.tsx";
+import { partsOf } from "../../packages/work/features/column-actions/lib/web/actions.tsx";
 
 const at = "2026-11-02T09:00:00.000Z";
 const WORKFLOW: Workflow = {

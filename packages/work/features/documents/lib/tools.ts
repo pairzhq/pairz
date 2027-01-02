@@ -10,7 +10,7 @@
  * caught here.
  */
 import { type Thread, type ToolContext, workIn } from "pairz/features/chat/contract";
-import { listedFrom } from "pairz/features/spaces/contract";
+import { seenIn } from "pairz/features/spaces/contract";
 import type { Document } from "../collections/document.ts";
 import type { DocumentVersion } from "../collections/documentVersion.ts";
 import { fold, forOf, keyOf } from "./text.ts";
@@ -38,11 +38,10 @@ type Titled = Pick<Document, "_id" | "title" | "version">;
 
 /** The documents listed where the work is, by title, the latest saved first. */
 export const titledAt = async (
-  ctx: Pick<Ctx, "resources">,
   db: Db,
   place: string,
 ): Promise<Titled[]> =>
-  await db.collection<Document>("document").find(listedFrom(place, ctx), {
+  await db.collection<Document>("document").find({ in: seenIn(place) }, {
     sort: { savedAt: -1 },
     projection: { title: 1, version: 1 },
   });
@@ -57,7 +56,7 @@ export async function named(ctx: Ctx, place: string, name: string): Promise<Docu
   const asked = name.trim().replace(/^\/document\//, "").replace(/[?#].*$/, "");
   const byId = await docs.findOne({ _id: asked });
   if (byId) return byId as Document;
-  const here = await titledAt(ctx, ctx.db, place);
+  const here = await titledAt(ctx.db, place);
   const exact = here.filter((d) => fold(d.title) === fold(name));
   const near = exact.length ? exact : here.filter((d) => fold(d.title).includes(fold(name)));
   const one = near.length === 1 ? await docs.findOne({ _id: near[0]._id }) : null;
@@ -102,9 +101,5 @@ export async function change(
   });
 }
 
-/** Each tool works here, in another space its work reaches, or with what all spaces see. */
-export const ELSEWHERE = " In another space you can work in, give in (its id), or * for what all " +
-  "spaces see.";
-
-/** Another space, by its id (your context lists them), or *, all of them. */
+/** Another space you can work in, by its id (your context lists them), or * for what all spaces see. */
 export type In = string;

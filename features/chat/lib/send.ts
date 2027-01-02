@@ -14,18 +14,10 @@ import {
   namesFor,
   outsideOf,
   sees,
+  spaceAt,
 } from "../../spaces/contract.ts";
 import { agentsNamed, now, type Roster, rosterOf, type Seated, SEND } from "./agents.ts";
-import {
-  chatOf,
-  chatOfId,
-  isSubthread,
-  madeAt,
-  placeIn,
-  seenAt,
-  spaceAt,
-  subthreadOf,
-} from "./chat-of.ts";
+import { chatOf, chatOfId, isSubthread, madeAt, placeIn, seenAt, subthreadOf } from "./chat-of.ts";
 import { respondersIn } from "./responders.ts";
 import { gist } from "./conversations.ts";
 import { previewOf, type Refused } from "./share.ts";

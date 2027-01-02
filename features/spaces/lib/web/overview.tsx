@@ -10,6 +10,7 @@
 import { type ReactNode, useState } from "react";
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import {
+  addedOf,
   Avatar,
   Badge,
   Button,
@@ -43,9 +44,7 @@ export const overviewView = (_: unknown, ctx: ViewContext<ReactNode>): ReactNode
   const counts = ctx.db.collection("member").query<Counted[]>("counts", {}).value;
   const mine = ctx.db.collection<Member>("member").find({ member: `person:${me}` }).value;
   const requests = ctx.db.collection<Request>("request").query<Request[]>("open", {}).value;
-  const glances = Object.entries((ctx.resources.overview ?? {}) as Record<string, Overview | null>)
-    .flatMap(([key, one]) => one?.view ? [{ ...one, key }] : [])
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key));
+  const glances = addedOf<Overview>(ctx.resources.overview);
   if (!spaces || !counts || !mine) {
     return (
       <div className="overview" aria-busy="true">

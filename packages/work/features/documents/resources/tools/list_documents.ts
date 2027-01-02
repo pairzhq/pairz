@@ -1,9 +1,9 @@
 /** `list_documents`, for agents: this space's documents, latest saved first: the last of them, or more. */
-import { listedFrom, namesFor } from "pairz/features/spaces/contract";
+import { namesFor, seenIn } from "pairz/features/spaces/contract";
 import { tool, workIn } from "pairz/features/chat/contract";
 import type { Document } from "../../collections/document.ts";
 import { excerptOf, kb } from "../../lib/text.ts";
-import { ELSEWHERE, type In, inSpace, link, when } from "../../lib/tools.ts";
+import { type In, inSpace, link, when } from "../../lib/tools.ts";
 import { agentNamer, nameOf, peopleOf } from "../../lib/who.ts";
 
 /** How many it lists, unless asked for more. */
@@ -15,7 +15,7 @@ export default tool({
   offer: inSpace,
   description: "List this space's documents, latest saved first: each one's title (a link to " +
     "it), version, size, who saved it last and when, and how it opens. Read one with " +
-    "read_document before you change it. Only the latest 50, unless you say how many." + ELSEWHERE,
+    "read_document before you change it. Only the latest 50, unless you say how many.",
   run: async ({ latest = LATEST, in: there }: {
     /**
      * How many of them, the latest (50).
@@ -28,7 +28,7 @@ export default tool({
     const where = await workIn(ctx, there);
     if (typeof where === "string") return where;
     // One more than it lists says whether there are older ones.
-    const found = await ctx.db.collection<Document>("document").find(listedFrom(where.in, ctx), {
+    const found = await ctx.db.collection<Document>("document").find({ in: seenIn(where.in) }, {
       sort: { savedAt: -1 },
       limit: latest + 1,
     });

@@ -15,7 +15,7 @@
  */
 import { type ReactNode, useDeferredValue, useState } from "react";
 import type { ViewContext } from "pairz";
-import { ALL } from "pairz/features/spaces/contract";
+import { ALL, aroundOf, makesAt, placeName, tabOf } from "pairz/features/spaces/contract";
 import { SeenTag } from "pairz/features/spaces/web";
 import {
   Button,
@@ -39,18 +39,7 @@ import {
 import type { Document, Listed, Presence, Rights } from "../../contract.ts";
 import { documentPath, fold, kb, TITLE } from "../text.ts";
 import { DeleteDialog } from "./page.tsx";
-import {
-  type Call,
-  count,
-  Face,
-  type Place,
-  placeName,
-  said,
-  shownAs,
-  useNow,
-  whoIn,
-  writes,
-} from "./people.tsx";
+import { type Call, count, Face, said, shownAs, useNow, whoIn } from "./people.tsx";
 import { hereNow, named, Present } from "./presence.tsx";
 import STYLE from "./style.css.ts";
 
@@ -180,14 +169,11 @@ const loading = (compact: boolean) =>
   [0, 1, 2].map((i) => <Skeleton key={i} height={compact ? 54 : 84} radius="lg" />);
 
 export const documentsView = (item: { _id?: string }, ctx: ViewContext<ReactNode>): ReactNode => {
-  const place = item._id ?? (typeof ctx.hints.in === "string" ? ctx.hints.in : "");
-  // What the org's page is filtered to, when it is.
-  const from = place === ALL && typeof ctx.hints.space === "string" ? ctx.hints.space : place;
+  const { place, from } = tabOf(item, ctx);
   const compact = ctx.hints.mode === "panel";
   const rows = readRows(ctx, { in: from }, LATEST);
-  const places = ctx.db.collection("space").query<Place[]>("reached", {}).value;
-  const seeing = ctx.db.collection("space").query<{ all: boolean }>("seeing", {}).value;
-  if (!rows || !places || !seeing) {
+  const around = aroundOf(ctx);
+  if (!rows || !around) {
     return (
       <div className={`docs${compact ? " docs-compact" : ""}`} aria-busy="true">
         {style}
@@ -195,7 +181,7 @@ export const documentsView = (item: { _id?: string }, ctx: ViewContext<ReactNode
       </div>
     );
   }
-  const at = places.find((p) => p._id === from);
+  const at = around.places.find((p) => p._id === from);
   return (
     <>
       {style}
@@ -205,7 +191,7 @@ export const documentsView = (item: { _id?: string }, ctx: ViewContext<ReactNode
         place={place}
         from={from}
         where={at ? placeName(at) : place === ALL ? "the org" : "this space"}
-        write={place === ALL ? seeing.all : writes(at)}
+        write={makesAt(around, place)}
         rows={rows}
         compact={compact}
       />
@@ -279,7 +265,7 @@ function DocumentRows(
               <span className="docs-row-title">{d.title}</span>
               {d.excerpt && !compact ? <span className="docs-row-excerpt">{d.excerpt}</span> : null}
               <span className="docs-row-meta">
-                <SeenTag ctx={ctx} value={d.in} here={from} />
+                <SeenTag value={d.in} here={from} />
                 <Face who={who} size={16} />
                 <span>{said(who, me)}</span>
                 <span aria-hidden="true">·</span>

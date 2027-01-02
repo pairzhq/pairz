@@ -7,7 +7,7 @@
  * charged for a card once isn't again.
  */
 import { type Context, failure } from "pairz";
-import { ALL, only, type Seen } from "pairz/features/spaces/contract";
+import { ALL, clashOf, only, type Seen } from "pairz/features/spaces/contract";
 import type { ByPart, Install } from "../contract.ts";
 import { answersIn, byOf } from "./answers.ts";
 import { appOf } from "./app.ts";
@@ -18,7 +18,7 @@ import type { KindName } from "./kinds/kind.ts";
 import { filled } from "./names.ts";
 import { held } from "./outside/held.ts";
 import type { Plugin } from "./plugin.ts";
-import { clashing, digestOf, installId, installsIn, installsOf, save } from "./record.ts";
+import { digestOf, installId, installsIn, installsOf, save } from "./record.ts";
 import { calledIn, namesOf, settle } from "./settle.ts";
 import { termsOf } from "./terms.ts";
 
@@ -77,17 +77,17 @@ export async function onceEach(
   list: Seen,
   self?: string,
 ): Promise<void> {
-  const others = await clashing(ctx, plugin, list, self);
-  if (!others.length) return;
-  const all = others.some((one) => one.in.includes(ALL));
-  const spaces = await ctx.db.collection<{ name: string }>("space").find(
-    { _id: { $in: others.flatMap(({ both }) => both) } },
-    { sort: { name: 1 } },
+  const system = ctx.as();
+  const clash = await clashOf(
+    system,
+    list,
+    await installsIn(system, { plugin, ...(self ? { _id: { $ne: self } } : {}) }),
   );
-  const where = spaces.map((space) => space.name).join(", ") || "a space you can't see";
+  if (!clash) return;
+  const where = clash.spaces.join(", ");
   throw failure(
     "invalid",
-    all
+    clash.others.some((one) => one.in.includes(ALL))
       ? `“${title}” is installed for all spaces already: leave out there those that want their own.`
       : `“${title}” is installed in ${where} already: choose other spaces, or remove it there first.`,
     { public: true },
