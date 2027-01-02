@@ -44,6 +44,7 @@ import {
   Time,
   Title,
   Tooltip,
+  useAct,
 } from "pairz/web";
 import type { Document, Presence, Rights } from "../../contract.ts";
 import { merge, mergeField } from "../merge.ts";
@@ -749,8 +750,7 @@ export function DeleteDialog(
     deleted?(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Dialog
       open={open}
@@ -766,17 +766,11 @@ export function DeleteDialog(
             icon="trash"
             loading={busy}
             onClick={async () => {
-              setBusy(true);
-              setError(undefined);
-              try {
+              await act(async () => {
                 await call("document.delete", { document: doc._id });
                 onClose();
                 deleted?.();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             {say("deleteDocument")}

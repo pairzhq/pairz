@@ -30,6 +30,7 @@ import {
   message,
   Notice,
   Skeleton,
+  useAct,
 } from "pairz/web";
 import type { OfferedModel, OfferedProvider } from "pairz/features/models/contract";
 import { formatList } from "pairz/web/words";
@@ -561,22 +562,14 @@ export function ProviderKey(
 ): ReactNode {
   const [editing, setEditing] = useState(false);
   const [key, setKey] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const act = async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
+  const { busy, error, act } = useAct();
+  const change = (work: () => Promise<unknown>) =>
+    act(async () => {
       await work();
       setKey("");
       setEditing(false);
       onChange();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
   if (!may) {
     return provider.ready ? null : (
@@ -595,7 +588,7 @@ export function ProviderKey(
           // React hands it on to the form this picker was opened from.
           event.stopPropagation();
           if (key.trim()) {
-            void act(() => call("modelKey.set", { provider: provider.id, key: key.trim() }));
+            void change(() => call("modelKey.set", { provider: provider.id, key: key.trim() }));
           }
         }}
       >
@@ -661,7 +654,7 @@ export function ProviderKey(
               variant="ghost"
               size="sm"
               disabled={busy}
-              onClick={() => void act(() => call("modelKey.remove", { provider: provider.id }))}
+              onClick={() => void change(() => call("modelKey.remove", { provider: provider.id }))}
             >
               {say("remove")}
             </Button>

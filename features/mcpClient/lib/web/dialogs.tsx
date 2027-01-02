@@ -24,6 +24,7 @@ import {
   Input,
   Notice,
   Radio,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { McpInstallMode, McpIntegration } from "../../contract.ts";
 import { type Call, follow, problemOf, type Started } from "./here.ts";
@@ -262,21 +263,17 @@ export function KeyDialog(
     onDone(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
+  const { busy, error: problem, act } = useAct(
+    undefined,
+    (error) => problemOf(error, say("failedAction")),
+  );
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const token = text(new FormData(event.currentTarget), "token");
-    setBusy(true);
-    setProblem(undefined);
-    try {
+    await act(async () => {
       await call("mcp.connect", { server: row.server, token });
       onDone();
-    } catch (error) {
-      setProblem(problemOf(error, say("failedAction")));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <Dialog

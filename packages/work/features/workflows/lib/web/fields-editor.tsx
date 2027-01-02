@@ -14,10 +14,10 @@ import {
   Icon,
   IconButton,
   Input,
-  message,
   Notice,
   RowsEditor,
   Select,
+  useAct,
 } from "pairz/web";
 import type { FieldType, Workflow, WorkflowField } from "../../contract.ts";
 import { kept, onWorkflow } from "../workflow-fields.ts";
@@ -275,8 +275,7 @@ export function FieldsSetup(
   const kinds = JSON.stringify(workflow.fields ?? []);
   const [draft, setDraft] = useState<{ of: string; fields: FieldDraft[] }>();
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear: afresh } = useAct();
   const [asking, update] = useWorkflowUpdate(workflow._id, call);
   const now = onWorkflow(workflow);
   const fields = draft?.fields ?? now.map(draftOf);
@@ -288,7 +287,7 @@ export function FieldsSetup(
   const clear = () => {
     setDraft(undefined);
     setTried(false);
-    setError(undefined);
+    afresh();
   };
   if (!can) {
     return now.length
@@ -310,15 +309,10 @@ export function FieldsSetup(
     event.preventDefault();
     setTried(true);
     if (busy || !complete(fields)) return;
-    setBusy(true);
-    setError(undefined);
     const since = now.filter((f) => !before.has(f.id)).map(draftOf);
-    try {
+    await act(async () => {
       if (await update({ fields: toUpdate([...fields, ...since]) })) clear();
-    } catch (e) {
-      setError(message(e));
-    }
-    setBusy(false);
+    });
   };
   return (
     <form onSubmit={(event) => void save(event)} className="board-setup-form">

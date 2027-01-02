@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   Checkbox,
+  ConfirmDialog,
   CopyButton,
   Dialog,
   EmptyState,
@@ -27,11 +28,11 @@ import {
   IconButton,
   Input,
   LazyView,
-  message,
   Notice,
   Skeleton,
   Textarea,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { ALL, isPersonal, only, type Reached, type Seen, tabOf } from "../../../spaces/contract.ts";
 import { SeenBy, SeenPick, SeenTag } from "../../../spaces/contract.web.ts";
@@ -359,8 +360,7 @@ function EnvDialog(
   const [secret, setSecret] = useState(editing?.secret ?? false);
   const [computers, setComputers] = useState(editing?.computers ?? true);
   const [list, setList] = useState<Seen | undefined>(editing?.in ?? (space ? [space] : undefined));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const [tried, setTried] = useState(false);
   const id = useId();
   // A secret's value isn't shown: left empty, it stays as it is.
@@ -375,9 +375,7 @@ function EnvDialog(
   const submit = async () => {
     setTried(true);
     if (named || unvalued || !list || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await ctx.call("env.set", {
         in: list,
         name,
@@ -387,11 +385,7 @@ function EnvDialog(
       });
       saved();
       onClose();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <Dialog
@@ -535,43 +529,19 @@ function RemoveDialog(
     removed(): void;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const close = () => {
-    setError(undefined);
-    onClose();
-  };
   return (
-    <Dialog
+    <ConfirmDialog
       open={!!found}
-      onClose={close}
-      size="sm"
+      onClose={onClose}
       title={found ? say("envRemoveAsk", { name: found.name }) : ""}
-      footer={
-        <>
-          <Button onClick={close}>{say("cancel")}</Button>
-          <Button
-            variant="destructive"
-            icon="trash"
-            loading={busy}
-            onClick={async () => {
-              if (!found) return;
-              setBusy(true);
-              try {
-                await call("env.unset", { in: found.in, name: found.name });
-                removed();
-                close();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {say("envRemoveIt")}
-          </Button>
-        </>
-      }
+      confirmLabel={say("envRemoveIt")}
+      cancelLabel={say("cancel")}
+      icon="trash"
+      danger
+      onConfirm={async () => {
+        await call("env.unset", { in: found!.in, name: found!.name });
+        removed();
+      }}
     >
       <p className="env-dialog-text">
         {found && only(found.in) === undefined
@@ -579,7 +549,6 @@ function RemoveDialog(
           : ""}
         {say("envRemoveAbout")}
       </p>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-    </Dialog>
+    </ConfirmDialog>
   );
 }

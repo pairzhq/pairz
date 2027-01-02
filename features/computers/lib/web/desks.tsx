@@ -25,6 +25,7 @@ import {
   Button,
   Card,
   Checkbox,
+  ConfirmDialog,
   Dialog,
   EmptyState,
   Icon,
@@ -35,6 +36,7 @@ import {
   Notice,
   openPalette,
   Time,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import { nameOf as personName, placeName, type Reached } from "../../../spaces/contract.ts";
 import type { Computer } from "../../collections/computer.ts";
@@ -664,14 +666,13 @@ function ShareDialog(
   },
 ): ReactNode {
   const [ask, setAsk] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act, clear } = useAct();
   const name = computer ? nameOf(computer) : "";
   // A cloud computer signed in to a plan is shared with others' agents only once it's signed out.
   const signed = computer?.status && !ask ? signedPlan(computer) : undefined;
   const close = () => {
     setAsk(false);
-    setError(undefined);
+    clear();
     onClose();
   };
   if (!space) return null;
@@ -690,19 +691,14 @@ function ShareDialog(
             disabled={!!signed}
             onClick={async () => {
               if (!computer) return;
-              setBusy(true);
-              try {
+              await act(async () => {
                 await call("computer.share", {
                   computer: computer._id,
                   in: space._id,
                   answers: ask ? "owner" : "asker",
                 });
                 close();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
+              });
             }}
           >
             Share it
@@ -737,43 +733,15 @@ function RemoveDialog(
     call: Call;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const name = desk ? nameOf(desk) : "";
-  const close = () => {
-    setError(undefined);
-    onClose();
-  };
   if (!space) return null;
   return (
-    <Dialog
+    <ConfirmDialog
       open={!!desk}
-      onClose={close}
-      size="sm"
-      title={`Take ${name} out of ${placeName(space)}?`}
-      footer={
-        <>
-          <Button onClick={close}>Cancel</Button>
-          <Button
-            variant="destructive"
-            loading={busy}
-            onClick={async () => {
-              if (!desk) return;
-              setBusy(true);
-              try {
-                await call("computer.unshare", { desk: desk._id });
-                close();
-              } catch (e) {
-                setError(message(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Take it out
-          </Button>
-        </>
-      }
+      onClose={onClose}
+      title={`Take ${desk ? nameOf(desk) : ""} out of ${placeName(space)}?`}
+      confirmLabel="Take it out"
+      danger
+      onConfirm={() => call("computer.unshare", { desk: desk!._id })}
     >
       <p className="desks-dialog-text">
         Agents here stop using it, and what they waited on or were let do here goes with it. Its
@@ -785,7 +753,6 @@ function RemoveDialog(
           )
           : null} stays on the machine.
       </p>
-      {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
-    </Dialog>
+    </ConfirmDialog>
   );
 }

@@ -7,7 +7,7 @@
  */
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { ViewContext } from "pairz";
-import { Button, go, InlineEdit, Input, Kbd, type MenuItem, message, Textarea } from "pairz/web";
+import { Button, go, InlineEdit, Input, Kbd, type MenuItem, Textarea, useAct } from "pairz/web";
 import { ALL, type Seen } from "pairz/features/spaces/contract";
 import { SeenPick } from "pairz/features/spaces/web";
 import type { Workflow } from "../../contract.ts";
@@ -64,8 +64,7 @@ export function WorkflowAbout(
   },
 ): ReactNode {
   const [text, setText] = useState(workflow.description ?? "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const field = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (writing) {
@@ -75,16 +74,10 @@ export function WorkflowAbout(
   }, [writing]);
   if (writing) {
     const save = async () => {
-      setBusy(true);
-      setError(undefined);
-      try {
+      await act(async () => {
         await call("workflow.update", { workflow: workflow._id, description: text.trim() || null });
         onWriting(false);
-      } catch (e) {
-        setError(message(e));
-      } finally {
-        setBusy(false);
-      }
+      });
     };
     return (
       <span className="board-about-edit">
@@ -224,8 +217,7 @@ export function DeleteWorkflow(
     after?: string;
   },
 ): ReactNode {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   return (
     <Sheet open onClose={onClose} label={`Delete ${workflow.name}`}>
       <div className="card-sheet">
@@ -252,16 +244,11 @@ export function DeleteWorkflow(
               icon="trash"
               loading={busy}
               onClick={async () => {
-                setBusy(true);
-                setError(undefined);
-                try {
+                await act(async () => {
                   await call("workflow.delete", { workflow: workflow._id });
                   onClose();
                   if (after) go(after);
-                } catch (e) {
-                  setError(message(e));
-                  setBusy(false);
-                }
+                }, true);
               }}
             >
               Delete workflow
@@ -293,18 +280,15 @@ export function NewWorkflow(
   const org = space === ALL;
   const [seen, setSeen] = useState<Seen | undefined>(org ? undefined : [space]);
   const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const named = useRef<HTMLInputElement>(null);
   // Past the sheet's own first focus (its close button): the name.
   useEffect(() => void requestAnimationFrame(() => named.current?.focus()), []);
   const make = async () => {
     setTried(true);
     if (!name.trim() || !seen || busy || !complete(fields)) return;
-    setBusy(true);
-    setError(undefined);
     const own = toCreate(fields);
-    try {
+    await act(async () => {
       const { workflow } = await call<{ workflow: string }>("workflow.create", {
         in: org ? seen : space,
         name: name.trim(),
@@ -313,10 +297,7 @@ export function NewWorkflow(
       });
       onClose();
       if (open) go(workflowPath(workflow, space));
-    } catch (e) {
-      setError(message(e));
-      setBusy(false);
-    }
+    }, true);
   };
   const title = org ? say("newWorkflow") : say("newWorkflowIn", { space: where });
   return (

@@ -16,6 +16,7 @@ import {
   IconButton,
   Input,
   message,
+  useAct,
 } from "../../../../hosts/web/mod.ts";
 import type { Domain } from "../../collections/domain.ts";
 import type { Preview } from "../../collections/preview.ts";
@@ -43,8 +44,7 @@ export function PublishDialog(
   const id = useId();
   const [name, setName] = useState(preview.name ?? "");
   const [checked, setChecked] = useState<Checked>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   // The name, checked once typing pauses.
   useEffect(() => {
     if (name.length < 3) return;
@@ -67,16 +67,10 @@ export function PublishDialog(
   const short = name.length < 3 ? say("publishNameHint") : undefined;
   const submit = async () => {
     if (short || known?.free === false || busy) return;
-    setBusy(true);
-    setError(undefined);
-    try {
+    await act(async () => {
       await call("computer.publish", { label: preview._id, name });
       onClose();
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   const addresses = publishedUrls(name || "name", preview.publishing?.domains ?? []);
   return (

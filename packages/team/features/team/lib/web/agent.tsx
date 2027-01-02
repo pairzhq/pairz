@@ -37,6 +37,7 @@ import {
   Page,
   Skeleton,
   Title,
+  useAct,
 } from "pairz/web";
 import type { Agent, Team } from "pairz/features/chat/contract";
 import { joining, ORG, placePath, type Seen } from "pairz/features/spaces/contract";
@@ -499,8 +500,7 @@ function Edit(
     tools: agent.tools ?? [],
   };
   const [draft, setDraft] = useState(was);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const { busy, error, act } = useAct();
   const changed: Record<string, unknown> = {
     ...changes(was, draft),
     ...(kinds?.length && !tierModel && like !== wasLike ? { like } : {}),
@@ -516,15 +516,10 @@ function Edit(
         event.preventDefault();
         if (!ready || busy) return;
         if (!Object.keys(changed).length) return done();
-        setBusy(true);
-        setError(undefined);
-        try {
+        await act(async () => {
           await call("agent.update", { agent: id, ...changed });
           done();
-        } catch (e) {
-          setError(message(e));
-          setBusy(false);
-        }
+        }, true);
       }}
     >
       <Card className="agent-edit-card">
