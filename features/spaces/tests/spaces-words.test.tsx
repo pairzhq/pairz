@@ -247,6 +247,7 @@ function draw(): string {
       joined={members}
       here="launch"
       under={[]}
+      several
       viewer="ana"
       names={{}}
       create={() => Promise.resolve()}

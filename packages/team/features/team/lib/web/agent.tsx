@@ -351,6 +351,7 @@ function AgentPage(
                 name={name}
                 value={list}
                 guests={say("guestsAsk")}
+                always
               />
               {responds.length
                 ? (

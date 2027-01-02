@@ -124,6 +124,7 @@ export { type Outside, outsideOf } from "./lib/outside.ts";
 export {
   audience,
   beyond,
+  listFor,
   listGiven,
   may,
   must,
@@ -227,6 +228,11 @@ export type PageTab = {
    * its View gets the one chosen as the hint `space` (`seenIn(space)`; none chosen: `{ in: seenIn("*") }`).
    */
   bySpace?: boolean;
+  /**
+   * It lists what the org's spaces have: on the org's page, it's there once there are several. In an
+   * org of one, that space's page has it (an address that names it opens it all the same).
+   */
+  several?: boolean;
   /** A section of this tab (its key), listed in its menu rather than among the tabs. */
   under?: string;
   /** Among its tab's sections, the heading it's listed under ("Channels"). */

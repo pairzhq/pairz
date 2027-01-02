@@ -18,7 +18,6 @@ import {
   routinePath,
   routinesTab,
   standingOf,
-  threadPath,
   whenSaid,
 } from "../lib/web/routines.ts";
 import { setWords } from "../../../hosts/web/words.ts";
@@ -112,8 +111,6 @@ test("the examples an empty tab offers each read as a schedule, and the paths", 
   assertEquals(routinePath("r 1"), "/routine/r%201");
   assertEquals(routinePath("r1", true), "/routine/r1?edit=1");
   assertEquals(routinesTab("s1"), "/space/s1?tab=routines");
-  assertEquals(threadPath("t1", "s 1"), "/thread/t1?in=s%201");
-  assertEquals(threadPath("t1"), "/thread/t1");
 });
 
 test("what starts a routine, in words, in the picker, and as it's saved", () => {

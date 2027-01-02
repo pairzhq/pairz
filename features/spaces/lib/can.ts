@@ -102,6 +102,14 @@ export async function listGiven(
 }
 
 /**
+ * Who sees something being made, as its maker says it: at a place, whoever sees what's there
+ * (`listOf`); or the spaces they chose, checked (`listGiven`). Whether it's theirs to make is
+ * `mustMake`'s, and the rules'.
+ */
+export const listFor = (ctx: Context, given: string | readonly string[]): Promise<Seen> =>
+  typeof given === "string" ? listOf(given, ctx.as()) : listGiven(ctx.as(), given);
+
+/**
  * Refuses, in words for whoever called, making something with this list where the caller may not:
  * what all spaces see is for who runs the org to make, and what several see, for who may write in
  * each. Work that would show it to more people than are where it is asks its person first

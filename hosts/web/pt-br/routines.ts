@@ -18,13 +18,12 @@ export const routines: Words = {
   "routines.whereEvent": "Onde está o que a inicia, uma vez.",
   "routines.everySpace": "Todos os espaços",
   "routines.newFor": "Nova rotina em {place}",
-  "routines.newForAll": "Nova rotina para todos os espaços",
+  "routines.newRoutine": "Nova rotina",
+  "routines.runsIn": "Roda uma vez em cada um, em uma conversa lá.",
   "routines.orgIntro":
     "As rotinas que rodam em todos os espaços, e as dos espaços em que você está.",
   "routines.orgNone":
-    "Uma criada aqui roda uma vez em cada espaço, e nos novos também, com as conversas dela em cada um.",
-  "routines.orgWho":
-    "Os proprietários e administradores da organização criam rotinas para todos os espaços; as suas ficam em um espaço.",
+    "Uma criada aqui roda nos espaços que você disser, uma vez em cada um, em uma conversa lá.",
   "routines.runIn": "Rodar agora em",
   "routines.runEverywhere": "Todos os espaços em que ela roda",
   "routines.ranPlaces": "Ela está começando em {count} espaços, um depois do outro.",

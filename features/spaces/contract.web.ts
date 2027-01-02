@@ -6,5 +6,6 @@
  * resource's View draws is a `Glance`.
  */
 export { Glance, type Glanced } from "./lib/web/glance.tsx";
-export { SeenBy, SeenPick, SeenTag } from "./lib/web/seen-by.tsx";
+export { SeenBy, SeenNew, SeenPick, SeenTag } from "./lib/web/seen-by.tsx";
+export { useAlone } from "./lib/web/seeing.ts";
 export type { Guests } from "./lib/web/seen-choices.tsx";

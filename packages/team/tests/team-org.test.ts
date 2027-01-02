@@ -120,6 +120,14 @@ test("the org's team: changed, taken off, put back; its own agents work in every
     })).space;
     assertEquals(await seated(rt, newest), ["east", "ledger", "north"]);
     assertEquals(await rt.call("tiers.model", { agent: "east", space: newest }), "s/e");
+    // One made for two of them, in one step, works there and in no other.
+    const few = await rt.call<{ agent: string }>("agent.create", {
+      name: "Pair",
+      in: [launch, newest],
+    }, { actor: ana });
+    assertEquals((await named(rt, [few.agent])).pair.in, [launch, newest].sort());
+    assertEquals(await seated(rt, later), ["east", "ledger", "north"]);
+    await rt.call("agent.delete", { agent: few.agent }, { actor: ana });
 
     // Back as the app has it.
     await rt.call("agent.reset", { agent: "north" }, { actor: ana });
@@ -135,6 +143,7 @@ test("the org's team: changed, taken off, put back; its own agents work in every
         () => rt.call("agent.update", { agent: "north", description: "x" }, { actor: bob }),
         () => rt.call("agent.delete", { agent: "north" }, { actor: bob }),
         () => rt.call("agent.create", { name: "Mine", in: ORG }, { actor: bob }),
+        () => rt.call("agent.create", { name: "Mine", in: [launch, newest] }, { actor: bob }),
         () => rt.call("agent.delete", { agent }, { actor: bob }),
       ]
     ) {

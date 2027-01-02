@@ -9,7 +9,7 @@
 import { LIMITS, pathProblem, SKILL_MD } from "../check.ts";
 import { parseSkillMd, type SkillMd } from "../skill-md.ts";
 import type { Shown } from "../skills.ts";
-import { type Around, makesAt, placePath, type Seen } from "../../../spaces/contract.ts";
+import { type Around, mayIn, placePath, type Seen } from "../../../spaces/contract.ts";
 
 /** A skill's page, where the person is (`in`); `edit`, open to change it. */
 export const skillPath = (id: string, space?: string, edit = false) => {
@@ -25,7 +25,7 @@ export const skillsTab = (place: string) => placePath(place, "skills");
 
 /** Whether what has this list is theirs to change: they manage every space on it, or run the org. */
 export const theirs = (list: Seen, around: Around) =>
-  around.all || list.every((space) => makesAt(around, space, "manage"));
+  around.all || list.every((one) => mayIn(around.places.find((p) => p._id === one), "manage"));
 
 /** Text as it's matched: any case, any accents. */
 const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

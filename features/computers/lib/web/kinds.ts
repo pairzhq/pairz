@@ -19,7 +19,7 @@
  * - `jobActions`: what else a job that serves a port can become (published
  *   as an app): a View drawn in the job's row (item: `JobServed`).
  * - `envActions`: what else a space's environment reaches (its apps): a View
- *   drawn under it, in Environments (item: contract.ts's `EnvChanged`).
+ *   drawn under it, in Variables (item: contract.ts's `EnvChanged`).
  */
 import type { ViewContext } from "../../../../runtime/mod.ts";
 import { addedOf, type IconName } from "../../../../hosts/web/mod.ts";

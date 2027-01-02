@@ -79,8 +79,19 @@ export const documents: Feature = defineFeature({
         "type": "object",
         "properties": {
           "in": {
-            "type": "string",
-            "minLength": 1
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            ]
           },
           "text": {
             "type": "string",

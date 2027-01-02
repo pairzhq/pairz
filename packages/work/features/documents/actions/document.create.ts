@@ -7,12 +7,15 @@ import { defineAction, people } from "pairz";
 import { keyOf, UNTITLED } from "../lib/text.ts";
 import { create } from "../lib/write.ts";
 
+/** @minLength 1 */
+type Space = string;
+
 export default defineAction({
   description: "Makes a document in a space",
   allow: people,
   run: async (ctx, input: {
-    /** @minLength 1 */
-    in: string;
+    // Where: a space's id, `*`, a channel several spaces see; or the list of who sees it.
+    in: Space | Space[];
     // At most TITLE characters (tests/documents/limits.test.ts).
     /** @maxLength 200 */
     title?: string;

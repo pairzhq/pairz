@@ -1,6 +1,6 @@
 import { say } from "../../lib/web/words.ts";
 
-// Where agents work, and what they shipped: a space's Computers, with their environment as a
+// Where agents work, and what they shipped: a space's Computers, with their variables as a
 // section, and its Apps; the org's, those of every space.
 export default {
   computer: {
@@ -8,6 +8,7 @@ export default {
       return say("computersTab");
     },
     view: "computer.space",
+    several: true,
     bySpace: true,
     icon: "computer",
     order: 65,
@@ -16,9 +17,10 @@ export default {
   },
   env: {
     get title() {
-      return say("environmentsTab");
+      return say("variablesTab");
     },
     view: "env.space",
+    several: true,
     bySpace: true,
     icon: "lock",
     under: "computer",
@@ -29,6 +31,7 @@ export default {
       return say("apps");
     },
     view: "computer.apps",
+    several: true,
     bySpace: true,
     icon: "globe",
     order: 70,

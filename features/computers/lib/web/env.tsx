@@ -1,5 +1,5 @@
 /**
- * Variables and secrets (kind `env.space`: Computers' Environments, spaces'
+ * Variables and secrets (kind `env.space`: Computers' Variables, spaces'
  * `tabs`; item `{ _id }`, a space, or `"*"`, the org; the page's filter,
  * `hints.space`): those a space has, or all the org's its reader sees
  * (`envVar.here`), by name, each with its value (a secret's never: that it's
@@ -40,6 +40,7 @@ import type { EnvChanged } from "../../contract.ts";
 import { nameProblem, oneLine, typedName } from "./environment.ts";
 import type { EnvAction } from "./kinds.ts";
 import STYLE from "./style.css.ts";
+import { say } from "./words.ts";
 
 type Call = <R = unknown>(action: string, input?: unknown) => Promise<R>;
 
@@ -92,15 +93,13 @@ const managing = (spaces: Reached[], runsOrg: boolean) => {
 };
 
 /** A space as its environment's words say it. */
-const whereOf = (space: Reached) => space.kind === "personal" ? "your personal space" : space.name;
+const whereOf = (space: Reached) => space.kind === "personal" ? say("envPersonal") : space.name;
 
 /** Whose computers and apps a variable is for, in words: this space's, or those of its list. */
 const whose = (list: Seen | undefined, where?: string) =>
   list && only(list) !== undefined && where
-    ? `${where}'s`
-    : list?.includes(ALL)
-    ? "every space's"
-    : "its spaces'";
+    ? say("envWhose", { space: where })
+    : say(list?.includes(ALL) ? "envWhoseAll" : "envWhoseTheirs");
 
 /** Which one is being changed (none: a new one), opened afresh each time. */
 type Editing = { var?: EnvVar; at: number };
@@ -132,23 +131,25 @@ export function Environment(
             ? (
               <>
                 <strong>
-                  {vars.length === 1 ? "One variable" : `${vars.length} variables`}
-                  {secrets ? `, ${secrets === vars.length ? "all" : secrets} secret` : ""}.
+                  {say(
+                    !secrets
+                      ? "envCount"
+                      : secrets === vars.length
+                      ? "envCountSecrets"
+                      : "envCountSecret",
+                    { count: vars.length, secrets },
+                  )}
                 </strong>
                 {" "}
               </>
             )
             : null}
-          {where
-            ? `Jobs and shells on ${where}'s computers start with those given to computers, the ` +
-              "agents' too; its published apps get them all."
-            : "Jobs and shells on a space's computers, the agents' too, and its published apps " +
-              "start with what that space has. Personal spaces have only their own."}
+          {where ? say("envAbout", { space: where }) : say("envAboutOrg")}
         </p>
         {adds && vars.length
           ? (
             <Button variant="primary" icon="plus" onClick={() => edit()}>
-              Add a variable
+              {say("envAdd")}
             </Button>
           )
           : null}
@@ -159,7 +160,7 @@ export function Environment(
             as="section"
             padding="none"
             className="env-table"
-            aria-label={where ? `${where}'s environment` : "Every space's environment"}
+            aria-label={where ? say("envList", { space: where }) : say("envListOrg")}
           >
             <ul className="env-list">
               {vars.map((v) => (
@@ -180,28 +181,22 @@ export function Environment(
           <EmptyState
             icon="lock"
             tone="primary"
-            title="No variables yet"
+            title={say("envNone")}
             className="env-empty"
             action={adds
               ? (
                 <Button variant="primary" icon="plus" onClick={() => edit()}>
-                  Add a variable
+                  {say("envAdd")}
                 </Button>
               )
               : undefined}
           >
-            Give {where ? "this space's" : "every space's"}{" "}
-            jobs, shells and apps what they need to run: an API's address, a key. Secrets are sealed
-            when they're saved and never shown again, not even to you; agents see only their names.
+            {say(where ? "envNoneAbout" : "envNoneAboutOrg")}
           </EmptyState>
         )}
       {adds ? null : (
         <Notice tone="neutral" icon="lock">
-          {where
-            ? `You can see ${where}'s variables, and which secrets it has; those who manage it ` +
-              "change them."
-            : "You can see your spaces' variables, and which secrets they have; those who manage " +
-              "each space change its own, and the org's owners and admins, what all spaces have."}
+          {where ? say("envReads", { space: where }) : say("envReadsOrg")}
         </Notice>
       )}
       {space
@@ -256,7 +251,7 @@ function WhoHas(
       name={v.name}
       value={v.in}
       guests={false}
-      about={() => Promise.resolve("its value, which anything that runs in those spaces can read")}
+      about={() => Promise.resolve(say("envSeenAbout"))}
     />
   );
 }
@@ -274,23 +269,25 @@ function EnvRow(
 ): ReactNode {
   // A secret its computers get: any process there can read it.
   const exposed = found.secret && found.computers;
-  const those = only(found.in) === undefined ? "its spaces'" : "this space's";
+  const whose = say(only(found.in) === undefined ? "envWhoseTheirs" : "envWhoseThis");
   return (
     <li className="env-row" data-secret={found.secret || undefined}>
       <div className="env-key">
         <code className="env-name">{found.name}</code>
         <span className="env-meta">
-          {found.by === me ? "you" : found.by} · <Time at={found.at} />
+          {found.by === me ? say("envYou") : found.by} · <Time at={found.at} />
         </span>
       </div>
       <div className="env-value">
         {found.secret
           ? (
-            <span className="env-sealed" title="A secret: sealed, never shown">
+            <span className="env-sealed" title={say("envSealed")}>
               <Icon name="lock" size={13} />
               <span aria-hidden="true">{found.hint ?? "••••••••"}</span>
               <span className="pairz-sr">
-                A secret{found.hint ? `, ending ${found.hint.slice(-4)}` : ""}
+                {found.hint
+                  ? say("envSecretEnding", { end: found.hint.slice(-4) })
+                  : say("envSecretRead")}
               </span>
             </span>
           )
@@ -298,29 +295,39 @@ function EnvRow(
           ? (
             <>
               <code className="env-text" title={found.value}>{oneLine(found.value)}</code>
-              <CopyButton text={found.value} label={`Copy ${found.name}'s value`} />
+              <CopyButton text={found.value} label={say("envCopy", { name: found.name })} />
             </>
           )
-          : <span className="env-blank">empty</span>}
+          : <span className="env-blank">{say("envEmpty")}</span>}
       </div>
       <span
         className="env-where"
         data-exposed={exposed || undefined}
         title={exposed
-          ? `Any process on ${those} computers can read it`
+          ? say("envExposed", { whose })
           : found.computers
-          ? `Jobs and shells on ${those} computers get it, and their apps`
-          : "Only published apps get it"}
+          ? say("envGiven", { whose })
+          : say("envAppsOnly")}
       >
         <Icon name={exposed ? "alert" : found.computers ? "computer" : "globe"} size={13} />
-        {found.computers ? "Computers and apps" : "Apps only"}
+        {say(found.computers ? "envBoth" : "envApps")}
       </span>
       <span className="env-seen">{seen}</span>
       {manage
         ? (
           <span className="env-actions">
-            <IconButton icon="pencil" size="sm" label={`Change ${found.name}`} onClick={edit} />
-            <IconButton icon="trash" size="sm" label={`Remove ${found.name}`} onClick={remove} />
+            <IconButton
+              icon="pencil"
+              size="sm"
+              label={say("envChange", { name: found.name })}
+              onClick={edit}
+            />
+            <IconButton
+              icon="trash"
+              size="sm"
+              label={say("envRemove", { name: found.name })}
+              onClick={remove}
+            />
           </span>
         )
         : null}
@@ -361,9 +368,9 @@ function EnvDialog(
   // A variable made a secret, or a secret made a variable, is given its value again.
   const flipped = !!editing && editing.secret !== secret;
   const named = editing ? undefined : nameProblem(name) ??
-    (taken.includes(name) ? `There's a ${name} already: change that one.` : undefined);
+    (taken.includes(name) ? say("envTaken", { name }) : undefined);
   const needsValue = (secret && !editing) || (flipped && !secret);
-  const unvalued = needsValue && value === "" ? "Type its value." : undefined;
+  const unvalued = needsValue && value === "" ? say("envValueNeeded") : undefined;
   const theirs = whose(list, where);
   const submit = async () => {
     setTried(true);
@@ -390,13 +397,13 @@ function EnvDialog(
     <Dialog
       open={open}
       onClose={onClose}
-      title={editing ? `Change ${editing.name}` : "New variable"}
-      {...(where || editing ? { description: `For ${theirs} computers and apps.` } : {})}
+      title={editing ? say("envChange", { name: editing.name }) : say("envNew")}
+      {...(where || editing ? { description: say("envFor", { whose: theirs }) } : {})}
       footer={
         <>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{say("cancel")}</Button>
           <Button type="submit" form={`${id}-form`} variant="primary" icon="check" loading={busy}>
-            {editing ? "Save" : "Add it"}
+            {say(editing ? "envSave" : "envAddIt")}
           </Button>
         </>
       }
@@ -410,15 +417,11 @@ function EnvDialog(
         }}
       >
         <Field
-          label="Name"
+          label={say("envName")}
           error={tried ? named : undefined}
           hint={editing
-            ? "Its name stays as it is: to rename it, add it again under the new one."
-            : (
-              <>
-                As programs read it: <code>${name || "API_URL"}</code>
-              </>
-            )}
+            ? say("envNameKept")
+            : say.nodes("envNameRead", { name: <code>${name || "API_URL"}</code> })}
         >
           {(control) => (
             <Input
@@ -436,26 +439,17 @@ function EnvDialog(
           )}
         </Field>
         <Field
-          label="Value"
+          label={say("envValue")}
           error={tried ? unvalued : undefined}
           hint={keeps
-            ? (
-              <>
-                Sealed{editing?.hint
-                  ? (
-                    <>
-                      , ending <code>{editing.hint.slice(-4)}</code>
-                    </>
-                  )
-                  : null}
-                : leave this empty to keep it, or type a new one.
-              </>
-            )
+            ? editing?.hint
+              ? say.nodes("envKeptEnding", { end: <code>{editing.hint.slice(-4)}</code> })
+              : say("envKept")
             : secret
-            ? "Sealed when it's saved: no one sees it again, not even you."
+            ? say("envSealing")
             : space || (editing && only(editing.in) !== undefined)
-            ? "Anyone in the space can see it."
-            : "Anyone in the spaces that have it can see it."}
+            ? say("envOpen")
+            : say("envOpenSpaces")}
         >
           {(control) => (
             <Textarea
@@ -466,9 +460,9 @@ function EnvDialog(
               autoGrow
               maxHeight={220}
               placeholder={editing?.secret && secret
-                ? "•••••••• (kept as it is)"
+                ? say("envKeptValue")
                 : secret
-                ? "Paste the secret"
+                ? say("envPaste")
                 : "https://api.example.com"}
               autoComplete="off"
               autoCapitalize="none"
@@ -480,15 +474,14 @@ function EnvDialog(
           )}
         </Field>
         {space || editing ? null : (
-          <div className="env-form-spaces">
-            <p>
-              <span className="env-form-option">Which spaces have it</span>
-              <span className="env-form-option-note">
-                Anything that runs in those spaces can read it, secret or not.
-              </span>
-            </p>
-            <SeenPick ctx={ctx} on="envVar" onChange={setList} guests={false} />
-          </div>
+          <SeenPick
+            ctx={ctx}
+            on="envVar"
+            onChange={setList}
+            guests={false}
+            label={say("envWhich")}
+            note={say("envWhichAbout")}
+          />
         )}
         <div className="env-form-options">
           <Checkbox
@@ -496,10 +489,8 @@ function EnvDialog(
             onChange={(event) => setSecret(event.target.checked)}
             label={
               <>
-                <span className="env-form-option">Secret</span>
-                <span className="env-form-option-note">
-                  Sealed, never shown again; agents see only its name.
-                </span>
+                <span className="env-form-option">{say("envSecret")}</span>
+                <span className="env-form-option-note">{say("envSecretAbout")}</span>
               </>
             }
           />
@@ -508,11 +499,8 @@ function EnvDialog(
             onChange={(event) => setComputers(event.target.checked)}
             label={
               <>
-                <span className="env-form-option">Give it to {theirs} computers</span>
-                <span className="env-form-option-note">
-                  Jobs and shells started there get it, the agents' too. Published apps always do,
-                  and start again with each change.
-                </span>
+                <span className="env-form-option">{say("envGive", { whose: theirs })}</span>
+                <span className="env-form-option-note">{say("envGiveAbout")}</span>
               </>
             }
           />
@@ -520,17 +508,14 @@ function EnvDialog(
         {secret && computers
           ? (
             <Notice tone="warning" icon="shield" className="env-form-limit">
-              Any process on {theirs}{" "}
-              computers can read it, an agent's command too, and could print it. Leave it off the
-              computers if only apps need it.
+              {say("envRisk", { whose: theirs })}
             </Notice>
           )
           : null}
         {secret && !computers
           ? (
             <Notice className="env-form-limit">
-              Only published apps are given it. They run on {theirs}{" "}
-              computers, so a command there that goes looking for it can still find it.
+              {say("envLimit", { whose: theirs })}
             </Notice>
           )
           : null}
@@ -561,10 +546,10 @@ function RemoveDialog(
       open={!!found}
       onClose={close}
       size="sm"
-      title={found ? `Remove ${found.name}?` : ""}
+      title={found ? say("envRemoveAsk", { name: found.name }) : ""}
       footer={
         <>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{say("cancel")}</Button>
           <Button
             variant="destructive"
             icon="trash"
@@ -583,20 +568,16 @@ function RemoveDialog(
               }
             }}
           >
-            Remove
+            {say("envRemoveIt")}
           </Button>
         </>
       }
     >
       <p className="env-dialog-text">
         {found && only(found.in) === undefined
-          ? `It goes from ${
-            whose(found.in, where)
-          } computers and apps. To take it off one space, ` +
-            "change who sees it instead. "
+          ? `${say("envRemoveFrom", { whose: whose(found.in, where) })} `
           : ""}
-        Jobs and shells started from now on won't have it; those running keep it. Published apps
-        that had it start again without it.
+        {say("envRemoveAbout")}
       </p>
       {error ? <Notice tone="destructive" role="alert">{error}</Notice> : null}
     </Dialog>

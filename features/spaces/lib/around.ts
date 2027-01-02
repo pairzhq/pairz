@@ -47,9 +47,14 @@ export function aroundOf({ db }: Pick<ViewContext, "db">): Around | undefined {
   return places && seeing && { places, all: seeing.all };
 }
 
-/** Whether they may make something at a place: a space of theirs, or all of them (`*`). */
+/**
+ * Whether they may make something on a place's page: a space's, where they may there; the org's
+ * (`*`), where they may in some space, as it's made for those they say (`SeenPick`).
+ */
 export const makesAt = ({ places, all }: Around, place: string, verb: Verb = "write"): boolean =>
-  place === ALL ? all : mayIn(places.find((p) => p._id === place), verb);
+  place === ALL
+    ? all || places.some((p) => p.kind !== "personal" && mayIn(p, verb))
+    : mayIn(places.find((p) => p._id === place), verb);
 
 /**
  * Where the page of something with this list goes back to: where its reader came from (`asked`),
